@@ -2,10 +2,8 @@
 import { computed, useTemplateRef } from "vue";
 import type { MockupOverview } from "../../composables/block-preview/useMockupOverview";
 import type { MockupPins } from "../../composables/block-preview/useMockupPins";
-import type {
-  PreviewRect,
-  PreviewVariables,
-} from "../../utils/blockPreviewMessages";
+import type { PreviewVariables } from "../../utils/blockPreviewMessages";
+import { rectStyle } from "../../utils/blockPreviewRects";
 import type { PreviewTheme } from "../../utils/blockPreview";
 import type {
   MockupCategory,
@@ -44,46 +42,15 @@ import MockupOverviewSlot from "./MockupOverviewSlot.vue";
 import MockupPinLayer from "./MockupPinLayer.vue";
 
 /**
- * The Overview: every page of the mockup side by side, each a frame at its
- * real size with its title and its open comments above it, on the mockup's
- * canvas (`MockupCanvas`, whose shared input handler reads no keys: the
- * viewer's own key handler does): a two-finger scroll or a wheel pans, Ctrl
- * or ⌘ and the wheel or a pinch zooms around the pointer, a left drag pans
- * while the toolbar's Hand is chosen or Space is held, and so does a
- * middle-button drag. The arrow keys pan too. The minimap sits in its bottom
- * right corner while `hasMinimap`, and Group by in its top right one. By
- * category, a mockup with sections lays each section's frames out in rows of
- * their own, under the section's title; by domain, each section is a zone
- * with a border, and each object in it one column of frames. Each page is
- * drawn live once and captured as an image, which its frame shows from then on, so no page ever
- * goes blank: a frame shows the page's image until its live drawing covers it,
- * and a page never captured shows a grey outline of its blocks. The picked
- * page, and the frames in view while they are wide enough to read, are drawn
- * live. Every frame draws its pins, over its image or its live drawing,
- * and the Comment tool adds to them. Nothing is edited
- * here. While the Hand is on, a click picks and opens nothing. Each page is
- * a frame ({@link MockupOverviewFrame}), which offers Open while it is picked
- * at every zoom, and while it is hovered from the zoom
- * {@link showsOpenButton} allows. While a page is picked, or isolated, a
- * pill at the top names it with Open in builder and Focus, which isolates it:
- * only it and the pages its arrows reach stay, where they were, the camera
- * fitted on them, until Show all pages or Escape brings every page back.
- * One arrow joins two pages that link, with a head at each end when they
- * link both ways, and a dotted one joins a parent to a sub-page it does not
- * link to. It runs at right angles around the other frames, under the label
- * of the button that makes it when one does. Every arrow shows at all times,
- * a thin line with a small head under the frames and their titles. While a page is picked, its arrows light up
- * over the titles, the pages at their other end are outlined, and the other
- * arrows fade; a hover lights none. They are laid out once per layout, in
- * the frames' own pixels, so a pan or a zoom moves them with the frames. A
- * pan or a zoom redraws none of this: the camera is written straight onto
- * the canvas, as a
- * transform, the dot grid and the CSS custom property `--dms-zoom`, which
- * the pieces drawn at their own size on the screen scale by, and
- * `--dms-title-scale` and `--dms-section-scale`, which the titles of the
- * frames and of the sections do. It stays mounted
- * while a page is open, hidden, with its live frames booted and holding their
- * pages, and takes the focus again when it shows.
+ * The Overview: every page of the mockup laid out side by side on
+ * `MockupCanvas` (by category or by domain, with section labels, navigation
+ * arrows, live preview slots, pins, selection pill, grouping switch and
+ * minimap). Captured page images show under the few live slots that draw the
+ * picked and visible frames; isolating a page lays out its neighbourhood in
+ * three bands and fits the camera on it. Camera updates write CSS transforms
+ * and custom properties (`--dms-zoom`, `--dms-title-scale`,
+ * `--dms-section-scale`) directly on the canvas. The Overview stays mounted,
+ * hidden, while a page is open so its live frames stay booted.
  */
 const props = defineProps<{
   overview: MockupOverview;
@@ -260,15 +227,6 @@ function parentTitle(id: string): string | undefined {
   return parent === undefined ? undefined : pageById.value.get(parent)?.title;
 }
 
-function rectStyle(rect: PreviewRect) {
-  return {
-    left: `${rect.x}px`,
-    top: `${rect.y}px`,
-    width: `${rect.width}px`,
-    height: `${rect.height}px`,
-  };
-}
-
 /** Whether a press is on the canvas itself or a frame, which leave the focus to the canvas, rather than on a pin or a card. */
 function isOnCanvas(target: EventTarget | null): boolean {
   return (
@@ -326,7 +284,6 @@ function onPointerDown(event: PointerEvent): void {
           overview.captureKeys.value.get(frame.id),
         )
       "
-      :capture-key="overview.captureKeys.value.get(frame.id)"
       :blocks="blocksById.get(frame.id) ?? []"
       :is-shown="overview.isOpen.value"
       :is-live="live.has(frame.id)"

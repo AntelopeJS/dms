@@ -11,11 +11,8 @@ import {
 } from "../../../utils/designSystem";
 import type { LogoTile } from "../../../utils/designLogos";
 import type { DesignSection } from "../../../utils/designSections";
-import { logoChange } from "../../../utils/designLogoUploads";
-import type {
-  DesignChange,
-  DesignLogoSlot,
-} from "../../../utils/designSystemEdits";
+import { applyLogo } from "../../../utils/designLogoUploads";
+import type { DesignChange } from "../../../utils/designSystemEdits";
 import {
   advancedTokens,
   defaultFontFamily,
@@ -97,11 +94,6 @@ watch(
   { immediate: true },
 );
 
-const levelModel = computed({
-  get: () => level.value,
-  set: (value: string | number | undefined) =>
-    (level.value = value === "advanced" ? "advanced" : "simple"),
-});
 const levels = computed(() =>
   (["simple", "advanced"] as const).map((value) => ({
     value,
@@ -140,14 +132,6 @@ function apply(change: DesignChange, gesture?: string): void {
     : props.design.applyInGesture(change, gesture));
 }
 
-async function setLogo(
-  slot: DesignLogoSlot,
-  mode: DesignScheme,
-  file: File | null,
-): Promise<void> {
-  apply(await logoChange(slot, mode, file));
-}
-
 function commitVision(): void {
   const text = vision.value.trim();
   if (text === (document.value?.vision ?? "").trim()) return;
@@ -172,7 +156,7 @@ function commitVision(): void {
         @history="emit('history')"
       />
       <DmsSegmentedControl
-        v-model="levelModel"
+        v-model="level"
         :items="levels"
         size="sm"
         block
@@ -199,7 +183,7 @@ function commitVision(): void {
           :tiles="logos"
           :values="canvasValues ?? shown"
           :disabled="isLocked"
-          @set="setLogo"
+          @set="(slot, mode, file) => void applyLogo(design, slot, mode, file)"
         />
         <section data-dms-design-section="colours">
           <h3 :class="LABEL">{{ t(`${K}.seed`) }}</h3>

@@ -36,7 +36,6 @@ const MAX_TILES = 6;
 const FILLS_TILE: ReadonlySet<AtomName> = new Set([
   "input",
   "card",
-  "kpi",
   "table",
   "tabs",
   "sidebar",

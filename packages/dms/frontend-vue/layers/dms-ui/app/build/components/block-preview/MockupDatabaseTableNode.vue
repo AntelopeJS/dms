@@ -17,8 +17,8 @@ import {
   type TableFocus,
 } from "../../utils/mockupDiagram";
 import {
+  COLUMN_ICON_CLASSES,
   columnIcon,
-  type ExplorerColumnRole,
   type ExplorerTable,
 } from "../../utils/mockupSchema";
 
@@ -44,12 +44,6 @@ const HANDLE_POSITIONS = {
   right: Position.Right,
 } as const;
 
-const ICON_CLASSES: Record<ExplorerColumnRole, string> = {
-  key: "text-warning",
-  relation: "text-primary",
-  plain: "text-dimmed",
-};
-
 const surface = injectDesignSurface();
 const focuses = inject(
   TABLE_FOCUS,
@@ -62,7 +56,7 @@ const rows = computed(() => {
   return props.data.table.columns.map((column) => ({
     column,
     icon: columnIcon(column),
-    iconClass: ICON_CLASSES[column.role],
+    iconClass: COLUMN_ICON_CLASSES[column.role],
     linked: lit?.has(column.name) === true,
   }));
 });

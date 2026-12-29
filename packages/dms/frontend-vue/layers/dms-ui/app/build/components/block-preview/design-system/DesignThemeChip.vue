@@ -2,9 +2,9 @@
 import { computed, ref, watch } from "vue";
 import type { DesignSystem } from "../../../composables/block-preview/useDesignSystem";
 import type { DesignSystems } from "../../../composables/block-preview/useDesignSystems";
-import { DESIGN_SCHEMES, type DesignScheme } from "../../../utils/designSystem";
-import { brandName } from "../../../utils/designSystemView";
+import { type DesignScheme, schemeItems } from "../../../utils/designSystem";
 import MockupShortcutTip from "../MockupShortcutTip.vue";
+import DesignMenuRow from "./DesignMenuRow.vue";
 import DesignSystemRows from "./DesignSystemRows.vue";
 
 /**
@@ -34,25 +34,14 @@ const isOpen = ref(false);
 const isNewOpen = ref(false);
 const { snapshot, shown } = props.design;
 const { current, isBusy } = props.systems;
-const name = computed(
-  () =>
-    current.value?.name ??
-    brandName(snapshot.value?.document) ??
-    t(`${K}.name`),
-);
+const name = computed(() => current.value?.name ?? t(`${K}.name`));
 const swatches = computed(() =>
   (["primary", "secondary", "neutral"] as const).map((role) => ({
     role,
     color: shown.value?.light[`--ui-color-${role}-500`],
   })),
 );
-const schemes = computed(() =>
-  DESIGN_SCHEMES.map((value) => ({
-    value,
-    icon: value === "dark" ? "i-ph-moon" : "i-ph-sun",
-    label: t(`${K}.scheme_${value}`),
-  })),
-);
+const schemes = computed(() => schemeItems(t));
 const fixedReason = computed(() =>
   props.fixed === undefined
     ? undefined
@@ -174,28 +163,22 @@ async function duplicate(): Promise<void> {
             class="flex flex-col gap-0.5 ps-6"
             data-dms-design-system-new-options
           >
-            <DmsRowButton
-              class="gap-2 rounded-md px-2 py-1.5"
+            <DesignMenuRow
+              class="gap-2"
+              icon="i-ph-file"
+              :label="t(`${K}.new_blank`)"
               :disabled="isBusy"
               data-dms-design-system-new-blank
               @click="createBlank"
-            >
-              <UIcon name="i-ph-file" class="text-muted size-4 shrink-0" />
-              <span class="text-highlighted text-sm">
-                {{ t(`${K}.new_blank`) }}
-              </span>
-            </DmsRowButton>
-            <DmsRowButton
-              class="gap-2 rounded-md px-2 py-1.5"
+            />
+            <DesignMenuRow
+              class="gap-2"
+              icon="i-ph-image"
+              :label="t(`${K}.start_logo`)"
               :disabled="isBusy"
               data-dms-design-system-new-logo
               @click="createFromLogo"
-            >
-              <UIcon name="i-ph-image" class="text-muted size-4 shrink-0" />
-              <span class="text-highlighted text-sm">
-                {{ t(`${K}.start_logo`) }}
-              </span>
-            </DmsRowButton>
+            />
           </div>
           <DmsRowButton
             class="gap-2 rounded-md px-2 py-1.5"

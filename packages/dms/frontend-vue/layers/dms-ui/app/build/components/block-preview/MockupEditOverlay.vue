@@ -5,6 +5,8 @@ import type {
   PreviewFont,
   PreviewRect,
 } from "../../utils/blockPreviewMessages";
+import { rectStyle } from "../../utils/blockPreviewRects";
+import { settleOnKey } from "../../utils/settleOnKey";
 import MockupShortcutTip from "./MockupShortcutTip.vue";
 
 /** The text being edited in place: where it is drawn, and how. */
@@ -93,28 +95,17 @@ useResizeObserver(toolbar, measure);
 useResizeObserver(() => props.viewport, measure);
 useEventListener(() => props.viewport, "scroll", measure, { passive: true });
 watch(() => [props.scale, props.selected?.rect], measure, { flush: "post" });
-let isSettled = false;
 
 watch(
   () => props.text,
   async (text) => {
     draft.value = text?.value ?? "";
-    isSettled = false;
     if (!text) return;
     await nextTick();
     input.value?.inputRef?.focus();
     input.value?.inputRef?.select();
   },
 );
-
-function box(rect: PreviewRect) {
-  return {
-    left: `${rect.x}px`,
-    top: `${rect.y}px`,
-    width: `${rect.width}px`,
-    height: `${rect.height}px`,
-  };
-}
 
 /**
  * Above the block, or inside its top edge when the viewport shows nothing
@@ -152,7 +143,7 @@ const textStyle = computed(() => {
   const text = props.text;
   if (!text) return {};
   return {
-    ...box(text.rect),
+    ...rectStyle(text.rect),
     minWidth: `${Math.max(text.rect.width, 80)}px`,
     fontFamily: text.font.family,
     fontSize: text.font.size,
@@ -177,24 +168,6 @@ function pointOf(event: MouseEvent) {
   };
 }
 
-function onDragOver(event: DragEvent): void {
-  event.preventDefault();
-  emit("dragOver", pointOf(event));
-}
-
-function onDrop(event: DragEvent): void {
-  event.preventDefault();
-  emit("drop", pointOf(event));
-}
-
-function onPlace(event: MouseEvent): void {
-  emit("place", pointOf(event));
-}
-
-function onPlaceHover(event: MouseEvent): void {
-  emit("placeHover", pointOf(event));
-}
-
 function onHandleDragStart(event: DragEvent): void {
   event.dataTransfer?.setData("text/plain", props.selected?.label ?? "");
   if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
@@ -202,16 +175,8 @@ function onHandleDragStart(event: DragEvent): void {
 }
 
 function settle(commit: boolean): void {
-  if (isSettled) return;
-  isSettled = true;
   if (commit) emit("textCommit", draft.value);
   else emit("textCancel");
-}
-
-function settleOnKey(event: KeyboardEvent, commit: boolean): void {
-  if (event.isComposing) return;
-  event.preventDefault();
-  settle(commit);
 }
 </script>
 
@@ -225,23 +190,23 @@ function settleOnKey(event: KeyboardEvent, commit: boolean): void {
       v-if="isDragging"
       class="pointer-events-auto absolute inset-0"
       data-dms-mockup-drop-zone
-      @dragover="onDragOver"
+      @dragover.prevent="emit('dragOver', pointOf($event))"
       @dragenter.prevent
       @dragleave="emit('dragLeave')"
-      @drop="onDrop"
+      @drop.prevent="emit('drop', pointOf($event))"
     />
     <div
       v-if="isPlacing"
       class="pointer-events-auto absolute inset-0 cursor-copy"
       data-dms-mockup-place-capture
-      @pointermove="onPlaceHover"
+      @pointermove="emit('placeHover', pointOf($event))"
       @pointerleave="emit('placeHover', undefined)"
-      @click="onPlace"
+      @click="emit('place', pointOf($event))"
     />
     <div
       v-if="dropLine && (isDragging || isPlacing)"
       class="bg-primary rounded-pill pointer-events-none absolute"
-      :style="box(dropLine)"
+      :style="rectStyle(dropLine)"
       data-dms-mockup-drop-line
     />
     <template v-if="selected">
@@ -249,14 +214,14 @@ function settleOnKey(event: KeyboardEvent, commit: boolean): void {
         v-show="!isDragging"
         class="outline-primary pointer-events-none absolute rounded-md outline-2"
         :class="selected.item && 'outline-dashed'"
-        :style="box(selected.rect)"
+        :style="rectStyle(selected.rect)"
         data-dms-mockup-selection
       />
       <div
         v-if="selected.item"
         v-show="!isDragging"
         class="outline-primary pointer-events-none absolute rounded-md outline-2"
-        :style="box(selected.item)"
+        :style="rectStyle(selected.item)"
         data-dms-mockup-item-selection
       />
       <div
@@ -367,8 +332,8 @@ function settleOnKey(event: KeyboardEvent, commit: boolean): void {
       :style="textStyle"
       :aria-label="t('dms.mockup.inline_text')"
       data-dms-mockup-inline-text
-      @keydown.enter="settleOnKey($event, true)"
-      @keydown.esc="settleOnKey($event, false)"
+      @keydown.enter="settleOnKey($event, () => settle(true))"
+      @keydown.esc="settleOnKey($event, () => settle(false))"
       @blur="settle(true)"
     />
   </div>

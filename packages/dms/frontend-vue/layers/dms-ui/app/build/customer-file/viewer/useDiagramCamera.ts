@@ -137,7 +137,6 @@ export function useDiagramCamera(
   }
 
   const observer = new ResizeObserver(([entry]) => {
-    if (!entry) return;
     const { width, height } = entry.contentRect;
     if (!width || !height) return;
     size = { width, height };

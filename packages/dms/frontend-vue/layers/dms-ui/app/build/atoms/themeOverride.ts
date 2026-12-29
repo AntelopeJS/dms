@@ -5,6 +5,7 @@ import {
   type Ref,
   shallowRef,
 } from "vue";
+import { isSameValue } from "../utils/recordGuards";
 import { tv } from "../utils/tv";
 import {
   isBoolean,
@@ -50,25 +51,6 @@ const isList = (value: ConfigValue): value is readonly ConfigValue[] =>
 
 const isRecord = (value: ConfigValue): value is ConfigRecord =>
   isObject(value) && !isNull(value) && !isList(value);
-
-function isSameValue(left: ConfigValue, right: ConfigValue): boolean {
-  if (isList(left) && isList(right))
-    return (
-      left.length === right.length &&
-      left.every((item, index) => isSameValue(item, right[index]))
-    );
-  if (isRecord(left) && isRecord(right)) {
-    const keys = Object.keys(left);
-    return (
-      keys.length === Object.keys(right).length &&
-      keys.every(
-        (key) =>
-          Object.hasOwn(right, key) && isSameValue(left[key], right[key]),
-      )
-    );
-  }
-  return Object.is(left, right);
-}
 
 function withoutDmsConfig(
   value: ConfigValue,

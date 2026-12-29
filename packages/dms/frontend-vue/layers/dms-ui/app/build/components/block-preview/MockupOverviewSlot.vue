@@ -148,12 +148,6 @@ let isCapturing = false;
 
 const isDrawn = computed(() => drawn.value?.page === props.page.id);
 
-function reset(): void {
-  renders += 1;
-  asked = undefined;
-  drawn.value = undefined;
-}
-
 const drawTimeout = useTimeoutFn(
   () => {
     if (asked && props.drawing.wantsCapture) {
@@ -195,7 +189,7 @@ async function sync(): Promise<void> {
   bridge.post(previewMinHeightMessage(OVERVIEW_MIN_HEIGHT));
 }
 
-const src = computed(() => mockupPreviewPath("overview"));
+const src = mockupPreviewPath("overview");
 
 const fallback = useTimeoutFn(() => emit("booted"), BOOT_TIMEOUT_MS);
 
@@ -322,12 +316,11 @@ watch(shownPage, (page, left) => {
   if (left !== undefined) emit("report", left, { isShown: false });
   if (page !== undefined) emit("report", page, { isShown: true });
 });
-watch(frame, reset);
 onBeforeUnmount(() => {
   if (shownPage.value !== undefined) {
     emit("report", shownPage.value, { isShown: false });
   }
-  reset();
+  renders += 1;
 });
 watch(
   [bridge.height, isDrawn, () => props.isActive],
@@ -342,7 +335,6 @@ watch(
 <template>
   <iframe
     ref="frame"
-    :key="src"
     class="bg-default pointer-events-none block rounded-md border-0 will-change-transform"
     :class="{ invisible: !isDrawn || drawing.isBackground }"
     :src="src"

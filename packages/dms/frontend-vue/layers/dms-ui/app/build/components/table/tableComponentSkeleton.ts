@@ -15,8 +15,7 @@ const SKELETON_WIDTHS: readonly [string, ...string[]] = [
 ];
 
 const skeletonWidth = (rowIndex: number, columnIndex: number): string =>
-  SKELETON_WIDTHS[(rowIndex + columnIndex) % SKELETON_WIDTHS.length] ??
-  SKELETON_WIDTHS[0];
+  SKELETON_WIDTHS[(rowIndex + columnIndex) % SKELETON_WIDTHS.length];
 
 /** The rows drawn while the first page loads: one per row of the page, fading downwards. */
 export function useTableComponentSkeleton(

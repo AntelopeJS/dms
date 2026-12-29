@@ -241,9 +241,8 @@ const changedFields = computed(() =>
   ),
 );
 
-const canSave = showActions;
 const isDirty = computed(
-  () => canSave.value && !isInstant && changedFields.value.length > 0,
+  () => showActions.value && !isInstant && changedFields.value.length > 0,
 );
 
 useUnsavedChanges({ dirty: isDirty, containerId, element: form });
@@ -636,7 +635,7 @@ const { showConcurrentEditBanner, handleDiscardAndRefresh, handleKeepEditing } =
         floating bar overlays the form and takes no space while hidden; the
         band holds its place. Neither moves anything when it shows. -->
       <DmsSaveBar
-        v-if="canSave && !isInstant && !loadFailure"
+        v-if="showActions && !isInstant && !loadFailure"
         :variant="usesSaveBar ? 'floating' : 'band'"
         :kind="props.kind"
         :dirty="isDirty"

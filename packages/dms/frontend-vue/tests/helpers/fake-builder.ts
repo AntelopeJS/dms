@@ -29,7 +29,6 @@ export const URL_TYPED = `postgres://app:${PASSWORD}@db.example.com:5432/shop`;
 const ACCESS: DatabaseAccess = {
   reachable: true,
   latencyMs: 12,
-  user: "app",
   canRead: true,
   canWrite: false,
 };

@@ -6,8 +6,8 @@ import type {
 } from "../../../../dms-core/app/utils/localFetchAnswers";
 import { isNumber } from "../../../../dms-core/app/utils/type-check";
 import { HTTP_NOT_FOUND } from "../../../../dms-core/app/utils/http-status";
-import { isJsonValue, isObjectValue, type JsonObject } from "./json";
-import { isRecord } from "./recordGuards";
+import { isJsonValue, type JsonObject } from "./json";
+import { isRecord, isSameValue } from "./recordGuards";
 import { findRow, listRows, parseRows, parseRowsQuery } from "./previewRows";
 
 /**
@@ -57,27 +57,6 @@ const notFound = (message: string): LocalFetchAnswer => ({
 /** `value` as a copy no block can write back into the batch through. */
 function copyOf<T extends JsonValue>(value: T): T {
   return structuredClone(value);
-}
-
-/** Whether two JSON values are the same data. */
-function isSameJson(left: JsonValue, right: JsonValue): boolean {
-  if (left === right) return true;
-  if (Array.isArray(left) || Array.isArray(right)) {
-    return (
-      Array.isArray(left) &&
-      Array.isArray(right) &&
-      left.length === right.length &&
-      left.every((entry, index) => isSameJson(entry, right[index]))
-    );
-  }
-  if (!isObjectValue(left) || !isObjectValue(right)) return false;
-  const keys = Object.keys(left);
-  return (
-    keys.length === Object.keys(right).length &&
-    keys.every(
-      (key) => Object.hasOwn(right, key) && isSameJson(left[key], right[key]),
-    )
-  );
 }
 
 /** The fixture of the batch a path names, and what the path reads of it. */
@@ -191,7 +170,7 @@ export function createPreviewFixtureAnswers(): PreviewFixtureAnswers {
         [...nextWithheld.keys()].some((route) => !withheld.has(route)) ||
         [...next].some(([key, value]) => {
           const before = held.get(key);
-          return before === undefined || !isSameJson(before, value);
+          return before === undefined || !isSameValue(before, value);
         });
       held = next;
       withheld = nextWithheld;

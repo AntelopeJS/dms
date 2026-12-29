@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, watch } from "vue";
+import { useTimeoutFn } from "@vueuse/core";
+import { ownValue } from "#dms-core/app/utils/own-value";
 import type { ContrastFinding } from "../../../utils/designHealth";
 import {
   type DesignRole,
@@ -29,25 +31,19 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ health: [] }>();
 const { t } = useI18n();
-const isFocused = ref(false);
-let unfocus: ReturnType<typeof setTimeout> | undefined;
-
-function ring(): void {
-  isFocused.value = true;
-  clearTimeout(unfocus);
-  unfocus = setTimeout(() => (isFocused.value = false), FOCUS_MS);
-}
+const { isPending: isFocused, start: ring } = useTimeoutFn(
+  () => undefined,
+  FOCUS_MS,
+  { immediate: false },
+);
 
 watch(
   () => props.focusedAt,
   (at) => {
     if (at !== undefined) ring();
   },
+  { immediate: true },
 );
-onMounted(() => {
-  if (props.focusedAt !== undefined) ring();
-});
-onBeforeUnmount(() => clearTimeout(unfocus));
 
 const worst = computed(() =>
   props.findings.reduce<ContrastFinding | undefined>(
@@ -64,12 +60,9 @@ const markText = computed(() =>
 );
 
 const colourVariable = computed(() => `--ui-color-${props.role}-500`);
-const colour = computed(() => {
-  const values = props.values[props.scheme];
-  return Object.hasOwn(values, colourVariable.value)
-    ? values[colourVariable.value]
-    : undefined;
-});
+const colour = computed(() =>
+  ownValue(props.values[props.scheme], colourVariable.value),
+);
 /** Whether the card's light ink reads better than its dark ink on the role's colour. */
 const isLightText = computed(() => {
   const values = props.values[props.scheme];

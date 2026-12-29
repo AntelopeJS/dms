@@ -9,9 +9,9 @@ import {
   ROWS_PAGE_SIZES,
 } from "../../utils/mockupRows";
 import {
+  COLUMN_CELL_CLASSES,
+  COLUMN_ICON_CLASSES,
   columnIcon,
-  type ExplorerColumn,
-  type ExplorerColumnRole,
   type ExplorerTable,
 } from "../../utils/mockupSchema";
 
@@ -31,16 +31,6 @@ const table = defineModel<string | undefined>("table", { required: true });
 
 const { t } = useI18n();
 
-const TEXT_CLASSES: Record<ExplorerColumnRole, string> = {
-  key: "text-muted",
-  relation: "text-primary",
-  plain: "text-toned",
-};
-const ICON_CLASSES: Record<ExplorerColumnRole, string> = {
-  key: "text-warning",
-  relation: "text-primary",
-  plain: "text-dimmed",
-};
 const SIZE_ITEMS = ROWS_PAGE_SIZES.map((size) => ({
   label: String(size),
   value: size,
@@ -91,10 +81,6 @@ const emptyKey = computed(() => {
     ? "dms.mockup.database_no_rows"
     : "dms.mockup.database_no_match";
 });
-
-function cellClass(column: ExplorerColumn): string {
-  return TEXT_CLASSES[column.role];
-}
 </script>
 
 <template>
@@ -174,7 +160,7 @@ function cellClass(column: ExplorerColumn): string {
                   <UIcon
                     :name="columnIcon(column)"
                     class="size-3 shrink-0"
-                    :class="ICON_CLASSES[column.role]"
+                    :class="COLUMN_ICON_CLASSES[column.role]"
                     :title="column.type"
                   />
                   <span
@@ -205,7 +191,7 @@ function cellClass(column: ExplorerColumn): string {
                 :key="column.name"
                 class="border-default border-r-thin border-b-thin max-w-80 truncate px-2.5 py-1 text-xs whitespace-nowrap tabular-nums"
                 :class="[
-                  cellClass(column),
+                  COLUMN_CELL_CLASSES[column.role],
                   isNumber(row[column.name]) ? 'text-right' : '',
                 ]"
               >

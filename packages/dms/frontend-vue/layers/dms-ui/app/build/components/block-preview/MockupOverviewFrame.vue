@@ -31,8 +31,6 @@ const props = defineProps<{
   /** The build status of the page; none on a page no build handles. */
   build?: MockupPageBuild;
   capture?: PageCapture;
-  /** The key the page draws from now: an image of another key is out of date. */
-  captureKey?: string;
   /** Where each block of the page sits, drawn as an outline until it has an image. */
   blocks: readonly PreviewBlockRect[];
   /** The Overview is on screen, not behind an open page. */
@@ -98,7 +96,7 @@ const labelStyle = {
     </div>
     <MockupOverviewFrameImage
       :capture="capture"
-      :current-key="captureKey"
+      :is-stale="isStale"
       :blocks="blocks"
       :icon="page?.icon"
     />

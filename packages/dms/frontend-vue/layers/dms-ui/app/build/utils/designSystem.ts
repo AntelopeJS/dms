@@ -9,6 +9,15 @@ export const DESIGN_API = "/api/mockup-design";
 export type DesignScheme = PreviewTheme;
 export const DESIGN_SCHEMES: readonly DesignScheme[] = PREVIEW_THEMES;
 
+/** Segmented control items for switching between the light and dark canvas schemes. */
+export function schemeItems(t: (key: string) => string) {
+  return DESIGN_SCHEMES.map((value) => ({
+    value,
+    icon: value === "dark" ? "i-ph-moon" : "i-ph-sun",
+    label: t(`dms.mockup.design_system.scheme_${value}`),
+  }));
+}
+
 export const DESIGN_ROLES = [
   "primary",
   "secondary",

@@ -82,10 +82,7 @@ const model = computed({
   set: (value: string) => {
     typing.value = value === GOOGLE_ID;
     if (typing.value) return;
-    emit(
-      "pick",
-      value === DEFAULT_ID ? null : (stacks.value.get(value) ?? null),
-    );
+    emit("pick", stacks.value.get(value) ?? null);
   },
 });
 

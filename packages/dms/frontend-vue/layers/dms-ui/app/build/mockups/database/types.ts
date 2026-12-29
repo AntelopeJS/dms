@@ -33,7 +33,6 @@ export interface DatabaseAccess {
   reachable: boolean;
   /** The round trip of the first query; absent when the account did not sign in. */
   latencyMs?: number;
-  user?: string;
   canRead: boolean;
   canWrite: boolean;
   /** Why the database cannot be read; it never holds the URL or the password. */

@@ -1,3 +1,4 @@
+import type { DesignSystem } from "../composables/block-preview/useDesignSystem";
 import type { DesignDocument, DesignScheme } from "./designSystem";
 import {
   type DesignChange,
@@ -42,6 +43,16 @@ export async function logoChange(
     mode,
     upload: file && (await logoUpload(file, slot, mode)),
   };
+}
+
+/** Encodes `file` (or clears the slot when `null`) and applies the logo change through `design`. */
+export async function applyLogo(
+  design: Pick<DesignSystem, "apply">,
+  slot: DesignLogoSlot,
+  mode: DesignScheme,
+  file: Blob | null,
+): Promise<void> {
+  await design.apply(await logoChange(slot, mode, file));
 }
 
 /**

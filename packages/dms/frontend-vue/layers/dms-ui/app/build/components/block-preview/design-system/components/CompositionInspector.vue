@@ -13,6 +13,7 @@ import {
   type MockupUses,
   type ProjectComposition,
 } from "../../../../utils/projectCompositions";
+import PlaceRow from "./PlaceRow.vue";
 
 /**
  * The inspector of a named composition: what it is, the props its instances
@@ -169,32 +170,19 @@ async function restore(seq: number): Promise<void> {
       <h3 class="text-highlighted text-xs font-semibold">
         {{ t(`${K}.composition_used`, { count: used }, used) }}
       </h3>
-      <DmsRowButton
+      <PlaceRow
         v-for="place in places"
         :key="`${place.page}${place.pointer}`"
-        class="focus-visible:bg-elevated group/usage -mx-2 w-auto rounded-lg px-2 py-1.5"
+        class="-mx-2 w-auto"
+        :title="place.pageTitle"
+        :subtitle="
+          place.builtBy
+            ? t(`${K}.composition_built_by`, { component: place.builtBy })
+            : undefined
+        "
         data-dms-composition-inspector-go-to
         @click="emit('goTo', place)"
-      >
-        <UIcon name="i-ph-browser" class="text-muted size-4 shrink-0" />
-        <span class="flex min-w-0 flex-1 flex-col">
-          <span class="text-highlighted truncate text-xs">
-            {{ place.pageTitle }}
-          </span>
-          <span
-            v-if="place.builtBy"
-            class="text-muted text-2xs font-label truncate"
-          >
-            {{ t(`${K}.composition_built_by`, { component: place.builtBy }) }}
-          </span>
-        </span>
-        <span
-          class="text-muted group-hover/usage:text-highlighted flex shrink-0 items-center gap-1 text-xs"
-        >
-          {{ t(`${K}.go_to`) }}
-          <UIcon name="i-ph-arrow-right" class="size-3.5" />
-        </span>
-      </DmsRowButton>
+      />
     </section>
 
     <section

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import type { PreviewRect } from "../../utils/blockPreviewMessages";
-import type { MockupAnnotationStatus } from "../../utils/mockupAnnotations";
+import { rectStyle } from "../../utils/blockPreviewRects";
 import type { FramePoint } from "../../utils/mockupPins";
 import type { MockupPins } from "../../composables/block-preview/useMockupPins";
 import MockupPinCard from "./MockupPinCard.vue";
@@ -35,15 +34,6 @@ const unscaled = computed(() =>
     ? "calc(1 / var(--dms-zoom, 1))"
     : String(1 / (props.scale || 1)),
 );
-
-function box(rect: PreviewRect) {
-  return {
-    left: `${rect.x}px`,
-    top: `${rect.y}px`,
-    width: `${rect.width}px`,
-    height: `${rect.height}px`,
-  };
-}
 
 /** A pin's bubble, its tip, the bottom left corner, on `point`. */
 function pinStyle(point: FramePoint) {
@@ -80,9 +70,9 @@ const draft = computed(() => {
   return shown?.page === props.page ? shown.point : undefined;
 });
 
-function setOpenStatus(status: MockupAnnotationStatus): void {
+function resolveOpen(): void {
   const id = openPin.value?.note.id;
-  if (id) void props.pins.setStatus(id, status);
+  if (id) void props.pins.setStatus(id, "resolved");
 }
 
 function setOpenText(text: string): void {
@@ -116,7 +106,7 @@ function clientOf(event: PointerEvent | MouseEvent) {
     <div
       v-if="target?.kind === 'block'"
       class="outline-primary pointer-events-none absolute rounded-md outline-2 outline-dashed"
-      :style="box(target.rect)"
+      :style="rectStyle(target.rect)"
       data-dms-mockup-pin-target="block"
     />
     <div
@@ -165,7 +155,7 @@ function clientOf(event: PointerEvent | MouseEvent) {
       :read-only="pins.isReadOnly.value"
       :unsaved="pins.unsaved"
       @save="setOpenText"
-      @status="setOpenStatus"
+      @resolve="resolveOpen"
       @remove="pins.remove(openPin.note.id)"
       @close="pins.toggleCard(openPin.note.id)"
     />

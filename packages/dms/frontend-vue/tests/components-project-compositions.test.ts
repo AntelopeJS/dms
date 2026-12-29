@@ -131,11 +131,10 @@ async function mountGrid(props: {
         ...props,
         reach: undefined,
         selected: undefined,
-        usedOf: (composition: ProjectComposition) =>
-          composition.usedIn.reduce((sum, entry) => sum + entry.places, 0),
       }),
   });
   app.component("UIcon", UIcon);
+  app.provide(COMPONENTS_PROJECT, project(props.compositions));
   app.mount(root);
   await nextTick();
   return root;
@@ -143,18 +142,12 @@ async function mountGrid(props: {
 
 function project(list: readonly ProjectComposition[]) {
   const compositions = shallowRef(list);
-  const selected = ref<string>();
   return {
     compositions,
     placesOf: (name: string) => compositionPlaces(SHOP, name),
     usedOf: (composition: ProjectComposition) =>
       composition.usedIn.reduce((sum, entry) => sum + entry.places, 0),
-    elsewhereOf: (name: string) =>
-      compositions.value
-        .find((entry) => entry.name === name)
-        ?.usedIn.filter(({ mockup }) => mockup !== "shop") ?? [],
-    selected: computed(() => selected.value),
-    select: vi.fn((name: string) => (selected.value = name)),
+    select: vi.fn(),
     sketches: computed(() => []),
     goTo: vi.fn(),
     convert: vi.fn(),

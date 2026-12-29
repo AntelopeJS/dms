@@ -20,3 +20,43 @@ export function isOptionalString(
 ): boolean {
   return value === undefined || isString(value);
 }
+
+/** Plain data value: primitives, lists, and string-keyed records. */
+export type PlainValue =
+  | string
+  | number
+  | boolean
+  | null
+  | undefined
+  | readonly PlainValue[]
+  | { readonly [key: string]: PlainValue };
+
+function isPlainList(value: PlainValue): value is readonly PlainValue[] {
+  return Array.isArray(value);
+}
+
+function isPlainRecord(
+  value: PlainValue,
+): value is { readonly [key: string]: PlainValue } {
+  return isObject(value) && value !== null && !isPlainList(value);
+}
+
+/** Whether two plain values (primitives, lists and plain records) hold the same data. */
+export function isSameValue(left: PlainValue, right: PlainValue): boolean {
+  if (isPlainList(left) && isPlainList(right))
+    return (
+      left.length === right.length &&
+      left.every((item, index) => isSameValue(item, right.at(index)))
+    );
+  if (isPlainRecord(left) && isPlainRecord(right)) {
+    const keys = Object.keys(left);
+    return (
+      keys.length === Object.keys(right).length &&
+      keys.every(
+        (key) =>
+          Object.hasOwn(right, key) && isSameValue(left[key], right[key]),
+      )
+    );
+  }
+  return Object.is(left, right);
+}

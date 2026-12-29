@@ -24,7 +24,6 @@ const props = defineProps<{
   compositions: readonly ProjectComposition[];
   reach: ReadonlyMap<string, CardReach> | undefined;
   selected: string | undefined;
-  usedOf: (composition: ProjectComposition) => number;
 }>();
 const emit = defineEmits<{ select: [name: string] }>();
 const project = inject(COMPONENTS_PROJECT, undefined);
@@ -76,7 +75,7 @@ Drawn.props = ["composition"];
           {{ composition.name }}
         </span>
         <span class="text-muted ms-auto shrink-0 tabular-nums">
-          {{ props.usedOf(composition) }}×
+          {{ project?.usedOf(composition) ?? 0 }}×
         </span>
       </div>
       <div class="contents" data-dms-component-card-surface>

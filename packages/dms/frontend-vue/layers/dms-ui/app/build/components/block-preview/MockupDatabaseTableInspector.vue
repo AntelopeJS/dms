@@ -4,6 +4,8 @@ import { isNumber } from "../../../../../dms-core/app/utils/type-check";
 import type { JsonObject } from "../../utils/json";
 import { cellText } from "../../utils/mockupRows";
 import {
+  COLUMN_CELL_CLASSES,
+  COLUMN_ICON_CLASSES,
   columnIcon,
   type ExplorerColumnRole,
   type ExplorerTable,
@@ -26,18 +28,8 @@ type DrawerTab = "columns" | "rows";
 
 const { t } = useI18n();
 
-const ICON_CLASSES: Record<ExplorerColumnRole, string> = {
-  key: "text-warning",
-  relation: "text-primary",
-  plain: "text-dimmed",
-};
 const TYPE_CLASSES: Record<ExplorerColumnRole, string> = {
   key: "text-warning",
-  relation: "text-primary",
-  plain: "text-toned",
-};
-const CELL_CLASSES: Record<ExplorerColumnRole, string> = {
-  key: "text-muted",
   relation: "text-primary",
   plain: "text-toned",
 };
@@ -48,7 +40,7 @@ const columns = computed(() =>
   (props.table?.columns ?? []).map((column) => ({
     column,
     icon: columnIcon(column),
-    iconClass: ICON_CLASSES[column.role],
+    iconClass: COLUMN_ICON_CLASSES[column.role],
     typeClass: TYPE_CLASSES[column.role],
   })),
 );
@@ -235,7 +227,7 @@ const tabs = computed(() => [
                 :key="row.column.name"
                 class="border-default border-b-thin max-w-60 truncate px-2.5 py-1 text-xs whitespace-nowrap tabular-nums"
                 :class="[
-                  CELL_CLASSES[row.column.role],
+                  COLUMN_CELL_CLASSES[row.column.role],
                   isNumber(fixture[row.column.name]) ? 'text-right' : '',
                 ]"
               >

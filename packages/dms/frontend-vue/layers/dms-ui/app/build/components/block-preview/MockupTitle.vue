@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef } from "vue";
 import type { DropdownMenuItem } from "@nuxt/ui";
+import { MAX_TITLE_LENGTH } from "../../utils/mockup";
 import type { MockupShortcutId } from "../../utils/mockupShortcuts";
+import { settleOnKey } from "../../utils/settleOnKey";
 import MockupPlaceLink from "./MockupPlaceLink.vue";
 
 /**
@@ -17,21 +19,17 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ rename: [title: string]; leave: [] }>();
 
-const MAX_TITLE_LENGTH = 120;
-
 const { t } = useI18n();
 const isEditing = ref(false);
 const isRefused = ref(false);
 const draft = ref("");
 const field = useTemplateRef<HTMLElement>("field");
-let isSettled = true;
 let opened = "";
 
 async function start(): Promise<void> {
   opened = props.title;
   draft.value = opened;
   isRefused.value = false;
-  isSettled = false;
   isEditing.value = true;
   await nextTick();
   const input = field.value?.querySelector("input");
@@ -40,18 +38,16 @@ async function start(): Promise<void> {
 }
 
 function save(): void {
-  if (isSettled) return;
+  if (!isEditing.value) return;
   const next = draft.value.trim();
   isRefused.value = next === "";
   if (isRefused.value) return;
-  isSettled = true;
   isEditing.value = false;
   if (next !== opened) emit("rename", next);
 }
 
 function cancel(): void {
-  if (isSettled) return;
-  isSettled = true;
+  if (!isEditing.value) return;
   isEditing.value = false;
 }
 
@@ -71,12 +67,6 @@ const menuContent = {
     if (isEditing.value) event.preventDefault();
   },
 };
-
-function settleOnKey(event: KeyboardEvent, settle: () => void): void {
-  if (event.isComposing) return;
-  event.preventDefault();
-  settle();
-}
 
 function onBlur(): void {
   if (draft.value.trim() === "") cancel();

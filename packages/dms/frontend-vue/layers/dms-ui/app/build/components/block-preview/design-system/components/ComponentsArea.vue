@@ -110,7 +110,6 @@ const tuning = useComponentsDesign(design);
 useForcedStates();
 
 const reach = shallowRef<ReachTest>();
-const offscreen = ref(0);
 const canvasView =
   useTemplateRef<InstanceType<typeof ComponentsCanvas>>("canvasView");
 const focusView =
@@ -184,9 +183,7 @@ provide(IN_BLOCK_PREVIEW_KEY, true);
 provide(COMPONENTS_PROJECT, {
   compositions: compositions.list,
   placesOf,
-  elsewhereOf,
   usedOf,
-  selected: computed(() => canvas.selected.value?.composition),
   select: (composition) =>
     canvas.select({ card: COMPOSITIONS_CARD, composition }, { reveal: false }),
   sketches: computed(() => (spec.value ? mockupSketches(spec.value) : [])),
@@ -359,7 +356,6 @@ function converted(pointer: string, node: MockupSpecNode): void {
       />
       <ComponentsCanvas
         ref="canvasView"
-        v-model:offscreen="offscreen"
         :canvas="canvas"
         :chain="chain"
         :pages-of="pagesOf"
@@ -423,7 +419,7 @@ function converted(pointer: string, node: MockupSpecNode): void {
         :selected="canvas.selected.value"
         :sample-label="sampleLabel"
         :usages="usages"
-        :offscreen="reach && !focusNode ? offscreen : 0"
+        :offscreen="reach && !focusNode ? (canvasView?.offscreen ?? 0) : 0"
         :compositions="compositions"
         :places-of="placesOf"
         :elsewhere-of="elsewhereOf"

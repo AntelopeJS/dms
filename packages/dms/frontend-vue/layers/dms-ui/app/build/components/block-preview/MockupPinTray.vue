@@ -48,7 +48,7 @@ const { t } = useI18n();
           :number="entry.number"
           :unsaved="pins.unsaved"
           @save="(text) => pins.setText(entry.note.id, text)"
-          @status="(status) => pins.setStatus(entry.note.id, status)"
+          @resolve="pins.setStatus(entry.note.id, 'resolved')"
           @remove="pins.remove(entry.note.id)"
           @close="pins.toggleCard(entry.note.id)"
         />

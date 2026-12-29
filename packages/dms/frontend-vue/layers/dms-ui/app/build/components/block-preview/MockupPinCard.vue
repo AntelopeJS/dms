@@ -1,14 +1,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from "vue";
 import { useEventListener } from "@vueuse/core";
-import type {
-  MockupAnnotation,
-  MockupAnnotationStatus,
-} from "../../utils/mockupAnnotations";
+import type { MockupAnnotation } from "../../utils/mockupAnnotations";
 
 /**
  * The card of one pin: the note being written for a new pin, or a note left
- * before, whose text is edited in place and which is resolved, reopened or
+ * before, whose text is edited in place and which is resolved or
  * deleted from here. Escape closes it, Ctrl or Cmd with Enter saves. Only a
  * new pin's card has a button that closes it, Cancel. A read-only card, on a pin of a past version, shows the note and its status:
  * open, or resolved and on which version. A note pinned on a named state of
@@ -35,7 +32,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   save: [text: string];
   close: [];
-  status: [status: MockupAnnotationStatus];
+  resolve: [];
   remove: [];
 }>();
 
@@ -145,18 +142,16 @@ onBeforeUnmount(() => {
       <p class="text-default text-sm break-words whitespace-pre-wrap">
         {{ note.text }}
       </p>
-      <div class="flex items-center gap-2">
-        <span
-          class="text-muted flex items-center gap-1 text-xs"
-          :data-dms-mockup-pin-state="note.status"
-        >
-          <UIcon
-            :name="note.status === 'open' ? 'i-ph-circle' : 'i-ph-check-bold'"
-            class="size-3.5"
-          />
-          {{ stateLabel }}
-        </span>
-      </div>
+      <span
+        class="text-muted flex items-center gap-1 text-xs"
+        :data-dms-mockup-pin-state="note.status"
+      >
+        <UIcon
+          :name="note.status === 'open' ? 'i-ph-circle' : 'i-ph-check-bold'"
+          class="size-3.5"
+        />
+        {{ stateLabel }}
+      </span>
     </template>
     <UTextarea
       v-else
@@ -173,15 +168,11 @@ onBeforeUnmount(() => {
           size="xs"
           color="neutral"
           variant="outline"
-          :icon="note.status === 'open' ? 'i-ph-check' : 'i-ph-arrow-u-up-left'"
+          icon="i-ph-check"
           data-dms-mockup-pin-status
-          @click="emit('status', note.status === 'open' ? 'resolved' : 'open')"
+          @click="emit('resolve')"
         >
-          {{
-            note.status === "open"
-              ? t("dms.mockup.resolve")
-              : t("dms.mockup.reopen")
-          }}
+          {{ t("dms.mockup.resolve") }}
         </UButton>
         <UButton
           size="xs"

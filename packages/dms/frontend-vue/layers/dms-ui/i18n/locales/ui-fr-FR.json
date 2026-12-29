@@ -1250,7 +1250,6 @@
       "banner_place": "Cliquez sur la page pour placer {name}",
       "banner_cancel": "pour annuler",
       "resolve": "Résoudre",
-      "reopen": "Rouvrir",
       "build": "Construire",
       "build_page": {
         "place": "Build",
@@ -1621,7 +1620,6 @@
       "database_show_all": "Afficher toutes les tables",
       "components_show_all": "Afficher tous les composants",
       "database_tables": "Tables",
-      "database_no_tables": "La base de données n’a aucune table.",
       "database_search": "Rechercher des lignes",
       "database_no_rows": "Cette table n’a aucune ligne.",
       "database_inspector_empty_title": "Rien de sélectionné",

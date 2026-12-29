@@ -121,10 +121,6 @@ function toggleSort(columnId: string) {
   tableSharedData.value.sortingState.value = [];
 }
 
-function resetToDefault() {
-  tableSharedData?.value?.resetSorting();
-}
-
 const uiTableMenuSortVariant = atomTheme("tableMenuSort", theme);
 const uiTableMenuSort = computed(() => uiTableMenuSortVariant());
 </script>
@@ -182,7 +178,7 @@ const uiTableMenuSort = computed(() => uiTableMenuSortVariant());
         color="neutral"
         variant="ghost"
         :class="uiTableMenuSort.reset()"
-        @click="resetToDefault"
+        @click="tableSharedData?.resetSorting()"
       >
         <Icon
           name="i-ph-arrow-counter-clockwise"

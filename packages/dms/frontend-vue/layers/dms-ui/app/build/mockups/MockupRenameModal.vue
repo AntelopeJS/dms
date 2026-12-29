@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from "vue";
-import type { MockupSummary } from "../utils/mockup";
+import { MAX_TITLE_LENGTH, type MockupSummary } from "../utils/mockup";
 import { isMockupName } from "../utils/mockupCard";
 import type { MockupRenameRequest } from "./manage";
 
@@ -13,9 +13,6 @@ const mockup = defineModel<MockupSummary | undefined>("mockup", {
 });
 const props = defineProps<{ saving: boolean }>();
 const emit = defineEmits<{ submit: [change: MockupRenameRequest] }>();
-
-/** The most characters the mockup API takes for a title. */
-const MAX_TITLE_LENGTH = 120;
 
 const { t } = useI18n();
 const formId = useId();
