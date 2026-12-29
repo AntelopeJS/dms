@@ -270,9 +270,10 @@ describe("[unit] interfaces/dms/page — header availability reads the route par
     expect(options.headerActionsParams).to.deep.equal({ id: "missing" });
   });
 
-  it("reads a path's parameters against the page's pattern", () => {
-    expect(pageParamsOf("/a/:id/b", "/a/p1/b")).to.deep.equal({ id: "p1" });
+  it("reads a path's parameters against the page's pattern, decoded once the path is split, a malformed one as written", () => {
+    expect(pageParamsOf("/a/:id/b", "/a/1%2F2/b")).to.deep.equal({ id: "1/2" });
     expect(pageParamsOf("/a/:id/b", "/a/p1/c")).to.deep.equal({});
+    expect(pageParamsOf("/a/:id", "/a/100%")).to.deep.equal({ id: "100%" });
   });
 });
 
@@ -289,6 +290,7 @@ const SITES = new Map<string, SiteRecord>([
     { _id: "s1", address: "1 rue de l'Église, Liège", owner: { id: "u&1" } },
   ],
   ["locked", { address: "Gare", locked: true }],
+  ["a@b.c", { address: "Poste" }],
 ]);
 let pattern = "";
 let notePattern = "";
@@ -330,6 +332,12 @@ function registerRecordCases(): void {
     expect(byId(options, "edit")).to.not.have.property("requiresRecord");
     expect(options).to.not.have.property("record");
     expect(options.headerActionsParams).to.deep.equal({ id: "s1" });
+  });
+
+  it("finds the record of an id its address holds percent-encoded, as the link of a menu entry writes it (fails when the loader gets `a%40b.c`)", async () => {
+    const options = await served(encodeURIComponent("a@b.c"));
+    expect(options.recordStatus).to.equal("found");
+    expect(options.headerActionsParams).to.deep.equal({ id: "a@b.c" });
   });
 
   it("fills the options of the component a modal opens, encoded in a URL and raw elsewhere", async () => {

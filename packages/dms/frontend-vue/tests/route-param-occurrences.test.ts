@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { extractRouteParams } from "../layers/dms-core/app/composables/page/useSiteLayout";
+import { fillRouteParams } from "../layers/dms-core/app/utils/pageQuery";
 import { replaceUrlVariables } from "../layers/dms-ui/app/composables/form/useForm";
 import { defined } from "./helpers/defined";
 
@@ -58,11 +59,32 @@ describe("extractRouteParams", () => {
     });
   });
 
+  it("reads a value decoded, a separator in it included, and keeps a malformed one as written (fails when a page gets the text of the address)", () => {
+    const idOf = (segment: string) =>
+      extractRouteParams("/customers/:id/edit", `/customers/${segment}/edit`);
+    expect(idOf("a%40b.c")).toEqual({ id: "a@b.c" });
+    expect(idOf("%C3%89t%C3%A9%201%2F2")).toEqual({ id: "Été 1/2" });
+    expect(idOf("100%25")).toEqual({ id: "100%" });
+    expect(idOf("100%")).toEqual({ id: "100%" });
+  });
+
   it("still refuses a path the pattern does not match", () => {
     expect(extractRouteParams(NESTED_FORM_PATTERN, "/workspaces/ws-1")).toBe(
       null,
     );
   });
+});
+
+describe("fillRouteParams", () => {
+  it.each(["a@b.c", "Été 1/2", "100%", "a:b", "$&"])(
+    "names %s in one segment of the layout route, which reads it back (fails when a decoded value is written raw)",
+    (id) => {
+      const pattern = "/p/customers/:id/pagelayout";
+      const url = fillRouteParams(pattern, { id });
+      expect(url).toBe(`/p/customers/${encodeURIComponent(id)}/pagelayout`);
+      expect(extractRouteParams(pattern, url)).toEqual({ id });
+    },
+  );
 });
 
 describe("form URL variables on a repeated placeholder", () => {
