@@ -1,4 +1,4 @@
-import { isString } from "../../../../dms-core/app/utils/type-check";
+import { readAsDataUrl } from "../composables/block-preview/previewCaptureAssets";
 import { OVERVIEW_FRAME_WIDTH } from "../utils/mockupOverview";
 import type { CustomerPicture } from "./customerFile";
 
@@ -8,19 +8,6 @@ const THUMBNAIL_WIDTH = 640;
 const MAX_SIDE = 16_383;
 
 const QUALITY = { thumbnail: 0.8, full: 0.9 } as const;
-
-function dataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    const unread = () => reject(new Error("a picture could not be read"));
-    reader.onload = () => {
-      if (isString(reader.result)) resolve(reader.result);
-      else unread();
-    };
-    reader.onerror = unread;
-    reader.readAsDataURL(blob);
-  });
-}
 
 /** `bitmap` drawn `width` wide, as WebP, or as JPEG in a browser that writes no WebP and would answer a PNG many times the size. */
 async function encoded(
@@ -43,7 +30,7 @@ async function encoded(
   const webp = await blobOf("image/webp");
   const blob = webp?.type === "image/webp" ? webp : await blobOf("image/jpeg");
   if (!blob) throw new Error("the browser could not write a picture");
-  return dataUrl(blob);
+  return readAsDataUrl(blob);
 }
 
 /** The two pictures the file holds of a page, from the PNG the export drew of it. */

@@ -33,12 +33,10 @@ export function formatArchivedCount(
   formattedCount: string,
   label?: string,
 ): string {
-  if (!label) {
-    return translate(
-      "dms.table.archived_count",
-      { count: formattedCount },
-      count,
-    );
-  }
-  return formatCountLabel(translate, count, formattedCount, label);
+  return formatCountLabel(
+    translate,
+    count,
+    formattedCount,
+    label || "$dms.table.archived_count",
+  );
 }

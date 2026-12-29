@@ -20,6 +20,11 @@ import { dayTimeZone } from "../../data-types/cellHelpers";
 import { evaluateRowActionRule } from "#dms-core/app/utils/row-action-rule-evaluator";
 import { isGroupValue } from "./displayOptions";
 import { sortValueKind } from "./sortableColumns";
+import {
+  DAYS_PER_WEEK,
+  addDays,
+  startOfWeek,
+} from "../../calendar/calendarTime";
 import { isNumber, isObject, isString } from "#dms-core/app/utils/type-check";
 import type { DataTypeFormatter } from "#dms-core/app/composables/data-types/useDataType";
 
@@ -32,11 +37,7 @@ export const NO_GROUP_KEY = "";
  */
 export const PINNED_GROUP_KEY = "\u0000pinned";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-const DAYS_PER_WEEK = 7;
-
-const EPOCH_WEEKDAY = 4;
-const DAY_KEY_LENGTH = 10;
+const EPOCH_DAY = "1970-01-01";
 
 const toDate = (value: Parameters<DataTypeFormatter>[0]): Date | undefined => {
   if (!isString(value) && !isNumber(value) && !(value instanceof Date)) {
@@ -47,15 +48,10 @@ const toDate = (value: Parameters<DataTypeFormatter>[0]): Date | undefined => {
   return Number.isNaN(date.getTime()) ? undefined : date;
 };
 
-const dayKeyOfNumber = (dayNumber: number): string =>
-  new Date(dayNumber * DAY_MS).toISOString().slice(0, DAY_KEY_LENGTH);
-
-/** The first day of the week `dayNumber` falls in, as a day number. */
-function weekStartDay(dayNumber: number, weekStart: number): number {
-  const daysSinceStart =
-    (dayNumber + EPOCH_WEEKDAY - weekStart) % DAYS_PER_WEEK;
-  return dayNumber - ((daysSinceStart + DAYS_PER_WEEK) % DAYS_PER_WEEK);
-}
+const dayOf = (
+  date: Date,
+  zone: Parameters<typeof regionalDayNumber>[1],
+): string => addDays(EPOCH_DAY, regionalDayNumber(date, zone));
 
 function valueKey(value: Parameters<DataTypeFormatter>[0]): string {
   if (value === null || value === undefined) return NO_GROUP_KEY;
@@ -77,16 +73,13 @@ const GROUP_KEY_READERS: Record<TableViewGroupBy, GroupKeyReader> = {
   value: (value) => valueKey(value),
   day: (value, _locale, zone) => {
     const date = toDate(value);
-    return date ? dayKeyOfNumber(regionalDayNumber(date, zone)) : NO_GROUP_KEY;
+    return date ? dayOf(date, zone) : NO_GROUP_KEY;
   },
   week: (value, locale, zone) => {
     const date = toDate(value);
-    if (!date) return NO_GROUP_KEY;
-    const start = weekStartDay(
-      regionalDayNumber(date, zone),
-      regionalWeekStart(locale),
-    );
-    return dayKeyOfNumber(start);
+    return date
+      ? startOfWeek(dayOf(date, zone), regionalWeekStart(locale))
+      : NO_GROUP_KEY;
   },
 };
 
@@ -184,12 +177,11 @@ export function groupFilter(
 ): TableFilter | undefined {
   if (key === NO_GROUP_KEY) return undefined;
   if (by === "value") return { accessorKey, mode: "is", value: key };
-  const firstDay = Date.parse(`${key}T00:00:00Z`) / DAY_MS;
-  const lastDay = by === "week" ? firstDay + DAYS_PER_WEEK - 1 : firstDay;
+  const lastDay = by === "week" ? addDays(key, DAYS_PER_WEEK - 1) : key;
   return {
     accessorKey,
     mode: "is_between",
-    value: `${key},${dayKeyOfNumber(lastDay)}`,
+    value: `${key},${lastDay}`,
   };
 }
 
@@ -274,14 +266,14 @@ export function orderGroupedRows<
   const sort = withinGroupSort(picked, grouped);
   if (!sort) return rows;
   const groupOf = new Map<string, number>();
-  const entries = rows.map((row, index) => {
+  const entries = rows.map((row) => {
     const key = groupedRowKey(row, grouped, locale, pinnedRows);
     let group = groupOf.get(key);
     if (group === undefined) {
       group = groupOf.size;
       groupOf.set(key, group);
     }
-    return { row, index, group };
+    return { row, group };
   });
   const direction = sort.desc ? -1 : 1;
   const valueOf = (row: T): Parameters<typeof compareValues>[0] =>
@@ -290,8 +282,7 @@ export function orderGroupedRows<
     .sort(
       (a, b) =>
         a.group - b.group ||
-        direction * compareValues(valueOf(a.row), valueOf(b.row)) ||
-        a.index - b.index,
+        direction * compareValues(valueOf(a.row), valueOf(b.row)),
     )
     .map((entry) => entry.row);
 }

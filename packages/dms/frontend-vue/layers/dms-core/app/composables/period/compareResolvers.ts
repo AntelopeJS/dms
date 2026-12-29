@@ -5,7 +5,8 @@ const NON_OVERLAP_GAP_MS = 1;
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
-function isLocalMidnight(date: Date): boolean {
+/** @internal */
+export function isLocalMidnight(date: Date): boolean {
   const { hours, minutes, seconds, milliseconds } = readerClock().wall(date);
   return hours === 0 && minutes === 0 && seconds === 0 && milliseconds === 0;
 }

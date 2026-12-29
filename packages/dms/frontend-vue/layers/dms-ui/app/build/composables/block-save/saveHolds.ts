@@ -15,14 +15,11 @@ export function createHolds() {
       };
     },
     async settled(keys: string[]): Promise<void> {
-      for (;;) {
-        const running = keys.flatMap((key) => {
-          const promise = held.get(key);
-          return promise === undefined ? [] : [promise];
-        });
-        if (!running.length) return;
-        await Promise.all(running);
-      }
+      const running = keys.flatMap((key) => {
+        const promise = held.get(key);
+        return promise === undefined ? [] : [promise];
+      });
+      if (running.length) await Promise.all(running);
     },
   };
 }

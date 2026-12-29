@@ -1,4 +1,4 @@
-import type { VNode, VNodeChild } from "vue";
+import type { VNodeChild } from "vue";
 import type {
   DataType,
   DataTypeFormatter,
@@ -6,7 +6,6 @@ import type {
 import { isString } from "#dms-core/app/utils/type-check";
 import UIcon from "@nuxt/ui/runtime/vue/components/Icon.vue";
 import { childOf, isSet, toneClass } from "./cellHelpers";
-import { uiColorVar } from "../../utils/tone";
 import { getAppTranslation } from "../../../../../dms-core/app/composables/translation/useTranslation";
 import { publicComponent } from "../../registry/publicComponent";
 
@@ -68,32 +67,13 @@ function renderStatusPill(label: string, color: string) {
 function renderSelectItem(item: SelectItem) {
   const { processI18n } = getAppTranslation();
   const label = processI18n(item.label);
-  if (!item.icon && !item.iconColor && !item.textColor) return label;
-
-  const statusColor = item.textColor ?? item.iconColor;
+  const statusColor = item.textColor || item.iconColor;
   if (statusColor) return renderStatusPill(label, statusColor);
-
-  const children: VNode[] = [];
-  if (item.icon) {
-    children.push(
-      h(UIcon, {
-        name: item.icon,
-        class: "size-4 shrink-0",
-        style: { color: uiColorVar(item.iconColor) },
-      }),
-    );
-  }
-  children.push(
-    h(
-      "span",
-      {
-        style: { color: uiColorVar(item.textColor) },
-      },
-      label,
-    ),
-  );
-
-  return h("span", { class: "inline-flex items-center gap-1.5" }, children);
+  if (!item.icon) return label;
+  return h("span", { class: "inline-flex items-center gap-1.5" }, [
+    h(UIcon, { name: item.icon, class: "size-4 shrink-0" }),
+    h("span", label),
+  ]);
 }
 
 function renderSelect(value: CellValue, options?: CellOptions) {

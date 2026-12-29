@@ -6,7 +6,6 @@ import { namesRowField } from "#dms-core/app/utils/url-interpolation";
 import type { CustomButton } from "../../../composables/table-view/types/custom-button";
 import type { ActionTarget } from "../../../composables/table-view/types/action-target";
 import type { CustomRowAction } from "../../../types/row-action";
-import type { ActionTargetsConfig } from "./useActionTargets";
 import type { createActionTargetRunner } from "./actionTargetConfirmation";
 import type { TargetRows } from "./actionTargetRows";
 import {
@@ -23,11 +22,6 @@ import {
   isDeepLinkAction,
 } from "../table-view/utils/recordLink";
 import { dropRowTokens } from "../../utils/urlVariables";
-import {
-  handleComponentTarget,
-  type ComponentTargetContext,
-} from "./actionTargetContainers";
-import type { createSidePanelHandler } from "./actionTargetSidePanel";
 import { detach } from "../detach";
 
 /** What started an action besides its button or its row. */
@@ -162,34 +156,15 @@ export function createCustomActions(
 }
 
 export function createMissingRowHandler(
-  config: ActionTargetsConfig,
-  processI18n: ReturnType<typeof useTranslation>["processI18n"],
-  componentContext: ComponentTargetContext,
-  handleSidePanelTarget: ReturnType<typeof createSidePanelHandler>,
+  handleActionTarget: ReturnType<typeof createActionTargetRunner>,
 ) {
   return (action: CustomRowAction, id: string) => {
     if (!hasMissingRowState(action)) return;
-    if (action.target.type === "drawer") {
-      handleComponentTarget(
-        {
-          target: action.target,
-          title: processI18n(action.target.title || action.label),
-          description: processI18n(action.target.description || ""),
-          containerId: `${config.pageId}-${config.componentId}-${action.target.type}`,
-          deepLink: isDeepLinkAction(action),
-          missingId: id,
-        },
-        componentContext,
-      );
-      return;
-    }
-    if (action.target.type !== "sidePanel") return;
-    handleSidePanelTarget({
-      target: action.target,
-      title: processI18n(action.target.title || action.label),
-      containerId: `${config.pageId}-${config.componentId}-${action.target.type}`,
-      deepLink: isDeepLinkAction(action),
-      missingId: id,
-    });
+    detach(
+      handleActionTarget(action.target, action.label, undefined, undefined, {
+        deepLink: isDeepLinkAction(action),
+        missingId: id,
+      }),
+    );
   };
 }

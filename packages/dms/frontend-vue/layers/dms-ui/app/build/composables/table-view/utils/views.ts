@@ -9,6 +9,7 @@ import type {
   TableFilter,
 } from "../../../components/table/TableRoot.vue";
 import { mergeColumnOrder } from "../../table/utils/columnOrder";
+import { isSameSorting } from "./sortableColumns";
 import { isFilterEffective } from "./tableQuery";
 import type { LocationQuery } from "#dms/frontend-module";
 
@@ -132,9 +133,6 @@ function isSameVisibility(a: VisibilityState, b: VisibilityState): boolean {
   return [...keys].every((key) => (a[key] ?? true) === (b[key] ?? true));
 }
 
-const sortKey = (sorting: SortingState): string[] =>
-  sorting.map((entry) => `${entry.id}:${entry.desc ? "desc" : "asc"}`);
-
 /**
  * Whether two table states show the same rows the same way: a filter with no
  * value counts for nothing, a search is compared trimmed, a column order on
@@ -151,7 +149,7 @@ export function isSameTableState(
       effectiveFilterKeys(b.filters),
     ) &&
     a.search.trim() === b.search.trim() &&
-    isSameList(sortKey(a.sorting), sortKey(b.sorting)) &&
+    isSameSorting(a.sorting, b.sorting) &&
     isSameVisibility(a.visibility, b.visibility) &&
     isSameList(
       mergeColumnOrder(a.order, declaredColumnOrder),

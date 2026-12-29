@@ -3,7 +3,6 @@ import type { ModelRef, Ref } from "vue";
 import type {
   Data,
   TableEmits,
-  TableFilter,
   TableProps,
 } from "../../components/table/TableRoot.vue";
 import {
@@ -14,12 +13,6 @@ import {
   getSortedRowModel,
   useVueTable,
   type ColumnPinningState,
-  type ColumnSizingState,
-  type ExpandedState,
-  type PaginationState,
-  type RowSelectionState,
-  type SortingState,
-  type VisibilityState,
 } from "@tanstack/vue-table";
 import { rowKeyOf } from "./utils/rowId";
 import {
@@ -27,7 +20,7 @@ import {
   type LabeledColumn,
   type TableStyleSlots,
 } from "./useTableColumns";
-import { useTableStates } from "./useTableStates";
+import { useTableStates, type TableStates } from "./useTableStates";
 import { columnLabel } from "./types";
 import {
   ALWAYS_PINNED_LEFT_COLUMN_IDS,
@@ -61,18 +54,7 @@ const applyAlwaysPinned = (
 interface UseTableProps<T> {
   tableProps: TableProps<T>;
   emits: TableEmits<T>;
-  states: {
-    globalFilterState: ModelRef<string>;
-    columnFiltersState: ModelRef<TableFilter[]>;
-    columnOrderState: ModelRef<string[]>;
-    columnVisibilityState: ModelRef<VisibilityState>;
-    columnPinningState: ModelRef<ColumnPinningState>;
-    columnSizingState: ModelRef<ColumnSizingState>;
-    rowSelectionState: ModelRef<RowSelectionState>;
-    sortingState: ModelRef<SortingState>;
-    expandedState: ModelRef<ExpandedState>;
-    paginationState: ModelRef<PaginationState>;
-  };
+  states: TableStates;
   ui: ComputedRef<TableStyleSlots>;
   /** Adds the expander column (the table renders an `expanded` slot). */
   expandable?: boolean;
@@ -153,7 +135,7 @@ export const useTable = <T extends Data>(props: UseTableProps<T>) => {
     props.tableProps.columnFiltersOptions?.manualFiltering;
   const isManualSorting = props.tableProps.sortingOptions?.manualSorting;
 
-  const tableConfig = shallowRef({
+  const table = useVueTable({
     data: tableData,
 
     get columns() {
@@ -191,8 +173,6 @@ export const useTable = <T extends Data>(props: UseTableProps<T>) => {
 
     getCoreRowModel: getCoreRowModel(),
   });
-
-  const table = useVueTable(tableConfig.value);
 
   watch(
     () => props.tableProps.paginationOptions?.rowCount,

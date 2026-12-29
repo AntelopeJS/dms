@@ -3,7 +3,6 @@ import { isObject, isNumber } from "#dms-core/app/utils/type-check";
 import type { DropdownMenuItem } from "@nuxt/ui/components/DropdownMenu.vue";
 import { get } from "@nuxt/ui/runtime/utils/index.js";
 import { rowIdOf } from "./utils/rowId";
-import { createMenuItem } from "./utils/menuItemFactory";
 import {
   FormContainerType,
   DEFAULT_FORM_CONTAINER_TYPE,
@@ -80,7 +79,7 @@ const normalizedConfigOf = <T extends Data>(
   return isObject(actionConfig) ? actionConfig : undefined;
 };
 
-export const isOffMode = <T extends Data>(
+const isOffMode = <T extends Data>(
   context: TableColumnContext<T>,
   descriptor: RowActionDescriptor,
 ): boolean => {
@@ -145,7 +144,7 @@ const actionAvailability = <T extends Data>(
 };
 
 /** Whether a row shows the action: enabled, or kept off with a reason to show. */
-export const isOffered = (descriptor: RowActionDescriptor): boolean =>
+const isOffered = (descriptor: RowActionDescriptor): boolean =>
   !descriptor.disabled || !!descriptor.disabledReason;
 
 export const menuLabel = <T extends Data>(
@@ -164,39 +163,37 @@ export const menuLabel = <T extends Data>(
     : t("dms.table.row_actions");
 };
 
-const buildCopyLinkOnSelect = <T extends Data>(
+const copyRowLink = async <T extends Data>(
   context: TableColumnContext<T>,
   rowData: T,
 ) => {
   const { config, t, router, toast, copyToClipboard } = context;
-  return async () => {
-    let itemUrl: string;
-    const currentRoute = router.currentRoute.value;
+  let itemUrl: string;
+  const currentRoute = router.currentRoute.value;
 
-    const containerType =
-      config.formContainer?.type ?? DEFAULT_FORM_CONTAINER_TYPE;
-    const viewPageUrl =
-      containerType === FormContainerType.page
-        ? config.formPages?.view
-        : undefined;
-    if (viewPageUrl) {
-      const itemId = rowIdOf(rowData, config.rowIdKey);
-      itemUrl = `${window.location.origin}${fillFormPageUrl(viewPageUrl, config.routeParams, itemId)}`;
-    } else {
-      const updatedQuery = {
-        ...currentRoute.query,
-        [`${config.componentId}:id`]: rowIdOf(rowData, config.rowIdKey),
-      };
-      itemUrl = `${window.location.origin}${currentRoute.path}?${new URLSearchParams(updatedQuery).toString()}`;
-    }
+  const containerType =
+    config.formContainer?.type ?? DEFAULT_FORM_CONTAINER_TYPE;
+  const viewPageUrl =
+    containerType === FormContainerType.page
+      ? config.formPages?.view
+      : undefined;
+  if (viewPageUrl) {
+    const itemId = rowIdOf(rowData, config.rowIdKey);
+    itemUrl = `${window.location.origin}${fillFormPageUrl(viewPageUrl, config.routeParams, itemId)}`;
+  } else {
+    const updatedQuery = {
+      ...currentRoute.query,
+      [`${config.componentId}:id`]: rowIdOf(rowData, config.rowIdKey),
+    };
+    itemUrl = `${window.location.origin}${currentRoute.path}?${new URLSearchParams(updatedQuery).toString()}`;
+  }
 
-    await copyToClipboard(itemUrl);
+  await copyToClipboard(itemUrl);
 
-    toast.add({
-      title: t("dms.table.link_copied"),
-      color: Color.success,
-    });
-  };
+  toast.add({
+    title: t("dms.table.link_copied"),
+    color: Color.success,
+  });
 };
 
 const copyLinkAfterConfirm = async <T extends Data>(
@@ -213,7 +210,7 @@ const copyLinkAfterConfirm = async <T extends Data>(
     });
     if (!isConfirmed) return;
   }
-  await buildCopyLinkOnSelect(context, rowData)();
+  await copyRowLink(context, rowData);
 };
 
 /** Runs an action on the row a descriptor stands for; a descriptor built for no row selects nothing. */
@@ -267,72 +264,50 @@ const buildBuiltInActionDescriptors = <T extends Data>(
 ): RowActionDescriptor[] => {
   const { config, t } = context;
   const shown: Data = rowData ?? {};
+  const builtIn = (
+    key: BuiltInRowActionKey,
+    labelKey: string,
+    icon: string,
+    act: (row: T) => void,
+    color?: Color,
+  ): RowActionDescriptor => ({
+    key,
+    label: builtInLabel(context, key, t(labelKey)),
+    icon: builtInIcon(context, key, icon),
+    onSelect: onRow(rowData, act),
+    ...actionAvailability(context, config.rowActions?.[key], shown),
+    visible: isBuiltInActionInline(key, config.rowActions?.[key]),
+    ...(color && { color }),
+  });
   return [
-    {
-      key: "copyLink",
-      label: builtInLabel(context, "copyLink", t("dms.button.copy_link")),
-      icon: builtInIcon(context, "copyLink", "i-ph-link"),
-      onSelect: onRow(rowData, (row) => copyLinkAfterConfirm(context, row)),
-      ...actionAvailability(context, config.rowActions?.copyLink, shown),
-      visible: isBuiltInActionInline("copyLink", config.rowActions?.copyLink),
-    },
-    {
-      key: "details",
-      label: builtInLabel(context, "details", t("dms.button.details")),
-      icon: builtInIcon(context, "details", "i-ph-info"),
-      onSelect: onRow(rowData, (row) => config.emits("details", row)),
-      ...actionAvailability(context, config.rowActions?.details, shown),
-      visible: isBuiltInActionInline("details", config.rowActions?.details),
-    },
-    {
-      key: "edit",
-      label: builtInLabel(context, "edit", t("dms.button.edit")),
-      icon: builtInIcon(context, "edit", "i-ph-pencil"),
-      onSelect: onRow(rowData, (row) => config.emits("edit", row)),
-      ...actionAvailability(context, config.rowActions?.edit, shown),
-      visible: isBuiltInActionInline("edit", config.rowActions?.edit),
-    },
-    {
-      key: "duplicate",
-      label: builtInLabel(context, "duplicate", t("dms.button.duplicate")),
-      icon: builtInIcon(context, "duplicate", "i-ph-copy"),
-      onSelect: onRow(rowData, (row) =>
-        config.emits("duplicate", rowIdOf(row, config.rowIdKey)),
-      ),
-      ...actionAvailability(context, config.rowActions?.duplicate, shown),
-      visible: isBuiltInActionInline("duplicate", config.rowActions?.duplicate),
-    },
-    {
-      key: "delete",
-      label: builtInLabel(context, "delete", t("dms.button.delete")),
-      icon: builtInIcon(context, "delete", "i-ph-trash"),
-      onSelect: onRow(rowData, (row) =>
-        config.emits("delete", [rowIdOf(row, config.rowIdKey)]),
-      ),
-      ...actionAvailability(context, config.rowActions?.delete, shown),
-      visible: isBuiltInActionInline("delete", config.rowActions?.delete),
-      color: Color.error,
-    },
-    {
-      key: "archive",
-      label: builtInLabel(context, "archive", t("dms.button.archive")),
-      icon: builtInIcon(context, "archive", "i-ph-archive"),
-      onSelect: onRow(rowData, (row) =>
-        config.emits("archive", [rowIdOf(row, config.rowIdKey)]),
-      ),
-      ...actionAvailability(context, config.rowActions?.archive, shown),
-      visible: isBuiltInActionInline("archive", config.rowActions?.archive),
-    },
-    {
-      key: "restore",
-      label: builtInLabel(context, "restore", t("dms.button.restore")),
-      icon: builtInIcon(context, "restore", "i-ph-arrow-counter-clockwise"),
-      onSelect: onRow(rowData, (row) =>
-        config.emits("restore", [rowIdOf(row, config.rowIdKey)]),
-      ),
-      ...actionAvailability(context, config.rowActions?.restore, shown),
-      visible: isBuiltInActionInline("restore", config.rowActions?.restore),
-    },
+    builtIn("copyLink", "dms.button.copy_link", "i-ph-link", (row) =>
+      copyLinkAfterConfirm(context, row),
+    ),
+    builtIn("details", "dms.button.details", "i-ph-info", (row) =>
+      config.emits("details", row),
+    ),
+    builtIn("edit", "dms.button.edit", "i-ph-pencil", (row) =>
+      config.emits("edit", row),
+    ),
+    builtIn("duplicate", "dms.button.duplicate", "i-ph-copy", (row) =>
+      config.emits("duplicate", rowIdOf(row, config.rowIdKey)),
+    ),
+    builtIn(
+      "delete",
+      "dms.button.delete",
+      "i-ph-trash",
+      (row) => config.emits("delete", [rowIdOf(row, config.rowIdKey)]),
+      Color.error,
+    ),
+    builtIn("archive", "dms.button.archive", "i-ph-archive", (row) =>
+      config.emits("archive", [rowIdOf(row, config.rowIdKey)]),
+    ),
+    builtIn(
+      "restore",
+      "dms.button.restore",
+      "i-ph-arrow-counter-clockwise",
+      (row) => config.emits("restore", [rowIdOf(row, config.rowIdKey)]),
+    ),
   ];
 };
 
@@ -345,7 +320,7 @@ export const buildRowActionDescriptors = <T extends Data>(
     ...builtIns.filter((d) => !isDestructive(d)),
     ...buildCustomActionDescriptors(context, rowData),
     ...builtIns.filter(isDestructive),
-  ];
+  ].filter((d) => isOffered(d) && !isOffMode(context, d));
 };
 
 export const isDestructive = (descriptor: RowActionDescriptor): boolean => {
@@ -354,17 +329,13 @@ export const isDestructive = (descriptor: RowActionDescriptor): boolean => {
 
 export const descriptorToMenuItem = (
   descriptor: RowActionDescriptor,
-): DropdownMenuItem => {
-  return createMenuItem(
-    descriptor.label,
-    descriptor.icon,
-    descriptor.onSelect,
-    {
-      ...(descriptor.color && { color: descriptor.color }),
-      ...(descriptor.disabled && {
-        disabled: true,
-        description: descriptor.disabledReason,
-      }),
-    },
-  );
-};
+): DropdownMenuItem => ({
+  label: descriptor.label,
+  icon: descriptor.icon,
+  onSelect: descriptor.onSelect,
+  ...(descriptor.color && { color: descriptor.color }),
+  ...(descriptor.disabled && {
+    disabled: true,
+    description: descriptor.disabledReason,
+  }),
+});

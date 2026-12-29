@@ -82,7 +82,6 @@ export function useRowScrollAnchor(
   root: Readonly<Ref<HTMLElement | null>>,
   rowIds: () => readonly string[],
 ): void {
-  if (typeof window === "undefined") return;
   let anchor: RowAnchor | null = null;
   watch(
     rowIds,

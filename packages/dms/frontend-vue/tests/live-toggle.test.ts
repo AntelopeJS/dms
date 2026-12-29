@@ -255,4 +255,31 @@ describe("the pill variant and the paused state", () => {
     );
     expect(host.textContent).not.toContain("dms.live.updated");
   });
+
+  it("persists pause and resume in localStorage and survives when localStorage is denied", () => {
+    const controller = installLive();
+    controller.pause();
+    expect(window.localStorage.getItem("dms.live.paused:api.logs")).toBe("1");
+    controller.resume();
+    expect(window.localStorage.getItem("dms.live.paused:api.logs")).toBeNull();
+
+    const original = Object.getOwnPropertyDescriptor(window, "localStorage");
+    Object.defineProperty(window, "localStorage", {
+      configurable: true,
+      get() {
+        throw new Error("storage denied");
+      },
+    });
+    try {
+      const denied = createPageLiveController("api.denied", { maxRate: 2 });
+      expect(denied.isPaused.value).toBe(false);
+      denied.pause();
+      expect(denied.isPaused.value).toBe(true);
+      denied.resume();
+      expect(denied.isPaused.value).toBe(false);
+      denied.dispose();
+    } finally {
+      if (original) Object.defineProperty(window, "localStorage", original);
+    }
+  });
 });

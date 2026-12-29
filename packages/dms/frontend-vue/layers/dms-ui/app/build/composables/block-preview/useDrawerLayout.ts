@@ -1,4 +1,8 @@
 import { onMounted, ref, type Ref, watch } from "vue";
+import {
+  readLocalStorage,
+  writeLocalStorage,
+} from "../../utils/browserStorage";
 
 /** The side of the editor a drawer sits on, which its resize edge faces away from. */
 export type DrawerSide = "left" | "right";
@@ -45,22 +49,6 @@ export interface DrawerLayout {
   resize: (width: number, isFinal: boolean) => void;
 }
 
-function read(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function write(key: string, value: string): void {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    return;
-  }
-}
-
 /**
  * The width and fold of one drawer, open at its initial width at first. Both
  * are kept in this browser for every mockup and read once mounted, so the
@@ -76,10 +64,12 @@ export function useDrawerLayout({ key, bounds }: DrawerSpec): DrawerLayout {
   const width = ref(bounds.initial);
   const isDragging = ref(false);
   onMounted(() => {
-    collapsed.value = read(foldKey) === "true";
-    const stored = Number(read(widthKey));
+    collapsed.value = readLocalStorage(foldKey) === "true";
+    const stored = Number(readLocalStorage(widthKey));
     if (stored) width.value = clamp(stored);
-    watch(collapsed, (isCollapsed) => write(foldKey, String(isCollapsed)));
+    watch(collapsed, (isCollapsed) =>
+      writeLocalStorage(foldKey, String(isCollapsed)),
+    );
   });
   return {
     collapsed,
@@ -92,7 +82,7 @@ export function useDrawerLayout({ key, bounds }: DrawerSpec): DrawerLayout {
     resize(next, isFinal) {
       width.value = clamp(next);
       isDragging.value = !isFinal;
-      if (isFinal) write(widthKey, String(width.value));
+      if (isFinal) writeLocalStorage(widthKey, String(width.value));
     },
   };
 }

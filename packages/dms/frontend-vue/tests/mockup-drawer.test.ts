@@ -392,3 +392,28 @@ describe("a drawer's fold", () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 });
+
+describe("when browser storage is denied", () => {
+  it("mounts, toggles and resizes without error when accessing window.localStorage throws", async () => {
+    const original = Object.getOwnPropertyDescriptor(window, "localStorage");
+    Object.defineProperty(window, "localStorage", {
+      configurable: true,
+      get() {
+        throw new Error("storage denied");
+      },
+    });
+    try {
+      const root = await mount("left");
+      expect(width(root)).toBe("256px");
+      await key(root, "ArrowRight", 1);
+      expect(width(root)).toBe("272px");
+      find(root, "[data-dms-drawer-toggle]").click();
+      await nextTick();
+      expect(
+        root.querySelector('[data-dms-drawer-rail="left"]'),
+      ).not.toBeNull();
+    } finally {
+      if (original) Object.defineProperty(window, "localStorage", original);
+    }
+  });
+});

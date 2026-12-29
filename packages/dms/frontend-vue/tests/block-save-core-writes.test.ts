@@ -218,4 +218,27 @@ describe("undo", () => {
     expect(await core.undo([])).toBe(true);
     expect(sent).toEqual([]);
   });
+
+  it("serialises chained undos waiting on a held key so two writes never overlap on the same key", async () => {
+    const { core, answer, pending } = harness();
+    const write = core.record(cell("a", 5, 1));
+    expect(pending).toHaveLength(1);
+    const firstUndo = core.undo([cell("a", 1, 5)]);
+    const secondUndo = core.undo([cell("a", 0, 1)]);
+    expect(pending).toHaveLength(1);
+
+    await answer({});
+    await write;
+    expect(pending).toHaveLength(1);
+    expect(changesIn(pending[0]?.request)).toEqual([cell("a", 1, 5)]);
+
+    await answer({});
+    expect(await firstUndo).toBe(true);
+    expect(pending).toHaveLength(1);
+    expect(changesIn(pending[0]?.request)).toEqual([cell("a", 0, 1)]);
+
+    await answer({});
+    expect(await secondUndo).toBe(true);
+    expect(pending).toHaveLength(0);
+  });
 });

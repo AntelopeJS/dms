@@ -21,6 +21,8 @@ export function createExportJobHandler(
   runExportJob: ReturnType<typeof useExportJob>["runJob"],
   processI18n: ReturnType<typeof useTranslation>["processI18n"],
 ) {
+  const translateLabel = (text: string | undefined) =>
+    text ? processI18n(text) : undefined;
   return async (
     target: ActionTarget & { type: "exportJob" },
     url: string,
@@ -28,21 +30,11 @@ export function createExportJobHandler(
   ) => {
     const labels = target.labels
       ? {
-          title: target.labels.title
-            ? processI18n(target.labels.title)
-            : undefined,
-          exporting: target.labels.exporting
-            ? processI18n(target.labels.exporting)
-            : undefined,
-          downloading: target.labels.downloading
-            ? processI18n(target.labels.downloading)
-            : undefined,
-          successTitle: target.labels.successTitle
-            ? processI18n(target.labels.successTitle)
-            : undefined,
-          successMessage: target.labels.successMessage
-            ? processI18n(target.labels.successMessage)
-            : undefined,
+          title: translateLabel(target.labels.title),
+          exporting: translateLabel(target.labels.exporting),
+          downloading: translateLabel(target.labels.downloading),
+          successTitle: translateLabel(target.labels.successTitle),
+          successMessage: translateLabel(target.labels.successMessage),
           errorTitle: target.labels.errorTitle,
           retry: target.labels.retry,
         }

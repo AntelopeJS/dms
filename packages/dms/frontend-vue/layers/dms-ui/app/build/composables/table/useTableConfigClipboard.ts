@@ -90,18 +90,11 @@ const isSerializedConfig = (value: unknown): value is SerializedTableConfig =>
   (value.density === undefined ||
     (isString(value.density) && DENSITIES.includes(value.density)));
 
-const encodeConfig = (config: SerializedTableConfig): string => {
-  const json = JSON.stringify(config);
-  if (typeof window === "undefined") return json;
-  return window.btoa(unescape(encodeURIComponent(json)));
-};
+const encodeConfig = (config: SerializedTableConfig): string =>
+  window.btoa(unescape(encodeURIComponent(JSON.stringify(config))));
 
 const decodeConfig = (code: string): SerializedTableConfig => {
-  const trimmed = code.trim();
-  const json =
-    typeof window === "undefined"
-      ? trimmed
-      : decodeURIComponent(escape(window.atob(trimmed)));
+  const json = decodeURIComponent(escape(window.atob(code.trim())));
   const parsed: unknown = JSON.parse(json);
   if (!isSerializedConfig(parsed)) {
     throw new Error("invalid_config");

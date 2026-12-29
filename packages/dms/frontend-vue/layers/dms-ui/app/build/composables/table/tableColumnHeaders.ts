@@ -8,11 +8,6 @@ import type { Data } from "../../components/table/TableRoot.vue";
 import type { DropdownMenuItem } from "@nuxt/ui/components/DropdownMenu.vue";
 import TableMenuButton from "../../components/table/TableMenuButton.vue";
 import {
-  createMenuItem,
-  createSeparator,
-  createMenuItems,
-} from "./utils/menuItemFactory";
-import {
   type HeaderSortCue,
   headerSortCue,
   isDefaultSorting,
@@ -62,18 +57,18 @@ const createSortingMenuItems = <T extends Data>(
   if (!column.getCanSort()) return [];
 
   return [
-    createMenuItem(
-      t("dms.table.sort_asc"),
-      "i-ph-arrow-up",
-      () => column.toggleSorting(false),
-      { slot: "sort-asc" },
-    ),
-    createMenuItem(
-      t("dms.table.sort_desc"),
-      "i-ph-arrow-down",
-      () => column.toggleSorting(true),
-      { slot: "sort-desc" },
-    ),
+    {
+      label: t("dms.table.sort_asc"),
+      icon: "i-ph-arrow-up",
+      onSelect: () => column.toggleSorting(false),
+      slot: "sort-asc",
+    },
+    {
+      label: t("dms.table.sort_desc"),
+      icon: "i-ph-arrow-down",
+      onSelect: () => column.toggleSorting(true),
+      slot: "sort-desc",
+    },
   ];
 };
 
@@ -84,23 +79,21 @@ const createPinningMenuItem = <T extends Data>(
 ): DropdownMenuItem => {
   const { t } = context;
 
-  return createMenuItem(
-    isPinned ? t("dms.table.unpin_column") : t("dms.table.pin_column"),
-    isPinned ? "i-ph-push-pin" : "i-ph-push-pin-slash",
-    () => column.pin(isPinned ? false : "left"),
-  );
+  return {
+    label: isPinned ? t("dms.table.unpin_column") : t("dms.table.pin_column"),
+    icon: isPinned ? "i-ph-push-pin" : "i-ph-push-pin-slash",
+    onSelect: () => column.pin(isPinned ? false : "left"),
+  };
 };
 
 const createVisibilityMenuItem = <T extends Data>(
   context: TableColumnContext<T>,
   column: Column<T>,
-): DropdownMenuItem => {
-  const { t } = context;
-
-  return createMenuItem(t("dms.table.toggle_visibility"), "i-ph-eye", () =>
-    column.toggleVisibility(),
-  );
-};
+): DropdownMenuItem => ({
+  label: context.t("dms.table.toggle_visibility"),
+  icon: "i-ph-eye",
+  onSelect: () => column.toggleVisibility(),
+});
 
 const cycleSorting = <T extends Data>(
   column: Column<T>,
@@ -201,29 +194,22 @@ const createColumnHeader = <T extends Data>(
   const { isPinned, isSorted, cue } = sorting;
 
   const Icon = resolveComponent("Icon");
-
-  if (config.columnMenus === false) {
-    return h(
-      "div",
-      {
-        class: config.ui.value.headCellInternal({
-          alignEnd: isRightAligned(column),
-        }),
-      },
-      [renderSortableLabel(context, column, label, { isSorted, cue, Icon })],
-    );
-  }
-
-  const sortingItems = createSortingMenuItems(context, column);
-  const visibilityItem = createVisibilityMenuItem(context, column);
-  const pinningItem = createPinningMenuItem(context, column, isPinned);
-
-  const menuItems = createMenuItems(
-    ...sortingItems,
-    visibilityItem,
-    createSeparator(),
-    pinningItem,
-  );
+  const sortCheck = (direction: SortDirection) => () =>
+    isSorted === direction
+      ? h(Icon, {
+          name: appConfig.ui.icons.check,
+          class: config.ui.value.columnActiveSortIcon(),
+        })
+      : undefined;
+  const menuItems: DropdownMenuItem[] =
+    config.columnMenus === false
+      ? []
+      : [
+          ...createSortingMenuItems(context, column),
+          createVisibilityMenuItem(context, column),
+          { type: "separator" },
+          createPinningMenuItem(context, column, isPinned),
+        ];
 
   return h(
     "div",
@@ -234,37 +220,26 @@ const createColumnHeader = <T extends Data>(
     },
     [
       renderSortableLabel(context, column, label, { isSorted, cue, Icon }),
-      h(
-        TableMenuButton,
-        {
-          button: {
-            id: `col-header-${column.id}`,
-            icon: appConfig.ui.icons.ellipsis,
-            variant: ButtonVariant.ghost,
-            size: Size.tiny,
-            color: Color.neutral,
-            square: true,
-            class: config.ui.value.colOptionsTrigger(),
+      config.columnMenus !== false &&
+        h(
+          TableMenuButton,
+          {
+            button: {
+              id: `col-header-${column.id}`,
+              icon: appConfig.ui.icons.ellipsis,
+              variant: ButtonVariant.ghost,
+              size: Size.tiny,
+              color: Color.neutral,
+              square: true,
+              class: config.ui.value.colOptionsTrigger(),
+            },
+            menu: { items: menuItems },
           },
-          menu: { items: menuItems },
-        },
-        {
-          "sort-asc-trailing": () =>
-            isSorted === "asc"
-              ? h(Icon, {
-                  name: appConfig.ui.icons.check,
-                  class: config.ui.value.columnActiveSortIcon(),
-                })
-              : undefined,
-          "sort-desc-trailing": () =>
-            isSorted === "desc"
-              ? h(Icon, {
-                  name: appConfig.ui.icons.check,
-                  class: config.ui.value.columnActiveSortIcon(),
-                })
-              : undefined,
-        },
-      ),
+          {
+            "sort-asc-trailing": sortCheck("asc"),
+            "sort-desc-trailing": sortCheck("desc"),
+          },
+        ),
     ],
   );
 };

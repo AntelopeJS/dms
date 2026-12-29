@@ -233,17 +233,12 @@ function useDetailsDraft(ctx: CalendarContext, setup: CalendarDraftSetup) {
         timeZone.value,
       );
     if (!open?.placement) return {};
-    const categoryId =
-      open.prefill?.categoryId ??
-      ctx.categories.value.find(
-        (category) =>
-          category.editable !== false &&
-          !ctx.hiddenCategories.value.has(category.id),
-      )?.id;
-    return valuesFromPlacement(open.placement, fields.value, timeZone.value, {
-      ...open.prefill,
-      categoryId,
-    });
+    return valuesFromPlacement(
+      open.placement,
+      fields.value,
+      timeZone.value,
+      open.prefill,
+    );
   }
 
   return {

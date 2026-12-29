@@ -13,7 +13,7 @@ import type {
 } from "@tanstack/vue-table";
 import type { TableFilter } from "../../components/table/TableRoot.vue";
 
-interface TableStates {
+export interface TableStates {
   globalFilterState: ModelRef<string>;
   columnFiltersState: ModelRef<TableFilter[]>;
   columnOrderState: ModelRef<string[]>;
@@ -34,12 +34,11 @@ interface TableStates {
 const NO_GROUPING: GroupingState = [];
 
 export const useTableStates = (states: TableStates) => {
-  const updateStateValue = <V>(
-    updaterOrValue: Updater<V>,
-    stateRef: Ref<V>,
-  ) => {
-    stateRef.value = functionalUpdate(updaterOrValue, stateRef.value);
-  };
+  const stateHandler =
+    <V>(stateRef: Ref<V>) =>
+    (updaterOrValue: Updater<V>) => {
+      stateRef.value = functionalUpdate(updaterOrValue, stateRef.value);
+    };
 
   const deleteFilter = (index: number) => {
     const filter = states.columnFiltersState.value[index];
@@ -56,24 +55,15 @@ export const useTableStates = (states: TableStates) => {
   };
 
   const stateHandlers = {
-    onColumnVisibilityChange: (updater: Updater<VisibilityState>) =>
-      updateStateValue(updater, states.columnVisibilityState),
-    onColumnPinningChange: (updater: Updater<ColumnPinningState>) =>
-      updateStateValue(updater, states.columnPinningState),
-    onColumnSizingChange: (updater: Updater<ColumnSizingState>) =>
-      updateStateValue(updater, states.columnSizingState),
-    onGlobalFilterChange: (updater: Updater<string>) =>
-      updateStateValue(updater, states.globalFilterState),
-    onColumnOrderChange: (updater: Updater<string[]>) =>
-      updateStateValue(updater, states.columnOrderState),
-    onRowSelectionChange: (updater: Updater<RowSelectionState>) =>
-      updateStateValue(updater, states.rowSelectionState),
-    onSortingChange: (updater: Updater<SortingState>) =>
-      updateStateValue(updater, states.sortingState),
-    onExpandedChange: (updater: Updater<ExpandedState>) =>
-      updateStateValue(updater, states.expandedState),
-    onPaginationChange: (updater: Updater<PaginationState>) =>
-      updateStateValue(updater, states.paginationState),
+    onColumnVisibilityChange: stateHandler(states.columnVisibilityState),
+    onColumnPinningChange: stateHandler(states.columnPinningState),
+    onColumnSizingChange: stateHandler(states.columnSizingState),
+    onGlobalFilterChange: stateHandler(states.globalFilterState),
+    onColumnOrderChange: stateHandler(states.columnOrderState),
+    onRowSelectionChange: stateHandler(states.rowSelectionState),
+    onSortingChange: stateHandler(states.sortingState),
+    onExpandedChange: stateHandler(states.expandedState),
+    onPaginationChange: stateHandler(states.paginationState),
   };
 
   const stateGetters = {
@@ -108,7 +98,6 @@ export const useTableStates = (states: TableStates) => {
   };
 
   return {
-    updateStateValue,
     deleteFilter,
     deleteSorting,
     stateHandlers,
