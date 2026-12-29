@@ -32,6 +32,7 @@ import {
 import { onPageBlocksRefresh } from "../layers/dms-ui/app/utils/blockRefresh";
 import { useRealDataEngine } from "./fixtures/dataEngine";
 import { stubDmsState } from "./helpers/dms-state-stub";
+import { FakeResizeObserver } from "./helpers/preview-frame";
 
 const REVENUE = "/api/mockup/desk/pages/home/fixtures/revenue";
 const BLOCK_TYPES: PreviewBlockTypes = {
@@ -42,11 +43,6 @@ const parentWindow = { postMessage: vi.fn() };
 let app: App | undefined;
 let host: HTMLElement;
 let mounts = 0;
-
-class FakeResizeObserver {
-  observe(): void {}
-  disconnect(): void {}
-}
 
 /** A block that reads the revenue fixture on mount and each time the page asks its blocks to refresh. */
 const Probe = defineComponent({

@@ -8,6 +8,7 @@ import {
   mountNewPage,
   navigateTo,
   startConversation,
+  type,
 } from "./helpers/mockup-cards-runtime";
 import {
   fakeBuilder,
@@ -62,14 +63,6 @@ function pickSource(root: HTMLElement, label: string): Promise<void> {
   select.selectedIndex = index;
   select.dispatchEvent(new Event("change"));
   return nextTick();
-}
-
-async function type(root: HTMLElement, selector: string, value: string) {
-  const field = root.querySelector(selector);
-  if (!(field instanceof HTMLInputElement)) throw new Error("no input");
-  field.value = value;
-  field.dispatchEvent(new Event("input"));
-  await nextTick();
 }
 
 const optionLabels = (root: HTMLElement) =>

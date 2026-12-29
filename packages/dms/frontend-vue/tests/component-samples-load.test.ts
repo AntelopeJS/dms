@@ -6,20 +6,29 @@ import { useComponentSamples } from "../layers/dms-ui/app/entries/composables/bl
 
 let app: App | undefined;
 
-function mountSamples(isOpen = ref(false)) {
-  const authFetch = vi.fn(async (url: string) =>
-    url.endsWith("/schema/samples") ? { samples: [] } : {},
+function mountRead(
+  read: () => Promise<{ samples: object[] }>,
+  isOpen = ref(true),
+) {
+  const authFetch = vi.fn((url: string) =>
+    url.endsWith("/schema/samples") ? read() : Promise.resolve({}),
   );
   vi.stubGlobal("useAuthFetch", () => ({ $authFetch: authFetch }));
-  const host = document.createElement("div");
+  let found: ReturnType<typeof useComponentSamples> | undefined;
   app = createApp({
     setup() {
-      useComponentSamples(isOpen);
+      found = useComponentSamples(isOpen);
       return () => null;
     },
   });
-  app.mount(host);
-  return { authFetch, isOpen };
+  app.mount(document.createElement("div"));
+  return {
+    authFetch,
+    isOpen,
+    cards: () => [...(found?.byCard.value.keys() ?? [])],
+    tabsOf: (card: string) =>
+      found?.byCard.value.get(card)?.map(({ id }) => id),
+  };
 }
 
 afterEach(() => {
@@ -29,7 +38,10 @@ afterEach(() => {
 
 describe("the samples of the block cards", () => {
   it("reads nothing while the editor shows another mode, and both answers once the Design system tab first shows (fails when an editor opened on Pages pays for the samples)", async () => {
-    const { authFetch, isOpen } = mountSamples();
+    const { authFetch, isOpen } = mountRead(
+      async () => ({ samples: [] }),
+      ref(false),
+    );
     await nextTick();
     expect(authFetch).not.toHaveBeenCalled();
 
@@ -61,31 +73,15 @@ describe("the samples of the block cards", () => {
       },
       fixtures: { [`${base}/${page}/fixtures/usage`]: { calls } },
     });
-    const isOpen = ref(true);
-    let found: ReturnType<typeof useComponentSamples> | undefined;
-    const authFetch = vi.fn(async (url: string) =>
-      url.endsWith("/schema/samples")
-        ? {
-            samples: [
-              tab("default", "guard", 12),
-              tab("loading", "guard-2", 0, true),
-            ],
-          }
-        : {},
-    );
-    vi.stubGlobal("useAuthFetch", () => ({ $authFetch: authFetch }));
-    app = createApp({
-      setup() {
-        found = useComponentSamples(isOpen);
-        return () => null;
-      },
-    });
-    app.mount(document.createElement("div"));
-    await vi.waitFor(() => expect(found?.byCard.value.size).toBe(1));
+    const { cards, tabsOf } = mountRead(async () => ({
+      samples: [
+        tab("default", "guard", 12),
+        tab("loading", "guard-2", 0, true),
+      ],
+    }));
+    await vi.waitFor(() => expect(cards()).toHaveLength(1));
 
-    expect(found?.byCard.value.get("block:Guard")?.map(({ id }) => id)).toEqual(
-      ["default", "loading"],
-    );
+    expect(tabsOf("block:Guard")).toEqual(["default", "loading"]);
     await expect(
       answerFetchLocally(`${base}/guard/fixtures/usage`, undefined),
     ).resolves.toEqual({ calls: 12 });
@@ -101,33 +97,16 @@ describe("the samples of the block cards", () => {
 
   it("keeps a block type's tabs and a module component's of the same name under two cards (fails when the tabs are keyed by the bare name, so the component's tab joins the block's list or replaces it)", async () => {
     const tab = { id: "default", tree: { type: "Card" }, fixtures: {} };
-    const authFetch = vi.fn(async (url: string) =>
-      url.endsWith("/schema/samples")
-        ? {
-            samples: [
-              { ...tab, kind: "block", type: "Card" },
-              { ...tab, kind: "component", component: "Card", id: "own" },
-            ],
-          }
-        : {},
-    );
-    vi.stubGlobal("useAuthFetch", () => ({ $authFetch: authFetch }));
-    let found: ReturnType<typeof useComponentSamples> | undefined;
-    app = createApp({
-      setup() {
-        found = useComponentSamples(ref(true));
-        return () => null;
-      },
-    });
-    app.mount(document.createElement("div"));
-    await vi.waitFor(() => expect(found?.byCard.value.size).toBe(2));
+    const { cards, tabsOf } = mountRead(async () => ({
+      samples: [
+        { ...tab, kind: "block", type: "Card" },
+        { ...tab, kind: "component", component: "Card", id: "own" },
+      ],
+    }));
+    await vi.waitFor(() => expect(cards()).toHaveLength(2));
 
-    expect(found?.byCard.value.get("block:Card")?.map(({ id }) => id)).toEqual([
-      "default",
-    ]);
-    expect(
-      found?.byCard.value.get("component:Card")?.map(({ id }) => id),
-    ).toEqual(["own"]);
+    expect(tabsOf("block:Card")).toEqual(["default"]);
+    expect(tabsOf("component:Card")).toEqual(["own"]);
   });
 });
 
@@ -144,22 +123,6 @@ describe("the samples when their read does not go through", () => {
       },
     ],
   };
-
-  function mountRead(read: () => Promise<typeof SAMPLES>, isOpen = ref(true)) {
-    vi.stubGlobal("useAuthFetch", () => ({
-      $authFetch: (url: string) =>
-        url.endsWith("/schema/samples") ? read() : Promise.resolve({}),
-    }));
-    let found: ReturnType<typeof useComponentSamples> | undefined;
-    app = createApp({
-      setup() {
-        found = useComponentSamples(isOpen);
-        return () => null;
-      },
-    });
-    app.mount(document.createElement("div"));
-    return { isOpen, cards: () => [...(found?.byCard.value.keys() ?? [])] };
-  }
 
   it("reads them again the next time the tab shows (fails when one failed read leaves every card without a preview until a reload)", async () => {
     const read = vi

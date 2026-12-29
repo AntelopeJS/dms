@@ -23,26 +23,17 @@ import {
 import type { StoreModuleInstaller } from "../layers/dms-ui/app/entries/composables/block-preview/storeModuleInstaller";
 import { useMockupStoreInstaller } from "../layers/dms-layout/app/composables/page/useMockupStoreInstaller";
 import { mountInBrowser, stubApiData } from "./helpers/api-data-runtime";
+import { listingEntry } from "./helpers/module-store-catalog-fixtures";
 
 /** The dialog the user answers: by default they confirm, which runs `onConfirm`. */
 const confirm = vi.fn<(options: ConfirmOptions) => Promise<boolean>>();
 
-const SAAS: StoreListingEntry = {
-  id: "saas",
-  package: "@antelopejs/dms-saas",
+const SAAS: StoreListingEntry = listingEntry("saas", {
   icon: "i-ph-buildings",
   category: "business",
   title: "SaaS",
   description: "Workspaces",
-  state: "available",
-  source: "npm",
-  updateAvailable: false,
-  compatible: true,
-  frontend: "none",
-  missingInterfaces: [],
-  dependents: [],
-  usedByProject: false,
-};
+});
 
 /** Answers `answers` in turn, then the last one for good. */
 function inTurn(...answers: StoreListing[]): () => Promise<StoreListing> {

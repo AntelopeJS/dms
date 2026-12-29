@@ -13,6 +13,7 @@ import {
   type MountedViewer,
 } from "./helpers/mockup-runtime";
 import { defined } from "./helpers/defined";
+import { FONT } from "./helpers/preview-frame";
 
 const KPI: MockupBlockType = {
   type: "KpiCard",
@@ -179,20 +180,11 @@ describe("edit mode", () => {
   });
 
   it("edits a double-clicked text in place: Enter keeps it, Escape drops it (fails when the option is not found by its text)", async () => {
-    const font = {
-      family: "Geist",
-      size: "14px",
-      weight: "600",
-      lineHeight: "20px",
-      letterSpacing: "normal",
-      color: "rgb(0, 0, 0)",
-      align: "start",
-    };
     const rect = { x: 8, y: 48, width: 120, height: 20 };
     await viewer.say({
       type: "open",
       path: "block-1",
-      text: { value: "Orders", rect, font },
+      text: { value: "Orders", rect, font: FONT },
     });
     const input = find("[data-dms-mockup-inline-text]");
     if (!(input instanceof HTMLInputElement))
@@ -206,7 +198,7 @@ describe("edit mode", () => {
     await viewer.say({
       type: "open",
       path: "block-0",
-      text: { value: "Revenue", rect, font },
+      text: { value: "Revenue", rect, font: FONT },
     });
     const again = find("[data-dms-mockup-inline-text]");
     if (!(again instanceof HTMLInputElement))
@@ -288,16 +280,6 @@ describe("edit mode shortcuts and blocks", () => {
     ]);
   });
 });
-
-const FONT = {
-  family: "Geist",
-  size: "14px",
-  weight: "600",
-  lineHeight: "20px",
-  letterSpacing: "normal",
-  color: "rgb(0, 0, 0)",
-  align: "start",
-};
 
 /** The file as the AI leaves it: a block of the same type above the two. */
 function withKpiAbove(): MockupSpecDocument {

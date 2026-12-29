@@ -441,6 +441,32 @@ export const click = async (element: Element) => {
   await nextTick();
 };
 
+const NEW_FILE_INPUT = "[data-dms-mockup-new-dropzone] input[type=file]";
+
+export async function type(
+  root: HTMLElement,
+  selector: string,
+  value: string,
+): Promise<void> {
+  const field = root.querySelector(selector);
+  if (!(
+    field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement
+  )) {
+    throw new TypeError(`no field ${selector}`);
+  }
+  field.value = value;
+  field.dispatchEvent(new Event("input"));
+  await nextTick();
+}
+
+export async function attach(root: HTMLElement, files: File[]): Promise<void> {
+  const input = root.querySelector(NEW_FILE_INPUT);
+  if (!(input instanceof HTMLInputElement)) throw new Error("no file input");
+  Object.defineProperty(input, "files", { value: files, configurable: true });
+  input.dispatchEvent(new Event("change"));
+  await nextTick();
+}
+
 /** Takes the mounted cards off the page, as a test that mounts a second state does. */
 export function unmountCards(): void {
   app?.unmount();

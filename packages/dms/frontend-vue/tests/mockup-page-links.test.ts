@@ -8,7 +8,6 @@ import {
   nextTick,
   shallowRef,
 } from "vue";
-import type { JsonValue } from "../layers/dms-core/app/types/json";
 import { useBlockPreviewEmbed } from "../layers/dms-ui/app/entries/composables/block-preview/useBlockPreviewEmbed";
 import {
   parsePreviewOutboundMessage,
@@ -35,6 +34,12 @@ import {
   written,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
+import {
+  FakeResizeObserver,
+  parentIsStudio,
+  parentWindow,
+  postFromParent as fromParent,
+} from "./helpers/preview-frame";
 
 const ORIGIN = window.location.origin;
 
@@ -99,7 +104,6 @@ describe("mockup links", () => {
   });
 });
 
-const parentWindow = { postMessage: vi.fn<(message: JsonValue) => void>() };
 let app: App | undefined;
 let embed: BlockPreviewEmbed;
 
@@ -120,12 +124,6 @@ function mountEmbed(): void {
     }),
   );
   app.mount(host);
-}
-
-function fromParent(data: JsonValue): void {
-  window.dispatchEvent(
-    new MessageEvent("message", { data, source: window.parent }),
-  );
 }
 
 const sentOf = (type: string) =>
@@ -163,17 +161,8 @@ function click(target: Element, init: MouseEventInit = {}): MouseEvent {
 describe("links in the preview frame", () => {
   beforeEach(() => {
     parentWindow.postMessage.mockClear();
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        observe(): void {}
-        disconnect(): void {}
-      },
-    );
-    Object.defineProperty(window, "parent", {
-      value: parentWindow,
-      configurable: true,
-    });
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    parentIsStudio();
     mountEmbed();
   });
 

@@ -5,6 +5,7 @@ import { useMockupSpec } from "../layers/dms-ui/app/entries/composables/block-pr
 import type { MockupState } from "../layers/dms-ui/app/entries/utils/mockup";
 import { fetchClient } from "./fixtures/fetchClient";
 import { mockupState } from "./helpers/mockup-runtime";
+import { settle } from "./helpers/mockup-spec-editor";
 import { FakeSpecFile } from "./helpers/mockup-spec-file";
 
 let app: App | undefined;
@@ -26,10 +27,6 @@ function mountEditor(): void {
     }),
   );
   app.mount(document.createElement("div"));
-}
-
-async function settle(): Promise<void> {
-  await vi.advanceTimersByTimeAsync(0);
 }
 
 const reads = () => file.fetch.mock.calls.length;

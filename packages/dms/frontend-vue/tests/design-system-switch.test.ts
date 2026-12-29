@@ -1,53 +1,23 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { effectScope, nextTick, ref } from "vue";
-import { useDesignSystem } from "../layers/dms-ui/app/entries/composables/block-preview/useDesignSystem";
 import { designSystemChanged } from "../layers/dms-ui/app/entries/utils/designRevision";
-import { fakeDesign } from "./helpers/mockup-design-backend";
-import type { FakeSystem } from "./helpers/mockup-design-systems";
+import { designEditor, settle } from "./helpers/design-editor";
 
-const DEFAULT: FakeSystem = { name: "default", platform: true, seq: 1 };
-const SUMMER: FakeSystem = { name: "summer", platform: false, seq: 3 };
 const READ = "GET /api/mockup-design?mockup=demo";
-
-type Init = { method?: string; body?: unknown };
 
 /** The design system editor of mockup demo over the fake routes, whose spec names the system `named` says; the requests it sends are recorded. */
 function editor() {
-  const design = fakeDesign();
-  design.systems = [DEFAULT, SUMMER];
-  const named = ref<string>();
   const requests: string[] = [];
   const held = new Map<string, Promise<void>>();
-  vi.stubGlobal("useAuthFetch", () => ({
-    $authFetch: async (url: string, init?: Init) => {
-      const request = `${init?.method ?? "GET"} ${url}`;
-      requests.push(request);
-      design.mockupDesign = named.value;
-      const answered = structuredClone(design.answer(url, init));
-      await held.get(request);
-      return answered;
-    },
-  }));
-  const scope = effectScope();
-  const system = scope.run(() =>
-    useDesignSystem({
-      authFetch: useAuthFetch().$authFetch,
-      logoUrl: () => undefined,
-      mockup: "demo",
-      base: "/",
-      specDesign: () => named.value,
-    }),
-  );
-  if (!system) throw new Error("the editor did not start");
-  return { system, design, named, requests, held, scope };
-}
-
-async function settle(): Promise<void> {
-  for (let round = 0; round < 5; round += 1) {
-    await nextTick();
-    await Promise.resolve();
-  }
+  const started = designEditor(async (design, named, url, init) => {
+    const request = `${init?.method ?? "GET"} ${url}`;
+    requests.push(request);
+    design.mockupDesign = named.value;
+    const answered = structuredClone(design.answer(url, init));
+    await held.get(request);
+    return answered;
+  });
+  return { ...started, requests, held };
 }
 
 const reads = (requests: readonly string[]) =>

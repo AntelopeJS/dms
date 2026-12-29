@@ -26,6 +26,7 @@ import {
 import type { JsonValue } from "../layers/dms-core/app/types/json";
 import { useRealDataEngine } from "./fixtures/dataEngine";
 import { SpanPassthrough as Plain } from "./helpers/passthrough";
+import { FakeResizeObserver } from "./helpers/preview-frame";
 
 const BLOCK_TYPES: PreviewBlockTypes = {
   Probe: { componentName: "dms-probe" },
@@ -53,11 +54,6 @@ const reached = vi.fn();
 let app: App | undefined;
 let host: HTMLElement;
 let frame = "page";
-
-class FakeResizeObserver {
-  observe(): void {}
-  disconnect(): void {}
-}
 
 const Probe: FunctionalComponent = () =>
   h("button", { class: "probe", onClick: reached }, "Mocked");

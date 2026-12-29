@@ -30,6 +30,7 @@ import {
   registerBlockUi,
 } from "./helpers/block-network-runtime";
 import { stubDmsState } from "./helpers/dms-state-stub";
+import { FakeResizeObserver } from "./helpers/preview-frame";
 
 const FIXTURES = "/api/mockup/desk/pages/home/fixtures";
 const BLOCK_TYPES: PreviewBlockTypes = {
@@ -46,11 +47,6 @@ const { default: RecursiveComponent } =
 const parentWindow = { postMessage: vi.fn() };
 let app: App | undefined;
 let host: HTMLElement;
-
-class FakeResizeObserver {
-  observe(): void {}
-  disconnect(): void {}
-}
 
 const page: MockupPageState = {
   id: "home",

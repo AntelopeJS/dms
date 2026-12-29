@@ -9,14 +9,10 @@ import {
   PREVIEW_CHANNEL,
   type PreviewNode,
 } from "../layers/dms-ui/app/entries/utils/blockPreview";
+import { FakeResizeObserver } from "./helpers/preview-frame";
 
 let app: App | undefined;
 let embed: BlockPreviewEmbed;
-
-class FakeResizeObserver {
-  observe(): void {}
-  disconnect(): void {}
-}
 
 /** Mounts the embed side of `/dms-preview` as the frame of `flags` kind. */
 function mount(

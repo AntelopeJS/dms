@@ -5,7 +5,6 @@ import {
   type Component,
   createApp,
   defineComponent,
-  type FunctionalComponent,
   h,
   nextTick,
 } from "vue";
@@ -24,10 +23,7 @@ import DesignSurfaceAtoms from "../layers/dms-ui/app/entries/components/block-pr
 import StudioAppWrapper from "../layers/dms-layout/app/entries/components/layout/StudioAppWrapper";
 import { useStudioAtoms } from "../layers/dms-ui/app/entries/composables/layout/studioAtoms";
 import { DMS_ATOM_DEFAULTS } from "../layers/dms-ui/app/entries/utils/designComponents";
-import { stubMockupRuntime } from "./helpers/mockup-runtime";
-
-const DashboardGroup: FunctionalComponent = (_, { attrs, slots }) =>
-  h("div", { ...attrs, "data-group": "" }, slots.default?.());
+import { DashboardGroup, stubMockupRuntime } from "./helpers/mockup-runtime";
 
 function nuxtUiThemes() {
   const config: unknown = useAppConfig();

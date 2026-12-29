@@ -10,7 +10,6 @@ import {
 import {
   designHistoryEndpoint,
   type DesignVersion,
-  type DesignVersionList,
   parseDesignRestore,
   parseDesignVersion,
   parseDesignVersionList,
@@ -19,6 +18,7 @@ import {
 import { type DesignSystemInfo, refusalText } from "../../utils/designSystem";
 import type { MockupVersionSummary } from "../../utils/mockupVersions";
 import type { DesignSystem } from "./useDesignSystem";
+import { useVersionList } from "./useVersionList";
 
 type AuthFetch = ReturnType<typeof useAuthFetch>["$authFetch"];
 
@@ -133,32 +133,24 @@ export function useDesignVersions(
 ): DesignVersions {
   const { design } = options;
   const isOpen = ref(false);
-  const versions = ref<MockupVersionSummary[]>([]);
-  const isLoading = ref(false);
-  const hasFailed = ref(false);
   const previewing = shallowRef<DesignVersion>();
   const system = computed(() => design.snapshot.value?.system);
+  const list = useVersionList(
+    () => {
+      const listed = system.value;
+      return listed
+        ? options.authFetch(designHistoryEndpoint(listed.name))
+        : Promise.resolve(undefined);
+    },
+    (answer) => parseDesignVersionList(answer)?.versions,
+  );
+  const { versions, isLoading, hasFailed } = list;
   const next = computed(() => (versions.value[0]?.seq ?? 0) + 1);
   let requested = 0;
-  let loaded = 0;
 
   async function load(): Promise<void> {
-    const listed = system.value;
-    if (!listed) return;
-    const ticket = ++loaded;
-    isLoading.value = true;
-    let list: DesignVersionList | undefined;
-    try {
-      list = parseDesignVersionList(
-        await options.authFetch(designHistoryEndpoint(listed.name)),
-      );
-    } catch {
-      list = undefined;
-    }
-    if (ticket !== loaded) return;
-    hasFailed.value = !list;
-    if (list) versions.value = list.versions;
-    isLoading.value = false;
+    if (!system.value) return;
+    await list.load();
   }
 
   function backToCurrent(): void {

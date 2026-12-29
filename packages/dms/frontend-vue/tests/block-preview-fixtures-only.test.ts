@@ -4,6 +4,7 @@ import { type App, createApp, defineComponent, h, shallowRef } from "vue";
 import { useBlockPreviewEmbed } from "../layers/dms-ui/app/entries/composables/block-preview/useBlockPreviewEmbed";
 import { systemFileUrl } from "../layers/dms-ui/app/entries/utils/designSystem";
 import { fixturesOnlyPolicy } from "../layers/dms-ui/app/entries/utils/previewFixturesOnly";
+import { FakeResizeObserver } from "./helpers/preview-frame";
 
 const POLICY = 'meta[http-equiv="Content-Security-Policy"]';
 /** What a block's value could name that is not the site's own API: another host, another path of this one. */
@@ -25,11 +26,6 @@ const SITE_API = [
 ];
 
 let app: App | undefined;
-
-class FakeResizeObserver {
-  observe(): void {}
-  disconnect(): void {}
-}
 
 /** Mounts the embed side of `/dms-preview`, and answers the policy its document then carries. */
 function mountEmbed(fixturesOnly: boolean): string | undefined {

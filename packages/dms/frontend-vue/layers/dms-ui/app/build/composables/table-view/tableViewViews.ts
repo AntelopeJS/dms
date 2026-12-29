@@ -109,5 +109,4 @@ export function useTableViewMobileDisplay<T extends Data>(
       isDefaultDisplayStandalone ||
       tablePreferences.get("viewMode", undefined) !== undefined,
   });
-  return {};
 }

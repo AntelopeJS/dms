@@ -15,8 +15,8 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PREVIEW_CHANNEL } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import type { PreviewBlockTypes } from "../layers/dms-ui/app/entries/utils/blockPreview";
-import type { JsonValue } from "../layers/dms-core/app/types/json";
 import { useRealDataEngine } from "./fixtures/dataEngine";
+import { postFromParent } from "./helpers/preview-frame";
 
 const BLOCK_TYPES: PreviewBlockTypes = {
   Early: { componentName: "dms-early" },
@@ -66,12 +66,6 @@ const BLOCKS = new Map([
 
 function resolveBlock(name: string) {
   return BLOCKS.get(name);
-}
-
-function postFromParent(data: JsonValue): void {
-  window.dispatchEvent(
-    new MessageEvent("message", { data, source: window.parent }),
-  );
 }
 
 const render = () =>

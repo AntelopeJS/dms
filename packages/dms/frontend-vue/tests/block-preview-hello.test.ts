@@ -1,45 +1,17 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createApp, defineComponent, h, shallowRef, type App } from "vue";
-import type { JsonValue } from "../layers/dms-core/app/types/json";
-import { useBlockPreviewEmbed } from "../layers/dms-ui/app/entries/composables/block-preview/useBlockPreviewEmbed";
 import {
   parsePreviewOutboundMessage,
   PREVIEW_CHANNEL,
 } from "../layers/dms-ui/app/entries/utils/blockPreview";
-
-const parentWindow = { postMessage: vi.fn<(message: JsonValue) => void>() };
-let app: App | undefined;
-
-class FakeResizeObserver {
-  observe(): void {}
-  disconnect(): void {}
-}
-
-function mountPreview(): void {
-  const host = document.createElement("div");
-  document.body.append(host);
-  app = createApp(
-    defineComponent({
-      setup() {
-        const root = shallowRef<HTMLElement | null>(null);
-        useBlockPreviewEmbed({
-          root,
-          initialState: { tree: { type: "KpiCard" } },
-          setLocale: () => undefined,
-        });
-        return () => h("div", { ref: root });
-      },
-    }),
-  );
-  app.mount(host);
-}
-
-function postFromParent(data: JsonValue): void {
-  window.dispatchEvent(
-    new MessageEvent("message", { data, source: window.parent }),
-  );
-}
+import {
+  FakeResizeObserver,
+  mountPreview,
+  parentIsStudio,
+  parentWindow,
+  postFromParent,
+  unmountPreview,
+} from "./helpers/preview-frame";
 
 const readies = () =>
   parentWindow.postMessage.mock.calls.filter(
@@ -49,15 +21,11 @@ const readies = () =>
 beforeEach(() => {
   parentWindow.postMessage.mockClear();
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-  Object.defineProperty(window, "parent", {
-    value: parentWindow,
-    configurable: true,
-  });
+  parentIsStudio();
 });
 
 afterEach(() => {
-  app?.unmount();
-  app = undefined;
+  unmountPreview();
   document.body.innerHTML = "";
   vi.unstubAllGlobals();
 });
@@ -89,6 +57,5 @@ describe("the end of a preview frame", () => {
 
     hide(false);
     expect(drawn()).toBe(0);
-    app = undefined;
   });
 });

@@ -6,13 +6,16 @@ import {
   type FrameCapture,
   type FrameSettle,
 } from "../layers/dms-ui/app/entries/composables/block-preview/useBlockPreviewEmbed";
-import type { JsonValue } from "../layers/dms-core/app/types/json";
 import {
   PREVIEW_CHANNEL,
   type PreviewState,
 } from "../layers/dms-ui/app/entries/utils/blockPreview";
+import {
+  parentIsStudio,
+  parentWindow,
+  postFromParent,
+} from "./helpers/preview-frame";
 
-const parentWindow = { postMessage: vi.fn<(message: JsonValue) => void>() };
 const setLocale = vi.fn();
 const resizeCallbacks: Array<() => void> = [];
 let app: App | undefined;
@@ -55,15 +58,6 @@ function mount(
   return host;
 }
 
-function postFromParent(data: JsonValue): void {
-  window.dispatchEvent(
-    new MessageEvent("message", {
-      data,
-      source: window.parent,
-    }),
-  );
-}
-
 const sent = () =>
   parentWindow.postMessage.mock.calls.map(([message]) => message);
 
@@ -72,10 +66,7 @@ beforeEach(() => {
   setLocale.mockClear();
   resizeCallbacks.length = 0;
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-  Object.defineProperty(window, "parent", {
-    value: parentWindow,
-    configurable: true,
-  });
+  parentIsStudio();
   document.documentElement.className = "light";
 });
 

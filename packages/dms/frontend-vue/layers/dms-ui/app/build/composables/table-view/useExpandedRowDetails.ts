@@ -37,7 +37,6 @@ export function useExpandedRowDetails<T>(
       errorPresenter.presentError(error, {
         fallbackKey: "dms.table.load_error_title",
       });
-      row = undefined;
     }
     if (loadedFor !== generation) return;
     setEntry(id, row ? { state: "ready", row } : { state: "error" });

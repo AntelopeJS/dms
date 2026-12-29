@@ -456,7 +456,7 @@ export async function written(): Promise<void> {
 }
 
 /** Nuxt UI's dashboard group as a plain element, with the attributes the layout gives it. */
-const DashboardGroup: FunctionalComponent = (_, { attrs, slots }) =>
+export const DashboardGroup: FunctionalComponent = (_, { attrs, slots }) =>
   h("div", { ...attrs, "data-group": "" }, slots.default?.());
 
 /** What a viewer is mounted with besides its stubs. */

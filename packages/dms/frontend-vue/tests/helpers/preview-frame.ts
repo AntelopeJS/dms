@@ -66,3 +66,13 @@ export const message = (variables: JsonValue) => ({
 
 export const accepts = (variables: JsonValue) =>
   parsePreviewMessage(message(variables)) !== undefined;
+
+export const FONT = {
+  family: "Geist",
+  size: "14px",
+  weight: "600",
+  lineHeight: "20px",
+  letterSpacing: "normal",
+  color: "rgb(0, 0, 0)",
+  align: "start",
+};

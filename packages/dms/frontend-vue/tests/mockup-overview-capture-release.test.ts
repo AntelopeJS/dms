@@ -18,8 +18,15 @@ import { stubObjectUrls } from "./helpers/object-urls";
 let viewer: MountedViewer;
 let runtime: MockupRuntime;
 
-const { find, findAll, drawFrom, answerCapture, bootLive, measure, click } =
-  overviewDriver(() => viewer);
+const {
+  imageOf,
+  livePages,
+  drawFrom,
+  answerCapture,
+  bootLive,
+  measure,
+  click,
+} = overviewDriver(() => viewer);
 
 const urls = stubObjectUrls();
 
@@ -55,17 +62,7 @@ async function openBoard(count: number): Promise<void> {
   await bootLive();
 }
 
-const imageOf = (page: string) =>
-  find(
-    `[data-dms-mockup-overview-frame="${page}"]`,
-  )?.querySelector<HTMLImageElement>("[data-dms-mockup-overview-capture]") ??
-  null;
 const urlOf = (page: string) => imageOf(page)?.getAttribute("src");
-const livePages = () =>
-  findAll("[data-dms-mockup-overview-slot]").flatMap((slot) => {
-    const page = slot.getAttribute("data-dms-mockup-overview-slot");
-    return page ? [page] : [];
-  });
 
 /** Has each live frame report its page drawn and answer the capture it is asked for, round after round, until every page has been captured. */
 async function captureEveryPage(count: number): Promise<void> {

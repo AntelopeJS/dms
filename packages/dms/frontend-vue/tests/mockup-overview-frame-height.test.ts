@@ -2,20 +2,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { designApplied } from "../layers/dms-ui/app/entries/utils/designRevision";
 import type { MockupPageState } from "../layers/dms-ui/app/entries/utils/mockup";
-import {
-  captureKey,
-  clearMockupCaptures,
-} from "../layers/dms-ui/app/entries/utils/mockupCaptures";
+import { clearMockupCaptures } from "../layers/dms-ui/app/entries/utils/mockupCaptures";
 import { defined } from "./helpers/defined";
 import { merged } from "./helpers/mockup-design-backend";
-import { fakeFingerprint } from "./helpers/mockup-design-fingerprint";
-import {
-  VIEWER_LOCALE,
-  type MockupRuntime,
-  type MountedViewer,
-} from "./helpers/mockup-runtime";
+import type { MockupRuntime, MountedViewer } from "./helpers/mockup-runtime";
 import { settle, waitPosts } from "./helpers/mockup-waits";
 import {
+  keyAt,
   mountOverviewViewer,
   overviewDriver,
   overviewPages,
@@ -28,7 +21,8 @@ let runtime: MockupRuntime;
 
 const {
   find,
-  findAll,
+  imageOf,
+  livePages,
   spyOn,
   drawFrom,
   sayFrom,
@@ -53,26 +47,6 @@ const LAYOUT = [
 const SRC = "data:image/webp;base64,AAAA";
 const STORED_HEIGHT = 900;
 const LIVE_HEIGHT = 1300;
-
-const imageOf = (page: string) =>
-  find(
-    `[data-dms-mockup-overview-frame="${page}"] [data-dms-mockup-overview-capture]`,
-  );
-const livePages = () =>
-  findAll("[data-dms-mockup-overview-slot]").flatMap((slot) => {
-    const page = slot.getAttribute("data-dms-mockup-overview-slot");
-    return page ? [page] : [];
-  });
-
-/** The key of `page` drawn with the design at `version`, in light. */
-function keyAt(page: MockupPageState | undefined, version: number): string {
-  return captureKey(
-    defined(page),
-    VIEWER_LOCALE,
-    { fingerprint: fakeFingerprint(version), variables: {} },
-    "light",
-  );
-}
 
 async function openBoard(
   pages: MockupPageState[],

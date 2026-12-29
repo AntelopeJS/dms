@@ -35,6 +35,7 @@ import {
 } from "../../layers/dms-ui/app/entries/utils/blockPreview";
 import { useRealDataEngine } from "../fixtures/dataEngine";
 import { stubDmsState } from "./dms-state-stub";
+import { FakeResizeObserver } from "./preview-frame";
 
 export const FILL_KEY = "fill-height";
 const sidebarState = new Map<string, Ref<unknown>>();
@@ -70,11 +71,6 @@ export function mountInPreview(render: () => VNode): void {
 export function unmountPreview(): void {
   app?.unmount();
   app = undefined;
-}
-
-class FakeResizeObserver {
-  observe(): void {}
-  disconnect(): void {}
 }
 
 const Probe: FunctionalComponent = () =>

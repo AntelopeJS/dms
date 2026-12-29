@@ -1,19 +1,14 @@
 // @vitest-environment jsdom
 import { createHead, renderDOMHead } from "@unhead/vue/client";
-import {
-  createApp,
-  h,
-  nextTick,
-  type App,
-  type FunctionalComponent,
-} from "vue";
+import { createApp, h, nextTick, type App } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import MockupLayout from "../layers/dms-layout/app/custom-layouts/MockupLayout.vue";
 import { useStudioReturn } from "../layers/dms-ui/app/entries/composables/layout/studioReturn";
-import { stubMockupRuntime, UButton } from "./helpers/mockup-runtime";
-
-const DashboardGroup: FunctionalComponent = (_, { attrs, slots }) =>
-  h("div", { ...attrs, "data-group": "" }, slots.default?.());
+import {
+  DashboardGroup,
+  stubMockupRuntime,
+  UButton,
+} from "./helpers/mockup-runtime";
 
 let app: App | undefined;
 let head: ReturnType<typeof createHead> | undefined;

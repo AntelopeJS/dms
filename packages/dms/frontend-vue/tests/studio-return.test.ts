@@ -1,12 +1,13 @@
-import { shallowRef, type ShallowRef } from "vue";
+import type { Ref } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { sharedDmsState, type StateValue } from "./state-stub";
 
 type Middleware = (
   to: { path: string },
   from: { path: string; fullPath: string },
 ) => void;
 
-const state = new Map<string, ShallowRef<string>>();
+const state = new Map<string, Ref<StateValue>>();
 let middleware: Middleware;
 
 beforeEach(async () => {
@@ -16,14 +17,7 @@ beforeEach(async () => {
     middleware = handler;
     return handler;
   });
-  vi.stubGlobal(
-    "useDmsState",
-    (key: string, init: () => string): ShallowRef<string> => {
-      const found = state.get(key) ?? shallowRef(init());
-      state.set(key, found);
-      return found;
-    },
-  );
+  vi.stubGlobal("useDmsState", sharedDmsState(state));
   await import("../layers/dms-layout/app/middleware/studio-return.global");
 });
 

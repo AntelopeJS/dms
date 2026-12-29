@@ -7,15 +7,11 @@ import {
   requestSectionEdit,
 } from "../layers/dms-ui/app/entries/composables/block-preview/previewNavigation";
 import type { PreviewOutboundMessage } from "../layers/dms-ui/app/entries/utils/blockPreview";
+import { FakeResizeObserver } from "./helpers/preview-frame";
 
 const postMessage =
   vi.fn<(message: PreviewOutboundMessage, targetOrigin: string) => void>();
 let app: App | undefined;
-
-class FakeResizeObserver {
-  observe(): void {}
-  disconnect(): void {}
-}
 
 function framedBy({
   referrer = "",

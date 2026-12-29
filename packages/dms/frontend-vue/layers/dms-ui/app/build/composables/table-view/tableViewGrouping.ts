@@ -5,7 +5,8 @@ import {
 import { KANBAN_DISPLAY_BRIDGE_KEY } from "../../../composables/table-view/kanban";
 import { detach } from "../detach";
 import { tableWriteErrorOptions } from "./utils/writeError";
-import { buildTableQuery, isFilterEffective } from "./utils/tableQuery";
+import { countQuery } from "./utils/tableCounts";
+import { isFilterEffective } from "./utils/tableQuery";
 import { useGroupedRows } from "./useGroupedRows";
 import { useTableReorder } from "./useTableReorder";
 import type { TableViewScope } from "./tableViewScope";
@@ -106,13 +107,11 @@ export function useTableViewGrouping<T extends Data>(
     columns: props.columns,
     rows: shownResults,
     countQuery: (filter) => ({
-      ...buildTableQuery({
-        pagination: { pageIndex: 0, pageSize: 0 },
-        sorting: [],
-        columnFilters: [...effectiveColumnFilters.value, filter],
-        hiddenFilters: hiddenFilters.value,
-        globalFilter: effectiveGlobalFilter.value,
-      }),
+      ...countQuery(
+        [...effectiveColumnFilters.value, filter],
+        hiddenFilters.value,
+        effectiveGlobalFilter.value,
+      ),
       ...archiveQuery.value,
     }),
     countBatch: (queries) =>

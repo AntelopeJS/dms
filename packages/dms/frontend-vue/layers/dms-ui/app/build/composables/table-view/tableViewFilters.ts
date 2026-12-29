@@ -4,6 +4,7 @@ import type {
   VisibilityState,
 } from "@tanstack/vue-table";
 import { refDebounced } from "@vueuse/core";
+import { ownValue } from "#dms-core/app/utils/own-value";
 import type { TableUrlFilter } from "../../components/table/TableRoot.vue";
 import {
   currentQuery,
@@ -27,17 +28,28 @@ export function useTableViewUrlFilters<T extends Data>(
   const { deferred } = scope;
   const DEFAULT_FILTER_MODE = "is";
 
-  const queryParamHiddenFilters = computed<TableFilter[]>(() => {
-    if (!queryParamFilters) return [];
+  const hiddenFiltersFrom = (
+    declared: Record<string, { field: string; mode?: string }> | undefined,
+    values: Readonly<Record<string, (typeof route.query)[string]>> | undefined,
+  ): TableFilter[] => {
+    if (!declared || !values) return [];
+    return Object.entries(declared).flatMap(([param, config]) => {
+      const value = ownValue(values, param);
+      return value === undefined
+        ? []
+        : [
+            {
+              accessorKey: config.field,
+              mode: config.mode || DEFAULT_FILTER_MODE,
+              value,
+            },
+          ];
+    });
+  };
 
-    return Object.entries(queryParamFilters)
-      .filter(([param]) => route.query[param] !== undefined)
-      .map(([param, config]) => ({
-        accessorKey: config.field,
-        mode: config.mode || DEFAULT_FILTER_MODE,
-        value: route.query[param],
-      }));
-  });
+  const queryParamHiddenFilters = computed<TableFilter[]>(() =>
+    hiddenFiltersFrom(queryParamFilters, route.query),
+  );
 
   const shownUrlFilters = computed<TableUrlFilter[]>(() =>
     visibleUrlFilters(queryParamFilters, route.query),
@@ -48,17 +60,9 @@ export function useTableViewUrlFilters<T extends Data>(
       query: withoutQueryParam(currentQuery(route.query), param),
     });
 
-  const routeParamHiddenFilters = computed<TableFilter[]>(() => {
-    if (!routeParamFilters || !routeParams) return [];
-
-    return Object.entries(routeParamFilters)
-      .filter(([param]) => routeParams[param] !== undefined)
-      .map(([param, config]) => ({
-        accessorKey: config.field,
-        mode: config.mode || DEFAULT_FILTER_MODE,
-        value: routeParams[param],
-      }));
-  });
+  const routeParamHiddenFilters = computed<TableFilter[]>(() =>
+    hiddenFiltersFrom(routeParamFilters, routeParams),
+  );
 
   const paginationState = usePersistedPagination({
     preferences: tablePreferences,
