@@ -26,8 +26,10 @@ interface FilterDeclarations<T extends object> {
   /** What the options embed besides the custom buttons and row actions. */
   declaredEmbeds: TableViewEmbeds<T>;
   meta: TableViewMeta;
-  /** Whether the controller mounts a `new` route: without it nobody can add. */
-  hasNewEndpoint: boolean;
+  /** The writes the controller mounts a route for: nobody is offered the others. */
+  mountedWrites: Record<"new" | "edit" | "delete", boolean>;
+  /** The forms that open a hand-written page, which saves through a route of its own. */
+  customFormPages: Record<"new" | "edit", boolean>;
   /** The columns the options and the tabs read from the rows, when they read any. */
   columnValues?: TableViewColumnValues;
 }
@@ -44,12 +46,18 @@ export async function filterTableViewOptions<T extends object>(
     declaredViews,
     declaredEmbeds,
     meta,
-    hasNewEndpoint,
+    mountedWrites,
+    customFormPages,
     columnValues,
   } = declarations;
   const [permissions, options, permissionId, context] = request;
   const held = await resolveTableViewGrants(permissions, permissionId);
-  const grants = { ...held, add: held.add && hasNewEndpoint };
+  const grants = {
+    ...held,
+    add: held.add && (mountedWrites.new || customFormPages.new),
+    edit: held.edit && (mountedWrites.edit || customFormPages.edit),
+    delete: held.delete && mountedWrites.delete,
+  };
 
   const adaptedFormComponents = {
     new: grants.add ? options.formComponents.new : undefined,
@@ -100,7 +108,8 @@ export async function filterTableViewOptions<T extends object>(
       enableTableExport: options.enableTableExport && grants.export,
       enableTableImport: options.enableTableImport && grants.add,
       formComponents: adaptedFormComponents,
-      inlineEdit: grants.edit ? options.inlineEdit : undefined,
+      inlineEdit:
+        grants.edit && mountedWrites.edit ? options.inlineEdit : undefined,
       rowActions: adaptedRowActions,
       customButtons: adaptedCustomButtons,
       tabs: adaptedTabs,

@@ -50,6 +50,11 @@ export function prepareTableViewSerialization<T extends ControllerClass>(
   const declaredCustomRowActions = options.rowActions?.custom;
   const declaredTabs = options.tabs;
   const declaredViews = options.views;
+  const { endpoints } = GetMetadata(state.controller, DataAPIMeta);
+  const formPages =
+    options.formContainer?.type === "page"
+      ? options.formContainer.pages
+      : undefined;
   return {
     serialization: {
       ...state,
@@ -64,8 +69,15 @@ export function prepareTableViewSerialization<T extends ControllerClass>(
       declaredViews,
       declaredEmbeds: options,
       meta: state.meta,
-      hasNewEndpoint: !!GetMetadata(state.controller, DataAPIMeta).endpoints
-        .new,
+      mountedWrites: {
+        new: !!endpoints.new,
+        edit: !!endpoints.edit,
+        delete: !!endpoints.delete,
+      },
+      customFormPages: {
+        new: !!formPages?.new?.customPage,
+        edit: !!formPages?.edit?.customPage,
+      },
     },
   };
 }
