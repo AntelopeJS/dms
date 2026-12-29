@@ -33,6 +33,8 @@ export interface RoleSummary {
   memberCount: number;
   members: RoleMemberPreview[];
   inviteCount: number;
+  /** The version of the role; `null` when it holds none. */
+  updatedAt: string | null;
 }
 
 /** The tenant owners, the locked Owner entry of the list. */
@@ -64,6 +66,8 @@ export interface RoleDraft {
   name: string;
   description: string;
   permissions: string[];
+  /** The version of the saved role the edits are made over; none for a new role. */
+  updatedAt?: string | null;
 }
 
 /** Body of the delete call. */

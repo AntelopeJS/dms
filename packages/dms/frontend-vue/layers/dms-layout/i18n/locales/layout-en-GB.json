@@ -584,6 +584,7 @@
           "not_found": "This role no longer exists.",
           "name_required": "Give the role a name.",
           "name_taken": "Another role already has this name.",
+          "stale": "Someone else saved this role while you were editing it. Their changes now show with yours. Check them, then save again.",
           "ungrantable": "You can’t grant permissions you don’t hold yourself.",
           "in_use": "Members or pending invites still hold this role.",
           "invalid_reassign": "Pick another role to move its members to.",

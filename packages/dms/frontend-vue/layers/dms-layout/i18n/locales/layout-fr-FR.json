@@ -584,6 +584,7 @@
           "not_found": "Ce rôle n’existe plus.",
           "name_required": "Donnez un nom au rôle.",
           "name_taken": "Un autre rôle porte déjà ce nom.",
+          "stale": "Quelqu’un d’autre a enregistré ce rôle pendant que vous le modifiiez. Ses changements s’affichent maintenant avec les vôtres. Vérifiez-les, puis enregistrez à nouveau.",
           "ungrantable": "Vous ne pouvez pas accorder des permissions que vous n’avez pas vous-même.",
           "in_use": "Des membres ou des invitations en attente ont encore ce rôle.",
           "invalid_reassign": "Choisissez un autre rôle vers lequel déplacer ses membres.",
