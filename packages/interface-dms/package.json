@@ -71,7 +71,7 @@
     "@antelopejs/interface-database-decorators": "~0.7.0",
     "@antelopejs/interface-event-store": "~0.1.0",
     "@antelopejs/interface-file-storage": "~0.2.0",
-    "@antelopejs/tooling-configs": "~0.13.0",
+    "@antelopejs/tooling-configs": "~0.14.0",
     "@types/node": "^24.19.5",
     "@types/randomstring": "^1.3.0",
     "knip": "^6.34.0",
