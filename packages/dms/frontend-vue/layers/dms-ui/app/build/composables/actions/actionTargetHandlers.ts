@@ -80,13 +80,13 @@ export function createTargetHandlers(
       }
       window.location.href = url;
     },
-    api: async (target, label, rowData, extras) => {
+    api: async (target, _label, rowData, extras) => {
       const url = targetUrl(target.url, rowData);
       const request = JSON.stringify([target.method, url, target.body]);
       if (runningRequests.has(request)) return;
       runningRequests.add(request);
       try {
-        await handleApiTarget(target, url, label, rowData, extras);
+        await handleApiTarget(target, url, rowData, extras);
       } finally {
         runningRequests.delete(request);
       }
@@ -95,8 +95,8 @@ export function createTargetHandlers(
       const url = targetUrl(target.url, rowData);
       await handleExportJobTarget(target, url, rowData);
     },
-    download: (target, label, rowData) =>
-      handleDownloadTarget(target, label, rowData),
+    download: (target, _label, rowData) =>
+      handleDownloadTarget(target, rowData),
     modal: componentHandler,
     quickAction: (target) => {
       const { id } = target;

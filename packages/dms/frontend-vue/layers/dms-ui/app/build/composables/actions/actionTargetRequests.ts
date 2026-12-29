@@ -72,7 +72,6 @@ export interface ActionRequestServices {
   toast: ReturnType<typeof useToast>;
   processI18n: ReturnType<typeof useTranslation>["processI18n"];
   processApiMessage: ReturnType<typeof useTranslation>["processApiMessage"];
-  handleApiError: ActionTargetsConfig["handleApiError"];
   t: ReturnType<typeof useI18n>["t"];
   copyToClipboard: UseClipboardReturn<false>["copy"];
   fetchRaw: DownloadFetch;
@@ -86,7 +85,6 @@ export function createActionRequests(
     toast,
     processI18n,
     processApiMessage,
-    handleApiError,
     t,
     copyToClipboard,
     fetchRaw,
@@ -133,19 +131,17 @@ export function createActionRequests(
   const handleApiTarget = async (
     target: ActionTarget & { type: "api" },
     url: string,
-    _label: string,
     rowData?: Data,
     extras?: TargetRunExtras,
   ) => {
     try {
       await requestApiTarget(target, url, rowData, {}, extras);
     } catch (error: unknown) {
-      handleApiError(error);
+      config.handleApiError(error);
     }
   };
   const handleDownloadTarget = async (
     target: ActionTarget & { type: "download" },
-    _label: string,
     rowData?: Data,
   ) => {
     try {
@@ -157,7 +153,7 @@ export function createActionRequests(
         fetchRaw,
       );
     } catch (error: unknown) {
-      handleApiError(error);
+      config.handleApiError(error);
     }
   };
   return { requestApiTarget, handleApiTarget, handleDownloadTarget };

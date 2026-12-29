@@ -30,23 +30,16 @@ export function useCodeUsages(
     usages.value = parseCodeUsages(answer);
   }
 
-  watch(
-    isOpen,
-    (open) => {
-      if (open) read().catch(() => undefined);
-    },
-    { immediate: true },
-  );
-
-  const onChange = () => {
+  const refresh = () => {
     if (isOpen.value) read().catch(() => undefined);
   };
-  onMounted(() => window.addEventListener("focus", onChange));
-  onBeforeUnmount(() => window.removeEventListener("focus", onChange));
+  watch(isOpen, refresh, { immediate: true });
+  onMounted(() => window.addEventListener("focus", refresh));
+  onBeforeUnmount(() => window.removeEventListener("focus", refresh));
   const hot = import.meta.hot;
   if (hot && "off" in hot) {
-    hot.on("vite:afterUpdate", onChange);
-    onBeforeUnmount(() => hot.off("vite:afterUpdate", onChange));
+    hot.on("vite:afterUpdate", refresh);
+    onBeforeUnmount(() => hot.off("vite:afterUpdate", refresh));
   }
   return usages;
 }

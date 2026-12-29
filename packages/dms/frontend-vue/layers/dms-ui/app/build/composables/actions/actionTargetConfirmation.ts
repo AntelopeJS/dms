@@ -35,8 +35,6 @@ function dispatchTarget(
       return handlers.drawer(target, label, rowData, extras);
     case "sidePanel":
       return handlers.sidePanel(target, label, rowData, extras);
-    default:
-      return undefined;
   }
 }
 

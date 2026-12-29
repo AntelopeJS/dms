@@ -1,6 +1,8 @@
 import { computed, ref, shallowRef, type Ref, watch, watchEffect } from "vue";
 import { buildCanvasCards } from "../../utils/designComposition";
 import type { MockupWidth } from "../../utils/mockup";
+import { mockupNavigation } from "../../utils/mockupFrame";
+import { mockupPreviewPath } from "../../utils/mockupPreview";
 import { followNode } from "./mockupAdoptedPointer";
 import { useDesignHealth } from "./useDesignHealth";
 import { type WorkbenchDesign, useWorkbenchDesign } from "./useWorkbenchDesign";
@@ -11,16 +13,12 @@ import { useMockupCustomerImport } from "./useMockupCustomerImport";
 import { useMockupDatabase } from "./useMockupDatabase";
 import { useMockupDocument } from "./useMockupDocument";
 import { useMockupEditing } from "./useMockupEditing";
-import { useMockupGridLayout } from "./useMockupGridLayout";
 import { useMockupLocks } from "./useMockupLocks";
 import { useMockupOverview } from "./useMockupOverview";
 import { useMockupOwnAgentDraft } from "./useMockupOwnAgentDraft";
-import { useMockupNavigation } from "./useMockupNavigation";
 import { useMockupPageFrame } from "./useMockupPageFrame";
-import { inspectorReveal } from "./useMockupPanelReveal";
 import { useMockupPanels } from "./useMockupPanels";
 import { useMockupPins } from "./useMockupPins";
-import { useMockupPreviewSrc } from "./useMockupPreviewSrc";
 import { type MockupRoutePage, useMockupRoutePage } from "./useMockupRoutePage";
 import { useMockupSearch } from "./useMockupSearch";
 import { useMockupSectionWrites } from "./useMockupSectionWrites";
@@ -91,11 +89,9 @@ function useWorkbenchMockup(
     spec,
     route,
   });
-  const { viewedPage, framePage, pages, isOverview } = viewed;
+  const { viewedPage, pages, isOverview } = viewed;
   const database = useMockupDatabase({ shown: viewed.shown, openPage });
-  const { previewSrc } = useMockupPreviewSrc(
-    computed(() => (viewed.isStoreOpen.value ? undefined : framePage.value)),
-  );
+  const previewSrc = computed(() => mockupPreviewPath("page"));
   const tenancy = useMockupTenancy(
     viewed.modules,
     computed(() => viewed.shown.value?.tenants),
@@ -264,33 +260,35 @@ function useWorkbenchLayout(
   editing: WorkbenchEditing["editing"],
   isPreviewing: Readonly<Ref<boolean>>,
 ) {
-  const grid = useMockupGridLayout({
-    spec: mockup.spec,
-    isReadOnly: mockup.isReadOnly,
-    isOverview: mockup.isOverview,
-    isDatabase: mockup.database.isOpen,
-    isPreviewing,
-    isVirtual: mockup.isVirtual,
-  });
-  const navigation = useMockupNavigation({
-    title: mockup.title,
-    categories: mockup.categories,
-    pages: mockup.pages,
-    currentPage: mockup.currentPage,
-    viewedPage: mockup.viewedPage,
-    modules: mockup.modules,
-    settings: mockup.settings,
-    absentModules: mockup.absentModules,
-    isStoreOpen: mockup.isStoreOpen,
-    canEdit: grid.canEdit,
-    sidebarOf: mockup.sidebarOf,
-  });
+  const canEdit = computed(
+    () =>
+      !!mockup.spec.value &&
+      !mockup.isReadOnly.value &&
+      !mockup.isOverview.value &&
+      !mockup.database.isOpen.value &&
+      !isPreviewing.value &&
+      !mockup.isVirtual.value,
+  );
+  const navigation = computed(() =>
+    mockupNavigation({
+      title: mockup.title.value,
+      categories: mockup.categories.value,
+      pages: mockup.pages.value,
+      active: mockup.currentPage.value?.id,
+      editable: canEdit.value,
+      modules: mockup.modules.value,
+      settings: mockup.settings.value,
+      absentModules: mockup.absentModules.value,
+      isStoreOpen: mockup.isStoreOpen.value,
+      ...mockup.sidebarOf(mockup.viewedPage.value?.id),
+    }),
+  );
   const sections = useMockupSectionWrites({
     spec: mockup.spec,
-    canEdit: grid.canEdit,
+    canEdit,
     edit: editing.edit,
   });
-  return { ...grid, navigation, sections };
+  return { canEdit, navigation, sections };
 }
 
 function useWorkbenchCanvas(
@@ -460,7 +458,11 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
     },
     focusSpec,
   });
-  const showInspector = inspectorReveal(mockup);
+  const showInspector = (): boolean => {
+    const wasShown = !mockup.panels.layouts.right.collapsed.value;
+    mockup.panels.reveal("right");
+    return !wasShown;
+  };
   const edits = useWorkbenchEditing(options, mockup, studio, showInspector);
   const canvas = useWorkbenchCanvas(mockup, edits, studio, {
     openSearch: () => search.open(),

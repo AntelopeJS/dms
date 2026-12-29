@@ -19,12 +19,10 @@ import {
   previewMeasureMessage,
   previewMinHeightMessage,
   previewVariablesMessage,
-  type PreviewNavigation,
   type PreviewInboundMessage,
   type PreviewOpenMessage,
   type PreviewVariables,
 } from "../../utils/blockPreviewMessages";
-import type { PreviewTheme } from "../../utils/blockPreview";
 import type {
   MockupPageState,
   MockupState,
@@ -37,7 +35,10 @@ import type { MockupSectionEdit } from "../../utils/mockupSections";
 import type { MockupSpecDocument } from "../../utils/mockupSpec";
 import type { MockupEditing } from "./useMockupEditing";
 import { pageCamera as cameraOfPage } from "./mockupCanvasCameras";
-import { useMockupFrameRender } from "./useMockupFrameRender";
+import {
+  useMockupFrameRender,
+  type FrameRenderOptions,
+} from "./useMockupFrameRender";
 import { useMockupFrameSize } from "./useMockupFrameSize";
 import { useMockupPageZoom } from "./useMockupPageZoom";
 import type { ClientPoint } from "./useMockupPins";
@@ -48,9 +49,7 @@ import {
 import { useMockupWarningFocus } from "./useMockupWarningFocus";
 import { usePreviewFrame } from "./usePreviewFrame";
 
-interface PageFrameOptions {
-  /** The mockup's folder name, which its fixture routes are under. */
-  name: string;
+interface PageFrameOptions extends FrameRenderOptions {
   editing: MockupEditing;
   /** The viewer's tool, whose Hand drags the canvas. */
   tool: CanvasTool;
@@ -65,15 +64,6 @@ interface PageFrameOptions {
   isEditPending: Readonly<Ref<boolean>>;
   /** The id of the page the viewer was asked to open; none on the Overview. */
   requested: Readonly<Ref<string | undefined>>;
-  /** The row the page shows. */
-  record: Readonly<Ref<string | undefined>>;
-  /** The query of the page, as its URL gives it. */
-  query: Readonly<Ref<Record<string, string> | undefined>>;
-  /** The tenant the page is drawn as in SaaS mode, which reads its fixtures as that tenant; none in single-tenant mode. */
-  tenant: Readonly<Ref<string | undefined>>;
-  navigation: Readonly<Ref<PreviewNavigation>>;
-  /** Whether the module store is drawn in place of the page. */
-  isStoreOpen: Readonly<Ref<boolean>>;
   isPreviewing: Readonly<Ref<boolean>>;
   /** A side panel's edge is being dragged: the frame keeps its height until the drag ends. */
   isResizing: Readonly<Ref<boolean>>;
@@ -81,10 +71,6 @@ interface PageFrameOptions {
   variables: Readonly<Ref<PreviewVariables>>;
   /** Whether the mockup's design system was read, or failed to be: the page is drawn only then, never first in the platform's design. */
   isDesignRead: Readonly<Ref<boolean>>;
-  /** Light or dark, the canvas's scheme, for a page that names none. */
-  scheme: Readonly<Ref<PreviewTheme>>;
-  /** The only color mode of the mockup's design system, which every page is drawn in; undefined while it supports both. */
-  fixedScheme: Readonly<Ref<PreviewTheme | undefined>>;
   /** Opens the page `id`, on the row `record` when a link names one. */
   openPage: (id: string, record?: string) => void;
   /** The frame drew the render last posted for what `activationScope` names: only that one, never a render the frame was handed before it. */
@@ -193,14 +179,6 @@ function pageSelecting(
   };
 }
 
-/** Tells the preview whether the page header is selected, so it keeps it outlined. */
-function postHeaderSelected(
-  editing: MockupEditing,
-  post: (message: PreviewInboundMessage) => void,
-): void {
-  post(previewHeaderSelectedMessage(editing.pageSelected.value));
-}
-
 /**
  * The page view's frame: the preview iframe the page view binds as its
  * `preview` element, drawn at the size the canvas and the zoom give it, which
@@ -215,6 +193,7 @@ function postHeaderSelected(
  * pan.
  */
 export function useMockupPageFrame(options: PageFrameOptions) {
+  const { editing } = options;
   const elements = {
     preview: shallowRef<HTMLIFrameElement | null>(null),
     canvas: shallowRef<HTMLElement | null>(null),
@@ -224,7 +203,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
   const frames = useMockupFrameRender(options, sketchStates);
   const acks = renderAcknowledgments(options.onDrawn);
   let syncing = 0;
-  const picked = usePickedAtom(options.editing);
+  const picked = usePickedAtom(editing);
 
   async function sync(): Promise<void> {
     const page = options.currentPage.value;
@@ -236,7 +215,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     bridge.post(render.message);
     if (bridge.isReady.value) options.onPosted(render.activation);
     bridge.post(previewInspectMessage(!options.isPreviewing.value));
-    postHeaderSelected(options.editing, bridge.post);
+    bridge.post(previewHeaderSelectedMessage(editing.pageSelected.value));
     bridge.post(previewMinHeightMessage(size.fillHeight.value));
   }
 
@@ -246,7 +225,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
   }
 
   const { focusCanvas, deselect, selectHeader } = pageSelecting(
-    options.editing,
+    editing,
     elements.canvas,
   );
 
@@ -255,14 +234,13 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     onReady: () => detach(startDrawing()),
     onDrawn: acks.drawn,
     onSelect: (layoutPath, reported, item) => {
-      if (options.editing.selectPath(layoutPath, item)) picked.record(reported);
+      if (editing.selectPath(layoutPath, item)) picked.record(reported);
       focusCanvas();
     },
     onSelectHeader: selectHeader,
     onSelectPage: deselect,
-    onLayout: (blocks, _renderId, items) =>
-      options.editing.setLayout(blocks, items),
-    onOpen: (message) => openBlock(options.editing, message, bridge.post),
+    onLayout: (blocks, _renderId, items) => editing.setLayout(blocks, items),
+    onOpen: (message) => openBlock(editing, message, bridge.post),
     onNavigate: (id, linked) =>
       options.openPage(
         id,
@@ -299,12 +277,12 @@ export function useMockupPageFrame(options: PageFrameOptions) {
   watch(size.fillHeight, (height) =>
     bridge.post(previewMinHeightMessage(height)),
   );
-  watch(options.editing.pageSelected, () =>
-    postHeaderSelected(options.editing, bridge.post),
+  watch(editing.pageSelected, (selected) =>
+    bridge.post(previewHeaderSelectedMessage(selected)),
   );
   watch(
     () => options.currentPage.value?.id,
-    () => options.editing.setLayout([]),
+    () => editing.setLayout([]),
   );
   followSpec(options, sketchStates);
 
@@ -313,7 +291,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     pages: options.pages,
     requested: options.requested,
     openPage: (id) => options.openPage(id),
-    editing: options.editing,
+    editing,
     canvas: elements.canvas,
     stage: elements.stage,
     scale: size.scale,

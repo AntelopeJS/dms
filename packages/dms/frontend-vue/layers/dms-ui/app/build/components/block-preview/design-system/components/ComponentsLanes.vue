@@ -64,24 +64,22 @@ function select(
 
 <template>
   <div
-    v-for="(column, index) in columns"
+    v-for="column in columns"
     ref="column"
-    :key="index"
+    :key="column.lane"
     class="dms-components-column absolute top-0 flex flex-col"
     :style="{ left: `${column.left}px` }"
   >
     <section
-      v-for="entry in column.lanes"
-      :key="entry.lane"
       class="relative flex items-start"
       :style="{ columnGap: `${LANE_COLUMN_GAP}px` }"
-      :data-dms-components-lane="entry.lane"
+      :data-dms-components-lane="column.lane"
     >
       <div
-        v-for="(chunk, at) in entry.chunks"
+        v-for="(chunk, at) in column.chunks"
         :key="at"
         class="flex flex-col gap-32"
-        :style="{ width: `${LANE_WIDTH[entry.lane]}px` }"
+        :style="{ width: `${LANE_WIDTH[column.lane]}px` }"
       >
         <template v-for="card in chunk" :key="card.id">
           <ProjectCompositionGrid
@@ -110,16 +108,18 @@ function select(
         :style="{
           maxWidth: `calc(${column.width}px * var(--dms-zoom, 1))`,
         }"
-        :title="t(`${K}.lane_${entry.lane}`)"
-        :data-dms-components-lane-title="entry.lane"
+        :title="t(`${K}.lane_${column.lane}`)"
+        :data-dms-components-lane-title="column.lane"
         data-dms-canvas-label
       >
         <span class="min-w-0 truncate">
-          {{ t(`${K}.lane_${entry.lane}`) }}
+          {{ t(`${K}.lane_${column.lane}`) }}
         </span>
         <span class="text-dimmed shrink-0 text-xs font-normal">
           {{
-            entry.lane === "project" ? compositions.length : entry.cards.length
+            column.lane === "project"
+              ? compositions.length
+              : column.cards.length
           }}
         </span>
       </h2>
@@ -128,10 +128,6 @@ function select(
 </template>
 
 <style scoped>
-.dms-components-column {
-  gap: calc(var(--spacing) * 80);
-}
-
 .dms-components-lane-title {
   transform: translateY(calc(-34px / var(--dms-zoom, 1)))
     scale(calc(1 / var(--dms-zoom, 1)));

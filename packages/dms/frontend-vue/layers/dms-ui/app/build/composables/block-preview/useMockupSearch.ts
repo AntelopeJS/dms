@@ -191,10 +191,7 @@ export function useMockupSearch(
   const searchTerm = ref("");
   const navigation = navigationOf(workbench);
   const recents = useRecents(workbench);
-  const listed = useProjectCompositions(
-    (url) => workbench.$authFetch(url),
-    isOpen,
-  );
+  const listed = useProjectCompositions(workbench.$authFetch, isOpen);
 
   const compositions = computed(() => {
     const { spec } = workbench;

@@ -420,14 +420,11 @@ class MockupSpecSync {
       const answer = parseWriteAnswer(
         await this.options.authFetch<JsonValue>(this.endpoint, {
           method: "PUT",
-          body:
-            this.options.viewer === undefined
-              ? { spec, digest: this.digest.value }
-              : {
-                  spec,
-                  digest: this.digest.value,
-                  viewer: this.options.viewer,
-                },
+          body: {
+            spec,
+            digest: this.digest.value,
+            viewer: this.options.viewer,
+          },
         }),
       );
       if (answer?.ok) {

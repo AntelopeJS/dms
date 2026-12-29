@@ -2,7 +2,7 @@ import type { Ref } from "vue";
 import type { MockupPageState } from "../../utils/mockup";
 import { mockupCommand } from "../../mockups/ownAgent";
 import { pagesToBuild } from "../../utils/mockupFrame";
-import { blockName, nodeLabel } from "../../utils/mockupOutline";
+import { nodeLabel } from "../../utils/mockupOutline";
 import { layoutPathOf, nodeAt } from "../../utils/mockupSpec";
 import type { MockupSpecDocument } from "../../utils/mockupSpec";
 import { useAssistantActions } from "./useAssistantActions";
@@ -56,7 +56,6 @@ export function useMockupViewerHandoff(options: ViewerHandoffOptions) {
     const values = {
       mockup: options.name,
       page: page.title,
-      block: blockName(node, options.catalog.byType.value),
       label,
     };
     return {
