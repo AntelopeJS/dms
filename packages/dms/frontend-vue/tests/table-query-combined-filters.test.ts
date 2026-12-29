@@ -70,3 +70,26 @@ describe("tab and view filters on one column", () => {
     expect(result.filter_owner).toBe("is:u1");
   });
 });
+
+describe("a filter on a column that holds a range of dates, or several", () => {
+  it("sends both ends of a picked range (fails when the range is sent as [object Object])", () => {
+    const range = { start: "2026-01-10", end: "2026-01-20" };
+    expect(query([], [filter("stay", "is", range)]).filter_stay).toBe(
+      "is:2026-01-10,2026-01-20",
+    );
+  });
+
+  it("sends every day picked", () => {
+    const days = ["2026-01-10", "2026-01-30"];
+    expect(query([], [filter("visits", "is", days)]).filter_visits).toBe(
+      "is:2026-01-10,2026-01-30",
+    );
+  });
+
+  it("waits for the end of a range whose start alone is picked (fails when it sends the missing end)", () => {
+    const start = { start: "2026-01-10", end: undefined };
+    expect(query([], [filter("stay", "is", start)])).not.toHaveProperty(
+      "filter_stay",
+    );
+  });
+});

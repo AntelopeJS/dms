@@ -6,7 +6,6 @@ import type { TableFilter } from "../../../components/table/TableRoot.vue";
 import { isString } from "#dms-core/app/utils/type-check";
 
 const LIST_SEPARATOR = ",";
-const BETWEEN_MODE = "is_between";
 
 /** A number type's filter: the number a numeric text names, else the text. */
 export const numberFilterEditorValue: DataTypeFilterEditorValue = (text) => {
@@ -14,9 +13,9 @@ export const numberFilterEditorValue: DataTypeFilterEditorValue = (text) => {
   return text.trim() !== "" && Number.isFinite(parsed) ? parsed : text;
 };
 
-/** A date's filter: the two days of a range, a single day as written. */
-export const dateFilterEditorValue: DataTypeFilterEditorValue = (text, mode) =>
-  mode === BETWEEN_MODE
+/** A date's filter: the days written with commas, a single day as written. */
+export const dateFilterEditorValue: DataTypeFilterEditorValue = (text) =>
+  text.includes(LIST_SEPARATOR)
     ? text.split(LIST_SEPARATOR).map((item) => item.trim())
     : text;
 

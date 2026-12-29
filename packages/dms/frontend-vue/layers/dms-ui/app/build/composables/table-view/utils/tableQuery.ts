@@ -1,4 +1,5 @@
 import type { PaginationState, SortingState } from "@tanstack/vue-table";
+import { isObject } from "#dms-core/app/utils/type-check";
 import type { TableFilter } from "../../../components/table/TableRoot.vue";
 
 interface QueryConfig {
@@ -25,9 +26,15 @@ interface TableDataKeyConfig {
 
 const NO_VALUE_COMPARE_MODES = new Set(["is_empty", "is_not_empty"]);
 
+/** A range as the pair the list route reads (`start,end`), any other value as it is. */
+const sentValue = ({ value }: TableFilter): TableFilter["value"] =>
+  isObject(value) && value !== null && "start" in value && "end" in value
+    ? [value.start, value.end]
+    : value;
+
 export const isFilterEffective = (filter: TableFilter): boolean => {
   if (NO_VALUE_COMPARE_MODES.has(filter.mode)) return true;
-  const value = filter.value;
+  const value = sentValue(filter);
   if (value === undefined || value === null) return false;
   if (value === "") return false;
   if (Array.isArray(value)) {
@@ -57,7 +64,10 @@ const joinConditions = (
 export const buildFiltersQuery = (filters: TableFilter[]): FiltersQuery =>
   filters.filter(isFilterEffective).reduce<FiltersQuery>((acc, val) => {
     const key = `filter_${val.accessorKey}`;
-    acc[key] = joinConditions(acc[key], `${val.mode}:${String(val.value)}`);
+    acc[key] = joinConditions(
+      acc[key],
+      `${val.mode}:${String(sentValue(val))}`,
+    );
     return acc;
   }, {});
 
