@@ -50,6 +50,12 @@ export const QUERY_ARGS = JsonObjectSchema.describe(
   'The values the route would receive, by the name it exposes them under, e.g. `{ "from": "2026-01-01", "to": "2026-03-31" }` for a query binding `$param` `from` and `to`. With `compare`, also `compareFrom` and `compareTo`.',
 );
 
+export const QUERY_TENANT = z
+  .string()
+  .describe(
+    "The id of the tenant whose rows the preview reads. A resource in a per-tenant schema needs it, and the preview is refused without it; any other resource ignores it. `default` is the tenant of a project that has only one. An id no tenant has answers as a tenant with no rows, `empty` or `zero`. Ask the person for the id when you do not know it.",
+  );
+
 export const QUERY_FIELDS = {
   name: z
     .string()
@@ -110,16 +116,20 @@ const previewQuery = defineTool({
   name: "builder_preview_query",
   title: "Preview query",
   description: withEscalationNote(
-    'Runs a query that is not saved and answers the shape of what its route would, as `{ status, body, truncated }`, writing nothing. `status` is `empty` when it found no rows, `zero` when every figure is zero or missing, else `ok`. `body` holds no value from a row, so no figure can be read from it: each leaf is its type (`"string"`, `"number"`, `"boolean"`, `"null"`) and each list `{ length, items }`, with the distinct shapes of its elements. Takes builder_add_query\'s query fields (no page) and `args`. A `status` of `empty` or `zero` means the block reading it renders nothing useful: fix the query before wiring its route.',
+    'Runs a query that is not saved and answers the shape of what its route would, as `{ status, body, truncated }`, writing nothing. `status` is `empty` when it found no rows, `zero` when every figure is zero or missing, else `ok`. `body` holds no value from a row, so no figure can be read from it: each leaf is its type (`"string"`, `"number"`, `"boolean"`, `"null"`) and each list `{ length, items }`, with the distinct shapes of its elements. Takes builder_add_query\'s query fields (no page), `args`, and `tenant` for a resource in a per-tenant schema. A `status` of `empty` or `zero` means the block reading it renders nothing useful: fix the query before wiring its route.',
   ),
   effect: "read",
-  input: z.object({ ...QUERY_FIELDS, args: QUERY_ARGS.optional() }),
-  async run({ args, ...query }) {
+  input: z.object({
+    ...QUERY_FIELDS,
+    args: QUERY_ARGS.optional(),
+    tenant: QUERY_TENANT.optional(),
+  }),
+  async run({ args, tenant, ...query }) {
     if (containsExprSentinel.parse({ query, args })) return exprRefusal();
     const { answerStatus } =
       await import("../../implementations/dms-builder/engine");
     return redactedOpResult(
-      await PreviewQuery(args === undefined ? { query } : { query, args }),
+      await PreviewQuery({ query, args, tenant }),
       (preview) => redactPreview(preview, answerStatus(preview.body)),
     );
   },
