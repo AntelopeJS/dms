@@ -107,6 +107,17 @@ export const isSet = (value: Parameters<DataTypeFormatter>[0]): boolean => {
   return Boolean(value);
 };
 
+/**
+ * The time zone to read a date in: UTC when its type's `options` say it is a
+ * day with no time (`dayOnly`), the reader's own when it is unset.
+ */
+export const dayTimeZone = (
+  options: Parameters<DataTypeFormatter>[2],
+): { timeZone?: string } =>
+  isObject(options) && options !== null && options.dayOnly === true
+    ? { timeZone: "UTC" }
+    : {};
+
 const CELL_TONES: Record<
   NonNullable<Parameters<typeof toneClass>[0]>,
   string

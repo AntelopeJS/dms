@@ -1,5 +1,4 @@
 import type { SortingState } from "@tanstack/vue-table";
-import type { TableViewGroupedConfig } from "../../../composables/table-view/types";
 import { GROUPED_DISPLAY_ID } from "../../../composables/table-view/types";
 import {
   isSameSorting,
@@ -12,6 +11,7 @@ import {
   sortValueKind,
 } from "./utils/sortableColumns";
 import {
+  type GroupedReading,
   groupedOptionsFor,
   groupValueOrder,
   listTableSorting,
@@ -64,7 +64,7 @@ export function useTableViewGroupingOptions<T extends Data>(
     (field) =>
       !groupedOptions || groupableColumns.some((c) => c.accessorKey === field),
   );
-  const activeGroupedOptions = computed<TableViewGroupedConfig | undefined>(
+  const activeGroupedOptions = computed<GroupedReading | undefined>(
     () =>
       groupedOptions &&
       groupedOptionsFor(groupedOptions, groupedGroupBy.value, allColumns),

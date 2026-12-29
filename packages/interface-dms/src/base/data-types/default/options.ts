@@ -110,6 +110,13 @@ export type DateTypeOptions = {
   range?: boolean;
   /** Several dates: the value is the list of them. */
   multiple?: boolean;
+  /**
+   * The value is a day with no time, as the date picker writes it: midnight
+   * UTC. Its cells, cards and day or week groups show that day to every
+   * reader. Left out, they show the moment stored in the reader's time zone,
+   * so a day picked in a form reads as the day before west of UTC.
+   */
+  dayOnly?: boolean;
   /** First date accepted, an ISO date (`2026-01-31`). */
   minDate?: string;
   /**

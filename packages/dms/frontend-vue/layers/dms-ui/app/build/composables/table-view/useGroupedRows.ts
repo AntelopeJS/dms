@@ -1,10 +1,7 @@
 import { EYEBROW_CLASS } from "../../utils/eyebrow";
 import { get } from "@nuxt/ui/runtime/utils/index.js";
 import { h, toValue, type ComputedRef, type MaybeRefOrGetter } from "vue";
-import type {
-  TableViewColumn,
-  TableViewGroupedConfig,
-} from "../../../composables/table-view/types";
+import type { TableViewColumn } from "../../../composables/table-view/types";
 import type {
   Data,
   TableFilter,
@@ -16,6 +13,7 @@ import type { TableCountQuery } from "./useTableRows";
 import type { RowActionRule } from "#dms-core/app/types/row-action";
 import {
   dateGroupLabel,
+  type GroupedReading,
   groupedRowKey,
   groupFilter,
   NO_GROUP_KEY,
@@ -26,7 +24,7 @@ const GROUP_EYEBROW_CLASS = `${EYEBROW_CLASS} text-dimmed`;
 
 export interface GroupedRowsOptions {
   /** Follows the group-by the user picks in the options menu. */
-  grouped: MaybeRefOrGetter<TableViewGroupedConfig | undefined>;
+  grouped: MaybeRefOrGetter<GroupedReading | undefined>;
   /** The grouped display is the one shown. */
   isActive: ComputedRef<boolean>;
   columns: TableViewColumn[];

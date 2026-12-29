@@ -1,6 +1,6 @@
 import type { DataTypeFormatter } from "#dms-core/app/composables/data-types/useDataType";
 import { isNumber, isString } from "#dms-core/app/utils/type-check";
-import { readRowField, type Row, toneClass } from "./cellHelpers";
+import { dayTimeZone, readRowField, type Row, toneClass } from "./cellHelpers";
 import {
   firstNameOf,
   formatDayMonth,
@@ -36,12 +36,19 @@ interface RelativeDateOptions {
   byField?: string;
   /** i18n key receiving `{ date, name }`. */
   byLabel?: string;
+  /** The options of the column's own type. */
+  typeOptions?: Parameters<typeof dayTimeZone>[0];
 }
 
 const RELATIVE_TITLE_FORMAT: Intl.DateTimeFormatOptions = {
   dateStyle: "medium",
   timeStyle: "short",
 };
+
+const titleFormatIn = (
+  zone: ReturnType<typeof dayTimeZone>,
+): Intl.DateTimeFormatOptions =>
+  zone.timeZone ? { dateStyle: "medium", ...zone } : RELATIVE_TITLE_FORMAT;
 
 const NOW_DOT_CLASS =
   "inline-flex items-center gap-1.5 before:size-1.5 before:rounded-pill before:bg-current";
@@ -69,7 +76,8 @@ export function renderRelativeDate(
   const now = serverRenderNow() ?? Date.now();
   const deltaMs = date.getTime() - now;
   const isPast = deltaMs < 0;
-  const title = formatDate(date, locale, RELATIVE_TITLE_FORMAT) ?? undefined;
+  const zone = dayTimeZone(opts.typeOptions);
+  const title = formatDate(date, locale, titleFormatIn(zone)) ?? undefined;
 
   if (opts.nowWithinMs && isPast && -deltaMs < opts.nowWithinMs) {
     return h(
@@ -82,7 +90,7 @@ export function renderRelativeDate(
   const style = (isPast ? opts.pastStyle : undefined) ?? opts.style;
   let text =
     style === "day"
-      ? formatDayMonth(date, locale, now)
+      ? formatDayMonth(date, locale, now, zone)
       : formatRelativeDate(date, locale, now);
   const isSoon = !isPast && !!opts.soonWithinMs && deltaMs < opts.soonWithinMs;
   const tone = isPast
