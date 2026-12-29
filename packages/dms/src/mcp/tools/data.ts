@@ -11,6 +11,7 @@ import {
   answerOf,
   type DataAnswer,
   describedTable,
+  inTimeZone,
   computeResult,
   loadResult,
   loadRows,
@@ -49,6 +50,7 @@ import {
 import { DataRefusal } from "../data/refusal";
 import { strictDeliveryOf } from "../data/strict-answer";
 import { defineTool, type McpTool, type McpToolResult } from "../tool";
+import { isKnownTimeZone } from "../../validation";
 
 const SESSION_KEY_SEPARATOR = "\u0000";
 const BYTES_PER_MEGABYTE = 1024 * 1024;
@@ -84,6 +86,16 @@ const PERIOD = z
   .object({
     from: INSTANT.optional(),
     to: INSTANT.optional(),
+    timeZone: z
+      .string()
+      .refine(isKnownTimeZone, {
+        message:
+          "The server does not know this `timeZone`: give an IANA name, such as `Europe/Brussels`.",
+      })
+      .optional()
+      .describe(
+        "The IANA time zone the route groups days in. Left out, it is the one saved in the user's profile, if any. Give it only when the user asks for another, and work out the instants in the same one.",
+      ),
     compareFrom: INSTANT.optional(),
     compareTo: INSTANT.optional(),
     preset: z.enum(PERIOD_PRESETS).optional(),
@@ -248,11 +260,12 @@ const readRowsTool = defineTool({
     limit: z.number().int().min(1).max(DATA_ROW_CAP).optional(),
   }),
   run: (args, _sessionId, _client, member) =>
-    asMember(member, async (reader) => {
+    asMember(member, async (reader, caller) => {
       const table = await findTable(reader, args.page, args.table);
       const start = args.offset ?? 0;
       const wanted = Math.min(args.limit ?? DATA_ROW_CAP, DATA_ROW_CAP);
-      const read = await readRows(reader, table, rowsQuery(args), {
+      const selection = inTimeZone(args, caller.user.timeZone);
+      const read = await readRows(reader, table, rowsQuery(selection), {
         start,
         wanted,
       });
@@ -284,7 +297,7 @@ const loadTool = defineTool({
         reader,
         datasetsOf(caller, sessionId),
         table,
-        args,
+        inTimeZone(args, caller.user.timeZone),
         strict,
       );
       return loadResult(strict, strictDeliveryOf(channel), plain);

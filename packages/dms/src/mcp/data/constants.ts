@@ -22,6 +22,7 @@ export const DEFAULT_FILTER_MODE = "eq";
 export const PERIOD_QUERY_KEYS = [
   "from",
   "to",
+  "timeZone",
   "compareFrom",
   "compareTo",
   "preset",

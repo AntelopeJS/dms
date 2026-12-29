@@ -1,4 +1,5 @@
 import type { JsonValue } from "@antelopejs/interface-dms/json";
+import { pageRoutePath } from "@antelopejs/interface-dms/page";
 import { expect } from "chai";
 import { z } from "zod";
 import { restoreAiConfig, setAiConfig } from "../helpers/action-tools";
@@ -24,6 +25,7 @@ const TEST_TIMEOUT_MS = 60_000;
 const HTTP_OK = 200;
 const FIGURES_PAGE = "data-tools-test-figures";
 const FIGURES_ROUTE = "/api/data-tools-test/figures";
+const REGION_ROUTE = `${pageRoutePath("/settings/user/region")}/preferences`;
 const SALES = [
   { label: "zq-north", amount: 7713, costPrice: 311 },
   { label: "zq-south", amount: 2571, costPrice: 412 },
@@ -220,6 +222,51 @@ describe("[integration] data tools on /dms/mcp read the blocks of a page as it d
       period: { preset: "all", comparison: "previous-period" },
     });
     expect(overAllTime.isError, overAllTime.text).to.equal(false);
+  });
+
+  it("sends the period with the time zone of the member's profile, or the one the agent gives (fails a reader that sends no zone, or puts the profile's over the agent's)", async () => {
+    const zoneRead = async (period: { [key: string]: JsonValue }) =>
+      (await rowsOf(token, "zones.series", { period }))[0]?.x;
+    const saveZone = async (timeZone: string | null) => {
+      const saved = await clientOf(owner).post(REGION_ROUTE, { timeZone });
+      expect(saved.status, JSON.stringify(saved.data)).to.equal(HTTP_OK);
+    };
+
+    expect(await zoneRead(WEEK)).to.equal("none");
+    await saveZone("America/New_York");
+    expect(await zoneRead(WEEK)).to.equal("America/New_York");
+    expect(await zoneRead({ preset: "all" })).to.equal("America/New_York");
+    expect(await zoneRead({ ...WEEK, timeZone: "Asia/Tokyo" })).to.equal(
+      "Asia/Tokyo",
+    );
+
+    const loaded = await callTool(token, "data_load", {
+      page: await pageOf(token),
+      table: "zones.series",
+      name: "zones",
+      period: WEEK,
+    });
+    expect(loaded.isError, loaded.text).to.equal(false);
+    const computed = await callTool(token, "data_compute", {
+      code: "return zones[0].x;",
+    });
+    expect(ComputeAnswer.parse(computed.body).result).to.equal(
+      "America/New_York",
+    );
+
+    expect(await rowsOf(token, "revenue")).to.deep.equal([{ value: REVENUE }]);
+    await saveZone(null);
+    expect(await zoneRead(WEEK)).to.equal("none");
+  });
+
+  it("refuses a time zone the server does not know (fails a reader whose route drops it in silence)", async () => {
+    const { isError, blocks } = await callToolBlocks(token, "data_read_rows", {
+      page: await pageOf(token),
+      table: "zones.series",
+      period: { ...WEEK, timeZone: "Mars/Olympus" },
+    });
+    expect(isError, blocks[0]?.text).to.equal(true);
+    expect(blocks[0]?.text).to.include("timeZone");
   });
 });
 

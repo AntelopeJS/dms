@@ -112,6 +112,19 @@ export type RowsPeriod = Partial<
   Record<(typeof PERIOD_QUERY_KEYS)[number], string>
 >;
 
+/**
+ * `selection` with its period read in `timeZone`, the one of the member's
+ * profile, unless the period names its own. Without a period or a time zone
+ * it stays as it is.
+ */
+export function inTimeZone<T extends RowsSelection>(
+  selection: T,
+  timeZone: string | null | undefined,
+): T {
+  if (!selection.period || !timeZone) return selection;
+  return { ...selection, period: { timeZone, ...selection.period } };
+}
+
 /** What data_load is asked: the rows to load, the dataset's name and the most rows it may hold. */
 export interface LoadRequest extends RowsSelection {
   name: string;
