@@ -111,17 +111,23 @@ function placeOf(preview: ActionPreview): string {
     : `${preview.table.title} (${page})`;
 }
 
-function dialogLines(dialog: ActionPreview["dialog"]): string[] {
-  const lines: string[] = [];
-  if (dialog?.title !== undefined) lines.push(dialog.title);
-  if (dialog?.description !== undefined) lines.push(dialog.description);
-  for (const impact of dialog?.impact ?? []) {
-    lines.push(
-      impact.count === undefined
-        ? impact.label
-        : `${impact.label}: ${impact.count}`,
-    );
-  }
+/** What the action's own dialog tells the member, one line each: its title, its description and its impact. */
+export function previewDialogLines({
+  dialog,
+}: ActionPreview): { label: string; count?: number }[] {
+  return [
+    ...[dialog?.title, dialog?.description]
+      .filter((text) => text !== undefined)
+      .map((label) => ({ label })),
+    ...(dialog?.impact ?? []),
+  ].map((line) => ({ ...line, label: onOneLine(line.label) }));
+}
+
+function dialogLines(preview: ActionPreview): string[] {
+  const { dialog } = preview;
+  const lines = previewDialogLines(preview).map(({ label, count }) =>
+    count === undefined ? label : `${label}: ${count}`,
+  );
   if (dialog?.confirmText !== undefined) {
     lines.push(`Type "${dialog.confirmText}" to confirm.`);
   }
@@ -138,7 +144,7 @@ export function previewText(preview: ActionPreview): string {
     const more = preview.rows.count - preview.rows.named.length;
     lines.push(`Rows: ${names}${more > 0 ? ` and ${more} more` : ""}.`);
   }
-  lines.push(...previewDetails(preview), ...dialogLines(preview.dialog));
+  lines.push(...previewDetails(preview), ...dialogLines(preview));
   return lines.map(onOneLine).join("\n");
 }
 
