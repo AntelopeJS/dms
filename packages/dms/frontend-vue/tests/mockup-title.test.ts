@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MOCKUP_WRITE_DELAY_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupSpec";
 import {
   flush,
   mockupSpec,
   mockupState,
   mountViewer,
   stubMockupRuntime,
+  written as saved,
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
@@ -41,13 +41,6 @@ async function type(input: HTMLInputElement, value: string): Promise<void> {
 
 async function key(input: HTMLInputElement, name: string): Promise<void> {
   input.dispatchEvent(new KeyboardEvent("keydown", { key: name }));
-  await flush();
-}
-
-async function saved(): Promise<void> {
-  await new Promise((resolve) =>
-    setTimeout(resolve, MOCKUP_WRITE_DELAY_MS + 50),
-  );
   await flush();
 }
 

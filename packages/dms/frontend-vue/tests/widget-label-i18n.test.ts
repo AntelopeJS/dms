@@ -9,6 +9,7 @@ import TopListRow from "../layers/dms-ui/app/components/top-list/internal/TopLis
 import { CHART_EVENT_NAMES } from "../layers/dms-ui/app/composables/chart/events";
 import type { ChartClickPayload } from "../layers/dms-ui/app/composables/chart/events";
 import type { ChartSeries } from "../layers/dms-ui/app/composables/chart/types";
+import { Passthrough as Slot } from "./helpers/passthrough";
 
 const MESSAGES = new Map<string, string>(
   Object.entries({
@@ -72,12 +73,6 @@ const SeriesProbe = defineComponent({
   },
 });
 
-const Slot = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
-});
 const Link = defineComponent({
   props: { to: { type: null } },
   setup: () => () => h("a"),

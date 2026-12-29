@@ -2,11 +2,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fakeDesign } from "./helpers/mockup-design-backend";
 import {
-  flush,
   mockupState,
   mountViewer,
   stubMockupRuntime,
 } from "./helpers/mockup-runtime";
+import { settle } from "./helpers/mockup-waits";
 
 const KPI_CARD_STAND_IN = { name: "KpiCardStandIn", render: () => null };
 
@@ -27,7 +27,7 @@ describe("a viewer opened on a URL that names a mode", () => {
     });
     const viewer = await mountViewer({ DmsKpiCard: KPI_CARD_STAND_IN });
     await viewer.publish("state", mockupState());
-    for (let round = 0; round < 5; round += 1) await flush();
+    await settle();
 
     const view = viewer.host.querySelector<HTMLElement>(
       '[data-dms-mockup-mode-view="design"]',

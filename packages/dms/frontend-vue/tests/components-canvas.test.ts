@@ -8,12 +8,12 @@ import {
   fakeDesign,
 } from "./helpers/mockup-design-backend";
 import {
-  flush,
   mockupState,
   mountViewer,
   stubMockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
+import { settle } from "./helpers/mockup-waits";
 import { USlider } from "./helpers/mockup-ui-stand-ins";
 
 const KPI_CARD_STAND_IN = { name: "KpiCardStandIn", render: () => null };
@@ -25,10 +25,6 @@ const find = (selector: string) =>
   viewer.host.querySelector<HTMLElement>(selector);
 /** The undo button of the toolbar over the Design system canvas, which the other tab has its own of. */
 const UNDO = '[data-dms-mockup-mode-view="design"] [data-dms-canvas-undo]';
-
-async function settle(): Promise<void> {
-  for (let round = 0; round < 5; round += 1) await flush();
-}
 
 async function press(key: string, init: KeyboardEventInit = {}) {
   find("[data-dms-components-viewport]")?.dispatchEvent(

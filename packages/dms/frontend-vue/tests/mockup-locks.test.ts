@@ -10,6 +10,7 @@ import {
   mockupState,
   mountViewer,
   stubMockupRuntime,
+  written as waitWritten,
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
@@ -97,10 +98,7 @@ function press(key: string): Promise<void> {
 }
 
 async function settled(): Promise<void> {
-  await new Promise((resolve) =>
-    setTimeout(resolve, MOCKUP_WRITE_DELAY_MS + 50),
-  );
-  await flush();
+  await waitWritten();
   await viewer.publish(
     "state",
     mockupState({
@@ -308,10 +306,7 @@ describe("the edit under a lock while another viewer writes", () => {
   it("is kept when this session moved the held block and typed in it before the stream sent the state of the move (fails when the held block is looked for at the pointer it was taken at)", async () => {
     await pick("block-0");
     await click("[data-dms-mockup-move-down]");
-    await new Promise((resolve) =>
-      setTimeout(resolve, MOCKUP_WRITE_DELAY_MS + 50),
-    );
-    await flush();
+    await waitWritten();
     expect(titles()).toEqual(["Orders", "Revenue"]);
     expect(titleField()?.value).toBe("Revenue");
 

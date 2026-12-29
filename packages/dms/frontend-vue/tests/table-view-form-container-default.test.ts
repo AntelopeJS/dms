@@ -5,11 +5,7 @@ import {
   TableRowAction,
 } from "../layers/dms-ui/app/entries/composables/table-view/types";
 import { fetchClientMock } from "./fixtures/unusedApi";
-import { HttpMethod } from "../layers/dms-core/app/types/http";
-import { Color } from "../layers/dms-core/app/types/color";
-import { interpolateUrl } from "../layers/dms-core/app/utils/url-interpolation";
-import { normalizeActionConfig } from "../layers/dms-core/app/utils/row-action-rule-evaluator";
-import { useEventedAction } from "../layers/dms-core/app/composables/useEventedAction";
+import { stubRowActions } from "./helpers/table-row-actions";
 
 vi.stubGlobal("ref", ref);
 vi.stubGlobal("shallowRef", shallowRef);
@@ -42,33 +38,13 @@ describe("where a table view opens its forms", () => {
   beforeEach(() => {
     openModal.mockReset().mockReturnValue({ close: vi.fn() });
     navigate.mockReset().mockResolvedValue(undefined);
-    vi.stubGlobal("HttpMethod", HttpMethod);
-    vi.stubGlobal("Color", Color);
-    vi.stubGlobal("useToast", () => ({ add: vi.fn() }));
-    vi.stubGlobal("useApiErrorPresenter", () => ({ presentError: vi.fn() }));
-    vi.stubGlobal("useI18n", () => ({
-      t: (key: string) => key,
-      locale: ref("en"),
-    }));
-    vi.stubGlobal("useConfirm", () => ({ confirm: vi.fn() }));
-    vi.stubGlobal("useAuthFetch", () => ({ $authFetch: vi.fn() }));
-    vi.stubGlobal("useTranslation", () => ({
-      processI18n: (value: string) => value,
-    }));
-    vi.stubGlobal("useModal", () => ({ open: openModal }));
-    vi.stubGlobal("useDrawer", () => ({ open: vi.fn() }));
-    vi.stubGlobal("useExportJob", () => ({ runJob: vi.fn() }));
-    vi.stubGlobal("interpolateUrl", interpolateUrl);
-    vi.stubGlobal("navigateDms", navigate);
-    vi.stubGlobal("resolveDmsComponent", vi.fn());
-    vi.stubGlobal("useDmsRoute", () => ({
-      query: { status: "open", other: "1" },
-    }));
-    vi.stubGlobal("useComponentEvent", () => ({
-      sendComponentEvent: vi.fn(),
-    }));
-    vi.stubGlobal("useEventedAction", useEventedAction);
-    vi.stubGlobal("normalizeActionConfig", normalizeActionConfig);
+    stubRowActions({
+      useModal: () => ({ open: openModal }),
+      navigateDms: navigate,
+      useDmsRoute: () => ({
+        query: { status: "open", other: "1" },
+      }),
+    });
   });
 
   afterEach(() => {

@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { CANVAS_BLOCKS } from "./helpers/component-blocks";
 import type { FakeSystem } from "./helpers/mockup-design-systems";
-import { flush } from "./helpers/mockup-runtime";
+import { settle } from "./helpers/mockup-waits";
 import {
   CANVAS_SIZE,
   CARD_BOX,
@@ -45,10 +45,6 @@ async function mountDesign(
 
 function inDesign(mounted: MountedTab, selector: string): HTMLElement | null {
   return mounted.find(`${DESIGN} ${selector}`);
-}
-
-async function settle(): Promise<void> {
-  for (let round = 0; round < 5; round += 1) await flush();
 }
 
 describe("the editor's tabs", () => {

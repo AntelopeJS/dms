@@ -17,6 +17,7 @@ import { browserRuntime } from "./helpers/api-data-runtime";
 import { isObject } from "../layers/dms-core/app/utils/type-check";
 import { TREE } from "./helpers/role-permission-tree-fixture";
 import { CheckboxStub } from "./helpers/roles-page";
+import { Passthrough as slotStub } from "./helpers/passthrough";
 
 Object.assign(globalThis, {
   computed,
@@ -199,13 +200,6 @@ const InputStub = defineComponent({
           }
         },
       }),
-});
-
-const slotStub = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
 });
 
 const BannerStub = defineComponent({

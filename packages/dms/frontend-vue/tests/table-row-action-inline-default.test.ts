@@ -8,31 +8,17 @@
  * @packageDocumentation
  */
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import {
-  computed,
-  createApp,
-  h,
-  isVNode,
-  nextTick,
-  ref,
-  shallowRef,
-  watch,
-  watchEffect,
-  type App,
-  type VNode,
-} from "vue";
-import { createTable, getCoreRowModel } from "@tanstack/vue-table";
-import UApp from "@nuxt/ui/components/App.vue";
-import UTooltip from "@nuxt/ui/components/Tooltip.vue";
+import { computed, nextTick } from "vue";
 import { useTableColumns } from "../layers/dms-ui/app/entries/composables/table/useTableColumns";
-import * as ruleEvaluator from "../layers/dms-core/app/utils/row-action-rule-evaluator";
-import * as colors from "../layers/dms-core/app/types/color";
-import * as buttons from "../layers/dms-core/app/types/button";
-import * as sizes from "../layers/dms-core/app/types/size";
-import { isFunction, isString } from "../layers/dms-core/app/utils/type-check";
 import type { CustomRowAction } from "../layers/dms-ui/app/types/row-action";
 import { TABLE_STYLE_SLOTS } from "./fixtures/tableStyleSlots";
 import { defined } from "./helpers/defined";
+import {
+  actionsCellOf,
+  renderCell,
+  stubTableColumns,
+  unmountCells,
+} from "./helpers/table-columns";
 
 type Row = { _id: string; name: string };
 type RowActions = NonNullable<
@@ -41,42 +27,12 @@ type RowActions = NonNullable<
 
 const ROW = { _id: "r1", name: "Row one" };
 
-const mounted: App[] = [];
-
 beforeEach(() => {
-  for (const [name, value] of Object.entries({
-    ...ruleEvaluator,
-    ...colors,
-    ...buttons,
-    ...sizes,
-  })) {
-    vi.stubGlobal(name, value);
-  }
-  vi.stubGlobal("computed", computed);
-  vi.stubGlobal("ref", ref);
-  vi.stubGlobal("watch", watch);
-  vi.stubGlobal("watchEffect", watchEffect);
-  vi.stubGlobal("shallowRef", shallowRef);
-  vi.stubGlobal("isFunction", isFunction);
-  vi.stubGlobal("h", h);
-  vi.stubGlobal("isString", isString);
-  vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
-  vi.stubGlobal("useDmsRouter", () => ({ push: vi.fn() }));
-  vi.stubGlobal("useToast", () => ({ add: vi.fn() }));
-  vi.stubGlobal("useDmsAppConfig", () => ({
-    ui: { icons: { ellipsis: "i-ellipsis" } },
-  }));
-  vi.stubGlobal("useTranslation", () => ({
-    processI18n: (key: string) => key,
-  }));
-  vi.stubGlobal("useConfirm", () => ({ confirm: vi.fn() }));
-  vi.stubGlobal("useAuthFetch", () => ({ $authFetch: vi.fn() }));
-  vi.stubGlobal("useDataTypes", () => ({ getDataType: () => undefined }));
+  stubTableColumns();
 });
 
 afterEach(() => {
-  mounted.splice(0).forEach((app) => app.unmount());
-  document.body.replaceChildren();
+  unmountCells();
   vi.unstubAllGlobals();
 });
 
@@ -106,40 +62,8 @@ function actionsColumnSize(rowActions: RowActions): number {
   );
 }
 
-function actionsCell(rowActions: RowActions): VNode | null {
-  const columns = columnsFor(rowActions);
-  const table = createTable<Row>({
-    data: [ROW],
-    columns,
-    getCoreRowModel: getCoreRowModel(),
-    getRowId: (row) => row._id,
-    state: {},
-    onStateChange: () => undefined,
-    renderFallbackValue: null,
-  });
-  const context = table
-    .getRowModel()
-    .rows[0]?.getAllCells()
-    .find((entry) => entry.column.id === "actions")
-    ?.getContext();
-  const cell = columns.find((entry) => entry.id === "actions")?.cell;
-  if (!context || !isFunction(cell))
-    throw new Error("the table has no actions cell");
-  const rendered: unknown = cell(context);
-  if (rendered === null) return null;
-  if (!isVNode(rendered)) throw new Error("the actions cell is not a VNode");
-  return rendered;
-}
-
-function renderCell(cell: VNode | null) {
-  const app = createApp({ render: () => h(UApp, null, () => cell) });
-  app.component("UTooltip", UTooltip);
-  const host = document.createElement("div");
-  document.body.append(host);
-  app.mount(host);
-  mounted.push(app);
-  return host;
-}
+const actionsCell = (rowActions: RowActions) =>
+  actionsCellOf(ROW, columnsFor(rowActions));
 
 /** The labels of the icon buttons drawn on the row, not the ⋯ one. */
 function rowIcons(host: HTMLElement): (string | null)[] {

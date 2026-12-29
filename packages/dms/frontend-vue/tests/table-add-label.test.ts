@@ -1,85 +1,48 @@
 // @vitest-environment jsdom
-import {
-  computed,
-  createApp,
-  defineComponent,
-  h,
-  provide,
-  ref,
-  shallowRef,
-  watch,
-  type App,
-} from "vue";
+import { computed, defineComponent, h, ref, watch } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import TableActions from "../layers/dms-ui/app/entries/components/table/TableActions";
 import TableEmpty from "../layers/dms-ui/app/entries/components/table/TableEmpty";
 import { FULL_TABLE_CHROME } from "../layers/dms-ui/app/entries/composables/table-view/utils/chrome";
-
-const PassThrough = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
-});
+import { mountTablePart, unmountTableParts } from "./helpers/table-part-mount";
 
 const ButtonStub = defineComponent({
   props: { label: String },
   setup: (props) => () => h("button", props.label),
 });
 
-let app: App | undefined;
-
 function mount(
   root: () => ReturnType<typeof h>,
   addLabel?: string,
   addIcon?: string,
 ) {
-  const Host = defineComponent({
-    setup() {
-      provide(
-        "tableSharedData",
-        shallowRef({
-          activeCapabilities: ref({
-            search: false,
-            filters: false,
-            sorting: false,
-          }),
-          labeledColumns: ref([]),
-          globalFilterState: ref(""),
-          columnFiltersState: ref([]),
-          paginationState: ref({ pageIndex: 0, pageSize: 10 }),
-          filtersRowOpenState: ref(false),
-          hasCustomSort: ref(false),
-          displays: [],
-          activeDisplayState: ref("table"),
-          kanbanGroupByOptions: [],
-          kanbanGroupByState: ref(undefined),
-          onFiltersCleared: () => undefined,
-          isFiltered: computed(() => false),
-          clearableFilters: computed(() => ({ filters: false, search: false })),
-          showArchivedState: ref(false),
-          emits: () => undefined,
-          addLabel,
-          addIcon,
-        }),
-      );
-      return root;
+  return mountTablePart(
+    root,
+    {
+      activeCapabilities: ref({
+        search: false,
+        filters: false,
+        sorting: false,
+      }),
+      labeledColumns: ref([]),
+      globalFilterState: ref(""),
+      columnFiltersState: ref([]),
+      paginationState: ref({ pageIndex: 0, pageSize: 10 }),
+      filtersRowOpenState: ref(false),
+      hasCustomSort: ref(false),
+      displays: [],
+      activeDisplayState: ref("table"),
+      kanbanGroupByOptions: [],
+      kanbanGroupByState: ref(undefined),
+      onFiltersCleared: () => undefined,
+      isFiltered: computed(() => false),
+      clearableFilters: computed(() => ({ filters: false, search: false })),
+      showArchivedState: ref(false),
+      addLabel,
+      addIcon,
     },
-  });
-  app = createApp(Host);
-  for (const [name, stub] of Object.entries({
-    UButton: ButtonStub,
-    UKbd: PassThrough,
-    UPopover: PassThrough,
-    UDropdownMenu: PassThrough,
-    UTooltip: PassThrough,
-    UIcon: PassThrough,
-  })) {
-    app.component(name, stub);
-  }
-  const container = document.createElement("div");
-  app.mount(container);
-  return container;
+    { UButton: ButtonStub },
+  );
 }
 
 const mountActions = (addLabel?: string, addIcon?: string) =>
@@ -125,8 +88,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  app?.unmount();
-  app = undefined;
+  unmountTableParts();
   vi.unstubAllGlobals();
 });
 
@@ -153,7 +115,7 @@ describe("the table's add button", () => {
       "New project",
     );
     expect(configured.querySelector("button")?.textContent).toBe("New project");
-    app?.unmount();
+    unmountTableParts();
     const fallback = mount(() => h(TableEmpty, { canAddRow: true }));
     expect(fallback.querySelector("button")?.textContent).toBe(
       "dms.table.new_row",
@@ -164,9 +126,9 @@ describe("the table's add button", () => {
     expect(
       buttonIcons(mountActions("New project", "i-ph-folder-plus")),
     ).toEqual(["i-ph-folder-plus", "i-ph-folder-plus"]);
-    app?.unmount();
+    unmountTableParts();
     expect(buttonIcons(mountActions())).toEqual(["plus", "plus"]);
-    app?.unmount();
+    unmountTableParts();
     const configured = mount(
       () => h(TableEmpty, { canAddRow: true }),
       undefined,
@@ -175,7 +137,7 @@ describe("the table's add button", () => {
     expect(configured.querySelector("button")?.getAttribute("icon")).toBe(
       "i-ph-folder-plus",
     );
-    app?.unmount();
+    unmountTableParts();
     const fallback = mount(() => h(TableEmpty, { canAddRow: true }));
     expect(fallback.querySelector("button")?.getAttribute("icon")).toBe(
       "i-ph-plus",

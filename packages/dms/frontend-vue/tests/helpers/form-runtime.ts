@@ -12,6 +12,7 @@ import type { FormProps } from "../../layers/dms-ui/app/composables/form/types/p
 import en from "../../layers/dms-ui/app/entries/i18n/locales/ui-en-GB.json";
 import fr from "../../layers/dms-ui/app/entries/i18n/locales/ui-fr-FR.json";
 import { defined } from "./defined";
+import { Passthrough as Slot } from "./passthrough";
 
 export const i18n = createI18n({
   legacy: false,
@@ -24,12 +25,6 @@ export const openPrompt = vi.fn(async () => false);
 export const host = document.createElement("div");
 let app: Vue.App | undefined;
 
-const Slot = Vue.defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      Vue.h("div", slots.default?.()),
-});
 const Input = Vue.defineComponent({
   props: ["modelValue", "disabled"],
   emits: ["update:modelValue"],

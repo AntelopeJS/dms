@@ -1,17 +1,11 @@
-import { createSSRApp, defineComponent, h, ref } from "vue";
+import { createSSRApp, h, ref } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ChartCard from "../layers/dms-ui/app/components/chart/ChartCard.vue";
 import KpiCard from "../layers/dms-ui/app/components/kpi/KpiCard.vue";
 import { ABSENT_VALUE_TEXT } from "../layers/dms-ui/app/composables/chart/formatValue";
 import { chartRuntime } from "./helpers/charts-runtime";
-
-const Slot = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
-});
+import { Passthrough as Slot } from "./helpers/passthrough";
 
 const SLOT_COMPONENTS = [
   "DmsCardPanel",

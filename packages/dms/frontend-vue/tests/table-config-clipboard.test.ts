@@ -1,16 +1,5 @@
 // @vitest-environment jsdom
-import {
-  computed,
-  createApp,
-  defineComponent,
-  h,
-  nextTick,
-  provide,
-  ref,
-  shallowRef,
-  watch,
-  type App,
-} from "vue";
+import { computed, defineComponent, h, nextTick, ref, watch } from "vue";
 import { Popover } from "reka-ui/namespaced";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import TableActions from "../layers/dms-ui/app/entries/components/table/TableActions";
@@ -18,6 +7,8 @@ import type { TableFilter } from "../layers/dms-ui/app/entries/components/table/
 import type { JsonValue } from "../layers/dms-core/app/types/json";
 import { FULL_TABLE_CHROME } from "../layers/dms-ui/app/entries/composables/table-view/utils/chrome";
 import { defined } from "./helpers/defined";
+import { Passthrough } from "./helpers/passthrough";
+import { mountTablePart, unmountTableParts } from "./helpers/table-part-mount";
 
 const presentError = vi.fn();
 
@@ -34,13 +25,6 @@ const CONFIG = {
 
 const encode = (config: JsonValue) =>
   window.btoa(unescape(encodeURIComponent(JSON.stringify(config))));
-
-const PassThrough = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", [slots.default?.(), slots.content?.()]),
-});
 
 const ButtonStub = defineComponent({
   props: { label: String, disabled: Boolean },
@@ -81,8 +65,6 @@ class FakeResizeObserver {
   disconnect() {}
 }
 
-let app: App | undefined;
-
 const createTableState = (filters: TableFilter[]) => ({
   globalFilterState: ref(""),
   columnFiltersState: ref<TableFilter[]>(filters),
@@ -98,55 +80,38 @@ let state: ReturnType<typeof createTableState>;
 
 function mountMenu(filters: TableFilter[]) {
   state = createTableState(filters);
-  const Host = defineComponent({
-    setup() {
-      provide(
-        "tableSharedData",
-        shallowRef({
-          ...state,
-          activeCapabilities: ref({
-            search: false,
-            filters: false,
-            sorting: false,
-          }),
-          hasDisplaySwitcher: false,
-          customNavItems: [],
-          hasCustomColumns: ref(false),
-          labeledColumns: ref([]),
-          filtersRowOpenState: ref(false),
-          hasCustomSort: ref(false),
-          displays: [],
-          activeDisplayState: ref("table"),
-          kanbanGroupByOptions: [],
-          kanbanGroupByState: ref(undefined),
-          onFiltersCleared: () => undefined,
-          emits: () => undefined,
-        }),
-      );
-      return () =>
-        h(TableActions, {
-          chrome: { ...FULL_TABLE_CHROME, refresh: false, menu: true },
-        });
+  return mountTablePart(
+    () =>
+      h(TableActions, {
+        chrome: { ...FULL_TABLE_CHROME, refresh: false, menu: true },
+      }),
+    {
+      ...state,
+      activeCapabilities: ref({
+        search: false,
+        filters: false,
+        sorting: false,
+      }),
+      hasDisplaySwitcher: false,
+      customNavItems: [],
+      hasCustomColumns: ref(false),
+      labeledColumns: ref([]),
+      filtersRowOpenState: ref(false),
+      hasCustomSort: ref(false),
+      displays: [],
+      activeDisplayState: ref("table"),
+      kanbanGroupByOptions: [],
+      kanbanGroupByState: ref(undefined),
+      onFiltersCleared: () => undefined,
     },
-  });
-  app = createApp(Host);
-  for (const [name, stub] of Object.entries({
-    UButton: ButtonStub,
-    UTextarea: TextareaStub,
-    UChip: PassThrough,
-    UKbd: PassThrough,
-    UPopover: PopoverStub,
-    UDropdownMenu: PassThrough,
-    UTooltip: PassThrough,
-    UIcon: PassThrough,
-    Icon: PassThrough,
-  })) {
-    app.component(name, stub);
-  }
-  const container = document.createElement("div");
-  document.body.append(container);
-  app.mount(container);
-  return container;
+    {
+      UButton: ButtonStub,
+      UTextarea: TextareaStub,
+      UChip: Passthrough,
+      UPopover: PopoverStub,
+      Icon: Passthrough,
+    },
+  );
 }
 
 async function importCode(code: string, filters: TableFilter[] = []) {
@@ -193,9 +158,7 @@ describe("importing a table config", () => {
   });
 
   afterEach(() => {
-    app?.unmount();
-    app = undefined;
-    document.body.replaceChildren();
+    unmountTableParts();
     vi.unstubAllGlobals();
   });
 

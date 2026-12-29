@@ -13,6 +13,7 @@ import { stubBlockRuntime } from "./helpers/block-runtime";
 import Chart from "../layers/dms-ui/app/components/chart/ChartBlock.vue";
 import ChartCard from "../layers/dms-ui/app/components/chart/ChartCard.vue";
 import type { ChartSeries } from "../layers/dms-ui/app/composables/chart/types";
+import { Passthrough as Slot } from "./helpers/passthrough";
 
 const TITLE = "Invoices by month";
 
@@ -34,12 +35,6 @@ const PlotProbe = defineComponent(
     },
   },
 );
-const Slot = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
-});
 
 function registerUi(app: App): void {
   for (const name of ["DmsCardPanel", "DmsClientOnly", "UIcon", "USkeleton"])

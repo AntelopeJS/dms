@@ -13,11 +13,14 @@ import {
 } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { unusedApi } from "./fixtures/unusedApi";
-import { useActionTargets } from "../layers/dms-ui/app/entries/composables/actions/useActionTargets";
 import type { ActionTarget } from "../layers/dms-ui/app/composables/table-view/types/action-target";
 import type { useDrawer } from "../layers/dms-ui/app/composables/containers/useDrawer";
 
 import { DialogRoot } from "reka-ui";
+import {
+  mountActionTargets,
+  unmountActionTargets,
+} from "./helpers/action-targets";
 import { defined } from "./helpers/defined";
 
 let app: App | undefined;
@@ -29,6 +32,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  unmountActionTargets();
   app?.unmount();
   app = undefined;
   host.remove();
@@ -38,24 +42,17 @@ afterEach(() => {
 describe("a drawer action target's direction", () => {
   const opened: Array<Parameters<ReturnType<typeof useDrawer>["open"]>[0]> = [];
 
-  const mountTargets = () => {
-    let targets: ReturnType<typeof useActionTargets> | undefined;
-    app = createApp(
-      defineComponent({
-        setup() {
-          targets = useActionTargets({
-            api: unusedApi(),
-            pageId: "page",
-            componentId: "table",
-            handleApiError: vi.fn(),
-          });
-          return () => h("div");
-        },
-      }),
+  const mountTargets = () =>
+    mountActionTargets(
+      {
+        api: unusedApi(),
+        pageId: "page",
+        componentId: "table",
+        handleApiError: vi.fn(),
+      },
+      "div",
+      host,
     );
-    app.mount(host);
-    return defined(targets);
-  };
 
   const drawerTarget = (
     direction?: "right" | "left" | "top" | "bottom",

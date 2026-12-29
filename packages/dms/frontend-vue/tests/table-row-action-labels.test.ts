@@ -10,31 +10,17 @@
  * @packageDocumentation
  */
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import {
-  computed,
-  createApp,
-  h,
-  isVNode,
-  nextTick,
-  ref,
-  shallowRef,
-  watch,
-  watchEffect,
-  type VNode,
-  type App,
-} from "vue";
-import { createTable, getCoreRowModel } from "@tanstack/vue-table";
-import UApp from "@nuxt/ui/components/App.vue";
-import UTooltip from "@nuxt/ui/components/Tooltip.vue";
+import { computed, nextTick, type VNode } from "vue";
 import { useTableColumns } from "../layers/dms-ui/app/entries/composables/table/useTableColumns";
-import * as ruleEvaluator from "../layers/dms-core/app/utils/row-action-rule-evaluator";
-import * as colors from "../layers/dms-core/app/types/color";
-import * as buttons from "../layers/dms-core/app/types/button";
-import * as sizes from "../layers/dms-core/app/types/size";
-import { isFunction, isString } from "../layers/dms-core/app/utils/type-check";
 import type { CustomRowAction } from "../layers/dms-ui/app/types/row-action";
 import { TABLE_STYLE_SLOTS } from "./fixtures/tableStyleSlots";
 import { defined } from "./helpers/defined";
+import {
+  actionsCellOf,
+  renderCell,
+  stubTableColumns,
+  unmountCells,
+} from "./helpers/table-columns";
 
 type Row = { _id: string; name: string; code: string };
 
@@ -43,43 +29,21 @@ const ROW = { _id: "fr", name: "Français", code: "fr" };
 const translateKey = (key: string, params: Record<string, string> = {}) =>
   Object.keys(params).length > 0 ? `${key}(${JSON.stringify(params)})` : key;
 
-const mounted: App[] = [];
-
 beforeEach(() => {
-  for (const [name, value] of Object.entries({
-    ...ruleEvaluator,
-    ...colors,
-    ...buttons,
-    ...sizes,
-  })) {
-    vi.stubGlobal(name, value);
-  }
-  vi.stubGlobal("computed", computed);
-  vi.stubGlobal("ref", ref);
-  vi.stubGlobal("watch", watch);
-  vi.stubGlobal("watchEffect", watchEffect);
-  vi.stubGlobal("shallowRef", shallowRef);
-  vi.stubGlobal("isFunction", isFunction);
-  vi.stubGlobal("h", h);
-  vi.stubGlobal("isString", isString);
-  vi.stubGlobal("useI18n", () => ({ t: translateKey }));
-  vi.stubGlobal("useDmsRouter", () => ({ push: vi.fn() }));
-  vi.stubGlobal("useToast", () => ({ add: vi.fn() }));
-  vi.stubGlobal("useDmsAppConfig", () => ({
-    ui: { icons: { ellipsis: "i-ellipsis" } },
-  }));
-  vi.stubGlobal("useTranslation", () => ({
-    processI18n: (key: string, params?: Parameters<typeof translateKey>[1]) =>
-      key.startsWith("$") ? translateKey(key.slice(1), params ?? {}) : key,
-  }));
-  vi.stubGlobal("useConfirm", () => ({ confirm: vi.fn() }));
-  vi.stubGlobal("useAuthFetch", () => ({ $authFetch: vi.fn() }));
-  vi.stubGlobal("useDataTypes", () => ({ getDataType: () => undefined }));
+  stubTableColumns({
+    useI18n: () => ({ t: translateKey }),
+    useTranslation: () => ({
+      processI18n: (
+        key: string,
+        params?: Parameters<typeof translateKey>[1],
+      ) =>
+        key.startsWith("$") ? translateKey(key.slice(1), params ?? {}) : key,
+    }),
+  });
 });
 
 afterEach(() => {
-  mounted.splice(0).forEach((app) => app.unmount());
-  document.body.replaceChildren();
+  unmountCells();
   vi.unstubAllGlobals();
 });
 
@@ -108,36 +72,7 @@ function actionsCell({ custom, menuLabel, labelKey }: ActionsCellOptions) {
     emits: () => undefined,
     ui: computed(() => TABLE_STYLE_SLOTS),
   });
-  const table = createTable<Row>({
-    data: [ROW],
-    columns: columns.value,
-    getCoreRowModel: getCoreRowModel(),
-    getRowId: (row) => row._id,
-    state: {},
-    onStateChange: () => undefined,
-    renderFallbackValue: null,
-  });
-  const context = table
-    .getRowModel()
-    .rows[0]?.getAllCells()
-    .find((entry) => entry.column.id === "actions")
-    ?.getContext();
-  const cell = columns.value.find((entry) => entry.id === "actions")?.cell;
-  if (!context || !isFunction(cell))
-    throw new Error("the table has no actions cell");
-  const rendered: unknown = cell(context);
-  if (!isVNode(rendered)) throw new Error("the actions cell is not a VNode");
-  return rendered;
-}
-
-function renderCell(cell: VNode) {
-  const app = createApp({ render: () => h(UApp, null, () => cell) });
-  app.component("UTooltip", UTooltip);
-  const host = document.createElement("div");
-  document.body.append(host);
-  app.mount(host);
-  mounted.push(app);
-  return host;
+  return defined(actionsCellOf(ROW, columns.value));
 }
 
 function menuButtonProps(cell: VNode) {

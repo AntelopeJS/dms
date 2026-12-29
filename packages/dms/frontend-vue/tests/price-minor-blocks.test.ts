@@ -9,6 +9,7 @@ import KpiCard from "../layers/dms-ui/app/components/kpi/KpiCard.vue";
 import TopListCard from "../layers/dms-ui/app/components/top-list/TopListCard.vue";
 import type { MoneyUnit } from "../layers/dms-core/app/utils/money";
 import type { ValuePrecision } from "../layers/dms-ui/app/composables/chart/types";
+import { Passthrough as Slot } from "./helpers/passthrough";
 
 const MINOR_AMOUNT = 123456;
 const MAJOR_AMOUNT = 1234.56;
@@ -37,12 +38,6 @@ const PlotProbe = defineComponent(
       ]),
   { props: { options: { type: Object, required: true } } },
 );
-const Slot = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
-});
 const Row = defineComponent({
   props: { formattedValue: { type: null } },
   setup: (props) => () => h("span", props.formattedValue),

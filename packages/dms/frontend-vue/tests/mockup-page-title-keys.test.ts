@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MOCKUP_WRITE_DELAY_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupSpec";
 import type { MockupSpecDocument } from "../layers/dms-ui/app/entries/utils/mockupSpec";
 import {
   flush,
@@ -8,6 +7,7 @@ import {
   mockupState,
   mountViewer,
   stubMockupRuntime,
+  written as saved,
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
@@ -33,13 +33,6 @@ let viewer: MountedViewer;
 
 const row = () =>
   viewer.host.querySelector('[data-dms-mockup-page-row="orders"]');
-
-async function saved(): Promise<void> {
-  await new Promise((resolve) =>
-    setTimeout(resolve, MOCKUP_WRITE_DELAY_MS + 50),
-  );
-  await flush();
-}
 
 /** Opens the page's rename field from the list, then presses Enter on what `type` makes of its text. */
 async function rename(type: (shown: string) => string): Promise<string> {

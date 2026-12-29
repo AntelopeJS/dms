@@ -11,6 +11,7 @@ import {
   stubMockupRuntime,
   type MountedViewer,
 } from "./mockup-runtime";
+import { settle } from "./mockup-waits";
 import { UColorPicker, USlider } from "./mockup-ui-stand-ins";
 
 /** The size the browser reports for the viewport of a tab's canvas. */
@@ -148,10 +149,6 @@ const CANVAS_SELECTOR: Record<CanvasTab, string> = {
 };
 
 const FOCUS_STAGE = "[data-dms-focus-stage]";
-
-async function settle(): Promise<void> {
-  for (let round = 0; round < 5; round += 1) await flush();
-}
 
 const CAMERA = /translate\(([\d.e-]+)px, ([\d.e-]+)px\) scale\(([\d.e-]+)\)/;
 

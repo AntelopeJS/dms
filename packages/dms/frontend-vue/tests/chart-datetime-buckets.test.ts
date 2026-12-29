@@ -7,6 +7,7 @@ import type { ChartSeries } from "../layers/dms-ui/app/composables/chart/types";
 import { isNumber, isString } from "../layers/dms-core/app/utils/type-check";
 import { chartRuntime } from "./helpers/charts-runtime";
 import { defined } from "./helpers/defined";
+import { Passthrough as Slot } from "./helpers/passthrough";
 
 type LabelFormatter = (
   value: string,
@@ -48,12 +49,6 @@ const PlotProbe = defineComponent(
     },
   },
 );
-const Slot = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
-});
 
 function stacked(dates: string[]): ChartSeries[] {
   return ["Plan A", "Plan B"].map((name, offset) => ({

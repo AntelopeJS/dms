@@ -23,19 +23,13 @@ import {
   HTTP_SERVICE_UNAVAILABLE,
   HTTP_UNAUTHORIZED,
 } from "../layers/dms-core/app/utils/http-status";
+import { Passthrough } from "./helpers/passthrough";
 
 const PHOSPHOR_PREFIX = "i-ph-";
 const HTTP_INTERNAL_SERVER_ERROR = 500;
 
 let app: App;
 let host: HTMLDivElement;
-
-const Passthrough = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
-});
 
 const IconStub = defineComponent({
   props: { name: String },

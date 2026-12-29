@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MOCKUP_WRITE_DELAY_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupSpec";
 import type { MockupSpecDocument } from "../layers/dms-ui/app/entries/utils/mockupSpec";
 import {
   flush,
@@ -8,6 +7,7 @@ import {
   mockupState,
   mountViewer,
   stubMockupRuntime,
+  written as saved,
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
@@ -78,13 +78,6 @@ async function convertAs(name: string): Promise<void> {
   input.dispatchEvent(new Event("input"));
   await flush();
   await click("[data-dms-mockup-convert-submit]");
-}
-
-async function saved(): Promise<void> {
-  await new Promise((resolve) =>
-    setTimeout(resolve, MOCKUP_WRITE_DELAY_MS + 50),
-  );
-  await flush();
 }
 
 /** The body of a refused request: a translation key, and the values it names. */

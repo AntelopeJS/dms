@@ -1,20 +1,14 @@
-import { createSSRApp, defineComponent, h, ref, shallowRef } from "vue";
+import { createSSRApp, h, ref, shallowRef } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ChartCard from "../layers/dms-ui/app/components/chart/ChartCard.vue";
 import type { ApiAnswer } from "./helpers/api-data-runtime";
 import { chartRuntime } from "./helpers/charts-runtime";
+import { Passthrough as Slot } from "./helpers/passthrough";
 
 type CardResponse =
   import("../layers/dms-ui/app/composables/chart/types").ChartCardResponse;
 const response = shallowRef<ApiAnswer>(null);
-
-const Slot = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
-});
 
 const GOOD_TONE = "text-success";
 const BAD_TONE = "text-error";

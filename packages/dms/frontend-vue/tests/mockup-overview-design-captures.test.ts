@@ -9,7 +9,6 @@ import {
   captureKey,
   clearMockupCaptures,
 } from "../layers/dms-ui/app/entries/utils/mockupCaptures";
-import { PREVIEW_POST_MAX_WAIT_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupWorkbench";
 import { defined } from "./helpers/defined";
 import { merged } from "./helpers/mockup-design-backend";
 import { fakeFingerprint } from "./helpers/mockup-design-fingerprint";
@@ -19,6 +18,7 @@ import {
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
+import { settle, waitPosts as afterPreviewWait } from "./helpers/mockup-waits";
 import {
   mountOverviewViewer,
   overviewDriver,
@@ -107,16 +107,10 @@ async function captureLive(round: string): Promise<void> {
   }
 }
 
-/** Waits for the variables the previews draw with to follow the design, as the workbench posts them at most once per wait. */
-async function afterPreviewWait(): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve, PREVIEW_POST_MAX_WAIT_MS));
-  for (let round = 0; round < 5; round += 1) await flush();
-}
-
 /** Has the development server report that the stylesheet holds the design `design/` holds now, as it does after any write to it. */
 async function designStylesheetApplied(): Promise<void> {
   designApplied();
-  for (let round = 0; round < 5; round += 1) await flush();
+  await settle();
   await afterPreviewWait();
 }
 

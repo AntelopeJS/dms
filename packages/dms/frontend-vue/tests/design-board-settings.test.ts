@@ -7,7 +7,7 @@ import {
 } from "../layers/dms-ui/app/entries/utils/designSections";
 import type { DesignDocument } from "../layers/dms-ui/app/entries/utils/designSystem";
 import { CANVAS_BLOCKS } from "./helpers/component-blocks";
-import { flush } from "./helpers/mockup-runtime";
+import { settle } from "./helpers/mockup-waits";
 import { mountTab, type MountedTab } from "./helpers/mockup-mode-canvas";
 
 const DESIGN = '[data-dms-mockup-mode-view="design"]';
@@ -79,10 +79,6 @@ afterEach(() => {
   tab = undefined;
   vi.restoreAllMocks();
 });
-
-async function settle(): Promise<void> {
-  for (let round = 0; round < 5; round += 1) await flush();
-}
 
 async function mountDesign(document?: DesignDocument): Promise<MountedTab> {
   tab = await mountTab("design", document, CANVAS_BLOCKS);

@@ -13,6 +13,7 @@ import { useFileReadUrls } from "../layers/dms-ui/app/composables/useFileReadUrl
 import { installAuthSettingsRuntime } from "./helpers/auth-settings-runtime";
 import { defined } from "./helpers/defined";
 import { stubObjectUrls } from "./helpers/object-urls";
+import { Passthrough as Slots } from "./helpers/passthrough";
 
 const ENDPOINT = "/settings/user/profile";
 const PRESIGN = "/api/files/presign";
@@ -80,12 +81,6 @@ class UploadedRequest {
   }
 }
 
-const Slots = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
-});
 const Input = defineComponent({
   props: { modelValue: String, id: String },
   emits: ["update:modelValue"],

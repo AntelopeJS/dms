@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MockupBlockType } from "../layers/dms-ui/app/entries/utils/mockupCatalog";
-import { MOCKUP_WRITE_DELAY_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupSpec";
 import type { MockupSpecDocument } from "../layers/dms-ui/app/entries/utils/mockupSpec";
 import {
   flush,
@@ -9,6 +8,7 @@ import {
   mockupState,
   mountViewer,
   stubMockupRuntime,
+  written as waitWritten,
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
@@ -60,10 +60,7 @@ let viewer: MountedViewer;
 
 /** Waits for the write, then has the stream send the state it compiles to, as the backend does. */
 async function written(): Promise<MockupSpecDocument> {
-  await new Promise((resolve) =>
-    setTimeout(resolve, MOCKUP_WRITE_DELAY_MS + 50),
-  );
-  await flush();
+  await waitWritten();
   const tree = runtime.file.spec.pages[0]?.tree ?? [];
   await viewer.publish(
     "state",
@@ -333,10 +330,7 @@ describe("a write still pending", () => {
   it("ignores a click after the write landed, until the stream sends the state it compiles to (fails when the old paths select the block that moved there)", async () => {
     await pick("block-0");
     await click("[data-dms-mockup-move-down]");
-    await new Promise((resolve) =>
-      setTimeout(resolve, MOCKUP_WRITE_DELAY_MS + 50),
-    );
-    await flush();
+    await waitWritten();
     expect(titles(runtime.file.spec)).toEqual(["Orders", "Revenue"]);
 
     await viewer.say({ type: "select", path: "block-0" });
@@ -352,10 +346,7 @@ describe("a write still pending", () => {
       throw Object.assign(new Error("boom"), { status: 500 });
     });
     await click("[data-dms-mockup-move-down]");
-    await new Promise((resolve) =>
-      setTimeout(resolve, MOCKUP_WRITE_DELAY_MS + 50),
-    );
-    await flush();
+    await waitWritten();
 
     await viewer.say({ type: "select", path: "block-0" });
 
@@ -387,9 +378,7 @@ describe("a change from outside while the editor is open", () => {
     await flush();
 
     expect(find("[data-dms-mockup-inline-text]")).toBeNull();
-    await new Promise((resolve) =>
-      setTimeout(resolve, MOCKUP_WRITE_DELAY_MS + 50),
-    );
+    await waitWritten();
     expect(runtime.file.spec).toEqual(withKpiAbove());
   });
 

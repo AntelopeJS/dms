@@ -5,6 +5,7 @@ import ChartCard from "../layers/dms-ui/app/components/chart/ChartCard.vue";
 import Chart from "../layers/dms-ui/app/components/chart/ChartBlock.vue";
 import type { ChartType } from "../layers/dms-ui/app/composables/chart/types";
 import { chartRuntime } from "./helpers/charts-runtime";
+import { Passthrough as Slot } from "./helpers/passthrough";
 
 const HEATMAP_SERIES = [
   { name: "Mon", data: [{ x: "09:00", y: 1200 }] },
@@ -35,12 +36,6 @@ const PlotProbe = defineComponent(
       ]),
   { props: { options: { type: Object, required: true } } },
 );
-const Slot = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
-});
 
 async function renderCard(type: ChartType) {
   const app = createSSRApp({

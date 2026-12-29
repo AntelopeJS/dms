@@ -2,7 +2,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import uiEn from "../layers/dms-ui/app/entries/i18n/locales/ui-en-GB.json";
 import uiFr from "../layers/dms-ui/app/entries/i18n/locales/ui-fr-FR.json";
-import { MOCKUP_WRITE_DELAY_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupSpec";
 import type { MockupBlockType } from "../layers/dms-ui/app/entries/utils/mockupCatalog";
 import {
   MOCKUP_SHORTCUTS,
@@ -18,6 +17,7 @@ import {
   mockupState,
   mountViewer,
   stubMockupRuntime,
+  written,
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
@@ -71,10 +71,7 @@ const ids = () => runtime.file.spec.pages[0]?.tree.map((node) => node.id);
 const selectedTop = () => find("[data-dms-mockup-selection]")?.style.top;
 
 async function saved(): Promise<void> {
-  await new Promise((resolve) =>
-    setTimeout(resolve, MOCKUP_WRITE_DELAY_MS + 50),
-  );
-  await flush();
+  await written();
   await viewer.publish(
     "state",
     mockupState({

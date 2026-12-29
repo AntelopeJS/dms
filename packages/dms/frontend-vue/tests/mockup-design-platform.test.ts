@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { PREVIEW_POST_MAX_WAIT_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupWorkbench";
 import { designApplied } from "../layers/dms-ui/app/entries/utils/designRevision";
 import { fakeDesign, type FakeDesign } from "./helpers/mockup-design-backend";
 import { compiledComponents } from "./helpers/mockup-design-values";
 import type { FakeSystem } from "./helpers/mockup-design-systems";
 import {
-  flush,
   mockupSpec,
   mockupState,
   mountViewer,
@@ -14,6 +12,7 @@ import {
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
+import { settle, until, waitPosts } from "./helpers/mockup-waits";
 import { UColorPicker, USlider } from "./helpers/mockup-ui-stand-ins";
 
 const K = "dms.mockup.design_system";
@@ -31,19 +30,6 @@ const find = (selector: string) =>
 const findAll = (selector: string) => [
   ...viewer.host.querySelectorAll<HTMLElement>(selector),
 ];
-
-async function settle(): Promise<void> {
-  for (let round = 0; round < 5; round += 1) await flush();
-}
-
-async function until(done: () => boolean): Promise<void> {
-  for (let tries = 0; tries < 100 && !done(); tries += 1) {
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    await flush();
-  }
-  if (!done()) throw new Error("the condition never held");
-  await settle();
-}
 
 async function mount(
   named?: string,
@@ -214,11 +200,6 @@ describe("making a system the platform's", () => {
     ).toBeNull();
   });
 });
-
-async function waitPosts(): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve, PREVIEW_POST_MAX_WAIT_MS));
-  await settle();
-}
 
 const sentAssets = () =>
   viewer.posted

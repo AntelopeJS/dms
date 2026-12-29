@@ -6,6 +6,7 @@ import Chart from "../layers/dms-ui/app/components/chart/ChartBlock.vue";
 import type { ChartType } from "../layers/dms-ui/app/composables/chart/types";
 import type { ApiAnswer } from "./helpers/api-data-runtime";
 import { chartRuntime } from "./helpers/charts-runtime";
+import { Passthrough as Slot } from "./helpers/passthrough";
 
 const CARD_SERIES = [
   {
@@ -27,12 +28,6 @@ const PlotProbe = defineComponent({
       h("span", { class: "labels" }, JSON.stringify(props.options.labels)),
       h("span", { class: "series" }, JSON.stringify(props.series)),
     ]),
-});
-const Slot = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
 });
 
 const SLOT_COMPONENTS = [

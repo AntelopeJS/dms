@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createTable, getCoreRowModel } from "@tanstack/vue-table";
-import { computed, createApp, h, isVNode, ref, type App } from "vue";
+import { computed, createApp, h, isVNode, type App } from "vue";
 import { useTableColumns } from "../layers/dms-ui/app/entries/composables/table/useTableColumns";
-import * as ruleEvaluator from "../layers/dms-core/app/utils/row-action-rule-evaluator";
-import { isFunction, isString } from "../layers/dms-core/app/utils/type-check";
+import { isFunction } from "../layers/dms-core/app/utils/type-check";
 import { TABLE_STYLE_SLOTS } from "./fixtures/tableStyleSlots";
 import { defined } from "./helpers/defined";
+import { stubTableColumns } from "./helpers/table-columns";
 
 type Row = { _id: string };
 
@@ -19,22 +19,7 @@ let app: App | undefined;
 const target = { type: "page", url: "/never-run" } as const;
 
 beforeEach(() => {
-  for (const [name, value] of Object.entries(ruleEvaluator))
-    vi.stubGlobal(name, value);
-  vi.stubGlobal("computed", computed);
-  vi.stubGlobal("h", h);
-  vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
-  vi.stubGlobal("useDmsRouter", () => ({ push: vi.fn() }));
-  vi.stubGlobal("useToast", () => ({ add: vi.fn() }));
-  vi.stubGlobal("useDmsAppConfig", () => ({}));
-  vi.stubGlobal("useTranslation", () => ({
-    processI18n: (key: string) => key,
-  }));
-  vi.stubGlobal("useConfirm", () => ({ confirm: vi.fn() }));
-  vi.stubGlobal("useAuthFetch", () => ({ $authFetch: vi.fn() }));
-  vi.stubGlobal("useDataTypes", () => ({ getDataType: () => undefined }));
-  vi.stubGlobal("ref", ref);
-  vi.stubGlobal("isString", isString);
+  stubTableColumns({ useDmsAppConfig: () => ({}) });
 });
 
 afterEach(() => {

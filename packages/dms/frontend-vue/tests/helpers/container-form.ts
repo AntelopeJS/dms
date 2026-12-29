@@ -8,6 +8,7 @@ import type { FormProps } from "../../layers/dms-ui/app/composables/form/types/p
 import { engine } from "./api-data-runtime";
 import { host, registerFormComponents } from "./form-runtime";
 import { settle, textField } from "./live-form";
+import { Passthrough as PassThrough } from "./passthrough";
 
 /** Where a row's form opens: in the DMS's drawer or modal, or on the page. */
 export type FormPlace = "drawer" | "modal" | "page";
@@ -18,13 +19,6 @@ interface RowFormOptions extends Partial<FormProps> {
   /** Whether a save closes the drawer or the modal, as a table's does. */
   closesOnSave?: boolean;
 }
-
-const PassThrough = defineComponent({
-  setup:
-    (_props, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
-});
 
 function panel(animates: boolean) {
   return defineComponent({

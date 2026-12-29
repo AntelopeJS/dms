@@ -8,6 +8,7 @@ import TopListCard from "../layers/dms-ui/app/components/top-list/TopListCard.vu
 import StatCell from "../layers/dms-ui/app/entries/components/stat/StatCell";
 import type { ApiAnswer } from "./helpers/api-data-runtime";
 import { chartRuntime } from "./helpers/charts-runtime";
+import { Passthrough as Plain } from "./helpers/passthrough";
 
 const LARGE = "rounded-(--dms-icon-well-radius)";
 const SMALL = "rounded-(--dms-icon-well-radius-sm)";
@@ -22,13 +23,6 @@ const SIZES: readonly (readonly [IconWellSize, string])[] = [
   ["xl", LARGE],
   ["2xl", LARGE],
 ];
-
-const Plain = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
-});
 
 const Skeleton = defineComponent({
   setup:

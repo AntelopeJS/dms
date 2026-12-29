@@ -3,6 +3,7 @@ import ChartCard from "../../layers/dms-ui/app/components/chart/ChartCard.vue";
 import Chart from "../../layers/dms-ui/app/components/chart/ChartBlock.vue";
 import ApexChartHost from "../../layers/dms-ui/app/components/chart/ApexChartHost.vue";
 import type { ValuePrecision } from "../../layers/dms-ui/app/composables/chart/types";
+import { Passthrough as Slot } from "../helpers/passthrough";
 
 const locale = ref("fr-FR");
 const precision = ref<ValuePrecision | undefined>("native");
@@ -30,12 +31,6 @@ Object.assign(globalThis, {
   useAuthFetch: () => ({ $authFetch: async () => SAMPLE }),
 });
 
-const Slot = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
-});
 const Card = defineComponent({
   setup:
     (_, { slots }) =>

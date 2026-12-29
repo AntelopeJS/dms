@@ -3,13 +3,7 @@ import { renderToString } from "vue/server-renderer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ChartCard from "../layers/dms-ui/app/components/chart/ChartCard.vue";
 import { chartRuntime } from "./helpers/charts-runtime";
-
-const Slot = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
-});
+import { Passthrough as Slot } from "./helpers/passthrough";
 
 const Icon = defineComponent({
   props: { name: { type: String, required: true } },

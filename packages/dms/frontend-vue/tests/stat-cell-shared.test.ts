@@ -1,15 +1,9 @@
-import { createSSRApp, defineComponent, h, ref, type Component } from "vue";
+import { createSSRApp, h, ref, type Component } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import KpiCard from "../layers/dms-ui/app/components/kpi/KpiCard.vue";
 import StatGroup from "../layers/dms-ui/app/components/stat-group/StatGroup.vue";
-
-const Slot = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
-});
+import { Passthrough as Slot } from "./helpers/passthrough";
 
 const STAT_CARD = 'class="dms-card flex items-center gap-3.5 px-4 py-3.5';
 const STAT_VALUE =

@@ -25,6 +25,7 @@ import {
   PinInput,
 } from "./helpers/auth-settings-runtime";
 import { defined } from "./helpers/defined";
+import { SpanPassthrough as Passthrough } from "./helpers/passthrough";
 
 const { default: OAuthCompletePage } =
   await import("../layers/dms-auth/app/custom-pages/auth/oauth-complete.vue");
@@ -60,13 +61,6 @@ const Form = defineComponent({
       );
   },
 });
-const Passthrough = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("span", slots.default?.()),
-});
-
 function installRuntime() {
   installAuthSettingsRuntime();
   Object.entries({

@@ -27,6 +27,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useRealDataEngine } from "./fixtures/dataEngine";
 import type { PeriodState } from "../layers/dms-core/app/composables/period/types";
 import { defined } from "./helpers/defined";
+import { Passthrough } from "./helpers/passthrough";
 
 const requests: string[] = [];
 
@@ -85,12 +86,6 @@ const Card = defineComponent({
   },
 });
 
-const Passthrough = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", slots.default?.() ?? []),
-});
 const Skeleton = defineComponent({ setup: () => () => h("div", "SKELETON") });
 
 /** Defer a component's resolution to mimic a lazily chunked global. */

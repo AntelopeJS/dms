@@ -1,13 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MOCKUP_WRITE_DELAY_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupSpec";
 import type { MockupSpecDocument } from "../layers/dms-ui/app/entries/utils/mockupSpec";
 import {
-  flush,
   mockupPage,
   mockupState,
   mountViewer,
   stubMockupRuntime,
+  written,
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
@@ -52,10 +51,7 @@ async function typeBuiltBy(name: string): Promise<void> {
   input.value = name;
   input.dispatchEvent(new Event("input"));
   input.dispatchEvent(new Event("change"));
-  await new Promise((resolve) =>
-    setTimeout(resolve, MOCKUP_WRITE_DELAY_MS + 50),
-  );
-  await flush();
+  await written();
 }
 
 beforeEach(async () => {

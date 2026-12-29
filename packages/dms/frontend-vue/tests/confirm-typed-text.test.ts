@@ -1,29 +1,8 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import {
-  computed,
-  createApp,
-  defineComponent,
-  h,
-  nextTick,
-  ref,
-  type App,
-} from "vue";
-import ConfirmModal from "../layers/dms-ui/app/components/confirm/ConfirmModal.vue";
-
-import { DialogRoot } from "reka-ui";
+import { expect, it, vi } from "vitest";
+import { defineComponent, h, ref } from "vue";
+import { createConfirmModalHarness } from "./helpers/confirm-modal";
 import { defined } from "./helpers/defined";
-
-let app: App | undefined;
-let host: HTMLDivElement;
-const closed = vi.fn();
-
-const Slots = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", [slots.header?.(), slots.body?.(), slots.footer?.()]),
-});
 
 const Button = defineComponent({
   props: { label: String, disabled: Boolean },
@@ -71,69 +50,36 @@ const Input = defineComponent({
   },
 });
 
-const Empty = defineComponent({ setup: () => () => null });
-
-async function flush(): Promise<void> {
-  for (let tick = 0; tick < 4; tick++) await nextTick();
-}
-
-function mount(props: InstanceType<typeof ConfirmModal>["$props"]): void {
-  app = createApp({
-    render: () =>
-      h(DialogRoot, null, () => h(ConfirmModal, { onClose: closed, ...props })),
-  });
-  app.config.globalProperties.$t = (key: string) => key;
-  app.component("UModal", Slots);
-  app.component("UButton", Button);
-  app.component("UFormField", FormField);
-  app.component("UInput", Input);
-  for (const name of ["UIcon", "UKbd", "UAlert", "I18nT", "DmsIconWell"]) {
-    app.component(name, Empty);
-  }
-  app.mount(host);
-}
+const harness = createConfirmModalHarness({
+  components: { UButton: Button, UFormField: FormField, UInput: Input },
+  globals: {
+    useI18n: () => ({
+      t: (
+        key: string,
+        params?: Parameters<
+          import("../layers/dms-core/app/composables/translation/useTranslation").I18nTranslate
+        >[1],
+      ) => (params ? `${key} ${JSON.stringify(params)}` : key),
+    }),
+  },
+});
+const { mount, flush, closed } = harness;
 
 const confirmButton = () =>
   defined(
-    [...host.querySelectorAll("button")].find(
+    [...harness.host.querySelectorAll("button")].find(
       (button) => button.textContent === "Delete",
     ),
   );
-const typedInput = () => defined(host.querySelector("input"));
-const typedError = () => host.querySelector("[data-error]")?.textContent;
+const typedInput = () => defined(harness.host.querySelector("input"));
+const typedError = () =>
+  harness.host.querySelector("[data-error]")?.textContent;
 
 async function type(value: string): Promise<void> {
   typedInput().value = value;
   typedInput().dispatchEvent(new Event("input"));
   await flush();
 }
-
-beforeEach(() => {
-  vi.stubGlobal("ref", ref);
-  vi.stubGlobal("computed", computed);
-  vi.stubGlobal("useI18n", () => ({
-    t: (
-      key: string,
-      params?: Parameters<
-        import("../layers/dms-core/app/composables/translation/useTranslation").I18nTranslate
-      >[1],
-    ) => (params ? `${key} ${JSON.stringify(params)}` : key),
-  }));
-  vi.stubGlobal("useTranslation", () => ({
-    processApiMessage: (message: string) => message,
-  }));
-  vi.stubGlobal("resolveDmsComponent", () => undefined);
-  host = document.createElement("div");
-  document.body.append(host);
-  closed.mockReset();
-});
-
-afterEach(() => {
-  app?.unmount();
-  app = undefined;
-  host.remove();
-  vi.unstubAllGlobals();
-});
 
 it("flags an empty or different typed text instead of disabling confirm", async () => {
   const onConfirm = vi.fn(async () => undefined);
@@ -224,7 +170,7 @@ it.each([
   await flush();
   const acceptFirst = accept;
   defined(
-    [...host.querySelectorAll("button")].find(
+    [...harness.host.querySelectorAll("button")].find(
       (button) => button.textContent === press,
     ),
   ).click();

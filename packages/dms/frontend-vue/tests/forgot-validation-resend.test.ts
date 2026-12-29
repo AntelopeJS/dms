@@ -15,6 +15,7 @@ import {
 import { installAuthSettingsRuntime } from "./helpers/auth-settings-runtime";
 import { defined } from "./helpers/defined";
 import { UButton, UInput } from "./helpers/mockup-ui-stubs";
+import { SpanPassthrough as Passthrough } from "./helpers/passthrough";
 
 const { default: ForgotValidationPage } =
   await import("../layers/dms-auth/app/custom-pages/auth/forgot-validation.vue");
@@ -68,13 +69,6 @@ const Alert = defineComponent({
   props: { title: String, description: String },
   setup: (props) => () =>
     h("div", { "data-testid": "form-error" }, props.title),
-});
-
-const Passthrough = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("span", slots.default?.()),
 });
 
 function installRuntime() {

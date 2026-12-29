@@ -3,8 +3,6 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   computed,
   createApp,
-  defineComponent,
-  h,
   onMounted,
   provide,
   ref,
@@ -24,18 +22,12 @@ import {
   HTTP_SERVICE_UNAVAILABLE,
   HTTP_UNAUTHORIZED,
 } from "../layers/dms-core/app/utils/http-status";
+import { Passthrough } from "./helpers/passthrough";
 
 const TECHNICAL_MESSAGE = "DMS backend request failed";
 
 let app: App;
 let host: HTMLDivElement;
-
-const Passthrough = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
-});
 
 function installRuntime() {
   Object.entries({

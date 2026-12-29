@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MockupBlockType } from "../layers/dms-ui/app/entries/utils/mockupCatalog";
-import { MOCKUP_WRITE_DELAY_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupSpec";
 import type { MockupSpecDocument } from "../layers/dms-ui/app/entries/utils/mockupSpec";
 import {
   annotation,
@@ -10,6 +9,7 @@ import {
   mockupState,
   mountViewer,
   stubMockupRuntime,
+  written,
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
@@ -113,10 +113,7 @@ describe("edit mode on a page that merges several extensions", () => {
     expect(input.value).toBe("Second");
     input.value = "Renamed";
     input.dispatchEvent(new Event("input"));
-    await new Promise((resolve) =>
-      setTimeout(resolve, MOCKUP_WRITE_DELAY_MS + 50),
-    );
-    await flush();
+    await written();
     expect(runtime.file.spec.pages[1]?.tree[0]?.options?.title).toBe("Renamed");
     expect(field()?.value).toBe("Renamed");
   });
@@ -132,10 +129,7 @@ describe("edit mode on a page that merges several extensions", () => {
         '[role="dialog"] [data-dms-mockup-block-type=TableView]',
       )
       ?.click();
-    await new Promise((resolve) =>
-      setTimeout(resolve, MOCKUP_WRITE_DELAY_MS + 50),
-    );
-    await flush();
+    await written();
 
     const [, second] = runtime.file.spec.pages;
     expect(second?.tree[1]?.type).toBe("TableView");

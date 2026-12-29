@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MOCKUP_WRITE_DELAY_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupSpec";
 import type {
   MockupSpecDocument,
   MockupSpecNode,
@@ -10,9 +9,11 @@ import {
   mockupState,
   mountViewer,
   stubMockupRuntime,
+  written,
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
+import { settle } from "./helpers/mockup-waits";
 
 const COMPONENTS_URL = "/api/mockup-components";
 const KPI_CARD_STAND_IN = { name: "KpiCardStandIn", render: () => null };
@@ -44,10 +45,6 @@ let viewer: MountedViewer;
 const find = (selector: string) =>
   viewer.host.querySelector<HTMLElement>(selector);
 
-async function settle(): Promise<void> {
-  for (let round = 0; round < 5; round += 1) await flush();
-}
-
 async function convertAs(name: string): Promise<void> {
   find("[data-dms-design-to-create-convert]")?.click();
   await flush();
@@ -61,9 +58,7 @@ async function nameAndSubmit(name: string): Promise<void> {
   input.dispatchEvent(new Event("input"));
   await flush();
   find("[data-dms-mockup-convert-submit]")?.click();
-  await new Promise((resolve) =>
-    setTimeout(resolve, MOCKUP_WRITE_DELAY_MS + 50),
-  );
+  await written();
   await settle();
 }
 

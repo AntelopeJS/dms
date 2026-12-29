@@ -14,6 +14,7 @@ import {
   PinInput,
 } from "./helpers/auth-settings-runtime";
 import { defined } from "./helpers/defined";
+import { SpanPassthrough as Passthrough } from "./helpers/passthrough";
 
 const { default: TwoFactorPage } =
   await import("../layers/dms-auth/app/custom-pages/auth/2fa.vue");
@@ -31,12 +32,6 @@ let query: ChallengeQuery;
 let app: App;
 let host: HTMLDivElement;
 
-const Passthrough = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("span", slots.default?.()),
-});
 const Button = defineComponent({
   props: { label: String },
   setup:

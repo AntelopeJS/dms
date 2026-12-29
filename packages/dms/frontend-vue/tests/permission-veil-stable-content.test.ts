@@ -12,6 +12,7 @@ import {
 } from "vue";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import PermissionVeil from "../layers/dms-ui/app/entries/components/permission/PermissionVeil";
+import { SpanPassthrough as Stub } from "./helpers/passthrough";
 
 type VeilState = "hidden" | "readonly" | "limited" | null;
 
@@ -30,12 +31,6 @@ function deferred() {
   });
   return { promise, resolve };
 }
-
-const Stub = defineComponent({
-  setup(_, { slots }) {
-    return () => h("span", slots.default?.());
-  },
-});
 
 function asyncBlock(setups: { count: number }, wait: () => Promise<void>) {
   return defineComponent({

@@ -1,39 +1,30 @@
 // @vitest-environment jsdom
-import { createApp, defineComponent, h, type App } from "vue";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { useActionTargets } from "../layers/dms-ui/app/entries/composables/actions/useActionTargets";
 import { interpolateUrl } from "../layers/dms-core/app/utils/url-interpolation";
 import type { CustomRowAction } from "../layers/dms-ui/app/types/row-action";
 import { fetchClient } from "./fixtures/fetchClient";
+import {
+  mountActionTargets,
+  unmountActionTargets,
+} from "./helpers/action-targets";
 import { defined } from "./helpers/defined";
 
-let app: App | undefined;
 let requests: string[];
 let answers: Array<() => void>;
 
 function mountTargets() {
-  let targets: ReturnType<typeof useActionTargets> | undefined;
   const api = fetchClient((url: string) => {
     requests.push(url);
     return new Promise<Data>((resolve) => {
       answers.push(() => resolve({}));
     });
   });
-  app = createApp(
-    defineComponent({
-      setup() {
-        targets = useActionTargets({
-          api,
-          pageId: "p",
-          componentId: "t",
-          handleApiError: vi.fn(),
-        });
-        return () => h("div");
-      },
-    }),
-  );
-  app.mount(document.createElement("div"));
-  return defined(targets);
+  return mountActionTargets({
+    api,
+    pageId: "p",
+    componentId: "t",
+    handleApiError: vi.fn(),
+  });
 }
 
 const invoice: CustomRowAction = {
@@ -70,8 +61,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  app?.unmount();
-  app = undefined;
+  unmountActionTargets();
   vi.unstubAllGlobals();
 });
 
