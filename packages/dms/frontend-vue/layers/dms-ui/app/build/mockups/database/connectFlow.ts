@@ -1,7 +1,12 @@
 import { onScopeDispose, shallowRef, type Ref, type ShallowRef } from "vue";
 import { screensOf, tableCount, type ProposedScreen } from "./analysis";
 import { failureMessage, refusalText, type DatabaseApi } from "./api";
-import { connectSteps, connectVariables, managedNames } from "./connectSteps";
+import {
+  accessStep,
+  connectSteps,
+  connectVariables,
+  managedNames,
+} from "./connectSteps";
 import {
   connectTarget,
   connectionUrl,
@@ -25,6 +30,7 @@ import type {
   ConnectionAccess,
   DatabaseAccess,
   DriverPackage,
+  OpResult,
   ProjectModules,
 } from "./types";
 
@@ -89,7 +95,7 @@ export interface ConnectOptions {
 }
 
 type Writing =
-  | { kind: "url" }
+  | { kind: "known"; dmsDatabase?: string }
   | { kind: "new"; project: ProjectModules; driver: DriverPackage };
 
 /** A connection checked and waiting to be written: the only place the typed URL is held. */
@@ -235,6 +241,19 @@ async function follow(
   }
 }
 
+/** Writes the URL of a connection the project holds, then the access, which only dms-database holds. */
+async function writeKnown(
+  api: DatabaseApi,
+  { connection, engine, fields }: ConnectTarget,
+  access: ConnectionAccess,
+  dmsDatabase: string | undefined,
+): Promise<OpResult<object>> {
+  const result = await api.setUrl(connection, connectionUrl(engine, fields));
+  return result.ok && dmsDatabase
+    ? api.configure([accessStep(dmsDatabase, connection, access)], [])
+    : result;
+}
+
 async function write(
   c: Connector,
   run: number,
@@ -244,10 +263,9 @@ async function write(
   const { target, writing } = held;
   settle(c, run, { kind: "writing" });
   try {
-    const url = connectionUrl(target.engine, target.fields);
     const result =
-      writing.kind === "url"
-        ? await c.api.setUrl(target.connection, url)
+      writing.kind === "known"
+        ? await writeKnown(c.api, target, access, writing.dmsDatabase)
         : await c.api.configure(
             connectSteps(target, access, writing.project, writing.driver),
             connectVariables(target),
@@ -280,7 +298,7 @@ async function proceed(
 }
 
 function isWriting(answer: Writing | ConnectFailure): answer is Writing {
-  return answer.kind === "url" || answer.kind === "new";
+  return answer.kind === "known" || answer.kind === "new";
 }
 
 /** What writing the connection needs of the project, or why it cannot be written. */
@@ -296,7 +314,7 @@ async function writingOf(
     return { kind: "request", reason: failureMessage(error) };
   }
   if (project.modules.includes(managedNames(connection).driverModule)) {
-    return { kind: "url" };
+    return { kind: "known", dmsDatabase: project.dmsDatabase };
   }
   const driver = project.drivers[engine];
   return driver

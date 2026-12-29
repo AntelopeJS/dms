@@ -271,8 +271,9 @@ export const RemoveDatabaseConnection =
  * effect at the next start. Answers the variable's name.
  *
  * A URL that names a user and no password keeps the current password, for the same host, port and
- * user only: any other is `invalid_config`. So is a URL of another scheme, and a variable the
- * environment that started the project sets to another value, which wins over `.env`.
+ * user only: any other is `invalid_config`. So is a URL of another scheme, `postgres:` and
+ * `postgresql:` being one, and a variable the environment that started the project sets to another
+ * value, which wins over `.env`.
  *
  * Owner path only: no MCP tool exposes it, so only an owner-authenticated entry calls it.
  */
