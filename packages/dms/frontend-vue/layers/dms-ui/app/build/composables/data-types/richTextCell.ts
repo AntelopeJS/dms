@@ -1,7 +1,7 @@
 import striptags from "striptags";
 import type { DataTypeFormatter } from "#dms-core/app/composables/data-types/useDataType";
 import { isObject, isString } from "#dms-core/app/utils/type-check";
-import { decodeEntities } from "../calendar/calendarIcs";
+import { decodeEntities } from "../../utils/htmlEntities";
 import { DEFAULT_FALLBACK, DETAIL_FALLBACK } from "./cellHelpers";
 
 /** A value a formatter is handed, and the options of its column. */

@@ -1,5 +1,6 @@
 import type { CalendarOccurrence } from "./calendarModel";
 import { addDays } from "./calendarTime";
+import { decodeEntities } from "../../utils/htmlEntities";
 
 const LINE_BREAK = "\r\n";
 const MAX_LINE_OCTETS = 75;
@@ -7,26 +8,6 @@ const PRODUCT_ID = "-//AntelopeJS//DMS Calendar//EN";
 const UID_DOMAIN = "dms-calendar";
 const TAG_PATTERN = /<[^<>]*>/g;
 const LINE_END_PATTERN = /<br[^<>]*>|<\/(?:p|div|li|h[1-6])>/gi;
-const ENTITY_PATTERN = /&(#x[\da-f]+|#\d+|[a-z]+);/gi;
-const LAST_CODE_POINT = 0x10ffff;
-const NAMED_ENTITIES = new Map<string, string>([
-  ["amp", "&"],
-  ["lt", "<"],
-  ["gt", ">"],
-  ["quot", '"'],
-  ["apos", "'"],
-  ["nbsp", "\u00A0"],
-]);
-
-/** HTML entities as the characters they stand for (`&amp;` is "&", `&#233;` is "é"). */
-export function decodeEntities(text: string): string {
-  return text.replace(ENTITY_PATTERN, (entity, name: string) => {
-    const lower = name.toLowerCase();
-    if (!lower.startsWith("#")) return NAMED_ENTITIES.get(lower) ?? entity;
-    const code = Number(lower.replace("#x", "0x").replace("#", ""));
-    return code <= LAST_CODE_POINT ? String.fromCodePoint(code) : entity;
-  });
-}
 const ICS_MIME = "text/calendar;charset=utf-8";
 
 const STATUS_OF = new Map<string, string>([
