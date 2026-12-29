@@ -15,12 +15,11 @@ import SidePanelHost from "../layers/dms-layout/app/entries/components/layout/Si
 import { registerSidePanel } from "../layers/dms-ui/app/composables/useAppSidePanels";
 import { useSidePanel } from "../layers/dms-ui/app/composables/useSidePanel";
 import { engine } from "./helpers/api-data-runtime";
+import { stubDesktop } from "./helpers/desktop-media";
 import {
   installShellRuntime,
   registerShellUi,
 } from "./helpers/live-shell-runtime";
-
-const DESKTOP_QUERY = "(min-width: 1024px)";
 
 let app: App | undefined;
 let disposeRuntime: () => void;
@@ -50,12 +49,7 @@ beforeEach(async () => {
   engine.useDmsState<{ _id: string } | null>("dms-user", () => null).value = {
     _id: "panel-user",
   };
-  vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: query === DESKTOP_QUERY,
-    media: query,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-  }));
+  stubDesktop();
 });
 
 afterEach(() => {

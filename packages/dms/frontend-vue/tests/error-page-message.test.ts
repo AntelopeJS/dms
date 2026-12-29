@@ -22,12 +22,14 @@ import {
   HTTP_SERVICE_UNAVAILABLE,
   HTTP_UNAUTHORIZED,
 } from "../layers/dms-core/app/utils/http-status";
+import { stubCopy } from "./helpers/clipboard-copy";
 import { Passthrough } from "./helpers/passthrough";
 
 const TECHNICAL_MESSAGE = "DMS backend request failed";
 
 let app: App;
 let host: HTMLDivElement;
+let restoreCopy: (() => void) | undefined;
 
 function installRuntime() {
   Object.entries({
@@ -84,6 +86,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   app?.unmount();
+  restoreCopy?.();
+  restoreCopy = undefined;
   vi.unstubAllGlobals();
 });
 
@@ -100,35 +104,16 @@ function copyButton(): HTMLButtonElement | null {
   return host.querySelector("button[aria-label^='dms.button.copy']");
 }
 
-/**
- * jsdom has no `ClipboardItem`, so `@vueuse/core` falls back to copying through
- * a selected textarea, which this records.
- */
-function stubExecCommand() {
-  const copied: string[] = [];
-  Object.defineProperty(window.navigator, "clipboard", {
-    value: {},
-    configurable: true,
-  });
-  Object.defineProperty(document, "execCommand", {
-    value: vi.fn(() => {
-      copied.push(document.querySelector("textarea")?.value ?? "");
-      return true;
-    }),
-    configurable: true,
-  });
-  return copied;
-}
-
 it("copies the status code followed by the message", async () => {
-  const copied = stubExecCommand();
+  const copy = stubCopy();
+  restoreCopy = copy.restore;
   mountError(500);
   const button = copyButton();
   expect(button?.getAttribute("aria-label")).toBe("dms.button.copy");
 
   button?.click();
-  await vi.waitFor(() => expect(copied).toHaveLength(1));
-  expect(copied).toEqual([`500 ${TECHNICAL_MESSAGE}`]);
+  await vi.waitFor(() => expect(copy.copied).toHaveLength(1));
+  expect(copy.copied).toEqual([`500 ${TECHNICAL_MESSAGE}`]);
 });
 
 it.each([HTTP_NOT_FOUND, HTTP_FORBIDDEN, HTTP_SERVICE_UNAVAILABLE])(

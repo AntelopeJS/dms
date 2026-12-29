@@ -45,6 +45,7 @@ import {
   registerShellUi,
 } from "./helpers/live-shell-runtime";
 import { engine } from "./helpers/api-data-runtime";
+import { stubDesktop } from "./helpers/desktop-media";
 import {
   FOLD_RAIL_WIDTH,
   isInSidePanelRoom,
@@ -53,7 +54,6 @@ import {
 } from "./helpers/side-rail";
 
 const PANEL_COMPONENT = "DemoSidePanel";
-const DESKTOP_QUERY = "(min-width: 1024px)";
 const WIDTH_VARIABLE = "--dms-side-panel-width";
 const RAIL_VARIABLE = "--dms-side-rail-width";
 const TOP_VARIABLE = "--dms-side-panel-top";
@@ -105,15 +105,6 @@ const Panel: FunctionalComponent<{ ui?: { body?: string } }> = (
     h("div", { "data-body": "", class: props.ui?.body }, slots.body?.()),
     slots.footer?.(),
   ]);
-
-function stubMatchMedia(): void {
-  vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: query === DESKTOP_QUERY && isDesktop,
-    media: query,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-  }));
-}
 
 function withStubs(target: App): App {
   registerShellUi(target);
@@ -205,7 +196,7 @@ beforeEach(async () => {
   engine.useDmsState<{ _id: string } | null>("dms-user", () => null).value = {
     _id: "panel-user",
   };
-  stubMatchMedia();
+  stubDesktop(() => isDesktop);
 });
 
 afterEach(() => {

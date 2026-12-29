@@ -24,6 +24,7 @@ import {
   type FormEntryContext,
 } from "../layers/dms-ui/app/entries/composables/form/formEntryContext";
 import type { FormField } from "../layers/dms-ui/app/composables/form/types/field";
+import { formEntryContext } from "./helpers/form-entry-context";
 
 const UButton = defineComponent({
   props: { label: { type: String, default: "" } },
@@ -50,26 +51,11 @@ async function mount(entry: FormField) {
   const { default: FormFieldNotes } =
     await import("../layers/dms-ui/app/entries/components/form/FormFieldNotes");
   state = ref({ region: "south" });
-  const context = {
+  const context = formEntryContext({
     state,
     initialValues: ref({ region: "south" }),
-    loading: ref(false),
-    componentId: "form",
-    pageId: "page",
-    layoutClasses: () => ({
-      rows: "",
-      row: { layout: "form", inset: false, spacing: "row" },
-    }),
-    isFieldHidden: () => false,
-    isFieldDisabled: () => false,
-    isFieldRequired: () => false,
-    isReadOnly: ref(false),
-    showsChanges: true,
-    isFieldChanged: () => false,
     baselineValue: () => "south",
-    fieldSaveState: () => "idle",
-    retrySave: () => {},
-  } satisfies FormEntryContext;
+  });
   app = createApp({
     setup() {
       provide(FORM_ENTRY_CONTEXT_KEY, context);

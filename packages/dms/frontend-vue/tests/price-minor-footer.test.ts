@@ -7,6 +7,7 @@ import type {
   TableViewFooterSummaryConfig,
 } from "../layers/dms-ui/app/composables/table-view/types";
 import { tableViewColumn } from "./fixtures/tableViewColumn";
+import { dataTypeConfig } from "./helpers/default-data-types";
 
 const engine = await import("#dms/frontend-module");
 const SUM = 1234;
@@ -41,12 +42,7 @@ async function footerSum(
   const column = tableViewColumn(
     "total",
     {
-      type: {
-        id: typeId,
-        compareModes: [],
-        filterComponents: {},
-        inputComponent: options === undefined ? {} : { options },
-      },
+      type: dataTypeConfig(typeId, options),
       display,
     },
     typeId,

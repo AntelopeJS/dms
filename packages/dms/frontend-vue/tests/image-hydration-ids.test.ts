@@ -66,7 +66,6 @@ beforeEach(() => {
   vi.stubGlobal("onBeforeUnmount", onBeforeUnmount);
   vi.stubGlobal("onScopeDispose", onScopeDispose);
   vi.stubGlobal("shallowReactive", shallowReactive);
-  vi.stubGlobal("FORM_FIELD_LOADING_KEY", Symbol());
   vi.stubGlobal("FORM_CONTENT_LANGUAGE_KEY", Symbol());
   vi.stubGlobal("CONTENT_LANGUAGE_HEADER", "x-content-language");
   stubApiData(async () => ({

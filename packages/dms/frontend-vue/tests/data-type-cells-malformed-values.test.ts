@@ -9,6 +9,7 @@ import type {
 } from "../layers/dms-core/app/composables/data-types/useDataType";
 import DisplayValue from "../layers/dms-ui/app/components/form/components/DisplayValue.vue";
 import { childOf } from "../layers/dms-ui/app/entries/composables/data-types/cellHelpers";
+import { dataTypeConfig, registerDefaults } from "./helpers/default-data-types";
 
 describe("changedFormKeys reads own keys only", () => {
   it("finds a field named like an Object.prototype member unchanged while both sides hold nothing for it", () => {
@@ -36,43 +37,23 @@ describe("a value drawn as a child of a cell", () => {
   });
 });
 
-const registered = new Map<string, DataType["formatter"]>();
+let dataTypes = new Map<string, DataType>();
 
 function formatterOf(
   id: string,
 ): NonNullable<DataType["formatter"]>["default"] {
-  const formatter = registered.get(id)?.default;
+  const formatter = dataTypes.get(id)?.formatter?.default;
   if (!formatter) throw new Error(`No formatter registered for ${id}`);
   return formatter;
 }
 
-beforeAll(async () => {
-  vi.stubGlobal("h", h);
-  vi.stubGlobal("isObject", isObject);
-  for (const name of [
-    "formatNumber",
-    "formatPrice",
-    "formatPercentage",
-    "formatDate",
-    "getBooleanLabel",
-  ]) {
-    vi.stubGlobal(name, () => "");
-  }
-  vi.stubGlobal("useDmsApp", () => ({
-    $i18n: { t: (key: string) => key, locale: { value: "en" } },
-  }));
-  vi.stubGlobal("useI18n", () => ({
-    t: (key: string) => key,
-    locale: ref("en"),
-  }));
-  vi.stubGlobal("useDataTypes", () => ({
-    registerDataType: (dataType: DataType) =>
-      registered.set(dataType.id, dataType.formatter),
-    getDataType: (id: string) => ({ id, formatter: registered.get(id) }),
-  }));
-  const { registerDefaultDataTypes } =
-    await import("../layers/dms-ui/app/entries/composables/data-types/registerDefaults");
-  registerDefaultDataTypes();
+beforeAll(() => {
+  dataTypes = registerDefaults({
+    useDmsApp: () => ({
+      $i18n: { t: (key: string) => key, locale: { value: "en" } },
+    }),
+    useI18n: () => ({ t: (key: string) => key, locale: ref("en") }),
+  });
 });
 
 describe("a date cell given a value that is no date", () => {
@@ -118,12 +99,7 @@ describe("a record value that is marked as a node of Vue", () => {
     const { useColumnValueRenderer } =
       await import("../layers/dms-ui/app/entries/composables/data-types/useColumnValueRenderer");
     const { renderColumnValue } = useColumnValueRenderer();
-    const type = {
-      id,
-      compareModes: [],
-      filterComponents: {},
-      inputComponent: {},
-    };
+    const type = dataTypeConfig(id);
     const node = renderColumnValue({ accessorKey: "value", type }, { value });
     return renderToString(createSSRApp({ render: () => h("div", [node]) }));
   }

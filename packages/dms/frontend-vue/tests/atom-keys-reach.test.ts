@@ -2,7 +2,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   computed,
-  createApp,
   defineComponent,
   h,
   nextTick,
@@ -16,7 +15,8 @@ import {
 import { defu } from "defu";
 import dmsAppConfig from "../layers/dms-layout/app/app.config";
 import type { DataType } from "../layers/dms-core/app/composables/data-types/useDataType";
-import { isObject } from "../layers/dms-core/app/utils/type-check";
+import { mountInBrowser } from "./helpers/api-data-runtime";
+import { registerDefaults } from "./helpers/default-data-types";
 import { childOf } from "../layers/dms-ui/app/entries/composables/data-types/cellHelpers";
 import StatusPill from "../layers/dms-ui/app/components/status-pill/StatusPill.vue";
 import InstantSaveBadge from "../layers/dms-ui/app/components/save-bar/InstantSaveBadge.vue";
@@ -51,7 +51,7 @@ interface AtomRendering {
   roots: (host: HTMLElement) => Element[];
 }
 
-const formatters = new Map<string, NonNullable<DataType["formatter"]>>();
+let dataTypes = new Map<string, DataType>();
 
 type CellFormatter = NonNullable<DataType["formatter"]>["default"];
 
@@ -61,7 +61,7 @@ function cell(
   options: Parameters<CellFormatter>[2],
   row: Parameters<CellFormatter>[3] = {},
 ) {
-  const formatter = formatters.get(id)?.default;
+  const formatter = dataTypes.get(id)?.formatter?.default;
   if (!formatter) throw new Error(`No formatter registered for ${id}`);
   return childOf(formatter(value, "en", options, row));
 }
@@ -372,15 +372,15 @@ const IconStub = defineComponent({
 let app: App | undefined;
 
 async function rendered(rendering: AtomRendering): Promise<HTMLElement> {
-  const host = document.createElement("div");
   const Root: Component = defineComponent({
     setup: () => () => rendering.render(),
   });
-  app = createApp(Root);
-  app.component("UIcon", IconStub);
-  app.mount(host);
+  const mounted = mountInBrowser(Root, (mountedApp) => {
+    mountedApp.component("UIcon", IconStub);
+  });
+  app = mounted.app;
   await nextTick();
-  return host;
+  return mounted.container;
 }
 
 function stubAppConfigFromLayers(...layers: object[]) {
@@ -391,42 +391,19 @@ function stubAppConfigFromLayers(...layers: object[]) {
   vi.stubGlobal("useDmsAppConfig", () => merged);
 }
 
-beforeAll(async () => {
-  vi.stubGlobal("h", h);
-  vi.stubGlobal("isObject", isObject);
-  for (const name of [
-    "formatNumber",
-    "formatPrice",
-    "formatPercentage",
-    "formatDate",
-    "getBooleanLabel",
-  ])
-    vi.stubGlobal(name, () => "");
-  vi.stubGlobal("computed", computed);
-  vi.stubGlobal("ref", ref);
-  vi.stubGlobal("onMounted", onMounted);
-  vi.stubGlobal("onUnmounted", onUnmounted);
-  vi.stubGlobal("useI18n", () => ({
-    t: (key: string) => key,
-    locale: { value: "en" },
-  }));
-  vi.stubGlobal("useDefinedFunctions", () => ({
-    getFunction: () => undefined,
-  }));
-  vi.stubGlobal("useTranslation", () => ({
-    processI18n: (text: string) => text,
-  }));
-  vi.stubGlobal("useDmsApp", () => ({
-    $i18n: { t: (key: string) => key, locale: { value: "en" } },
-  }));
-  vi.stubGlobal("useDataTypes", () => ({
-    registerDataType: (dataType: DataType) => {
-      if (dataType.formatter) formatters.set(dataType.id, dataType.formatter);
-    },
-  }));
-  const { registerDefaultDataTypes } =
-    await import("../layers/dms-ui/app/entries/composables/data-types/registerDefaults");
-  registerDefaultDataTypes();
+beforeAll(() => {
+  dataTypes = registerDefaults({
+    computed,
+    ref,
+    onMounted,
+    onUnmounted,
+    useI18n: () => ({ t: (key: string) => key, locale: { value: "en" } }),
+    useDefinedFunctions: () => ({ getFunction: () => undefined }),
+    useTranslation: () => ({ processI18n: (text: string) => text }),
+    useDmsApp: () => ({
+      $i18n: { t: (key: string) => key, locale: { value: "en" } },
+    }),
+  });
 });
 
 afterEach(() => {

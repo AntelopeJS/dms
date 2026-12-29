@@ -5,14 +5,13 @@
  *
  * @packageDocumentation
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { settleTable } from "./helpers/table-view-runtime";
 import {
   publishTableEvent,
   startTableRealtime,
   stopTableRealtime,
 } from "./helpers/table-runtime";
-import { CONTENT_LANGUAGE_HEADER } from "../layers/dms-core/app/composables/auth/useAuthFetch";
 import { defined } from "./helpers/defined";
 import {
   backend,
@@ -27,9 +26,6 @@ import {
 useInlineEditTable();
 
 describe("a save's read that answers after a colleague's change", () => {
-  beforeEach(() =>
-    vi.stubGlobal("CONTENT_LANGUAGE_HEADER", CONTENT_LANGUAGE_HEADER),
-  );
   afterEach(() => stopTableRealtime());
 
   const release = async (order: number[]) => {

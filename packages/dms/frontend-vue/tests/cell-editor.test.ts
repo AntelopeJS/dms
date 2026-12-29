@@ -19,6 +19,7 @@ import CellEditor, {
 } from "../layers/dms-ui/app/entries/components/cell-editing/CellEditor";
 import type { CellEditorSpec } from "../layers/dms-ui/app/entries/composables/cell-editing/cellEditor";
 import { useControlError } from "../layers/dms-ui/app/composables/form/useControlError";
+import { untilClockPasses } from "./helpers/clock";
 
 const TYPED: CellEditorSpec = { commit: "type" };
 const PICKED: CellEditorSpec = { commit: "pick" };
@@ -145,15 +146,6 @@ const FormField = defineComponent({
 let app: App | undefined;
 let container: HTMLElement | undefined;
 let drawnInput: Component = TextInput;
-
-/**
- * Resolves once the clock read past `since`. Vue drops an event created in the
- * millisecond its listener was attached, and no user presses a key that soon.
- */
-const untilClockPasses = async (since: number) => {
-  while (Date.now() <= since)
-    await new Promise((resolve) => setTimeout(resolve, 1));
-};
 
 /** Resolves once the editor mounted open holds the keyboard, as a user sees. */
 const untilFocused = (input: () => HTMLInputElement) =>

@@ -8,35 +8,24 @@
 import { h, type App, type VNodeChild } from "vue";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { mountInBrowser, stubApiData } from "./helpers/api-data-runtime";
-import type {
-  DataType,
-  DataTypeFormatter,
-} from "../layers/dms-core/app/composables/data-types/useDataType";
+import type { DataType } from "../layers/dms-core/app/composables/data-types/useDataType";
 import { Size } from "../layers/dms-core/app/types/size";
 import { childOf } from "../layers/dms-ui/app/entries/composables/data-types/cellHelpers";
+import { registerDefaults } from "./helpers/default-data-types";
 import { defined } from "./helpers/defined";
 
 const READ_URL = "https://files.test/read/ada.png";
 
 const authFetch = vi.fn(async () => ({ url: READ_URL }));
-const formatters = new Map<string, DataTypeFormatter | undefined>();
+let dataTypes = new Map<string, DataType>();
 let app: App | undefined;
 
-beforeAll(async () => {
+beforeAll(() => {
   stubApiData(authFetch);
-  vi.stubGlobal("h", h);
-  vi.stubGlobal("Size", Size);
-  for (const name of ["formatNumber", "formatPrice", "formatPercentage"]) {
-    vi.stubGlobal(name, () => "");
-  }
-  vi.stubGlobal("useDmsApp", () => ({ $i18n: { t: (key: string) => key } }));
-  vi.stubGlobal("useDataTypes", () => ({
-    registerDataType: (dataType: DataType) =>
-      formatters.set(dataType.id, dataType.formatter?.default),
-  }));
-  const { registerDefaultDataTypes } =
-    await import("../layers/dms-ui/app/entries/composables/data-types/registerDefaults");
-  registerDefaultDataTypes();
+  dataTypes = registerDefaults({
+    Size,
+    useDmsApp: () => ({ $i18n: { t: (key: string) => key } }),
+  });
 });
 
 afterEach(() => {
@@ -48,7 +37,7 @@ afterEach(() => {
 function mountCell(avatar: string | { key: string }): HTMLElement {
   const cell = (): VNodeChild =>
     childOf(
-      defined(formatters.get("relation"))(
+      defined(dataTypes.get("relation")?.formatter?.default)(
         { _id: "u1", name: "Ada", avatar },
         "en-GB",
         { keyMapping: { label: "name", value: "_id", avatar: "avatar" } },

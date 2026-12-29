@@ -12,13 +12,10 @@ import {
   ref,
   watch,
 } from "vue";
-import {
-  formErrorsInjectionKey,
-  formFieldInjectionKey,
-} from "@nuxt/ui/composables/useFormField";
-import { FORM_CONTROL_ERRORS_KEY } from "../layers/dms-ui/app/entries/composables/form/formControlErrors";
+import { formErrorsInjectionKey } from "@nuxt/ui/composables/useFormField";
 import type InputTagsComponent from "../layers/dms-ui/app/components/form/components/InputTags.vue";
 import type { NamedValue } from "vue-i18n";
+import { provideControlField } from "./helpers/control-field";
 
 const formErrors = ref<
   Array<{ name: string; message: string; values: string[] }>
@@ -56,15 +53,7 @@ async function mountTags(
     await import("../layers/dms-ui/app/components/form/components/InputTags.vue");
   const Field = defineComponent({
     setup() {
-      provide(
-        formFieldInjectionKey,
-        computed(() => ({ name: "emails", ariaId: "field-emails" })),
-      );
       provide(formErrorsInjectionKey, formErrors);
-      provide(FORM_CONTROL_ERRORS_KEY, {
-        report: (field: string, message: string | undefined) =>
-          reported.set(field, message),
-      });
       return () =>
         h(InputTags, {
           id: "emails",
@@ -77,6 +66,7 @@ async function mountTags(
     },
   });
   app = createApp(Field);
+  provideControlField(app, "emails", reported, "field-emails");
   app.component("UInputTags", InputTagsStub);
   app.component("UIcon", defineComponent({ setup: () => () => h("i") }));
   app.mount(host);

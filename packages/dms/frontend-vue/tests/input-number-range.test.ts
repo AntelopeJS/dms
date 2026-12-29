@@ -7,19 +7,16 @@
  *
  * @packageDocumentation
  */
-import { formFieldInjectionKey } from "@nuxt/ui/composables/useFormField";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   type App,
   type SetupContext,
-  computed,
   createApp,
   defineComponent,
   h,
   nextTick,
   ref,
 } from "vue";
-import { FORM_CONTROL_ERRORS_KEY } from "../layers/dms-ui/app/entries/composables/form/formControlErrors";
 import type InputNumberField from "../layers/dms-ui/app/components/form/components/InputNumber.vue";
 import {
   ABOVE_MAX_MESSAGE,
@@ -27,6 +24,7 @@ import {
   numberRangeError,
   numberStepperState,
 } from "../layers/dms-ui/app/entries/composables/form/numberRange";
+import { provideControlField } from "./helpers/control-field";
 import { defined } from "./helpers/defined";
 
 let app: App | undefined;
@@ -54,14 +52,7 @@ async function mount(
     render: () => h(InputNumber, { ...props, modelValue: value.value }),
   });
   app.component("UInputNumber", InputNumberStub);
-  app.provide(
-    formFieldInjectionKey,
-    computed(() => ({ name: "budget", ariaId: "budget" })),
-  );
-  app.provide(FORM_CONTROL_ERRORS_KEY, {
-    report: (fieldId: string, message: string | undefined) =>
-      reported.set(fieldId, message),
-  });
+  provideControlField(app, "budget", reported);
   app.mount(host);
   await nextTick();
   return value;

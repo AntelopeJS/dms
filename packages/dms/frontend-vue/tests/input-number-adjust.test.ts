@@ -18,6 +18,7 @@ import {
 import type { InputNumberAdjustment } from "../layers/dms-ui/app/types/input-number";
 import type InputNumber from "../layers/dms-ui/app/components/form/components/InputNumber.vue";
 import { NumberFieldInput, NumberFieldRoot } from "reka-ui";
+import { untilClockPasses } from "./helpers/clock";
 import { defined } from "./helpers/defined";
 
 let app: App | undefined;
@@ -82,15 +83,8 @@ async function mount(
   app.component("UInputNumber", NumberField);
   app.mount(host);
   await nextTick();
-  await untilListenersAttached();
+  await untilClockPasses();
   return { value, adjustments, input: defined(host.querySelector("input")) };
-}
-
-async function untilListenersAttached() {
-  const attached = Date.now();
-  while (Date.now() <= attached) {
-    await new Promise((resolve) => setTimeout(resolve, 1));
-  }
 }
 
 async function type(input: HTMLInputElement, text: string) {

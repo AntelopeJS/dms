@@ -7,36 +7,14 @@
  * @packageDocumentation
  */
 import { createApp, defineComponent, h, type App } from "vue";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { DataType } from "../layers/dms-core/app/composables/data-types/useDataType";
-import { isObject } from "../layers/dms-core/app/utils/type-check";
+import { registerDefaults } from "./helpers/default-data-types";
 import { defined } from "./helpers/defined";
 
 type Formatter = NonNullable<DataType["formatter"]>["default"];
 
-const registered = new Map<string, DataType["formatter"]>();
-
-function stubLayerGlobals() {
-  vi.stubGlobal("h", h);
-  vi.stubGlobal("isObject", isObject);
-  for (const name of [
-    "formatNumber",
-    "formatPrice",
-    "formatPercentage",
-    "formatDate",
-    "getBooleanLabel",
-  ]) {
-    vi.stubGlobal(name, () => "");
-  }
-
-  vi.stubGlobal("useDmsApp", () => ({
-    $i18n: { t: (key: string) => `i18n:${key}`, locale: { value: "en" } },
-  }));
-  vi.stubGlobal("useDataTypes", () => ({
-    registerDataType: (dataType: DataType) =>
-      registered.set(dataType.id, dataType.formatter),
-  }));
-}
+let dataTypes = new Map<string, DataType>();
 
 let app: App | undefined;
 
@@ -44,7 +22,7 @@ function renderPills(
   value: Parameters<Formatter>[0],
   options: Parameters<Formatter>[2] = {},
 ): HTMLElement {
-  const content = defined(registered.get("pills")).default(
+  const content = defined(dataTypes.get("pills")?.formatter).default(
     value,
     "en",
     options,
@@ -63,11 +41,12 @@ const pillsOf = (cell: HTMLElement) =>
     className: pill.className,
   }));
 
-beforeAll(async () => {
-  stubLayerGlobals();
-  const { registerDefaultDataTypes } =
-    await import("../layers/dms-ui/app/entries/composables/data-types/registerDefaults");
-  registerDefaultDataTypes();
+beforeAll(() => {
+  dataTypes = registerDefaults({
+    useDmsApp: () => ({
+      $i18n: { t: (key: string) => `i18n:${key}`, locale: { value: "en" } },
+    }),
+  });
 });
 
 afterEach(() => {

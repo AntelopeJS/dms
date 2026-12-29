@@ -7,41 +7,21 @@
  *
  * @packageDocumentation
  */
-import { createApp, createSSRApp, defineComponent, h, type App } from "vue";
+import { createSSRApp, defineComponent, h, type App } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { DataType } from "../layers/dms-core/app/composables/data-types/useDataType";
-import { isObject } from "../layers/dms-core/app/utils/type-check";
+import { mountInBrowser } from "./helpers/api-data-runtime";
+import { registerDefaults } from "./helpers/default-data-types";
 import { defined } from "./helpers/defined";
 
 type Formatter = NonNullable<DataType["formatter"]>["default"];
 
 let formatMilliseconds: (ms: number, locale: string) => string;
-
-const formatters = new Map<string, Formatter | undefined>();
-const register = (dataType: DataType) =>
-  formatters.set(dataType.id, dataType.formatter?.default);
-
-function stubLayerGlobals() {
-  vi.stubGlobal("h", h);
-  vi.stubGlobal("isObject", isObject);
-  for (const name of [
-    "formatNumber",
-    "formatPrice",
-    "formatPercentage",
-    "formatDate",
-    "getBooleanLabel",
-  ]) {
-    vi.stubGlobal(name, () => "");
-  }
-  vi.stubGlobal("useDataTypes", () => ({ registerDataType: register }));
-}
+let dataTypes = new Map<string, DataType>();
 
 beforeAll(async () => {
-  stubLayerGlobals();
-  const { registerDefaultDataTypes } =
-    await import("../layers/dms-ui/app/entries/composables/data-types/registerDefaults");
-  registerDefaultDataTypes();
+  dataTypes = registerDefaults();
   ({ formatMilliseconds } =
     await import("../layers/dms-ui/app/entries/composables/data-types/metricCells"));
 });
@@ -54,14 +34,11 @@ afterEach(() => {
 });
 
 function render(content: ReturnType<Formatter>): HTMLElement {
-  const container = document.createElement("div");
-  app = createApp(
-    defineComponent({
-      setup: () => () => content,
-    }),
+  const mounted = mountInBrowser(
+    defineComponent({ setup: () => () => content }),
   );
-  app.mount(container);
-  return container;
+  app = mounted.app;
+  return mounted.container;
 }
 
 const cell = (
@@ -69,7 +46,8 @@ const cell = (
   value: Parameters<Formatter>[0],
   options: Parameters<Formatter>[2],
   row: NonNullable<Parameters<Formatter>[3]> = {},
-) => defined(formatters.get(id))(value, "en-GB", options, row);
+) =>
+  defined(dataTypes.get(id)?.formatter?.default)(value, "en-GB", options, row);
 
 describe("milliseconds format", () => {
   it("writes every duration in milliseconds, its digits grouped", () => {

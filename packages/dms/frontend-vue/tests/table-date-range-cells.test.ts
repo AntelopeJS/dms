@@ -7,18 +7,16 @@
  */
 import { h, ref, render, type VNodeChild } from "vue";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
-import type { DataType } from "../layers/dms-core/app/composables/data-types/useDataType";
 import * as formatterUtils from "../layers/dms-core/app/utils/formatter";
 import * as typeChecks from "../layers/dms-core/app/utils/type-check";
 import {
   type ColumnValueSurface,
   useColumnValueRenderer,
 } from "../layers/dms-ui/app/entries/composables/data-types/useColumnValueRenderer";
+import { dataTypeConfig, registerDefaults } from "./helpers/default-data-types";
 
 const START = "2026-01-10T12:00:00.000Z";
 const END = "2026-01-20T12:00:00.000Z";
-
-const dataTypes = new Map<string, DataType>();
 
 function drawn(
   options: { range?: boolean; multiple?: boolean },
@@ -27,15 +25,7 @@ function drawn(
 ): string | null {
   const { renderColumnValue } = useColumnValueRenderer();
   const cell: VNodeChild = renderColumnValue(
-    {
-      accessorKey: "stay",
-      type: {
-        id: "date",
-        compareModes: [],
-        filterComponents: {},
-        inputComponent: { options },
-      },
-    },
+    { accessorKey: "stay", type: dataTypeConfig("date", options) },
     { stay: value },
     surface,
   );
@@ -44,24 +34,14 @@ function drawn(
   return host.textContent;
 }
 
-beforeAll(async () => {
-  for (const [name, value] of Object.entries({
+beforeAll(() => {
+  const i18n = { t: (key: string) => key, locale: ref("en-GB") };
+  registerDefaults({
     ...formatterUtils,
     ...typeChecks,
-    h,
-  }))
-    vi.stubGlobal(name, value);
-  const i18n = { t: (key: string) => key, locale: ref("en-GB") };
-  vi.stubGlobal("useI18n", () => i18n);
-  vi.stubGlobal("useDmsApp", () => ({ $i18n: i18n }));
-  vi.stubGlobal("useDataTypes", () => ({
-    registerDataType: (dataType: DataType) =>
-      dataTypes.set(dataType.id, dataType),
-    getDataType: (id: string) => dataTypes.get(id),
-  }));
-  const { registerDefaultDataTypes } =
-    await import("../layers/dms-ui/app/entries/composables/data-types/registerDefaults");
-  registerDefaultDataTypes();
+    useI18n: () => i18n,
+    useDmsApp: () => ({ $i18n: i18n }),
+  });
 });
 
 afterAll(() => vi.unstubAllGlobals());

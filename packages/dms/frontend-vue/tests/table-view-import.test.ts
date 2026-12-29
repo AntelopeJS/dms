@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { isVNode, type VNode } from "vue";
+import { defu } from "defu";
 import { createI18n } from "vue-i18n";
 import { Color } from "../layers/dms-core/app/types/color";
 import { useTranslation } from "../layers/dms-core/app/composables/translation/useTranslation";
-import { isObject, isString } from "../layers/dms-core/app/utils/type-check";
+import { isString } from "../layers/dms-core/app/utils/type-check";
 import core from "../layers/dms-core/app/entries/i18n/locales/core-en-GB.json";
 import ui from "../layers/dms-ui/app/entries/i18n/locales/ui-en-GB.json";
 import {
@@ -12,27 +13,16 @@ import {
   useTableViewImport,
 } from "../layers/dms-ui/app/composables/table-view/useTableViewImport";
 import { tableTransferItems } from "../layers/dms-ui/app/composables/table-view/tableTransferItems";
+import { fetchError } from "./helpers/fetch-error";
 
 const LOCATION = "/api/orders";
-
-type Messages = { [key: string]: string | Messages };
-const merge = (target: Messages, source: Messages): Messages => {
-  for (const [key, value] of Object.entries(source)) {
-    const current = Object.hasOwn(target, key) ? target[key] : undefined;
-    target[key] =
-      isObject(current) && isObject(value)
-        ? merge({ ...current }, value)
-        : value;
-  }
-  return target;
-};
 
 const i18n = createI18n({
   legacy: false,
   locale: "en",
   missingWarn: false,
   fallbackWarn: false,
-  messages: { en: merge(merge({}, core), ui) },
+  messages: { en: defu(ui, core) },
 });
 const { t } = i18n.global;
 
@@ -54,17 +44,6 @@ class FakeDialog implements FileDialog {
   async choose(file: File): Promise<void> {
     await this.handler?.({ item: () => file });
   }
-}
-
-interface RefusedBody {
-  message: string;
-  params?: Record<string, string | number>;
-  refusals?: {
-    row: number;
-    column?: string;
-    reason: string;
-    params?: Record<string, string | number>;
-  }[];
 }
 
 /** A toast as the import shows it. */
@@ -91,14 +70,6 @@ const confirm = vi.fn(async (_shown: ShownDialog) => true);
 const presentError = vi.fn();
 const onImported = vi.fn();
 let dialog = new FakeDialog();
-
-function fetchError(status: number, data: RefusedBody) {
-  return Object.assign(new Error(`[POST] "${LOCATION}/import": ${status}`), {
-    name: "FetchError",
-    statusCode: status,
-    data,
-  });
-}
 
 /** The lines of the list a dialog's body draws. */
 function shownLines(body: ShownDialog["body"]): string[] {

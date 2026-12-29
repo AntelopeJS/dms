@@ -13,7 +13,6 @@ import {
 } from "./helpers/table-runtime";
 import type { ApiAnswer } from "./helpers/api-data-runtime";
 import { usePreferences } from "../layers/dms-core/app/composables/user/usePreferences";
-import { CONTENT_LANGUAGE_HEADER } from "../layers/dms-core/app/composables/auth/useAuthFetch";
 
 interface HeldRead {
   kind: "get" | "list";
@@ -104,7 +103,6 @@ beforeEach(async () => {
   holdLists = false;
   await tableViewRuntime(serve);
   usePreferences().removePreference("tables");
-  vi.stubGlobal("CONTENT_LANGUAGE_HEADER", CONTENT_LANGUAGE_HEADER);
   await startTableRealtime();
 });
 

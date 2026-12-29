@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { h, ref, render, type VNodeChild } from "vue";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
-import type { DataType } from "../layers/dms-core/app/composables/data-types/useDataType";
 import * as formatterUtils from "../layers/dms-core/app/utils/formatter";
 import {
   type RegionalPreferences,
@@ -13,6 +12,7 @@ import {
   type RenderableColumn,
   useColumnValueRenderer,
 } from "../layers/dms-ui/app/entries/composables/data-types/useColumnValueRenderer";
+import { dataTypeConfig, registerDefaults } from "./helpers/default-data-types";
 
 const ROW_COUNT = 25;
 const LATE_EVENING_UTC = "2026-09-30T23:30:00.000Z";
@@ -21,12 +21,7 @@ const rows = Array.from({ length: ROW_COUNT }, (_, index) => ({
 }));
 const dateColumn: RenderableColumn = {
   accessorKey: "issuedAt",
-  type: {
-    id: "date",
-    compareModes: [],
-    filterComponents: {},
-    inputComponent: {},
-  },
+  type: dataTypeConfig("date"),
 };
 const columns: RenderableColumn[] = [
   dateColumn,
@@ -36,7 +31,6 @@ const columns: RenderableColumn[] = [
   },
 ];
 
-const dataTypes = new Map<string, DataType>();
 const locale = ref("en-GB");
 
 function draw(cell: VNodeChild): string {
@@ -57,12 +51,7 @@ function drawDay(
   const cell = renderColumnValue(
     {
       accessorKey: "dueOn",
-      type: {
-        id: "date",
-        compareModes: [],
-        filterComponents: {},
-        inputComponent: { options: { dayOnly: true } },
-      },
+      type: dataTypeConfig("date", { dayOnly: true }),
       ...column,
     },
     { dueOn: value },
@@ -96,25 +85,14 @@ function recordBuiltFormats(): string[] {
   return built;
 }
 
-beforeAll(async () => {
-  for (const [name, value] of Object.entries({
+beforeAll(() => {
+  const i18n = { t: (key: string) => key, locale };
+  registerDefaults({
     ...formatterUtils,
     ...typeChecks,
-    h,
-  }))
-    vi.stubGlobal(name, value);
-  vi.stubGlobal("useI18n", () => ({ t: (key: string) => key, locale }));
-  vi.stubGlobal("useDmsApp", () => ({
-    $i18n: { t: (key: string) => key, locale },
-  }));
-  vi.stubGlobal("useDataTypes", () => ({
-    registerDataType: (dataType: DataType) =>
-      dataTypes.set(dataType.id, dataType),
-    getDataType: (id: string) => dataTypes.get(id),
-  }));
-  const { registerDefaultDataTypes } =
-    await import("../layers/dms-ui/app/entries/composables/data-types/registerDefaults");
-  registerDefaultDataTypes();
+    useI18n: () => i18n,
+    useDmsApp: () => ({ $i18n: i18n }),
+  });
 });
 
 afterEach(() => {

@@ -22,7 +22,6 @@ import {
 import { setCurrentPageLive } from "../layers/dms-ui/app/entries/composables/live/currentPageLive";
 import { refreshPageBlocks } from "../layers/dms-ui/app/utils/blockRefresh";
 import { usePreferences } from "../layers/dms-core/app/composables/user/usePreferences";
-import { CONTENT_LANGUAGE_HEADER } from "../layers/dms-core/app/composables/auth/useAuthFetch";
 import type { TableCountQuery } from "../layers/dms-ui/app/entries/composables/table-view/useTableRows";
 
 const TOPIC = "api:orders";
@@ -59,7 +58,6 @@ beforeEach(async () => {
     return { results, total: 1, offset: 0, limit: 10 };
   });
   usePreferences().removePreference("tables");
-  vi.stubGlobal("CONTENT_LANGUAGE_HEADER", CONTENT_LANGUAGE_HEADER);
   await startTableRealtime();
   live = createPageLiveController("sales", {});
   setCurrentPageLive(live);

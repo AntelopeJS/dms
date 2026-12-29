@@ -6,17 +6,17 @@
  *
  * @packageDocumentation
  */
-import { createApp, defineComponent, h, type App } from "vue";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { createApp, defineComponent, type App } from "vue";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { App as InertiaApp } from "@inertiajs/vue3";
 import type { DataType } from "../layers/dms-core/app/composables/data-types/useDataType";
-import { isObject, isString } from "../layers/dms-core/app/utils/type-check";
-import { registerDefaultDataTypes } from "../layers/dms-ui/app/entries/composables/data-types/registerDefaults";
+import { isString } from "../layers/dms-core/app/utils/type-check";
+import { registerDefaults } from "./helpers/default-data-types";
 import { defined } from "./helpers/defined";
 
 type Formatter = NonNullable<DataType["formatter"]>["default"];
 
-const registered = new Map<string, DataType["formatter"]>();
+let dataTypes = new Map<string, DataType>();
 const PHOTO = "https://i.pravatar.cc/150?img=47";
 
 let app: App | undefined;
@@ -26,7 +26,7 @@ function renderUrl(
   options: Parameters<Formatter>[2] = {},
   row?: Parameters<Formatter>[3],
 ): HTMLElement {
-  const content = defined(registered.get("url")).default(
+  const content = defined(dataTypes.get("url")?.formatter).default(
     value,
     "en",
     options,
@@ -44,27 +44,10 @@ function renderUrl(
 }
 
 beforeAll(() => {
-  vi.stubGlobal("h", h);
-  vi.stubGlobal("isObject", isObject);
-  vi.stubGlobal("isString", isString);
-  for (const name of [
-    "formatNumber",
-    "formatPrice",
-    "formatPercentage",
-    "formatTimeSpan",
-    "formatDate",
-    "getBooleanLabel",
-  ]) {
-    vi.stubGlobal(name, () => "");
-  }
-  vi.stubGlobal("useTranslation", () => ({
-    processI18n: (text: string) => text,
-  }));
-  vi.stubGlobal("useDataTypes", () => ({
-    registerDataType: (dataType: DataType) =>
-      registered.set(dataType.id, dataType.formatter),
-  }));
-  registerDefaultDataTypes();
+  dataTypes = registerDefaults({
+    isString,
+    useTranslation: () => ({ processI18n: (text: string) => text }),
+  });
 });
 
 afterEach(() => {

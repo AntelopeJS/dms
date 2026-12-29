@@ -21,13 +21,13 @@ import {
   formatPercentage,
   formatPrice,
 } from "../layers/dms-core/app/utils/formatter";
-import { isObject } from "../layers/dms-core/app/utils/type-check";
 import Display from "../layers/dms-ui/app/components/form/components/DisplayValue.vue";
 import { formatFilterValue } from "../layers/dms-ui/app/entries/composables/table/utils/formatFilterValue";
+import { dataTypeConfig, registerDefaults } from "./helpers/default-data-types";
 import { defined } from "./helpers/defined";
 
 const NBSP = " ";
-const dataTypes = new Map<string, DataType>();
+let dataTypes = new Map<string, DataType>();
 
 type PriceOptions = {
   unit?: "minor" | "major";
@@ -35,39 +35,21 @@ type PriceOptions = {
   suffix?: string;
 };
 
-const priceType = (options?: PriceOptions): DataTypeConfig => ({
-  id: "price",
-  compareModes: [],
-  filterComponents: {},
-  inputComponent: options === undefined ? {} : { options },
-});
+const priceType = (options?: PriceOptions): DataTypeConfig =>
+  dataTypeConfig("price", options);
 
-beforeAll(async () => {
-  vi.stubGlobal("h", h);
-  vi.stubGlobal("isObject", isObject);
-  vi.stubGlobal("formatNumber", formatNumber);
-  vi.stubGlobal("formatPrice", formatPrice);
-  vi.stubGlobal("formatPercentage", formatPercentage);
-  for (const name of ["formatTimeSpan", "formatDate", "getBooleanLabel"]) {
-    vi.stubGlobal(name, () => "");
-  }
-  vi.stubGlobal("computed", computed);
-  vi.stubGlobal("useAttrs", useAttrs);
-  vi.stubGlobal("useI18n", () => ({
-    locale: ref("en-US"),
-    t: (key: string) => key,
-  }));
-  vi.stubGlobal("useDmsApp", () => ({
-    $i18n: { t: (key: string) => `t($${key})`, locale: ref("en-US") },
-  }));
-  vi.stubGlobal("useDataTypes", () => ({
-    registerDataType: (dataType: DataType) =>
-      dataTypes.set(dataType.id, dataType),
-    getDataType: (id: string) => dataTypes.get(id),
-  }));
-  const { registerDefaultDataTypes } =
-    await import("../layers/dms-ui/app/entries/composables/data-types/registerDefaults");
-  registerDefaultDataTypes();
+beforeAll(() => {
+  dataTypes = registerDefaults({
+    formatNumber,
+    formatPrice,
+    formatPercentage,
+    computed,
+    useAttrs,
+    useI18n: () => ({ locale: ref("en-US"), t: (key: string) => key }),
+    useDmsApp: () => ({
+      $i18n: { t: (key: string) => `t($${key})`, locale: ref("en-US") },
+    }),
+  });
 });
 
 afterAll(() => vi.unstubAllGlobals());

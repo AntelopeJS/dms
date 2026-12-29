@@ -5,7 +5,7 @@
  *
  * @packageDocumentation
  */
-import { h, ref } from "vue";
+import { ref } from "vue";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 import type { DataType } from "../layers/dms-core/app/composables/data-types/useDataType";
 import * as formatterUtils from "../layers/dms-core/app/utils/formatter";
@@ -14,8 +14,9 @@ import { setRegionalPreferencesSource } from "../layers/dms-core/app/utils/regio
 import * as typeChecks from "../layers/dms-core/app/utils/type-check";
 import type { TableFilter } from "../layers/dms-ui/app/entries/components/table/TableRoot";
 import { formatFilterValue } from "../layers/dms-ui/app/entries/composables/table/utils/formatFilterValue";
+import { registerDefaults } from "./helpers/default-data-types";
 
-const dataTypes = new Map<string, DataType>();
+let dataTypes = new Map<string, DataType>();
 
 const chip = (
   type: { id: string; options?: Record<string, string | boolean> },
@@ -35,24 +36,15 @@ const chip = (
     "en-GB",
   );
 
-beforeAll(async () => {
-  for (const [name, value] of Object.entries({
+beforeAll(() => {
+  dataTypes = registerDefaults({
     ...formatterUtils,
     ...typeChecks,
-    h,
     parse,
-  }))
-    vi.stubGlobal(name, value);
-  vi.stubGlobal("useDmsApp", () => ({
-    $i18n: { t: (key: string) => key, locale: ref("en-GB") },
-  }));
-  vi.stubGlobal("useDataTypes", () => ({
-    registerDataType: (dataType: DataType) =>
-      dataTypes.set(dataType.id, dataType),
-  }));
-  const { registerDefaultDataTypes } =
-    await import("../layers/dms-ui/app/entries/composables/data-types/registerDefaults");
-  registerDefaultDataTypes();
+    useDmsApp: () => ({
+      $i18n: { t: (key: string) => key, locale: ref("en-GB") },
+    }),
+  });
 });
 
 afterEach(() => setRegionalPreferencesSource(() => ({})));

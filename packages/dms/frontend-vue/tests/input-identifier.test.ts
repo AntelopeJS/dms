@@ -17,20 +17,17 @@ import {
   h,
   inject,
   nextTick,
-  provide,
   ref,
   watch,
 } from "vue";
 import { defu } from "defu";
-import type { DataType } from "../layers/dms-core/app/composables/data-types/useDataType";
-import { isObject } from "../layers/dms-core/app/utils/type-check";
+import { registerDefaults } from "./helpers/default-data-types";
+import { provideControlField } from "./helpers/control-field";
 import { createI18n } from "vue-i18n";
 import coreEn from "../layers/dms-core/app/entries/i18n/locales/core-en-GB.json";
 import coreFr from "../layers/dms-core/app/entries/i18n/locales/core-fr-FR.json";
 import uiEn from "../layers/dms-ui/app/entries/i18n/locales/ui-en-GB.json";
 import uiFr from "../layers/dms-ui/app/entries/i18n/locales/ui-fr-FR.json";
-import { formFieldInjectionKey } from "@nuxt/ui/composables/useFormField";
-import { FORM_CONTROL_ERRORS_KEY } from "../layers/dms-ui/app/entries/composables/form/formControlErrors";
 import {
   formatIdentifier,
   type IdentifierKind,
@@ -181,14 +178,6 @@ async function mount(props: IdentifierRule): Promise<void> {
     await import("../layers/dms-ui/app/components/form/components/InputIdentifier.vue");
   const Field = defineComponent({
     setup() {
-      provide(
-        formFieldInjectionKey,
-        computed(() => ({ name: "iban", ariaId: "field-iban" })),
-      );
-      provide(FORM_CONTROL_ERRORS_KEY, {
-        report: (field: string, message: string | undefined) =>
-          reported.set(field, message),
-      });
       return () =>
         h(InputIdentifier, {
           ...props,
@@ -200,6 +189,7 @@ async function mount(props: IdentifierRule): Promise<void> {
     },
   });
   app = createApp(Field);
+  provideControlField(app, "iban", reported, "field-iban");
   app.component("UInput", UInputStub);
   app.mount(host);
   await flush();
@@ -312,35 +302,19 @@ describe("InputIdentifier", () => {
 });
 
 describe("identifier cells", () => {
-  it("draw an IBAN by four and a company number in its input's country (fails when the cell shows the stored form)", async () => {
-    const formatters = new Map<string, DataType["formatter"]>();
-    vi.stubGlobal("h", h);
-    vi.stubGlobal("isObject", isObject);
-    for (const name of [
-      "formatNumber",
-      "formatPrice",
-      "formatPercentage",
-      "formatTimeSpan",
-      "formatDate",
-    ]) {
-      vi.stubGlobal(name, () => "");
-    }
-    vi.stubGlobal("useDataTypes", () => ({
-      registerDataType: (dataType: DataType) =>
-        formatters.set(dataType.id, dataType.formatter),
-    }));
-    const { registerDefaultDataTypes } =
-      await import("../layers/dms-ui/app/entries/composables/data-types/registerDefaults");
-    registerDefaultDataTypes();
-    expect(formatters.get("iban")?.default("BE68539007547034", "en-GB")).toBe(
-      "BE68 5390 0754 7034",
-    );
+  it("draw an IBAN by four and a company number in its input's country (fails when the cell shows the stored form)", () => {
+    const dataTypes = registerDefaults();
     expect(
-      formatters.get("company_number")?.default("0123456749", "en-GB", {
-        identifier: "company_number",
-        country: "BE",
-      }),
+      dataTypes.get("iban")?.formatter?.default("BE68539007547034", "en-GB"),
+    ).toBe("BE68 5390 0754 7034");
+    expect(
+      dataTypes
+        .get("company_number")
+        ?.formatter?.default("0123456749", "en-GB", {
+          identifier: "company_number",
+          country: "BE",
+        }),
     ).toBe("0123.456.749");
-    expect(formatters.get("bic")?.default("", "en-GB")).toBeNull();
+    expect(dataTypes.get("bic")?.formatter?.default("", "en-GB")).toBeNull();
   });
 });

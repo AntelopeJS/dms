@@ -135,34 +135,59 @@ const ContainerStub = defineComponent({
   },
 });
 
+function containerApp(render: () => VNode): App {
+  const created = createApp(render);
+  created.component("UDrawer", ContainerStub);
+  created.component("UModal", ContainerStub);
+  created.component("UContainer", passThroughStub);
+  created.component("UButton", (buttonProps: NonNullable<VNode["props"]>) =>
+    h("button", { ...buttonProps }),
+  );
+  created.component("USkeleton", () => h("span"));
+  return created;
+}
+
 async function mountContainer(
   container: Component,
   props: NonNullable<VNode["props"]> = {},
 ): Promise<void> {
   const isOpen = ref(true);
-  app = createApp({
-    setup: () => () =>
-      h(container, {
-        title: "Customer",
-        containerId: "container-1",
-        component: defineComponent({ render: () => null }),
-        open: isOpen.value,
-        "onUpdate:open": (value: boolean) => (isOpen.value = value),
-        "onClose:prevent": () => closeRequests++,
-        ...props,
-      }),
-  });
-  app.component("UDrawer", ContainerStub);
-  app.component("UModal", ContainerStub);
-  app.component("UContainer", passThroughStub);
-  app.component("UButton", (buttonProps: NonNullable<VNode["props"]>) =>
-    h("button", { ...buttonProps }),
+  app = containerApp(() =>
+    h(container, {
+      title: "Customer",
+      containerId: "container-1",
+      component: defineComponent({ render: () => null }),
+      open: isOpen.value,
+      "onUpdate:open": (value: boolean) => (isOpen.value = value),
+      "onClose:prevent": () => closeRequests++,
+      ...props,
+    }),
   );
-  app.component("USkeleton", () => h("span"));
   app.mount(host);
   await nextTick();
 
   await vi.advanceTimersByTimeAsync(0);
+}
+
+const mountedDialogs: Array<[App, HTMLElement]> = [];
+
+function mountDialog(
+  isOpen: Ref<boolean>,
+  content: () => string | VNode,
+  target?: HTMLElement,
+): App {
+  const ownsTarget = target === undefined;
+  const element = target ?? document.createElement("div");
+  if (ownsTarget) document.body.append(element);
+  const dialog = createApp(() =>
+    h(DialogRoot, { open: isOpen.value }, () => [
+      h(BackdropStub),
+      h(DialogContent, { style: EXIT_ANIMATION }, content),
+    ]),
+  );
+  dialog.mount(element);
+  if (ownsTarget) mountedDialogs.push([dialog, element]);
+  return dialog;
 }
 
 const bodyPointerEvents = () => document.body.style.pointerEvents;
@@ -203,6 +228,10 @@ beforeEach(() => {
 
 afterEach(() => {
   stopReleasing();
+  for (const [dialog, target] of mountedDialogs.splice(0)) {
+    dialog.unmount();
+    target.remove();
+  }
   app?.unmount();
   app = undefined;
   host.remove();
@@ -252,7 +281,7 @@ describe.each(CONTAINERS)("closing a %s", (_name, load, props) => {
     const { default: container } = await load();
     const below = document.createElement("div");
     document.body.append(below);
-    const belowApp = createApp(() =>
+    const belowApp = containerApp(() =>
       h(container, {
         ...props,
         title: "Below",
@@ -261,11 +290,6 @@ describe.each(CONTAINERS)("closing a %s", (_name, load, props) => {
         open: true,
       }),
     );
-    belowApp.component("UDrawer", ContainerStub);
-    belowApp.component("UModal", ContainerStub);
-    belowApp.component("UContainer", passThroughStub);
-    belowApp.component("UButton", () => h("button"));
-    belowApp.component("USkeleton", () => h("span"));
     belowApp.mount(below);
     try {
       await mountContainer(container, props);
@@ -308,20 +332,9 @@ describe("a drawer resized by its handle", () => {
 });
 
 describe("closing any other dialog", () => {
-  function mountDialog(isOpen: Ref<boolean>, target: HTMLElement): App {
-    const dialog = createApp(() =>
-      h(DialogRoot, { open: isOpen.value }, () => [
-        h(BackdropStub),
-        h(DialogContent, { style: EXIT_ANIMATION }, () => "Save the view"),
-      ]),
-    );
-    dialog.mount(target);
-    return dialog;
-  }
-
   it("gives the page its clicks back as soon as it starts closing", async () => {
     const isOpen = ref(true);
-    app = mountDialog(isOpen, host);
+    app = mountDialog(isOpen, () => "Save the view", host);
     await nextTick();
     expect(bodyPointerEvents()).toBe("none");
     isOpen.value = false;
@@ -331,26 +344,19 @@ describe("closing any other dialog", () => {
   });
 
   it("keeps the page blocked while a dialog below stays open", async () => {
-    const below = document.createElement("div");
-    document.body.append(below);
-    const belowApp = mountDialog(ref(true), below);
-    try {
-      const isOpen = ref(true);
-      app = mountDialog(isOpen, host);
-      await nextTick();
-      isOpen.value = false;
-      await vi.advanceTimersByTimeAsync(0);
-      expect(bodyPointerEvents()).toBe("none");
-    } finally {
-      belowApp.unmount();
-      below.remove();
-    }
+    mountDialog(ref(true), () => "Save the view");
+    const isOpen = ref(true);
+    app = mountDialog(isOpen, () => "Save the view", host);
+    await nextTick();
+    isOpen.value = false;
+    await vi.advanceTimersByTimeAsync(0);
+    expect(bodyPointerEvents()).toBe("none");
   });
 
   it("leaves the page blocked without the observer, as reka alone does", async () => {
     stopReleasing();
     const isOpen = ref(true);
-    app = mountDialog(isOpen, host);
+    app = mountDialog(isOpen, () => "Save the view", host);
     await nextTick();
     isOpen.value = false;
     await vi.advanceTimersByTimeAsync(0);
@@ -359,22 +365,6 @@ describe("closing any other dialog", () => {
 });
 
 describe("a dialog closing over one that stays open", () => {
-  const mounted: Array<[App, HTMLElement]> = [];
-
-  function mountDialog(isOpen: Ref<boolean>, title: string): App {
-    const target = document.createElement("div");
-    document.body.append(target);
-    const dialog = createApp(() =>
-      h(DialogRoot, { open: isOpen.value }, () => [
-        h(BackdropStub),
-        h(DialogContent, { style: EXIT_ANIMATION }, () => title),
-      ]),
-    );
-    dialog.mount(target);
-    mounted.push([dialog, target]);
-    return dialog;
-  }
-
   const layer = (title: string) =>
     defined(
       [...document.querySelectorAll("[role='dialog']")].find(
@@ -385,21 +375,14 @@ describe("a dialog closing over one that stays open", () => {
     layer(title).hasAttribute(UNCOVERED_ATTRIBUTE);
 
   async function closeConfirmOverDrawer(): Promise<App> {
-    mountDialog(ref(true), "Drawer");
+    mountDialog(ref(true), () => "Drawer");
     const isOpen = ref(true);
-    const confirm = mountDialog(isOpen, "Discard changes?");
+    const confirm = mountDialog(isOpen, () => "Discard changes?");
     await vi.advanceTimersByTimeAsync(0);
     isOpen.value = false;
     await vi.advanceTimersByTimeAsync(0);
     return confirm;
   }
-
-  afterEach(() => {
-    for (const [dialog, target] of mounted.splice(0)) {
-      dialog.unmount();
-      target.remove();
-    }
-  });
 
   it("gives the dialog below its clicks back while it animates out", async () => {
     await closeConfirmOverDrawer();
@@ -417,7 +400,7 @@ describe("a dialog closing over one that stays open", () => {
 
   it("covers the dialog below again when another one opens above it", async () => {
     await closeConfirmOverDrawer();
-    mountDialog(ref(true), "Send again?");
+    mountDialog(ref(true), () => "Send again?");
     await vi.advanceTimersByTimeAsync(0);
     expect(isUncovered("Drawer")).toBe(false);
     expect(isUncovered("Send again?")).toBe(false);
@@ -425,7 +408,7 @@ describe("a dialog closing over one that stays open", () => {
 
   it("marks nothing when no dialog stays open", async () => {
     const isOpen = ref(true);
-    mountDialog(isOpen, "Save the view");
+    mountDialog(isOpen, () => "Save the view");
     await vi.advanceTimersByTimeAsync(0);
     isOpen.value = false;
     await vi.advanceTimersByTimeAsync(0);
@@ -435,26 +418,12 @@ describe("a dialog closing over one that stays open", () => {
 
 describe("a dialog unmounting after its close", () => {
   let trigger: HTMLButtonElement;
-  const mounted: Array<[App, HTMLElement]> = [];
-
-  function mountDialog(isOpen: Ref<boolean>): App {
-    const target = document.createElement("div");
-    document.body.append(target);
-    const dialog = createApp(() =>
-      h(DialogRoot, { open: isOpen.value }, () => [
-        h(DialogContent, { style: EXIT_ANIMATION }, () =>
-          h("button", "Cancel"),
-        ),
-      ]),
-    );
-    dialog.mount(target);
-    mounted.push([dialog, target]);
-    return dialog;
-  }
+  const mountCancelDialog = (isOpen: Ref<boolean>): App =>
+    mountDialog(isOpen, () => h("button", "Cancel"));
 
   async function closeThenUnmount(meanwhile: () => void): Promise<void> {
     const isOpen = ref(true);
-    const dialog = mountDialog(isOpen);
+    const dialog = mountCancelDialog(isOpen);
     await vi.advanceTimersByTimeAsync(0);
     isOpen.value = false;
     await vi.advanceTimersByTimeAsync(0);
@@ -472,10 +441,6 @@ describe("a dialog unmounting after its close", () => {
   });
 
   afterEach(() => {
-    for (const [dialog, target] of mounted.splice(0)) {
-      dialog.unmount();
-      target.remove();
-    }
     trigger.remove();
   });
 
@@ -487,14 +452,16 @@ describe("a dialog unmounting after its close", () => {
   it("leaves it alone once a click on the page opened another one", async () => {
     const triggerFocus = vi.fn();
     trigger.addEventListener("focus", triggerFocus);
-    await closeThenUnmount(() => mountDialog(ref(true)));
+    await closeThenUnmount(() => mountCancelDialog(ref(true)));
     expect(triggerFocus).not.toHaveBeenCalled();
   });
 
   it("gives it back when closing over one that stays open", async () => {
-    mountDialog(ref(true));
+    mountCancelDialog(ref(true));
     await vi.advanceTimersByTimeAsync(0);
-    const inDrawer = defined(defined(mounted[0])[1].querySelector("button"));
+    const inDrawer = defined(
+      defined(mountedDialogs[0])[1].querySelector("button"),
+    );
     inDrawer.focus();
     await closeThenUnmount(() => {});
     expect(document.activeElement).toBe(inDrawer);

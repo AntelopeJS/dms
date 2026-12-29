@@ -5,10 +5,8 @@ import {
   defineComponent,
   h,
   nextTick,
-  readonly,
   ref,
   toRaw,
-  watch,
   type Ref,
 } from "vue";
 import { renderToString } from "vue/server-renderer";
@@ -29,6 +27,7 @@ import {
 import { useTablePreferences } from "../layers/dms-ui/app/entries/composables/table-view/useTablePreferences";
 import { isNull, isObject } from "../layers/dms-core/app/utils/type-check";
 import { defined } from "./helpers/defined";
+import { stubPreferences } from "./helpers/preferences-stub";
 
 const COMPONENT_ID = "content-child-main-child-main-child-languages";
 const PAGE_ID = "modules.lang.manage.workspace";
@@ -95,11 +94,7 @@ const tableIds = (index: number): [string, string] => [
 ];
 
 beforeEach(() => {
-  vi.stubGlobal("ref", ref);
-  vi.stubGlobal("readonly", readonly);
-  vi.stubGlobal("computed", computed);
-  vi.stubGlobal("watch", watch);
-  vi.stubGlobal("usePreferences", usePreferences);
+  stubPreferences();
   installCookie("");
   localStorage.clear();
 });

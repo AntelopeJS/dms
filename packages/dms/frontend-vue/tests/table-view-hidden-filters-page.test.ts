@@ -1,10 +1,11 @@
-import { computed, nextTick, readonly, ref, watch, type Ref } from "vue";
+import { computed, nextTick, ref, type Ref } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LocationQuery } from "vue-router";
 import { usePersistedPagination } from "../layers/dms-ui/app/entries/composables/table-view/usePersistedPagination";
 import { usePreferences } from "../layers/dms-core/app/composables/user/usePreferences";
 import { useTablePreferences } from "../layers/dms-ui/app/entries/composables/table-view/useTablePreferences";
 import { tablePreferenceId } from "../layers/dms-core/app/entries/composables/user/tablePreferences";
+import { stubPreferences } from "./helpers/preferences-stub";
 
 const PAGE_SIZE = 10;
 const THIRD_PAGE = 2;
@@ -19,8 +20,6 @@ const hiddenFiltersOf = (query: () => LocationQuery) =>
 const COMPONENT_ID = "tasks";
 const PAGE_ID = "query-filters";
 
-let cookie: Ref<string>;
-
 const mountTable = (query: Ref<LocationQuery>) => {
   const hiddenFilters = hiddenFiltersOf(() => query.value);
   const pagination = usePersistedPagination({
@@ -32,13 +31,7 @@ const mountTable = (query: Ref<LocationQuery>) => {
 };
 
 beforeEach(() => {
-  cookie = ref("");
-  vi.stubGlobal("useDmsCookie", () => cookie);
-  vi.stubGlobal("usePreferences", usePreferences);
-  vi.stubGlobal("ref", ref);
-  vi.stubGlobal("readonly", readonly);
-  vi.stubGlobal("computed", computed);
-  vi.stubGlobal("watch", watch);
+  stubPreferences();
 });
 
 afterEach(() => {

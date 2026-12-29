@@ -19,7 +19,7 @@ import { setRegionalPreferencesSource } from "../layers/dms-core/app/utils/regio
 import { readSubline } from "../layers/dms-ui/app/entries/composables/data-types/cellHelpers";
 import { registerMetricCellTypes } from "../layers/dms-ui/app/entries/composables/data-types/metricCells";
 import { registerTwoLineCellType } from "../layers/dms-ui/app/entries/composables/data-types/twoLineCell";
-import { registerDefaultDataTypes } from "../layers/dms-ui/app/entries/composables/data-types/registerDefaults";
+import { registerDefaults } from "./helpers/default-data-types";
 import { defined } from "./helpers/defined";
 
 const IdentityCell = (
@@ -435,26 +435,8 @@ describe("IdentityCell", () => {
 });
 
 describe("identity sub-line", () => {
-  const identityFormatter = () => {
-    const registered = new Map<string, DataType["formatter"]>();
-
-    vi.stubGlobal("h", h);
-    for (const name of [
-      "formatNumber",
-      "formatPrice",
-      "formatPercentage",
-      "formatDate",
-      "getBooleanLabel",
-    ]) {
-      vi.stubGlobal(name, () => "");
-    }
-    vi.stubGlobal("useDataTypes", () => ({
-      registerDataType: (dataType: DataType) =>
-        registered.set(dataType.id, dataType.formatter),
-    }));
-    registerDefaultDataTypes();
-    return defined(registered.get("identity"));
-  };
+  const identityFormatter = () =>
+    defined(registerDefaults().get("identity")?.formatter);
 
   it("composes a subtitle the row gives as a composed text, in its tone", async () => {
     const identity = identityFormatter();

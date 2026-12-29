@@ -52,12 +52,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function actionsColumnSize(rows: Row[]): number | undefined {
+function actionsColumnSize(
+  rows: Row[],
+  actions: typeof rowActions = rowActions,
+): number | undefined {
   const { columns } = useTableColumns<Row>({
     data: computed(() => rows),
     columns: [{ accessorKey: "email", header: "Email" }],
     rowIdKey: "_id",
-    rowActions,
+    rowActions: actions,
     emits: () => undefined,
     ui: computed(() => TABLE_STYLE_SLOTS),
   });
@@ -112,17 +115,8 @@ it("resizes the table's actions column once the rows arrive", async () => {
   );
 });
 
-function iconsColumnSize(actions: typeof rowActions): number | undefined {
-  const { columns } = useTableColumns<Row>({
-    data: computed(() => [{ _id: "1" }]),
-    columns: [{ accessorKey: "email", header: "Email" }],
-    rowIdKey: "_id",
-    rowActions: actions,
-    emits: () => undefined,
-    ui: computed(() => TABLE_STYLE_SLOTS),
-  });
-  return columns.value.find((column) => column.id === "actions")?.size;
-}
+const iconsColumnSize = (actions: typeof rowActions): number | undefined =>
+  actionsColumnSize([{ _id: "1" }], actions);
 
 const ICONS_ONLY: typeof rowActions = {
   ...rowActions,

@@ -10,47 +10,24 @@
 import { defineComponent, h } from "vue";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { DataType } from "../layers/dms-core/app/composables/data-types/useDataType";
-import { isObject } from "../layers/dms-core/app/utils/type-check";
 import {
   engine,
   hydrate,
   mountInBrowser,
   serverRender,
 } from "./helpers/api-data-runtime";
+import { registerDefaults } from "./helpers/default-data-types";
 import { defined } from "./helpers/defined";
 
-type Formatter = NonNullable<DataType["formatter"]>["default"];
+let dataTypes = new Map<string, DataType>();
 
-const formatters = new Map<string, Formatter | undefined>();
-const register = (dataType: DataType) =>
-  formatters.set(dataType.id, dataType.formatter?.default);
-
-function stubLayerGlobals() {
-  vi.stubGlobal("h", h);
-  vi.stubGlobal("isObject", isObject);
-  for (const name of [
-    "formatNumber",
-    "formatPrice",
-    "formatPercentage",
-    "formatTimeSpan",
-    "formatDate",
-    "getBooleanLabel",
-  ]) {
-    vi.stubGlobal(name, () => "");
-  }
-  vi.stubGlobal("useDataTypes", () => ({ registerDataType: register }));
-  vi.stubGlobal("useTranslation", () => ({ processI18n: String }));
-
-  vi.stubGlobal("useDmsApp", () => ({ $i18n: { t: String } }));
-  vi.stubGlobal("useDmsState", engine.useDmsState);
-  vi.stubGlobal("isDmsHydrating", engine.isDmsHydrating);
-}
-
-beforeAll(async () => {
-  stubLayerGlobals();
-  const { registerDefaultDataTypes } =
-    await import("../layers/dms-ui/app/entries/composables/data-types/registerDefaults");
-  registerDefaultDataTypes();
+beforeAll(() => {
+  dataTypes = registerDefaults({
+    useTranslation: () => ({ processI18n: String }),
+    useDmsApp: () => ({ $i18n: { t: String } }),
+    useDmsState: engine.useDmsState,
+    isDmsHydrating: engine.isDmsHydrating,
+  });
 });
 
 afterEach(() => {
@@ -65,7 +42,7 @@ const BROWSER_AT = DATE.getTime() + 211 * SECOND;
 
 const Cell = defineComponent({
   setup: () => () =>
-    defined(formatters.get("relative_date"))(
+    defined(dataTypes.get("relative_date")?.formatter?.default)(
       DATE.toISOString(),
       "en-GB",
       {},
@@ -117,7 +94,7 @@ describe("relative date cell, day style", () => {
   const DayCell = (value: string) =>
     defineComponent({
       setup: () => () =>
-        defined(formatters.get("relative_date"))(
+        defined(dataTypes.get("relative_date")?.formatter?.default)(
           value,
           "en-GB",
           { style: "day" },

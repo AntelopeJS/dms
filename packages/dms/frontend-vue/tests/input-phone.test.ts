@@ -8,7 +8,6 @@ import {
   h,
   inject,
   nextTick,
-  provide,
   ref,
   watch,
 } from "vue";
@@ -18,8 +17,7 @@ import coreEn from "../layers/dms-core/app/entries/i18n/locales/core-en-GB.json"
 import coreFr from "../layers/dms-core/app/entries/i18n/locales/core-fr-FR.json";
 import uiEn from "../layers/dms-ui/app/entries/i18n/locales/ui-en-GB.json";
 import uiFr from "../layers/dms-ui/app/entries/i18n/locales/ui-fr-FR.json";
-import { formFieldInjectionKey } from "@nuxt/ui/composables/useFormField";
-import { FORM_CONTROL_ERRORS_KEY } from "../layers/dms-ui/app/entries/composables/form/formControlErrors";
+import { provideControlField } from "./helpers/control-field";
 
 const i18n = createI18n({
   legacy: false,
@@ -91,14 +89,6 @@ async function mount(props: {
     await import("../layers/dms-ui/app/components/form/components/InputPhone.vue");
   const Field = defineComponent({
     setup() {
-      provide(
-        formFieldInjectionKey,
-        computed(() => ({ name: "phone", ariaId: "field-phone" })),
-      );
-      provide(FORM_CONTROL_ERRORS_KEY, {
-        report: (field: string, message: string | undefined) =>
-          reported.set(field, message),
-      });
       return () =>
         h(InputPhone, {
           ...props,
@@ -110,6 +100,7 @@ async function mount(props: {
     },
   });
   app = createApp(Field);
+  provideControlField(app, "phone", reported, "field-phone");
   app.component("UInput", UInputStub);
   app.component("USelectMenu", USelectMenuStub);
   app.component("UIcon", defineComponent({ setup: () => () => h("i") }));
