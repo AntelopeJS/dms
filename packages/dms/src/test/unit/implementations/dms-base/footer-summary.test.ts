@@ -1,9 +1,32 @@
-import { ValueProxy } from "@antelopejs/interface-database";
-import type { StoredRow } from "@antelopejs/interface-data-api/metadata";
+import { Controller } from "@antelopejs/interface-api";
+import { DataController } from "@antelopejs/interface-data-api";
+import type { Parameters } from "@antelopejs/interface-data-api/components";
+import {
+  Access,
+  AccessMode,
+  Computed,
+  Filter,
+  ModelReference,
+  Sortable,
+  type StoredRow,
+} from "@antelopejs/interface-data-api/metadata";
+import { Schema, ValueProxy } from "@antelopejs/interface-database";
+import {
+  BasicDataModel,
+  Field,
+  Model,
+  RegisterSchema,
+  RegisterTable,
+  Table,
+} from "@antelopejs/interface-database-decorators";
 import { expect } from "chai";
 import type { RowActionRule } from "@antelopejs/interface-dms/base/types/row-action";
 import { assertRowRule } from "@antelopejs/interface-dms/base/table-view/internal/row-rule-shape";
-import { compileRowRule } from "../../../../implementations/dms-base/services";
+import {
+  compileRowRule,
+  summarizeWithSearch,
+} from "../../../../implementations/dms-base/services";
+import { requestContextFixture } from "../../../helpers/request-context";
 
 const field = (name: string): ValueProxy<StoredRow[string]> =>
   ValueProxy.constant<StoredRow[string]>(name);
@@ -132,5 +155,86 @@ describe("[unit] dms-base — footer summary rules", () => {
         and: [{ field: "a", equals: 1 }],
       }),
     ).to.deep.equal(field("a").eq(1));
+  });
+});
+
+const SCHEMA = "footer-summary-test";
+const TABLE = "footer-lines";
+
+@RegisterTable(TABLE, SCHEMA)
+class Line extends Table {
+  @Field("number")
+  declare price: number;
+
+  @Field("number")
+  declare quantity: number;
+}
+class LineModel extends BasicDataModel(Line, TABLE) {}
+
+class LineAPI extends DataController(
+  Line,
+  {},
+  Controller("/footer-summary-test"),
+) {
+  @ModelReference()
+  @Model(LineModel)
+  declare model: LineModel;
+
+  @Access(AccessMode.ReadOnly)
+  declare price: number;
+
+  @Computed((row) =>
+    row.key<Line, "price">("price").mul(row.key<Line, "quantity">("quantity")),
+  )
+  declare total: number;
+
+  @Filter((_ctx, row, _key, value) => row.gt(Number(value)))
+  @Sortable()
+  @Computed((row) => row.key<Line, "quantity">("quantity").mul(10))
+  declare quantity: number;
+}
+
+describe("[unit] dms-base — footer summary figures", () => {
+  const controller = new LineAPI();
+
+  before(async () => {
+    await RegisterSchema(SCHEMA);
+    const schema = Schema.get(SCHEMA);
+    if (!schema) throw new Error("Missing test schema");
+    controller.model = new LineModel(schema.instance());
+    await controller.model.insert([
+      { price: 1000, quantity: 3 },
+      { price: 1500, quantity: 2 },
+    ]);
+  });
+
+  it("sums a computed column over the values its rows show, and a stored one as before (fails when the sum reads the stored field, which a computed column has none of)", async () => {
+    const figures = await summarizeWithSearch(
+      controller,
+      requestContextFixture(new URL("http://localhost/summary")),
+      {},
+      {
+        total: { label: "Total", field: "total", op: "sum" },
+        price: { label: "Price", field: "price", op: "sum" },
+      },
+    );
+    expect(figures).to.deep.equal({ total: 6000, price: 2500 });
+  });
+
+  it("computes a column once when the list already filters or sorts by it (fails when a column that reads its own stored field is computed a second time)", async () => {
+    const quantityOf = (params: Parameters.ListParameters) =>
+      summarizeWithSearch(
+        controller,
+        requestContextFixture(new URL("http://localhost/summary")),
+        params,
+        { quantity: { label: "Quantity", field: "quantity", op: "sum" } },
+      );
+    expect(await quantityOf({})).to.deep.equal({ quantity: 50 });
+    expect(
+      await quantityOf({ filters: { quantity: ["25", "greater_than"] } }),
+    ).to.deep.equal({ quantity: 30 });
+    expect(
+      await quantityOf({ sortKey: "quantity", sortDirection: "asc" }),
+    ).to.deep.equal({ quantity: 50 });
   });
 });
