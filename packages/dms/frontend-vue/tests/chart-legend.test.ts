@@ -18,6 +18,7 @@ import type { ChartSeries } from "../layers/dms-ui/app/composables/chart/types";
 import { engine } from "./helpers/api-data-runtime";
 import { stubBlockRuntime } from "./helpers/block-runtime";
 import { sectionIn } from "./fixtures/axisCallbacks";
+import { Passthrough as Slot } from "./helpers/passthrough";
 
 const SERIES: ChartSeries[] = [
   { name: "Average", data: [{ x: "10:00", y: 42 }] },
@@ -39,13 +40,6 @@ const LegendProbe = defineComponent(
     },
   },
 );
-
-const Slot = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
-});
 
 function legendOf(input: Partial<UseApexChartInput>) {
   const chart = useApexChart(() => ({

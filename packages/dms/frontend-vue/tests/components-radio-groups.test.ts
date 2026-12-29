@@ -2,22 +2,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeDesign } from "./helpers/mockup-design-backend";
 import {
-  flush,
   mockupState,
   mountViewer,
   stubMockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
+import { settle } from "./helpers/mockup-waits";
 import { USlider } from "./helpers/mockup-ui-stand-ins";
 import { pressKey, tabStops } from "./helpers/radio-groups";
 
 let viewer: MountedViewer;
 const find = (selector: string) =>
   viewer.host.querySelector<HTMLElement>(selector);
-
-async function settle(): Promise<void> {
-  for (let round = 0; round < 5; round += 1) await flush();
-}
 
 const selectedCard = () =>
   find("[data-dms-component-card][data-selected]")?.dataset.dmsComponentCard ??

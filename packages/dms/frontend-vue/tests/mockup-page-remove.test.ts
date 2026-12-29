@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
-import { MOCKUP_WRITE_DELAY_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupSpec";
 import {
   flush,
   mockupPage,
   mockupState,
   mountViewer,
   stubMockupRuntime,
+  written,
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
@@ -25,10 +25,7 @@ async function remove(id: string): Promise<string[]> {
       `[data-dms-mockup-page-row="${id}"] [aria-label="dms.mockup.page_remove"]`,
     )
     ?.click();
-  await new Promise((resolve) =>
-    setTimeout(resolve, MOCKUP_WRITE_DELAY_MS + 50),
-  );
-  await flush();
+  await written();
   return runtime.file.spec.pages.map((page) => page.id);
 }
 

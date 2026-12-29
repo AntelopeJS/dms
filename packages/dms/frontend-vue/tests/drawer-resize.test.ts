@@ -35,6 +35,7 @@ import { DialogRoot } from "reka-ui";
 import type { DrawerOptions } from "../layers/dms-ui/app/composables/containers/types";
 import type { formFieldInjectionKey as FormFieldKey } from "@nuxt/ui/composables/useFormField";
 import { defined } from "./helpers/defined";
+import { Passthrough as PassThrough } from "./helpers/passthrough";
 
 type FieldInjection =
   typeof FormFieldKey extends InjectionKey<infer Value> ? Value : never;
@@ -540,11 +541,4 @@ describe("a drawer opened through useDrawer, and its caller's provides", () => {
       formField: null,
     });
   });
-});
-
-const PassThrough = defineComponent({
-  setup:
-    (_props, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
 });

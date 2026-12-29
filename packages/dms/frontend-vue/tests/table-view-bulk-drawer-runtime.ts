@@ -1,6 +1,6 @@
-import { createApp, defineComponent, h, ref, type App } from "vue";
+import { defineComponent, ref } from "vue";
 import { afterEach, beforeEach, vi } from "vitest";
-import { useActionTargets } from "../layers/dms-ui/app/entries/composables/actions/useActionTargets";
+import type { useActionTargets } from "../layers/dms-ui/app/entries/composables/actions/useActionTargets";
 import { fetchClient } from "./fixtures/fetchClient";
 import type { CustomRowAction } from "../layers/dms-ui/app/types/row-action";
 import type {
@@ -11,7 +11,10 @@ import type { RowNavigation } from "../layers/dms-ui/app/types/row-navigation";
 import type { ShowRow } from "../layers/dms-ui/app/entries/composables/actions/rowNavigation";
 import type { BulkSelection } from "../layers/dms-ui/app/entries/composables/actions/bulkSelection";
 import type { resolveComponentChildren } from "../layers/dms-ui/app/utils/componentTree";
-import { defined } from "./helpers/defined";
+import {
+  mountActionTargets,
+  unmountActionTargets,
+} from "./helpers/action-targets";
 
 interface DrawerBody {
   rowData?: Parameters<ShowRow>[0];
@@ -34,8 +37,6 @@ function drawerBody(options: DrawerOptions["componentOptions"]): DrawerBody {
   return options as DrawerBody;
 }
 
-let app: App | undefined;
-
 const api = fetchClient(async () => ({}));
 
 const toasts: Array<{ title?: string }> = [];
@@ -48,25 +49,14 @@ const drawers: Array<{
 
 const mountTargets = (
   config: Partial<Parameters<typeof useActionTargets>[0]> = {},
-) => {
-  let targets: ReturnType<typeof useActionTargets> | undefined;
-  app = createApp(
-    defineComponent({
-      setup() {
-        targets = useActionTargets({
-          api,
-          pageId: "runs-page",
-          componentId: "runs",
-          handleApiError: vi.fn(),
-          ...config,
-        });
-        return () => h("div");
-      },
-    }),
-  );
-  app.mount(document.createElement("div"));
-  return defined(targets);
-};
+) =>
+  mountActionTargets({
+    api,
+    pageId: "runs-page",
+    componentId: "runs",
+    handleApiError: vi.fn(),
+    ...config,
+  });
 
 beforeEach(() => {
   api.mockClear();
@@ -119,8 +109,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  app?.unmount();
-  app = undefined;
+  unmountActionTargets();
   vi.unstubAllGlobals();
 });
 

@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MOCKUP_WRITE_DELAY_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupSpec";
 import type { MockupBlockType } from "../layers/dms-ui/app/entries/utils/mockupCatalog";
 import type { MockupSpecDocument } from "../layers/dms-ui/app/entries/utils/mockupSpec";
 import {
@@ -8,6 +7,7 @@ import {
   mockupState,
   mountViewer,
   stubMockupRuntime,
+  written,
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
@@ -83,13 +83,6 @@ async function dragOn(
   target.dispatchEvent(event);
   await flush();
   return event;
-}
-
-async function written(): Promise<void> {
-  await new Promise((resolve) =>
-    setTimeout(resolve, MOCKUP_WRITE_DELAY_MS + 50),
-  );
-  await flush();
 }
 
 beforeEach(async () => {

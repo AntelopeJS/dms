@@ -11,6 +11,7 @@ import { serverRender } from "./helpers/api-data-runtime";
 import { stubBlockRuntime } from "./helpers/block-runtime";
 import ChartCard from "../layers/dms-ui/app/components/chart/ChartCard.vue";
 import Chart from "../layers/dms-ui/app/components/chart/ChartBlock.vue";
+import { Passthrough as Slot } from "./helpers/passthrough";
 
 const authFetch = vi.fn();
 
@@ -21,12 +22,6 @@ const PlotProbe = defineComponent({
   },
   setup: (props) => () =>
     h("output", { class: "series" }, JSON.stringify(props.series)),
-});
-const Slot = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
 });
 
 function registerUi(app: App): void {

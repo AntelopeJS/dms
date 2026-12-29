@@ -6,16 +6,15 @@ import {
   captureKey,
   clearMockupCaptures,
 } from "../layers/dms-ui/app/entries/utils/mockupCaptures";
-import { PREVIEW_POST_MAX_WAIT_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupWorkbench";
 import { defined } from "./helpers/defined";
 import { merged } from "./helpers/mockup-design-backend";
 import { fakeFingerprint } from "./helpers/mockup-design-fingerprint";
 import {
-  flush,
   VIEWER_LOCALE,
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
+import { settle, waitPosts } from "./helpers/mockup-waits";
 import {
   mountOverviewViewer,
   overviewDriver,
@@ -93,10 +92,6 @@ async function openBoard(
   await bootLive();
 }
 
-async function settle(): Promise<void> {
-  for (let round = 0; round < 5; round += 1) await flush();
-}
-
 /** Clicks a segment of the top bar's switch: the Diagramme, or the Design system tab. */
 async function switchTo(segment: "view_pages" | "mode_design"): Promise<void> {
   defined(
@@ -157,10 +152,7 @@ describe("the live frames of the Overview while the Design system tab hides it",
     });
     runtime.design.version += 1;
     designApplied();
-    await new Promise((resolve) =>
-      setTimeout(resolve, PREVIEW_POST_MAX_WAIT_MS),
-    );
-    await settle();
+    await waitPosts();
     await sayFrom("p1", { type: "resize", height: 800 });
 
     expect(posted.filter(({ type }) => type === "render")).toEqual([]);

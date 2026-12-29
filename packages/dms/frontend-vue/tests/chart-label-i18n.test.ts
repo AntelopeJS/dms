@@ -8,6 +8,7 @@ import type {
   ChartType,
 } from "../layers/dms-ui/app/composables/chart/types";
 import { chartRuntime } from "./helpers/charts-runtime";
+import { Passthrough as Slot } from "./helpers/passthrough";
 
 const ROUTE_SERIES = [
   {
@@ -30,12 +31,6 @@ const PlotProbe = defineComponent({
       h("span", { class: "labels" }, JSON.stringify(props.options.labels)),
       h("span", { class: "series" }, JSON.stringify(props.series)),
     ]),
-});
-const Slot = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
 });
 
 const SLOT_COMPONENTS = [

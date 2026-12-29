@@ -1,10 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PREVIEW_POST_MAX_WAIT_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupWorkbench";
 import { fakeDesign, merged } from "./helpers/mockup-design-backend";
 import { fakeComponentsCss } from "./helpers/mockup-design-values";
 import {
-  flush,
   mockupState,
   mountViewer,
   stubMockupRuntime,
@@ -12,6 +10,7 @@ import {
   type MountedViewer,
   type ViewerOptions,
 } from "./helpers/mockup-runtime";
+import { settle, waitPosts } from "./helpers/mockup-waits";
 import { UCollapsible } from "./helpers/mockup-ui-stand-ins";
 import {
   choose,
@@ -29,15 +28,6 @@ const find = (selector: string) =>
 const findAll = (selector: string) => [
   ...document.querySelectorAll<HTMLElement>(selector),
 ];
-
-async function settle(): Promise<void> {
-  for (let round = 0; round < 5; round += 1) await flush();
-}
-
-async function waitPosts(): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve, PREVIEW_POST_MAX_WAIT_MS));
-  await settle();
-}
 
 function sentVariables() {
   return viewer.posted.filter((message) => message.type === "variables");

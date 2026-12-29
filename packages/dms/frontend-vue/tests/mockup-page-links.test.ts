@@ -24,7 +24,6 @@ import {
   pageForest,
   topMoveIndex,
 } from "../layers/dms-ui/app/entries/utils/mockupPageTree";
-import { MOCKUP_WRITE_DELAY_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupSpec";
 import type { BlockPreviewEmbed } from "../layers/dms-ui/app/entries/composables/block-preview/useBlockPreviewEmbed";
 import {
   flush,
@@ -33,6 +32,7 @@ import {
   mountViewer,
   rendered,
   stubMockupRuntime,
+  written,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
 
@@ -481,10 +481,7 @@ describe("sub-pages in the viewer", () => {
       '[data-dms-mockup-page-row="customers"] [aria-label="dms.mockup.move_up"]',
     );
     moveUp?.click();
-    await new Promise((resolve) =>
-      setTimeout(resolve, MOCKUP_WRITE_DELAY_MS + 50),
-    );
-    await flush();
+    await written();
 
     expect(runtime.file.spec.pages.map((page) => page.id)).toEqual([
       "customers",

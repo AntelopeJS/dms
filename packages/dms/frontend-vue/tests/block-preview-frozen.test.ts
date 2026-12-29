@@ -2,7 +2,6 @@
 import {
   computed,
   createApp,
-  defineComponent,
   h,
   nextTick,
   onMounted,
@@ -26,6 +25,7 @@ import {
 } from "../layers/dms-ui/app/entries/composables/block-preview/useFrozenNotice";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
 import { useRealDataEngine } from "./fixtures/dataEngine";
+import { SpanPassthrough as Plain } from "./helpers/passthrough";
 
 const BLOCK_TYPES: PreviewBlockTypes = {
   Probe: { componentName: "dms-probe" },
@@ -73,12 +73,6 @@ const BLOCKS = new Map<string, Component>([
   ["dms-live", Live],
   ["dms-live-box", LiveBox],
 ]);
-const Plain = defineComponent({
-  setup:
-    (_props, { slots }) =>
-    () =>
-      h("span", slots.default?.()),
-});
 
 function postFromViewer(data: Record<string, JsonValue>): void {
   window.dispatchEvent(

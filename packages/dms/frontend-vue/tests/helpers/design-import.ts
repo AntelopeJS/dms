@@ -1,11 +1,7 @@
-import { flush } from "./mockup-runtime";
+import { settle } from "./mockup-waits";
 
 const find = (selector: string) =>
   document.querySelector<HTMLElement>(selector);
-
-async function settle(): Promise<void> {
-  for (let round = 0; round < 5; round += 1) await flush();
-}
 
 /** Pastes `text` in the import dialog and has it read. */
 export async function readPasted(text: string): Promise<void> {

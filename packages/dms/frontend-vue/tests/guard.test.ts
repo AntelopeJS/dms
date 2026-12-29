@@ -25,15 +25,9 @@ import { engine, type ApiAnswer } from "./helpers/api-data-runtime";
 import { stubBlockRuntime } from "./helpers/block-runtime";
 import { registerPeriodScope } from "../layers/dms-core/app/composables/period/usePeriodScope";
 import { useApiData } from "../layers/dms-core/app/composables/auth/useApiData";
+import { Passthrough as Slot } from "./helpers/passthrough";
 
 const authFetch = vi.fn<(...args: unknown[]) => Promise<ApiAnswer>>();
-
-const Slot = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
-});
 
 const Button = defineComponent({
   props: { label: String, to: String },

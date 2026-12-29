@@ -1,27 +1,10 @@
 // @vitest-environment jsdom
-import {
-  computed,
-  createApp,
-  defineComponent,
-  h,
-  nextTick,
-  provide,
-  ref,
-  shallowRef,
-  watch,
-  type App,
-} from "vue";
+import { computed, defineComponent, h, nextTick, ref, watch } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineShortcuts } from "@nuxt/ui/runtime/composables/defineShortcuts.js";
 import TableActions from "../layers/dms-ui/app/entries/components/table/TableActions";
 import { FULL_TABLE_CHROME } from "../layers/dms-ui/app/entries/composables/table-view/utils/chrome";
-
-const PassThrough = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
-});
+import { mountTablePart, unmountTableParts } from "./helpers/table-part-mount";
 
 const ButtonStub = defineComponent({
   setup:
@@ -38,61 +21,38 @@ const InputStub = defineComponent({
       h("div", [h("input", attrs)]),
 });
 
-let app: App | undefined;
-
 function mountActions(
   searchPlaceholder: string | undefined,
   search = "",
   searchShortcut?: string,
 ) {
-  const Host = defineComponent({
-    setup() {
-      provide(
-        "tableSharedData",
-        shallowRef({
-          activeCapabilities: ref({
-            search: true,
-            filters: false,
-            sorting: false,
-          }),
-          labeledColumns: ref([]),
-          globalFilterState: ref(search),
-          columnFiltersState: ref([]),
-          paginationState: ref({ pageIndex: 0, pageSize: 10 }),
-          filtersRowOpenState: ref(false),
-          hasCustomSort: ref(false),
-          displays: [],
-          activeDisplayState: ref("table"),
-          kanbanGroupByOptions: [],
-          kanbanGroupByState: ref(undefined),
-          onFiltersCleared: () => undefined,
-          emits: () => undefined,
-        }),
-      );
-      return () =>
-        h(TableActions, {
-          searchPlaceholder,
-          searchShortcut,
-          chrome: { ...FULL_TABLE_CHROME, refresh: false, menu: false },
-        });
+  return mountTablePart(
+    () =>
+      h(TableActions, {
+        searchPlaceholder,
+        searchShortcut,
+        chrome: { ...FULL_TABLE_CHROME, refresh: false, menu: false },
+      }),
+    {
+      activeCapabilities: ref({
+        search: true,
+        filters: false,
+        sorting: false,
+      }),
+      labeledColumns: ref([]),
+      globalFilterState: ref(search),
+      columnFiltersState: ref([]),
+      paginationState: ref({ pageIndex: 0, pageSize: 10 }),
+      filtersRowOpenState: ref(false),
+      hasCustomSort: ref(false),
+      displays: [],
+      activeDisplayState: ref("table"),
+      kanbanGroupByOptions: [],
+      kanbanGroupByState: ref(undefined),
+      onFiltersCleared: () => undefined,
     },
-  });
-  app = createApp(Host);
-  for (const [name, stub] of Object.entries({
-    UButton: ButtonStub,
-    UInput: InputStub,
-    UKbd: PassThrough,
-    UPopover: PassThrough,
-    UDropdownMenu: PassThrough,
-    UTooltip: PassThrough,
-    UIcon: PassThrough,
-  })) {
-    app.component(name, stub);
-  }
-  const container = document.createElement("div");
-  document.body.append(container);
-  app.mount(container);
-  return container;
+    { UButton: ButtonStub, UInput: InputStub },
+  );
 }
 
 beforeEach(() => {
@@ -111,9 +71,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  app?.unmount();
-  app = undefined;
-  document.body.replaceChildren();
+  unmountTableParts();
   vi.unstubAllGlobals();
 });
 

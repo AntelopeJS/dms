@@ -18,6 +18,7 @@ import {
   registerTextBoundaries,
 } from "./helpers/chart-extra-runtime";
 import { defined } from "./helpers/defined";
+import { Passthrough as Slot } from "./helpers/passthrough";
 
 const ERROR_TITLE = "dms.blocks.load_error";
 const NO_DATA = "dms.chart.no_data";
@@ -29,13 +30,6 @@ let app: App | undefined;
 const fetch = vi.fn(async () => {
   if (fail) throw new Error("500");
   return { series: values.length ? [{ name: "Spend", data: values }] : [] };
-});
-
-const Slot = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
 });
 
 const chartProps = {

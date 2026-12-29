@@ -3,13 +3,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DesignDocument } from "../layers/dms-ui/app/entries/utils/designSystem";
 import { fakeDesign } from "./helpers/mockup-design-backend";
 import {
-  flush,
   mockupState,
   mountViewer,
   stubMockupRuntime,
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
+import { settle } from "./helpers/mockup-waits";
 import { UColorPicker } from "./helpers/mockup-ui-stand-ins";
 
 let runtime: MockupRuntime;
@@ -50,10 +50,6 @@ const SERVED = {
     },
   },
 };
-
-async function settle(): Promise<void> {
-  for (let round = 0; round < 5; round += 1) await flush();
-}
 
 async function openDesign(document: DesignDocument, branding = {}) {
   runtime = stubMockupRuntime({ design: fakeDesign(document) });

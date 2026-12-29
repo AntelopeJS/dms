@@ -1,4 +1,4 @@
-import { flush } from "./mockup-runtime";
+import { settle } from "./mockup-waits";
 
 /** Drives the Design system mode of the viewer mounted in `host`: finds its elements, opens the mode, types a colour into a colour field. */
 export function designModeDriver(host: () => HTMLElement) {
@@ -7,10 +7,6 @@ export function designModeDriver(host: () => HTMLElement) {
   const findAll = (selector: string) => [
     ...host().querySelectorAll<HTMLElement>(selector),
   ];
-
-  async function settle(): Promise<void> {
-    for (let round = 0; round < 5; round += 1) await flush();
-  }
 
   async function openDesign(): Promise<void> {
     find(

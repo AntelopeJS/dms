@@ -16,15 +16,9 @@ import {
   type ApiAnswer,
 } from "./helpers/api-data-runtime";
 import { defined } from "./helpers/defined";
+import { Passthrough } from "./helpers/passthrough";
 
 const authFetch = vi.fn();
-
-const Passthrough = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", [slots.default?.()]),
-});
 
 const Button = defineComponent({
   emits: ["click"],

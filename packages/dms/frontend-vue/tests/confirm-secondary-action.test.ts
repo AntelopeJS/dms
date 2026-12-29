@@ -1,21 +1,11 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  type App,
-  computed,
-  createApp,
-  defineComponent,
-  h,
-  nextTick,
-  ref,
-} from "vue";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { defineComponent, h } from "vue";
 import { createI18n } from "vue-i18n";
-import ConfirmModal from "../layers/dms-ui/app/components/confirm/ConfirmModal.vue";
 import { resolveConfirmDialog } from "../layers/dms-ui/app/entries/composables/confirm/confirmDialogTexts";
 import { secondaryTargetRunner } from "../layers/dms-ui/app/entries/composables/confirm/secondaryTarget";
 import { downloadFilename } from "../layers/dms-ui/app/entries/utils/fileDownload";
-
-import { DialogRoot } from "reka-ui";
+import { createConfirmModalHarness } from "./helpers/confirm-modal";
 import {
   readOnlyFailure,
   installReadOnlyRefusal,
@@ -147,12 +137,6 @@ describe("a confirmation's secondary target", () => {
   });
 });
 
-const Slots = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", [slots.header?.(), slots.body?.(), slots.footer?.()]),
-});
 const Button = defineComponent({
   props: { label: String },
   emits: ["click"],
@@ -165,69 +149,22 @@ const Alert = defineComponent({
   props: { title: String },
   setup: (props) => () => h("p", { "data-alert": "" }, props.title),
 });
-const Empty = defineComponent({ setup: () => () => null });
 
 describe("ConfirmModal secondary action", () => {
-  let app: App | undefined;
-  let host: HTMLDivElement;
-  const closed = vi.fn();
-
-  async function flush(): Promise<void> {
-    for (let tick = 0; tick < 6; tick++) await nextTick();
-  }
-
-  type ModalProps = InstanceType<typeof ConfirmModal>["$props"];
-
-  function mount(
-    props: Pick<ModalProps, "title"> &
-      Partial<Omit<ModalProps, "title" | "style">>,
-  ): void {
-    app = createApp({
-      render: () =>
-        h(DialogRoot, null, () =>
-          h(ConfirmModal, { onClose: closed, ...props }),
-        ),
-    });
-    app.config.globalProperties.$t = (key: string) => key;
-    app.component("UModal", Slots);
-    app.component("UButton", Button);
-    app.component("UAlert", Alert);
-    for (const name of ["UIcon", "UKbd", "UInput", "UFormField", "I18nT"]) {
-      app.component(name, Empty);
-    }
-    app.component("DmsIconWell", Empty);
-    app.mount(host);
-  }
+  const harness = createConfirmModalHarness({
+    components: { UButton: Button, UAlert: Alert },
+  });
+  const { mount, flush, closed } = harness;
 
   const button = (label: string) =>
-    [...host.querySelectorAll("button")].find(
+    [...harness.host.querySelectorAll("button")].find(
       (entry) => entry.textContent === label,
     );
-
-  beforeEach(() => {
-    vi.stubGlobal("ref", ref);
-    vi.stubGlobal("computed", computed);
-    vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
-    vi.stubGlobal("useTranslation", () => ({
-      processApiMessage: (message: string) => message,
-    }));
-    vi.stubGlobal("resolveDmsComponent", () => undefined);
-    host = document.createElement("div");
-    document.body.append(host);
-    closed.mockReset();
-  });
-
-  afterEach(() => {
-    app?.unmount();
-    app = undefined;
-    host.remove();
-    vi.unstubAllGlobals();
-  });
 
   it("draws no third button without one", async () => {
     mount({ title: "Remove French?" });
     await flush();
-    expect(host.querySelectorAll("button")).toHaveLength(3);
+    expect(harness.host.querySelectorAll("button")).toHaveLength(3);
   });
 
   it("keeps a secondary refusal inline without a toast and allows retry", async () => {
@@ -243,7 +180,7 @@ describe("ConfirmModal secondary action", () => {
     await flush();
     expect(run).toHaveBeenCalledTimes(2);
     expect(closed).not.toHaveBeenCalled();
-    expect(host.querySelector("[data-alert]")?.textContent).toContain(
+    expect(harness.host.querySelector("[data-alert]")?.textContent).toContain(
       "error.read_only_demo",
     );
     expect(add).not.toHaveBeenCalled();
@@ -282,7 +219,7 @@ describe("ConfirmModal secondary action", () => {
     defined(button("Download fr.json")).click();
     await flush();
 
-    expect(host.querySelector("[data-alert]")).not.toBeNull();
+    expect(harness.host.querySelector("[data-alert]")).not.toBeNull();
     expect(closed).not.toHaveBeenCalled();
   });
 });

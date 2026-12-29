@@ -1,23 +1,13 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  type App,
-  computed,
-  createApp,
-  defineComponent,
-  h,
-  nextTick,
-  ref,
-} from "vue";
+import { describe, expect, it, vi } from "vitest";
+import { defineComponent, h } from "vue";
 import { createI18n } from "vue-i18n";
-import ConfirmModal from "../layers/dms-ui/app/components/confirm/ConfirmModal.vue";
 import {
   resolveConfirmDialog,
   resolveConfirmText,
 } from "../layers/dms-ui/app/entries/composables/confirm/confirmDialogTexts";
 import type { ConfirmDialogField } from "../layers/dms-core/app/types/confirm-dialog";
-
-import { DialogRoot } from "reka-ui";
+import { createConfirmModalHarness } from "./helpers/confirm-modal";
 import { defined } from "./helpers/defined";
 
 const i18n = createI18n({
@@ -120,16 +110,6 @@ describe("ConfirmModal fields", () => {
 });
 
 function createConfirmDialogFieldsFixture() {
-  let app: App | undefined;
-  let host: HTMLDivElement;
-  const closed = vi.fn();
-
-  const Slots = defineComponent({
-    setup:
-      (_, { slots }) =>
-      () =>
-        h("div", [slots.header?.(), slots.body?.(), slots.footer?.()]),
-  });
   const Button = defineComponent({
     props: { label: String },
     emits: ["click"],
@@ -164,7 +144,17 @@ function createConfirmDialogFieldsFixture() {
           },
         }),
   });
-  const Empty = defineComponent({ setup: () => () => null });
+
+  const harness = createConfirmModalHarness({
+    components: { UButton: Button, UFormField: FormField },
+    globals: {
+      useTranslation: () => ({
+        processApiMessage: (message: string) => `t(${message})`,
+      }),
+      resolveDmsComponent: (name: string) =>
+        name === "dms-input-select" ? Input : undefined,
+    },
+  });
 
   const reassign: ConfirmDialogField = {
     id: "reassignTo",
@@ -174,76 +164,29 @@ function createConfirmDialogFieldsFixture() {
     component: { componentName: "dms-input-select" },
   };
 
-  async function flush(): Promise<void> {
-    for (let tick = 0; tick < 6; tick++) await nextTick();
-  }
-
-  type ConfirmModalProps = InstanceType<typeof ConfirmModal>["$props"];
-
-  function mount(
-    props: Partial<ConfirmModalProps> & Pick<ConfirmModalProps, "title">,
-  ): void {
-    app = createApp({
-      render: () =>
-        h(DialogRoot, null, () =>
-          h(ConfirmModal, { onClose: closed, ...props }),
-        ),
-    });
-    app.config.globalProperties.$t = (key: string) => key;
-    app.component("UModal", Slots);
-    app.component("UButton", Button);
-    app.component("UFormField", FormField);
-    for (const name of ["UIcon", "UKbd", "UInput", "I18nT", "UAlert"]) {
-      app.component(name, Empty);
-    }
-    app.component("DmsIconWell", Empty);
-    app.mount(host);
-  }
-
   const confirmButton = () =>
     defined(
-      [...host.querySelectorAll("button")].find(
+      [...harness.host.querySelectorAll("button")].find(
         (button) => button.textContent === "dms.confirm.confirm",
       ),
     );
   const typeIn = async (value: string) => {
-    const input = defined(host.querySelector("input"));
+    const input = defined(harness.host.querySelector("input"));
     input.value = value;
     input.dispatchEvent(new Event("input"));
-    await flush();
+    await harness.flush();
   };
 
-  beforeEach(() => {
-    vi.stubGlobal("ref", ref);
-    vi.stubGlobal("computed", computed);
-    vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
-    vi.stubGlobal("useTranslation", () => ({
-      processApiMessage: (message: string) => `t(${message})`,
-    }));
-    vi.stubGlobal("resolveDmsComponent", (name: string) =>
-      name === "dms-input-select" ? Input : undefined,
-    );
-    host = document.createElement("div");
-    document.body.append(host);
-    closed.mockReset();
-  });
-
-  afterEach(() => {
-    app?.unmount();
-    app = undefined;
-    host.remove();
-    vi.unstubAllGlobals();
-  });
   return {
-    mount,
+    mount: harness.mount,
     reassign,
-    flush,
+    flush: harness.flush,
     get host() {
-      return host;
+      return harness.host;
     },
     typeIn,
     confirmButton,
-    closed,
+    closed: harness.closed,
   };
 }
 

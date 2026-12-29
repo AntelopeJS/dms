@@ -7,14 +7,17 @@
  *
  * @packageDocumentation
  */
-import { createApp, defineComponent, h, reactive, type App } from "vue";
+import { reactive } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useActionTargets } from "../layers/dms-ui/app/entries/composables/actions/useActionTargets";
 import { interpolateUrl } from "../layers/dms-core/app/utils/url-interpolation";
 import { fetchClient } from "./fixtures/fetchClient";
 import type { CustomButton } from "../layers/dms-ui/app/composables/table-view/types/custom-button";
 import type { CustomRowAction } from "../layers/dms-ui/app/types/row-action";
 import type { ConfirmOptions } from "../layers/dms-ui/app/composables/confirm/types";
+import {
+  mountActionTargets,
+  unmountActionTargets,
+} from "./helpers/action-targets";
 import { defined } from "./helpers/defined";
 
 const route = reactive<{ path: string; query: Record<string, string> }>({
@@ -25,26 +28,14 @@ const navigateDms = vi.fn();
 const toastAdd = vi.fn();
 const handleApiError = vi.fn();
 let answer: Data;
-let app: App | undefined;
 
-function mountTargets() {
-  let targets: ReturnType<typeof useActionTargets> | undefined;
-  app = createApp(
-    defineComponent({
-      setup() {
-        targets = useActionTargets({
-          api: fetchClient(() => answer),
-          pageId: "quote-page",
-          componentId: "page-header",
-          handleApiError,
-        });
-        return () => h("div");
-      },
-    }),
-  );
-  app.mount(document.createElement("div"));
-  return defined(targets);
-}
+const mountTargets = () =>
+  mountActionTargets({
+    api: fetchClient(() => answer),
+    pageId: "quote-page",
+    componentId: "page-header",
+    handleApiError,
+  });
 
 const createButton = (redirect: string): CustomButton => ({
   id: "create-document",
@@ -91,8 +82,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  app?.unmount();
-  app = undefined;
+  unmountActionTargets();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });

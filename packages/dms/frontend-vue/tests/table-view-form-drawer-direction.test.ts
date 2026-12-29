@@ -5,12 +5,8 @@ import {
   TableRowAction,
 } from "../layers/dms-ui/app/entries/composables/table-view/types";
 import { fetchClientMock } from "./fixtures/unusedApi";
-import { HttpMethod } from "../layers/dms-core/app/types/http";
-import { Color } from "../layers/dms-core/app/types/color";
-import { interpolateUrl } from "../layers/dms-core/app/utils/url-interpolation";
-import { normalizeActionConfig } from "../layers/dms-core/app/utils/row-action-rule-evaluator";
-import { useEventedAction } from "../layers/dms-core/app/composables/useEventedAction";
 import type { useDrawer } from "../layers/dms-ui/app/composables/containers/useDrawer";
+import { stubRowActions } from "./helpers/table-row-actions";
 
 vi.stubGlobal("ref", ref);
 vi.stubGlobal("shallowRef", shallowRef);
@@ -22,31 +18,7 @@ describe("a table view's drawer form", () => {
 
   beforeEach(() => {
     openDrawer.mockReset();
-    vi.stubGlobal("HttpMethod", HttpMethod);
-    vi.stubGlobal("Color", Color);
-    vi.stubGlobal("useToast", () => ({ add: vi.fn() }));
-    vi.stubGlobal("useApiErrorPresenter", () => ({ presentError: vi.fn() }));
-    vi.stubGlobal("useI18n", () => ({
-      t: (key: string) => key,
-      locale: ref("en"),
-    }));
-    vi.stubGlobal("useConfirm", () => ({ confirm: vi.fn() }));
-    vi.stubGlobal("useAuthFetch", () => ({ $authFetch: vi.fn() }));
-    vi.stubGlobal("useTranslation", () => ({
-      processI18n: (value: string) => value,
-    }));
-    vi.stubGlobal("useModal", () => ({ open: vi.fn() }));
-    vi.stubGlobal("useDrawer", () => ({ open: openDrawer }));
-    vi.stubGlobal("useExportJob", () => ({ runJob: vi.fn() }));
-    vi.stubGlobal("interpolateUrl", interpolateUrl);
-    vi.stubGlobal("navigateDms", vi.fn());
-    vi.stubGlobal("resolveDmsComponent", vi.fn());
-    vi.stubGlobal("useDmsRoute", () => ({ query: {} }));
-    vi.stubGlobal("useComponentEvent", () => ({
-      sendComponentEvent: vi.fn(),
-    }));
-    vi.stubGlobal("useEventedAction", useEventedAction);
-    vi.stubGlobal("normalizeActionConfig", normalizeActionConfig);
+    stubRowActions({ useDrawer: () => ({ open: openDrawer }) });
   });
 
   afterEach(() => {

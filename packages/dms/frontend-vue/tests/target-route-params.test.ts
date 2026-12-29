@@ -7,12 +7,10 @@ import {
   inject,
   provide,
   ref,
-  type App,
   type Component,
 } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { unusedApi } from "./fixtures/unusedApi";
-import { useActionTargets } from "../layers/dms-ui/app/entries/composables/actions/useActionTargets";
 import RecursiveComponent from "../layers/dms-ui/app/components/RecursiveComponent.vue";
 import { useRealDataEngine } from "./fixtures/dataEngine";
 import TargetComponentTree from "../layers/dms-ui/app/entries/components/containers/TargetComponentTree";
@@ -20,6 +18,10 @@ import type { ActionTarget } from "../layers/dms-ui/app/composables/table-view/t
 import type { ModalOptions } from "../layers/dms-ui/app/composables/containers/types";
 import type { useDrawer } from "../layers/dms-ui/app/composables/containers/useDrawer";
 import { BLOCK_REFRESH_NAME_KEY } from "../layers/dms-ui/app/entries/composables/blocks/useRefreshTriggers";
+import {
+  mountActionTargets,
+  unmountActionTargets,
+} from "./helpers/action-targets";
 import { defined } from "./helpers/defined";
 
 const received: Array<Record<string, string> | undefined> = [];
@@ -35,26 +37,14 @@ const Block = defineComponent({
 type OpenedContainer = Pick<ModalOptions, "component" | "componentOptions">;
 
 const opened: OpenedContainer[] = [];
-let app: App | undefined;
 
-const mountTargets = () => {
-  let targets: ReturnType<typeof useActionTargets> | undefined;
-  app = createApp(
-    defineComponent({
-      setup() {
-        targets = useActionTargets({
-          api: unusedApi(),
-          pageId: "site",
-          componentId: "header",
-          handleApiError: vi.fn(),
-        });
-        return () => h("div");
-      },
-    }),
-  );
-  app.mount(document.createElement("div"));
-  return defined(targets);
-};
+const mountTargets = () =>
+  mountActionTargets({
+    api: unusedApi(),
+    pageId: "site",
+    componentId: "header",
+    handleApiError: vi.fn(),
+  });
 
 const container = () => {
   const instance = {
@@ -100,8 +90,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  app?.unmount();
-  app = undefined;
+  unmountActionTargets();
   vi.unstubAllGlobals();
 });
 

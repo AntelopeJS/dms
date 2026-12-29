@@ -4,22 +4,16 @@
  *
  * @packageDocumentation
  */
-import { createSSRApp, defineComponent, h, ref, shallowRef } from "vue";
+import { createSSRApp, h, ref, shallowRef } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ApiAnswer } from "./helpers/api-data-runtime";
 import { chartRuntime } from "./helpers/charts-runtime";
 import TopListCard from "../layers/dms-ui/app/components/top-list/TopListCard.vue";
+import { Passthrough as Slot } from "./helpers/passthrough";
 
 type CardProps = InstanceType<typeof TopListCard>["$props"];
 const rows = shallowRef<ApiAnswer[]>([]);
-
-const Slot = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
-});
 
 async function render(props: Partial<CardProps>): Promise<string> {
   const app = createSSRApp({

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createApp, defineComponent, h, nextTick, ref, type App } from "vue";
 import { installAuthSettingsRuntime } from "./helpers/auth-settings-runtime";
 import { defined } from "./helpers/defined";
+import { SpanPassthrough as Passthrough } from "./helpers/passthrough";
 
 const { default: AccountsPage } =
   await import("../layers/dms-auth/app/custom-pages/auth/accounts.vue");
@@ -14,12 +15,6 @@ const unhandled = vi.fn();
 let app: App;
 let host: HTMLDivElement;
 
-const Passthrough = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("span", slots.default?.()),
-});
 const Button = defineComponent({
   setup:
     (_, { slots }) =>

@@ -15,6 +15,7 @@ import { stubBlockRuntime } from "./helpers/block-runtime";
 import ChartCard from "../layers/dms-ui/app/components/chart/ChartCard.vue";
 import Chart from "../layers/dms-ui/app/components/chart/ChartBlock.vue";
 import type { ChartSeries } from "../layers/dms-ui/app/composables/chart/types";
+import { Passthrough as Slot } from "./helpers/passthrough";
 
 const AMOUNT = 9.391;
 const AXIS = 'class="axis">€9<';
@@ -46,12 +47,6 @@ const PlotProbe = defineComponent(
     },
   },
 );
-const Slot = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
-});
 const Page = defineComponent({
   setup: () => () =>
     h(

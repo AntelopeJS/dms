@@ -11,6 +11,7 @@ import {
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
+import { until } from "./helpers/mockup-waits";
 import { UColorPicker } from "./helpers/mockup-ui-stand-ins";
 
 const K = "dms.mockup.design_system";
@@ -24,15 +25,6 @@ let viewer: MountedViewer;
 const { find, findAll, settle, openDesign } = designModeDriver(
   () => viewer.host,
 );
-
-async function until(done: () => boolean): Promise<void> {
-  for (let tries = 0; tries < 100 && !done(); tries += 1) {
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    await settle();
-  }
-  if (!done()) throw new Error("the condition never held");
-  await settle();
-}
 
 async function mount(
   named: string | undefined,

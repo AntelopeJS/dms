@@ -7,25 +7,9 @@
  *
  * @packageDocumentation
  */
-import {
-  computed,
-  createApp,
-  defineComponent,
-  h,
-  isVNode,
-  nextTick,
-  provide,
-  ref,
-  shallowRef,
-  watch,
-  watchEffect,
-  type App,
-  type Component,
-  type VNode,
-} from "vue";
+import { computed, h, nextTick, ref, type VNode } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defu } from "defu";
-import { createTable, getCoreRowModel } from "@tanstack/vue-table";
 import UApp from "@nuxt/ui/components/App.vue";
 import UButton from "@nuxt/ui/components/Button.vue";
 import { useAppConfig } from "@nuxt/ui/runtime/vue/composables/useAppConfig.js";
@@ -36,26 +20,19 @@ import TableRowSelection from "../layers/dms-ui/app/entries/components/table/Row
 import { FULL_TABLE_CHROME } from "../layers/dms-ui/app/entries/composables/table-view/utils/chrome";
 import { useTableColumns } from "../layers/dms-ui/app/entries/composables/table/useTableColumns";
 import { atomAt, atomMarks } from "../layers/dms-ui/app/entries/utils/atoms";
-import * as ruleEvaluator from "../layers/dms-core/app/utils/row-action-rule-evaluator";
-import * as colors from "../layers/dms-core/app/types/color";
-import * as buttons from "../layers/dms-core/app/types/button";
-import * as sizes from "../layers/dms-core/app/types/size";
-import {
-  isFunction,
-  isObject,
-  isString,
-} from "../layers/dms-core/app/utils/type-check";
+import { isObject } from "../layers/dms-core/app/utils/type-check";
 import { TABLE_STYLE_SLOTS } from "./fixtures/tableStyleSlots";
+import { defined } from "./helpers/defined";
+import { Passthrough } from "./helpers/passthrough";
 import { pressKey, tabStops } from "./helpers/radio-groups";
+import { actionsCellOf, stubTableColumns } from "./helpers/table-columns";
+import {
+  mountTablePart,
+  unmountTableParts,
+  type TableSharedStub,
+} from "./helpers/table-part-mount";
 
 const REACHED = "v4p-button";
-
-const PassThrough = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
-});
 
 function nuxtUiAppConfig(): object {
   const config: unknown = useAppConfig();
@@ -70,43 +47,19 @@ function configFromLayers() {
   );
 }
 
-let app: App | undefined;
-
-type SharedDataStub = NonNullable<Parameters<typeof provide>[1]>;
-
 function mounted(
   render: () => VNode,
-  shared: SharedDataStub = {},
+  shared: TableSharedStub = {},
 ): HTMLElement {
-  const Host = defineComponent({
-    setup() {
-      provide(
-        "tableSharedData",
-        shallowRef({ emits: () => undefined, ...shared }),
-      );
-      return () => h(UApp, null, render);
-    },
-  });
-  app = createApp(Host);
-  for (const [name, component] of Object.entries<Component>({
+  return mountTablePart(() => h(UApp, null, render), shared, {
     UButton,
-    UPopover: PassThrough,
-    UDropdownMenu: PassThrough,
-    UTooltip: PassThrough,
-    UKbd: PassThrough,
-    UIcon: PassThrough,
-    UCheckbox: PassThrough,
-    USelect: PassThrough,
-    USkeleton: PassThrough,
-    I18nT: PassThrough,
-    DmsDisabledReason: PassThrough,
-    DmsSearchInput: PassThrough,
-  }))
-    app.component(name, component);
-  const host = document.createElement("div");
-  document.body.append(host);
-  app.mount(host);
-  return host;
+    UCheckbox: Passthrough,
+    USelect: Passthrough,
+    USkeleton: Passthrough,
+    I18nT: Passthrough,
+    DmsDisabledReason: Passthrough,
+    DmsSearchInput: Passthrough,
+  });
 }
 
 const toolbar = () =>
@@ -208,68 +161,27 @@ function rowActions(): HTMLElement {
     emits: () => undefined,
     ui: computed(() => TABLE_STYLE_SLOTS),
   });
-  const table = createTable<Row>({
-    data: [row],
-    columns: columns.value,
-    getCoreRowModel: getCoreRowModel(),
-    getRowId: (entry) => entry._id,
-    state: {},
-    onStateChange: () => undefined,
-    renderFallbackValue: null,
-  });
-  const context = table
-    .getRowModel()
-    .rows[0]?.getAllCells()
-    .find((entry) => entry.column.id === "actions")
-    ?.getContext();
-  const cell = columns.value.find((entry) => entry.id === "actions")?.cell;
-  if (!context || !isFunction(cell))
-    throw new Error("the table has no actions cell");
-  const rendered: unknown = cell(context);
-  if (!isVNode(rendered)) throw new Error("the actions cell is not a VNode");
+  const rendered = defined(actionsCellOf(row, columns.value));
   return mounted(() => rendered);
 }
 
 beforeEach(() => {
-  for (const [name, value] of Object.entries({
-    ...ruleEvaluator,
-    ...colors,
-    ...buttons,
-    ...sizes,
-  }))
-    vi.stubGlobal(name, value);
-  vi.stubGlobal("computed", computed);
-  vi.stubGlobal("ref", ref);
-  vi.stubGlobal("watch", watch);
-  vi.stubGlobal("watchEffect", watchEffect);
-  vi.stubGlobal("shallowRef", shallowRef);
-  vi.stubGlobal("h", h);
-  vi.stubGlobal("isFunction", isFunction);
-  vi.stubGlobal("isString", isString);
-  vi.stubGlobal("defineShortcuts", () => undefined);
-  vi.stubGlobal("resolveDmsComponent", () => undefined);
-  vi.stubGlobal("useI18n", () => ({
-    t: (key: string) => key,
-    te: () => false,
-    locale: ref("en-GB"),
-  }));
-  vi.stubGlobal("useTranslation", () => ({
-    processI18n: (text: string) => text,
-  }));
-  vi.stubGlobal("useDmsRouter", () => ({ push: () => undefined }));
-  vi.stubGlobal("useToast", () => ({ add: () => undefined }));
-  vi.stubGlobal("useConfirm", () => ({ confirm: () => undefined }));
-  vi.stubGlobal("useAuthFetch", () => ({ $authFetch: () => undefined }));
-  vi.stubGlobal("useDataTypes", () => ({ getDataType: () => undefined }));
   const config = configFromLayers();
-  vi.stubGlobal("useDmsAppConfig", () => config);
+  stubTableColumns({
+    defineShortcuts: () => undefined,
+    resolveDmsComponent: () => undefined,
+    useI18n: () => ({
+      t: (key: string) => key,
+      te: () => false,
+      locale: ref("en-GB"),
+    }),
+    useDmsAppConfig: () => config,
+  });
   Object.assign(nuxtUiAppConfig(), structuredClone(config));
 });
 
 afterEach(() => {
-  app?.unmount();
-  app = undefined;
-  document.body.replaceChildren();
+  unmountTableParts();
   vi.unstubAllGlobals();
 });
 

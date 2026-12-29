@@ -11,7 +11,6 @@ import {
 } from "./helpers/mockup-database";
 import { mountTab, type MountedTab } from "./helpers/mockup-mode-canvas";
 import {
-  flush,
   mockupSpec,
   mockupState,
   mountViewer,
@@ -20,6 +19,7 @@ import {
   type MountedViewer,
   type ViewerOptions,
 } from "./helpers/mockup-runtime";
+import { settle, until } from "./helpers/mockup-waits";
 
 const K = "dms.mockup.design_system";
 const DEFAULT: FakeSystem = { name: "default", platform: true, seq: 1 };
@@ -38,19 +38,6 @@ const findAll = (selector: string) => [
 ];
 const row = (name: string) =>
   find(`${PANEL} [data-dms-design-system-row="${name}"]`);
-
-async function settle(): Promise<void> {
-  for (let round = 0; round < 5; round += 1) await flush();
-}
-
-async function until(done: () => boolean): Promise<void> {
-  for (let tries = 0; tries < 100 && !done(); tries += 1) {
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    await flush();
-  }
-  if (!done()) throw new Error("the condition never held");
-  await settle();
-}
 
 function designWith(systems: FakeSystem[] = [DEFAULT, SUMMER]): FakeDesign {
   const design = fakeDesign();

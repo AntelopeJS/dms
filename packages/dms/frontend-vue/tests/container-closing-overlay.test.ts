@@ -39,6 +39,7 @@ import { CLOSING_OVERLAY_CLASS } from "../layers/dms-ui/app/entries/components/c
 import { DialogRoot } from "reka-ui";
 import type DynamicDrawer from "../layers/dms-ui/app/entries/components/containers/drawer/DynamicDrawer";
 import { defined } from "./helpers/defined";
+import { Passthrough as passThroughStub } from "./helpers/passthrough";
 
 const require = createRequire(import.meta.url);
 let overlayCss = "";
@@ -69,13 +70,6 @@ const ContainerStub = defineComponent({
         ),
       ]);
   },
-});
-
-const passThroughStub = defineComponent({
-  setup:
-    (_props, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
 });
 
 async function mountContainer(

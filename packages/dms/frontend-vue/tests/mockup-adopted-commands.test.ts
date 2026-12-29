@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MockupBlockType } from "../layers/dms-ui/app/entries/utils/mockupCatalog";
-import { MOCKUP_WRITE_DELAY_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupSpec";
 import type {
   MockupSpecDocument,
   MockupSpecNode,
@@ -14,6 +13,7 @@ import {
   mockupState,
   mountViewer,
   stubMockupRuntime,
+  written as waitWritten,
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
@@ -104,10 +104,7 @@ async function theAIWrites(...tree: MockupSpecNode[]): Promise<void> {
 
 async function written(): Promise<MockupSpecNode[]> {
   await flush();
-  await new Promise((resolve) =>
-    setTimeout(resolve, MOCKUP_WRITE_DELAY_MS + 50),
-  );
-  await flush();
+  await waitWritten();
   return runtime.file.spec.pages[0]?.tree ?? [];
 }
 

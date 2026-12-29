@@ -9,7 +9,7 @@ import {
 } from "vue";
 import { afterEach, beforeEach, expect, vi } from "vitest";
 import { unusedApi } from "./fixtures/unusedApi";
-import { useActionTargets } from "../layers/dms-ui/app/entries/composables/actions/useActionTargets";
+import type { useActionTargets } from "../layers/dms-ui/app/entries/composables/actions/useActionTargets";
 import type { RowNavigationSource } from "../layers/dms-ui/app/entries/composables/actions/rowNavigation";
 import RowHeader from "../layers/dms-ui/app/entries/components/containers/row/RowHeader";
 import type { RowNavigation } from "../layers/dms-ui/app/types/row-navigation";
@@ -24,6 +24,10 @@ import type {
   DrawerOptions,
   DrawerPatch,
 } from "../layers/dms-ui/app/composables/containers/types";
+import {
+  mountActionTargets,
+  unmountActionTargets,
+} from "./helpers/action-targets";
 import { defined } from "./helpers/defined";
 
 const PANEL_COMPONENT = "OrderPanel";
@@ -124,28 +128,21 @@ function mountTargets(
   shownRows: Ref<Row[]> = ref(rows),
   paging: Partial<RowNavigationSource> = {},
 ): ReturnType<typeof useActionTargets> {
-  let targets: ReturnType<typeof useActionTargets> | undefined;
-  app = createApp(
-    defineComponent({
-      setup() {
-        targets = useActionTargets({
-          api: unusedApi(),
-          pageId: "orders-page",
-          componentId: "orders",
-          handleApiError: vi.fn(),
-          rowNavigation: {
-            rows: () => shownRows.value,
-            rowIdKey: "_id",
-            ...paging,
-          },
-          recordScope: { tableId: "orders", isSoleTableView: true },
-        });
-        return () => h("table");
+  return mountActionTargets(
+    {
+      api: unusedApi(),
+      pageId: "orders-page",
+      componentId: "orders",
+      handleApiError: vi.fn(),
+      rowNavigation: {
+        rows: () => shownRows.value,
+        rowIdKey: "_id",
+        ...paging,
       },
-    }),
+      recordScope: { tableId: "orders", isSoleTableView: true },
+    },
+    "table",
   );
-  app.mount(document.createElement("div"));
-  return defined(targets);
 }
 
 const latest = (drawer: OpenedDrawer): DrawerOptions =>
@@ -195,6 +192,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  unmountActionTargets();
   app?.unmount();
   app = undefined;
   vi.unstubAllGlobals();

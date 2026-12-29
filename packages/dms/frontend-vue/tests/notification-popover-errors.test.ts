@@ -17,6 +17,7 @@ import NotificationPopover from "../layers/dms-layout/app/entries/components/not
 import { useNavBadges } from "../layers/dms-ui/app/entries/composables/navigation/useNavBadges";
 import { stubDmsState } from "./helpers/dms-state-stub";
 import { defined } from "./helpers/defined";
+import { Passthrough } from "./helpers/passthrough";
 
 const HTTP_FORBIDDEN = 403;
 const UNREAD_COUNT = 4;
@@ -88,13 +89,6 @@ const Card = defineComponent({
     (_, { slots }) =>
     () =>
       h("div", { "data-card": "" }, [slots.default?.(), slots.description?.()]),
-});
-
-const Passthrough = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
 });
 
 function installRuntime(): void {

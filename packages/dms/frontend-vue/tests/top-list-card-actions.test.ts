@@ -10,13 +10,7 @@ import { renderToString } from "vue/server-renderer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { chartRuntime } from "./helpers/charts-runtime";
 import TopListCard from "../layers/dms-ui/app/components/top-list/TopListCard.vue";
-
-const Slot = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
-});
+import { Passthrough as Slot } from "./helpers/passthrough";
 
 const Button = defineComponent({
   props: { label: String, to: String, variant: String, color: String },

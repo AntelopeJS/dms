@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
-import { MOCKUP_WRITE_DELAY_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupSpec";
 import {
-  flush,
   mockupPage,
   mockupState,
   mountViewer,
   stubMockupRuntime,
+  written as waitWritten,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
 
@@ -35,10 +34,7 @@ it.each(["orders--archive", "orders-", `a${"b".repeat(62)}`])(
     const field = viewer.host.querySelector("[data-dms-mockup-page-url]");
     expect(field).not.toBeNull();
     field?.dispatchEvent(new FocusEvent("blur"));
-    await new Promise((resolve) =>
-      setTimeout(resolve, MOCKUP_WRITE_DELAY_MS + 50),
-    );
-    await flush();
+    await waitWritten();
 
     expect(runtime.file.spec.pages.map((written) => written.id)).toEqual([id]);
   },

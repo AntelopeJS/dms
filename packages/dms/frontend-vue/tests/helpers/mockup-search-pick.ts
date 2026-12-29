@@ -1,8 +1,4 @@
-import { flush } from "./mockup-runtime";
-
-async function settle(): Promise<void> {
-  for (let round = 0; round < 5; round += 1) await flush();
-}
+import { settle } from "./mockup-waits";
 
 /** Opens the viewer's search with Ctrl K and returns its field, which the search's stand-in draws. */
 export async function openSearch(host: ParentNode): Promise<HTMLInputElement> {

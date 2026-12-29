@@ -11,6 +11,7 @@ import {
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
+import { until } from "./helpers/mockup-waits";
 import { UColorPicker } from "./helpers/mockup-ui-stand-ins";
 
 const DEFAULT: FakeSystem = { name: "default", platform: true, seq: 1 };
@@ -47,15 +48,6 @@ async function pick(name: string): Promise<void> {
   if (!(select instanceof HTMLSelectElement)) throw new Error("no select");
   select.value = name;
   select.dispatchEvent(new Event("change"));
-  await settle();
-}
-
-async function until(done: () => boolean): Promise<void> {
-  for (let tries = 0; tries < 100 && !done(); tries += 1) {
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    await settle();
-  }
-  if (!done()) throw new Error("the condition never held");
   await settle();
 }
 

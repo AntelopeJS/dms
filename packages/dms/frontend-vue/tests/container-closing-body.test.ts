@@ -47,6 +47,7 @@ import {
   isObject,
 } from "../layers/dms-core/app/utils/type-check";
 import { defined } from "./helpers/defined";
+import { Passthrough as passThroughStub } from "./helpers/passthrough";
 
 const nuxtUiDir = realpathSync(join(process.cwd(), "node_modules/@nuxt/ui"));
 const nuxtUiRequire = createRequire(join(nuxtUiDir, "package.json"));
@@ -132,13 +133,6 @@ const ContainerStub = defineComponent({
         ],
       );
   },
-});
-
-const passThroughStub = defineComponent({
-  setup:
-    (_props, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
 });
 
 async function mountContainer(

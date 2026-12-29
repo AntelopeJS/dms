@@ -17,6 +17,7 @@ import TopListCard from "../layers/dms-ui/app/components/top-list/TopListCard.vu
 import { useDefaultCurrency } from "../layers/dms-core/app/composables/useDefaultCurrency";
 import { useRegionalFormat } from "../layers/dms-core/app/composables/user/useRegionalFormat";
 import { formatPrice } from "../layers/dms-core/app/utils/formatter";
+import { Passthrough as Slot } from "./helpers/passthrough";
 
 const AMOUNT = 123400;
 const LOCALE = "en-US";
@@ -27,12 +28,6 @@ function configureProject(currency: string | undefined) {
   };
 }
 
-const Slot = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
-});
 const Row = defineComponent({
   props: { formattedValue: { type: null } },
   setup: (props) => () => h("span", props.formattedValue),

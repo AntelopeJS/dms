@@ -1,15 +1,9 @@
-import { createSSRApp, defineComponent, h, ref, type Component } from "vue";
+import { createSSRApp, h, ref, type Component } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import StatGroup from "../layers/dms-ui/app/components/stat-group/StatGroup.vue";
 import NavCard from "../layers/dms-ui/app/components/card/NavCard.vue";
-
-const Slot = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
-});
+import { Passthrough as Slot } from "./helpers/passthrough";
 
 type DetailProps =
   | InstanceType<typeof StatGroup>["$props"]

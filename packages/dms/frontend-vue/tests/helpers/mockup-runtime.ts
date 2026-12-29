@@ -42,6 +42,7 @@ import type {
 } from "../../layers/dms-ui/app/entries/utils/mockup";
 import { mockupViewerPath } from "../../layers/dms-ui/app/entries/utils/mockupLinks";
 import { ASSISTANT_ACTIONS_KEY } from "../../layers/dms-ui/app/entries/composables/block-preview/useAssistantActions";
+import { MOCKUP_WRITE_DELAY_MS } from "../../layers/dms-ui/app/entries/composables/block-preview/useMockupSpec";
 import type { ConfirmOptions } from "../../layers/dms-ui/app/composables/confirm/types";
 import type { MockupAnnotation } from "../../layers/dms-ui/app/entries/utils/mockupAnnotations";
 import type { MockupBlockType } from "../../layers/dms-ui/app/entries/utils/mockupCatalog";
@@ -444,6 +445,14 @@ export async function flush(): Promise<void> {
   await nextTick();
   await Promise.resolve();
   await nextTick();
+}
+
+/** Waits past the debounced spec write delay and flushes pending microtasks. */
+export async function written(): Promise<void> {
+  await new Promise((resolve) =>
+    setTimeout(resolve, MOCKUP_WRITE_DELAY_MS + 50),
+  );
+  await flush();
 }
 
 /** Nuxt UI's dashboard group as a plain element, with the attributes the layout gives it. */

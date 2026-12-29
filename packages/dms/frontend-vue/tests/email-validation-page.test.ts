@@ -19,6 +19,7 @@ import {
 import { defined } from "./helpers/defined";
 import { UButton } from "./helpers/mockup-ui-stubs";
 import { usePostLoginRedirect } from "../layers/dms-auth/app/composables/usePostLoginRedirect";
+import { SpanPassthrough as Passthrough } from "./helpers/passthrough";
 
 const { default: ValidatePage } =
   await import("../layers/dms-auth/app/custom-pages/auth/validate.vue");
@@ -57,13 +58,6 @@ const Alert = defineComponent({
   props: { title: String },
   setup: (props) => () =>
     h("div", { "data-testid": "form-error" }, props.title),
-});
-
-const Passthrough = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("span", slots.default?.()),
 });
 
 function installRuntime(

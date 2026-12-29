@@ -7,19 +7,10 @@
  *
  * @packageDocumentation
  */
-import {
-  createApp,
-  defineComponent,
-  h,
-  inject,
-  reactive,
-  ref,
-  type App,
-} from "vue";
+import { inject, reactive, ref } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchClientMock } from "./fixtures/unusedApi";
 import type { useExportJob } from "../layers/dms-ui/app/composables/useExportJob";
-import { useActionTargets } from "../layers/dms-ui/app/entries/composables/actions/useActionTargets";
 import {
   interpolateRowText,
   interpolateUrl,
@@ -37,6 +28,10 @@ import { buttonLinkProps } from "../layers/dms-ui/app/entries/utils/link";
 import { resolveConfirmDialog } from "../layers/dms-ui/app/entries/composables/confirm/confirmDialogTexts";
 import type { CustomButton } from "../layers/dms-ui/app/composables/table-view/types/custom-button";
 import type { CustomRowAction } from "../layers/dms-ui/app/types/row-action";
+import {
+  mountActionTargets,
+  unmountActionTargets,
+} from "./helpers/action-targets";
 import { defined } from "./helpers/defined";
 
 const route = reactive<{ path: string; query: Record<string, string> }>({
@@ -45,26 +40,13 @@ const route = reactive<{ path: string; query: Record<string, string> }>({
 });
 const api = fetchClientMock();
 const runJob = vi.fn<ReturnType<typeof useExportJob>["runJob"]>();
-let app: App | undefined;
-
-function mountTargets() {
-  let targets: ReturnType<typeof useActionTargets> | undefined;
-  app = createApp(
-    defineComponent({
-      setup() {
-        targets = useActionTargets({
-          api,
-          pageId: "store-page",
-          componentId: "orders",
-          handleApiError: vi.fn(),
-        });
-        return () => h("div");
-      },
-    }),
-  );
-  app.mount(document.createElement("div"));
-  return defined(targets);
-}
+const mountTargets = () =>
+  mountActionTargets({
+    api,
+    pageId: "store-page",
+    componentId: "orders",
+    handleApiError: vi.fn(),
+  });
 
 beforeEach(() => {
   route.query = { store: "north", period: "7d" };
@@ -98,8 +80,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  app?.unmount();
-  app = undefined;
+  unmountActionTargets();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });

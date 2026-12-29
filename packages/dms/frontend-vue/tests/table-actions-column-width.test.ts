@@ -1,23 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import {
-  computed,
-  h,
-  nextTick,
-  reactive,
-  ref,
-  shallowRef,
-  watch,
-  watchEffect,
-} from "vue";
+import { computed, nextTick, reactive } from "vue";
 import { useTable } from "../layers/dms-ui/app/entries/composables/table/useTable";
 import { useTableColumns } from "../layers/dms-ui/app/entries/composables/table/useTableColumns";
-import * as ruleEvaluator from "../layers/dms-core/app/utils/row-action-rule-evaluator";
-import * as colors from "../layers/dms-core/app/types/color";
-import { isFunction, isString } from "../layers/dms-core/app/utils/type-check";
 import { modelRef } from "./fixtures/modelRef";
 import { TABLE_STYLE_SLOTS } from "./fixtures/tableStyleSlots";
 import { defined } from "./helpers/defined";
+import { stubTableColumns } from "./helpers/table-columns";
 
 type Row = { _id: string; status?: boolean };
 
@@ -56,27 +45,7 @@ const rowActions: NonNullable<
 };
 
 beforeEach(() => {
-  for (const [name, value] of Object.entries({ ...ruleEvaluator, ...colors })) {
-    vi.stubGlobal(name, value);
-  }
-  vi.stubGlobal("computed", computed);
-  vi.stubGlobal("ref", ref);
-  vi.stubGlobal("watch", watch);
-  vi.stubGlobal("watchEffect", watchEffect);
-  vi.stubGlobal("shallowRef", shallowRef);
-  vi.stubGlobal("isFunction", isFunction);
-  vi.stubGlobal("h", h);
-  vi.stubGlobal("isString", isString);
-  vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
-  vi.stubGlobal("useDmsRouter", () => ({ push: vi.fn() }));
-  vi.stubGlobal("useToast", () => ({ add: vi.fn() }));
-  vi.stubGlobal("useDmsAppConfig", () => ({}));
-  vi.stubGlobal("useTranslation", () => ({
-    processI18n: (key: string) => key,
-  }));
-  vi.stubGlobal("useConfirm", () => ({ confirm: vi.fn() }));
-  vi.stubGlobal("useAuthFetch", () => ({ $authFetch: vi.fn() }));
-  vi.stubGlobal("useDataTypes", () => ({ getDataType: () => undefined }));
+  stubTableColumns({ useDmsAppConfig: () => ({}) });
 });
 
 afterEach(() => {

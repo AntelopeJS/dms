@@ -7,23 +7,20 @@
  *
  * @packageDocumentation
  */
-import {
-  createApp,
-  createSSRApp,
-  defineComponent,
-  h,
-  ref,
-  type App,
-} from "vue";
+import { createSSRApp, defineComponent, h, ref } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { unusedApi } from "./fixtures/unusedApi";
 import TopListCard from "../layers/dms-ui/app/components/top-list/TopListCard.vue";
-import { useActionTargets } from "../layers/dms-ui/app/entries/composables/actions/useActionTargets";
 import { interpolateUrl } from "../layers/dms-core/app/utils/url-interpolation";
 import { resolveLinkVariables } from "../layers/dms-ui/app/entries/utils/urlVariables";
 import { withPeriodQuery } from "../layers/dms-core/app/composables/period/periodLink";
+import {
+  mountActionTargets,
+  unmountActionTargets,
+} from "./helpers/action-targets";
 import { defined } from "./helpers/defined";
+import { Passthrough as Slot } from "./helpers/passthrough";
 
 const PAGE_QUERY = {
   website: "site-1",
@@ -32,7 +29,6 @@ const PAGE_QUERY = {
 };
 
 const navigateDms = vi.fn();
-let app: App | undefined;
 
 beforeEach(() => {
   navigateDms.mockClear();
@@ -44,8 +40,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  app?.unmount();
-  app = undefined;
+  unmountActionTargets();
   vi.unstubAllGlobals();
 });
 
@@ -87,13 +82,6 @@ describe("withPeriodQuery", () => {
 const Link = defineComponent({
   props: { to: { type: String, required: true } },
   setup: (props) => () => h("a", { "data-row": "", href: props.to }),
-});
-
-const Slot = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
 });
 
 async function renderTopList(): Promise<string> {
@@ -149,24 +137,13 @@ describe("a TopList row link", () => {
   });
 });
 
-function mountTargets() {
-  let targets: ReturnType<typeof useActionTargets> | undefined;
-  app = createApp(
-    defineComponent({
-      setup() {
-        targets = useActionTargets({
-          api: unusedApi(),
-          pageId: "orders-page",
-          componentId: "orders",
-          handleApiError: vi.fn(),
-        });
-        return () => h("div");
-      },
-    }),
-  );
-  app.mount(document.createElement("div"));
-  return defined(targets);
-}
+const mountTargets = () =>
+  mountActionTargets({
+    api: unusedApi(),
+    pageId: "orders-page",
+    componentId: "orders",
+    handleApiError: vi.fn(),
+  });
 
 describe("a link row action", () => {
   beforeEach(() => {

@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ActivityFeed from "../layers/dms-ui/app/components/activity-feed/ActivityFeed.vue";
 import type { ApiAnswer } from "./helpers/api-data-runtime";
 import { chartRuntime } from "./helpers/charts-runtime";
+import { Passthrough as Slot } from "./helpers/passthrough";
 
 type FeedProps = InstanceType<typeof ActivityFeed>["$props"];
 const items = shallowRef<ApiAnswer[]>([]);
@@ -39,13 +40,6 @@ const Card = defineComponent({
 const Badge = defineComponent({
   props: { label: String },
   setup: (props) => () => h("span", { "data-badge": "" }, props.label),
-});
-
-const Slot = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
 });
 
 async function render(props: FeedProps): Promise<string> {

@@ -1,18 +1,8 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  computed,
-  createApp,
-  defineComponent,
-  h,
-  nextTick,
-  ref,
-  type App,
-} from "vue";
-import ConfirmModal from "../layers/dms-ui/app/components/confirm/ConfirmModal.vue";
+import { describe, expect, it, vi } from "vitest";
+import { defineComponent, h } from "vue";
 import { ConfirmActionError } from "../layers/dms-ui/app/composables/confirm/types";
-
-import { DialogRoot } from "reka-ui";
+import { createConfirmModalHarness } from "./helpers/confirm-modal";
 import {
   readOnlyFailure,
   installReadOnlyRefusal,
@@ -36,17 +26,6 @@ describe("ConfirmModal failures", () => {
 });
 
 function createConfirmActionErrorsFixture() {
-  let app: App | undefined;
-  let host: HTMLDivElement;
-  const closed = vi.fn();
-
-  const Slots = defineComponent({
-    setup:
-      (_, { slots }) =>
-      () =>
-        h("div", [slots.header?.(), slots.body?.(), slots.footer?.()]),
-  });
-
   const Button = defineComponent({
     props: { label: String, disabled: Boolean, loading: Boolean },
     emits: ["click"],
@@ -73,63 +52,24 @@ function createConfirmActionErrorsFixture() {
       ]),
   });
 
-  const Empty = defineComponent({ setup: () => () => null });
-
-  async function flush(): Promise<void> {
-    for (let tick = 0; tick < 6; tick++) await nextTick();
-  }
-
-  function mount(props: InstanceType<typeof ConfirmModal>["$props"]): void {
-    app = createApp({
-      render: () =>
-        h(DialogRoot, null, () =>
-          h(ConfirmModal, { onClose: closed, ...props }),
-        ),
-    });
-    app.config.globalProperties.$t = (key: string) => key;
-    app.component("UModal", Slots);
-    app.component("UButton", Button);
-    app.component("UAlert", Alert);
-    for (const name of ["UIcon", "UKbd", "UFormField", "UInput", "I18nT"]) {
-      app.component(name, Empty);
-    }
-    app.component("DmsIconWell", Empty);
-    app.mount(host);
-  }
+  const harness = createConfirmModalHarness({
+    components: { UButton: Button, UAlert: Alert },
+  });
 
   const button = (label: string) =>
-    [...host.querySelectorAll("button")].find(
+    [...harness.host.querySelectorAll("button")].find(
       (candidate) => candidate.textContent === label,
     );
-  const alert = () => host.querySelector<HTMLElement>("[data-alert]");
+  const alert = () => harness.host.querySelector<HTMLElement>("[data-alert]");
 
-  beforeEach(() => {
-    vi.stubGlobal("ref", ref);
-    vi.stubGlobal("computed", computed);
-    vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
-    vi.stubGlobal("useTranslation", () => ({
-      processApiMessage: (message: string) => message,
-    }));
-    vi.stubGlobal("resolveDmsComponent", () => undefined);
-    host = document.createElement("div");
-    document.body.append(host);
-    closed.mockReset();
-  });
-
-  afterEach(() => {
-    app?.unmount();
-    app = undefined;
-    host.remove();
-    vi.unstubAllGlobals();
-  });
   return {
-    mount,
-    flush,
+    mount: harness.mount,
+    flush: harness.flush,
     button,
-    closed,
+    closed: harness.closed,
     alert,
     get host() {
-      return host;
+      return harness.host;
     },
   };
 }

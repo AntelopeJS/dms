@@ -6,17 +6,13 @@ import { navBadgeCount } from "../layers/dms-ui/app/entries/composables/table-vi
 import { nextExpandedRows } from "../layers/dms-ui/app/entries/composables/table-view/utils/expandedRows";
 import { TableViewFunctions } from "../layers/dms-ui/app/composables/table-view/types/functions";
 import { TableViewEvents } from "../layers/dms-ui/app/composables/table-view/types/events";
-import { HttpMethod } from "../layers/dms-core/app/types/http";
-import { interpolateUrl } from "../layers/dms-core/app/utils/url-interpolation";
-import { Color } from "../layers/dms-core/app/types/color";
-import { normalizeActionConfig } from "../layers/dms-core/app/utils/row-action-rule-evaluator";
-import { useEventedAction } from "../layers/dms-core/app/composables/useEventedAction";
 import type { ComponentEventData } from "../layers/dms-core/app/types/component";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
 import { isNull, isObject } from "../layers/dms-core/app/utils/type-check";
 import type { useModal } from "../layers/dms-ui/app/composables/containers/useModal";
 import { rowGroupKey } from "../layers/dms-ui/app/entries/composables/table-view/utils/groupedRows";
 import { defined } from "./helpers/defined";
+import { stubRowActions } from "./helpers/table-row-actions";
 
 vi.stubGlobal("ref", ref);
 vi.stubGlobal("shallowRef", shallowRef);
@@ -41,32 +37,13 @@ describe("a row action", () => {
   beforeEach(() => {
     sendComponentEvent.mockReset();
     openModal.mockReset();
-    vi.stubGlobal("HttpMethod", HttpMethod);
-    vi.stubGlobal("Color", Color);
-    vi.stubGlobal("useToast", () => ({ add: vi.fn() }));
-    vi.stubGlobal("useApiErrorPresenter", () => ({ presentError: vi.fn() }));
-    vi.stubGlobal("useI18n", () => ({
-      t: (key: string) => key,
-      locale: ref("en"),
-    }));
-    vi.stubGlobal("useConfirm", () => ({ confirm: vi.fn() }));
-    vi.stubGlobal("useAuthFetch", () => ({ $authFetch: vi.fn() }));
-    vi.stubGlobal("useTranslation", () => ({
-      processI18n: (value: string) => value,
-    }));
-    vi.stubGlobal("useModal", () => ({ open: openModal }));
-    vi.stubGlobal("useDrawer", () => ({ open: vi.fn() }));
-    vi.stubGlobal("useExportJob", () => ({ runJob: vi.fn() }));
-    vi.stubGlobal("interpolateUrl", interpolateUrl);
-    vi.stubGlobal("navigateDms", vi.fn());
-    vi.stubGlobal("resolveDmsComponent", vi.fn());
-    vi.stubGlobal("useDmsRoute", () => ({ query: {} }));
-    vi.stubGlobal("useComponentEvent", () => ({ sendComponentEvent }));
-    vi.stubGlobal("useEventedAction", useEventedAction);
-    vi.stubGlobal("normalizeActionConfig", normalizeActionConfig);
-    vi.stubGlobal("getPluginI18n", () => ({
-      i18n: { t: (key: string) => key },
-    }));
+    stubRowActions({
+      useModal: () => ({ open: openModal }),
+      useComponentEvent: () => ({ sendComponentEvent }),
+      getPluginI18n: () => ({
+        i18n: { t: (key: string) => key },
+      }),
+    });
   });
 
   afterEach(() => {

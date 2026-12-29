@@ -7,6 +7,7 @@ import Chart from "../layers/dms-ui/app/components/chart/ChartBlock.vue";
 import KpiCard from "../layers/dms-ui/app/components/kpi/KpiCard.vue";
 import TopListCard from "../layers/dms-ui/app/components/top-list/TopListCard.vue";
 import type { ValuePrecision } from "../layers/dms-ui/app/composables/chart/types";
+import { Passthrough as Slot } from "./helpers/passthrough";
 
 const AMOUNT = 9.391;
 
@@ -32,12 +33,6 @@ const PlotProbe = defineComponent(
       ]),
   { props: { options: { type: Object, required: true } } },
 );
-const Slot = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
-});
 const Row = defineComponent({
   props: { formattedValue: { type: null } },
   setup: (props) => () => h("span", props.formattedValue),

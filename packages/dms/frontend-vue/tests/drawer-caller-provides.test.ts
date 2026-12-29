@@ -23,16 +23,10 @@ import {
 import { DialogRoot } from "reka-ui";
 import { createI18n, useI18n } from "vue-i18n";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { Passthrough as PassThrough } from "./helpers/passthrough";
 
 let app: App | undefined;
 let host: HTMLDivElement;
-
-const PassThrough = defineComponent({
-  setup:
-    (_props, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
-});
 
 const DrawerStub = defineComponent({
   setup:

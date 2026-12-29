@@ -1,35 +1,24 @@
 // @vitest-environment jsdom
-import { createApp, defineComponent, h, type App } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { unusedApi } from "./fixtures/unusedApi";
-import { useActionTargets } from "../layers/dms-ui/app/entries/composables/actions/useActionTargets";
 import { interpolateUrl } from "../layers/dms-core/app/utils/url-interpolation";
 import type { CustomRowAction } from "../layers/dms-ui/app/types/row-action";
-import { defined } from "./helpers/defined";
+import {
+  mountActionTargets,
+  unmountActionTargets,
+} from "./helpers/action-targets";
 
 const authFetch = vi.fn(async () => ({ title: "Refund?" }));
 const navigateDms = vi.fn();
-let app: App | undefined;
 
-function mountTargets(rowIdKey?: string) {
-  let targets: ReturnType<typeof useActionTargets> | undefined;
-  app = createApp(
-    defineComponent({
-      setup() {
-        targets = useActionTargets({
-          api: unusedApi(),
-          pageId: "orders-page",
-          componentId: "orders",
-          handleApiError: vi.fn(),
-          rowIdKey,
-        });
-        return () => h("div");
-      },
-    }),
-  );
-  app.mount(document.createElement("div"));
-  return defined(targets);
-}
+const mountTargets = (rowIdKey?: string) =>
+  mountActionTargets({
+    api: unusedApi(),
+    pageId: "orders-page",
+    componentId: "orders",
+    handleApiError: vi.fn(),
+    rowIdKey,
+  });
 
 const REFUND: CustomRowAction = {
   label: "Refund",
@@ -58,8 +47,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  app?.unmount();
-  app = undefined;
+  unmountActionTargets();
   vi.unstubAllGlobals();
 });
 

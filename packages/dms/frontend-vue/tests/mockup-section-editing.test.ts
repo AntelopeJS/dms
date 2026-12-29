@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MOCKUP_WRITE_DELAY_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupSpec";
 import type { MockupSpecDocument } from "../layers/dms-ui/app/entries/utils/mockupSpec";
 import {
   flush,
@@ -9,6 +8,7 @@ import {
   mountViewer,
   rendered,
   stubMockupRuntime,
+  written as saved,
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
@@ -43,13 +43,6 @@ let viewer: MountedViewer;
 
 const find = (selector: string) =>
   viewer.host.querySelector<HTMLElement>(selector);
-
-async function saved(): Promise<void> {
-  await new Promise((resolve) =>
-    setTimeout(resolve, MOCKUP_WRITE_DELAY_MS + 50),
-  );
-  await flush();
-}
 
 async function click(selector: string): Promise<void> {
   find(selector)?.click();

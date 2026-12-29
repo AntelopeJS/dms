@@ -10,7 +10,6 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MockupBlockType } from "../layers/dms-ui/app/entries/utils/mockupCatalog";
-import { MOCKUP_WRITE_DELAY_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupSpec";
 import type { MockupSpecDocument } from "../layers/dms-ui/app/entries/utils/mockupSpec";
 import type { JsonObject } from "../layers/dms-ui/app/entries/utils/json";
 import {
@@ -19,6 +18,7 @@ import {
   mockupState,
   mountViewer,
   stubMockupRuntime,
+  written as waitWritten,
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
@@ -222,10 +222,7 @@ async function pick(
 }
 
 async function written(): Promise<MockupSpecDocument> {
-  await new Promise((resolve) =>
-    setTimeout(resolve, MOCKUP_WRITE_DELAY_MS + 50),
-  );
-  await flush();
+  await waitWritten();
   return runtime.file.spec;
 }
 

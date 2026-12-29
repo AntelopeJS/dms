@@ -3,13 +3,13 @@ import type { MockupState } from "../../layers/dms-ui/app/entries/utils/mockup";
 import { fakeDesign } from "./mockup-design-backend";
 import { CANVAS_BLOCKS } from "./component-blocks";
 import {
-  flush,
   mockupState,
   mountViewer,
   stubMockupRuntime,
   type MockupRuntime,
   type MountedViewer,
 } from "./mockup-runtime";
+import { settle } from "./mockup-waits";
 
 const KPI_CARD_STAND_IN = { name: "KpiCardStandIn", render: () => null };
 const COMPOSITION_ATOM = { name: "CompositionAtom", render: () => null };
@@ -35,9 +35,7 @@ export const LOYALTY_BANNER = {
   usedIn: [],
 };
 
-export async function settle(): Promise<void> {
-  for (let round = 0; round < 5; round += 1) await flush();
-}
+export { settle };
 
 /** The sample the `KpiCard` block's card draws its preview with. */
 export const KPI_CARD_SAMPLE = {

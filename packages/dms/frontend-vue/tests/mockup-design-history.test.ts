@@ -9,13 +9,13 @@ import {
 } from "./helpers/mockup-design-versions";
 import { previewVariablesOf } from "./helpers/mockup-workbench";
 import {
-  flush,
   mockupState,
   mountViewer,
   stubMockupRuntime,
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
+import { settle } from "./helpers/mockup-waits";
 
 let runtime: MockupRuntime;
 let viewer: MountedViewer;
@@ -26,10 +26,6 @@ const find = (selector: string) =>
 const findAll = (selector: string) => [
   ...viewer.host.querySelectorAll<HTMLElement>(selector),
 ];
-
-async function settle(): Promise<void> {
-  for (let round = 0; round < 5; round += 1) await flush();
-}
 
 async function click(selector: string): Promise<void> {
   find(selector)?.click();

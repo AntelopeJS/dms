@@ -6,6 +6,7 @@ import Chart from "../layers/dms-ui/app/components/chart/ChartBlock.vue";
 import { chartRuntime } from "./helpers/charts-runtime";
 import { clearChartColorCache } from "../layers/dms-ui/app/composables/chart/useChartTheme";
 import { defined } from "./helpers/defined";
+import { Passthrough as Slot } from "./helpers/passthrough";
 
 const LIGHT_SURFACE = "rgb(255, 255, 255)";
 const DARK_SURFACE = "rgb(10, 10, 10)";
@@ -54,12 +55,6 @@ const PlotProbe = defineComponent(
   },
   { props: { options: { type: Object, required: true } } },
 );
-const Slot = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", slots.default?.()),
-});
 
 async function heatmapOptions(
   props: Partial<InstanceType<typeof Chart>["$props"]>,

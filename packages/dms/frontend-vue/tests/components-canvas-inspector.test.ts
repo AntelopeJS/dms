@@ -2,12 +2,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeDesign } from "./helpers/mockup-design-backend";
 import {
-  flush,
   mockupState,
   mountViewer,
   stubMockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
+import { settle } from "./helpers/mockup-waits";
 import { USlider } from "./helpers/mockup-ui-stand-ins";
 
 const KPI_CARD_STAND_IN = { name: "KpiCardStandIn", render: () => null };
@@ -16,10 +16,6 @@ let viewer: MountedViewer;
 let isMounted = false;
 const find = (selector: string) =>
   viewer.host.querySelector<HTMLElement>(selector);
-
-async function settle(): Promise<void> {
-  for (let round = 0; round < 5; round += 1) await flush();
-}
 
 async function press(key: string) {
   find("[data-dms-components-viewport]")?.dispatchEvent(
