@@ -1,5 +1,6 @@
 import type { JsonValue } from "../../../../dms-core/app/types/json";
 import { isNumber, isString } from "../../../../dms-core/app/utils/type-check";
+import { resolveNowTokens } from "../composables/table/utils/formatFilterValue";
 import { isJsonObject, type JsonObject } from "./json";
 
 /** The query key prefix of a column filter: `filter_<field>=<mode>:<value>`. */
@@ -196,7 +197,8 @@ const MODES: ReadonlyMap<string, Test> = new Map<string, Test>([
 /**
  * The column filters of a list query, in the order they were sent. A filter
  * with no field, or of a mode no data controller has, is left out, so it
- * keeps every row.
+ * keeps every row. A `{{now±Nd}}` token of a value is the instant it names, as
+ * the list route of a built page reads it.
  */
 function parseColumnFilters(params: URLSearchParams): ColumnFilter[] {
   return [...params.entries()].flatMap(([key, raw]): ColumnFilter[] => {
@@ -208,7 +210,7 @@ function parseColumnFilters(params: URLSearchParams): ColumnFilter[] {
       {
         field: key.slice(FILTER_PREFIX.length),
         mode,
-        value: separator < 0 ? "" : raw.slice(separator + 1),
+        value: separator < 0 ? "" : resolveNowTokens(raw.slice(separator + 1)),
       },
     ];
   });
