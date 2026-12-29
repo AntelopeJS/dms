@@ -1,10 +1,13 @@
 import { Controller } from "@antelopejs/interface-api";
 import { DataController } from "@antelopejs/interface-data-api";
+import type { Parameters } from "@antelopejs/interface-data-api/components";
 import {
   Access,
   AccessMode,
   Computed,
+  Filter,
   ModelReference,
+  Sortable,
   type StoredRow,
 } from "@antelopejs/interface-data-api/metadata";
 import { Schema, ValueProxy } from "@antelopejs/interface-database";
@@ -184,6 +187,11 @@ class LineAPI extends DataController(
     row.key<Line, "price">("price").mul(row.key<Line, "quantity">("quantity")),
   )
   declare total: number;
+
+  @Filter((_ctx, row, _key, value) => row.gt(Number(value)))
+  @Sortable()
+  @Computed((row) => row.key<Line, "quantity">("quantity").mul(10))
+  declare quantity: number;
 }
 
 describe("[unit] dms-base — footer summary figures", () => {
@@ -211,5 +219,22 @@ describe("[unit] dms-base — footer summary figures", () => {
       },
     );
     expect(figures).to.deep.equal({ total: 6000, price: 2500 });
+  });
+
+  it("computes a column once when the list already filters or sorts by it (fails when a column that reads its own stored field is computed a second time)", async () => {
+    const quantityOf = (params: Parameters.ListParameters) =>
+      summarizeWithSearch(
+        controller,
+        requestContextFixture(new URL("http://localhost/summary")),
+        params,
+        { quantity: { label: "Quantity", field: "quantity", op: "sum" } },
+      );
+    expect(await quantityOf({})).to.deep.equal({ quantity: 50 });
+    expect(
+      await quantityOf({ filters: { quantity: ["25", "greater_than"] } }),
+    ).to.deep.equal({ quantity: 30 });
+    expect(
+      await quantityOf({ sortKey: "quantity", sortDirection: "asc" }),
+    ).to.deep.equal({ quantity: 50 });
   });
 });

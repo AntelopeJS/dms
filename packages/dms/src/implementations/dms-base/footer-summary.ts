@@ -2,6 +2,7 @@ import type { RequestContext } from "@antelopejs/interface-api";
 import { GetDataControllerMeta } from "@antelopejs/interface-data-api";
 import {
   type Parameters,
+  Query,
   Validation,
 } from "@antelopejs/interface-data-api/components";
 import type {
@@ -152,22 +153,30 @@ export async function summarizeWithSearch(
   user?: User,
   permissions?: Set<string>,
 ): Promise<FooterSummaryValues> {
-  const { query } = buildFilteredQuery(
+  const {
+    query,
+    model,
+    filters = {},
+  } = buildFilteredQuery(
     await resolveListScope(thisObj, reqCtx, params, user, permissions),
   );
   const meta = GetDataControllerMeta(thisObj);
+  const isComputedByList = (field: string): boolean =>
+    field === params.sortKey ||
+    (Object.hasOwn(filters, field) && Object.hasOwn(meta.filters, field));
   const entries = await Promise.all(
     Object.entries(summaries).map(async ([id, summary]) => {
-      const { where } = summary;
+      const { field, where } = summary;
       const rows = where
         ? query.filter((row: Row) =>
             compileRowRule(where, fieldReader(thisObj, meta, row)),
           )
         : query;
-      const value = await SUMMARY_OPERATIONS[summary.op](
-        rows,
-        summary.field,
-      ).run();
+      const figures =
+        field === undefined || isComputedByList(field)
+          ? rows
+          : Query.Computed(model.database, meta, rows, new Set([field]));
+      const value = await SUMMARY_OPERATIONS[summary.op](figures, field).run();
       return [id, Number(value) || 0] as const;
     }),
   );
