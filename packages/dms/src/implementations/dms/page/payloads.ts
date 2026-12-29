@@ -81,10 +81,20 @@ export function matchesPagePattern(pattern: string, path: string): boolean {
   );
 }
 
+/** A path segment as its value reads, or as written when an escape in it is malformed. */
+function decodedSegment(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
 /**
  * The route parameters `path` gives the page registered at `pattern`
- * (`/projects/project/p1` is `{ id: "p1" }` for `/projects/project/:id`),
- * empty when it does not match.
+ * (`/projects/project/p%201` is `{ id: "p 1" }` for `/projects/project/:id`),
+ * decoded as the page's own layout route reads them, empty when it does not
+ * match.
  */
 export function pageParamsOf(
   pattern: string,
@@ -98,7 +108,7 @@ export function pageParamsOf(
       .filter(Boolean)
       .flatMap((segment, index) =>
         segment.startsWith(":")
-          ? [[segment.slice(1), pathSegments[index]]]
+          ? [[segment.slice(1), decodedSegment(pathSegments[index] ?? "")]]
           : [],
       ),
   );

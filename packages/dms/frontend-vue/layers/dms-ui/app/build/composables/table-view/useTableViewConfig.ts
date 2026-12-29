@@ -67,8 +67,8 @@ const ROW_ID_PLACEHOLDER = ":id";
  * Turn a serialized form page URL into the one to navigate to. The row id
  * takes the last `:id` — the form slug contributes it after the slug of the
  * carrying page, so an earlier one belongs to that page — and the params of
- * the current route fill whatever placeholder is left. The row id is
- * percent-encoded; a route param already is, as the address holds it.
+ * the current route fill whatever placeholder is left. Each value is
+ * percent-encoded.
  */
 export const fillFormPageUrl = (
   url: string,
@@ -84,7 +84,9 @@ export const fillFormPageUrl = (
       url.slice(rowIdAt + ROW_ID_PLACEHOLDER.length);
   }
   for (const [param, value] of Object.entries(routeParams ?? {})) {
-    filled = filled.replace(new RegExp(`:${param}(?![\\w])`, "g"), () => value);
+    filled = filled.replace(new RegExp(`:${param}(?![\\w])`, "g"), () =>
+      encodeURIComponent(value),
+    );
   }
   return filled;
 };
