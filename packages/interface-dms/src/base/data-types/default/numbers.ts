@@ -145,10 +145,18 @@ export class StringType extends DataType {
   }
 }
 
+/** The first and the last date a filter compares: the ends of a range, else one date twice. */
+interface StoredDates {
+  first: ValueProxy<Date>;
+  last: ValueProxy<Date>;
+}
+
+type DateCondition = (stored: StoredDates) => ValueProxy<boolean>;
+
 /** Before or after an instant: `less_than` / `greater_than` on a date. */
 const INSTANT_COMPARISONS: typeof DAY_COMPARISONS = {
-  greater_than: (stored, instant) => stored.gt(instant),
-  less_than: (stored, instant) => stored.lt(instant),
+  greater_than: ({ first }, instant) => first.gt(instant),
+  less_than: ({ last }, instant) => last.lt(instant),
 };
 
 /**
@@ -156,15 +164,15 @@ const INSTANT_COMPARISONS: typeof DAY_COMPARISONS = {
  * "greater than" starts at the next day, "less than" ends before it.
  */
 const DAY_COMPARISONS = {
-  greater_than: (stored, dayStart) => {
+  greater_than: ({ first }, dayStart) => {
     const nextDay = new Date(dayStart);
     nextDay.setUTCDate(nextDay.getUTCDate() + 1);
-    return stored.ge(nextDay);
+    return first.ge(nextDay);
   },
-  less_than: (stored, dayStart) => stored.lt(dayStart),
+  less_than: ({ last }, dayStart) => last.lt(dayStart),
 } satisfies Record<
   string,
-  (stored: ValueProxy<unknown>, dayStart: Date) => ValueProxyOrValue<boolean>
+  (stored: StoredDates, dayStart: Date) => ValueProxy<boolean>
 >;
 
 /** A calendar day as the date picker sends it, without a time. */
@@ -178,6 +186,12 @@ const CALENDAR_DAY = /^\d{4}-\d{2}-\d{2}$/;
  * `is_between`, `is_empty` and `is_not_empty`. `is` and `is_between` compare
  * whole UTC days, and so do the other two for a value without a time: a date is
  * greater than `2026-01-31` from the next day on.
+ *
+ * With `range`, `is` takes the two days the range starts and ends on
+ * (`2026-01-10,2026-01-20`), `less_than` and `greater_than` keep the ranges
+ * wholly before or after the date, and `is_between` those wholly inside. With
+ * `multiple`, a list passes when one of its dates does, and `is` takes one day
+ * or several.
  *
  * @docsApi
  */
@@ -216,18 +230,38 @@ export class DateType extends DataType {
     mode: string,
     row: Parameters<DataType["filter"]>[5],
   ): ValueProxyOrValue<boolean> {
-    const text = String(value);
-    if (mode === "is" || mode === "is_not") {
-      return this.sameDayFilter(proxy, text, mode === "is_not");
+    const condition = this.condition(String(value), mode);
+    if (!condition) return super.filter(context, proxy, key, value, mode, row);
+    const matches = this.matchStored(proxy, condition);
+    if (mode === "is") return matches;
+    if (mode === "is_not") return matches.not();
+    return whenValueSet(proxy, matches);
+  }
+
+  private condition(text: string, mode: string): DateCondition | undefined {
+    if (mode === "is" || mode === "is_not") return this.sameDays(text);
+    if (mode === "is_between") return this.withinDays(text);
+    return this.ordered(text, mode);
+  }
+
+  private matchStored(
+    proxy: ValueProxy<unknown>,
+    condition: DateCondition,
+  ): ValueProxy<boolean> {
+    if (this.options.range) {
+      const range = proxy.cast<{ start: Date; end: Date }>();
+      return condition({ first: range.key("start"), last: range.key("end") });
     }
-    if (mode === "is_between") {
-      return whenValueSet(proxy, this.dayRangeFilter(proxy, text));
+    if (this.options.multiple) {
+      return proxy
+        .cast<Date[]>()
+        .default([])
+        .filter((date) => condition({ first: date, last: date }))
+        .count()
+        .gt(0);
     }
-    const ordered = this.orderFilter(proxy, text, mode);
-    if (ordered !== undefined) {
-      return whenValueSet(proxy, ordered);
-    }
-    return super.filter(context, proxy, key, value, mode, row);
+    const date = proxy.cast<Date>();
+    return condition({ first: date, last: date });
   }
 
   private instant(value: string): Date {
@@ -238,11 +272,15 @@ export class DateType extends DataType {
     return parsed;
   }
 
-  private orderFilter(
-    stored: ValueProxy<unknown>,
-    value: string,
-    mode: string,
-  ): ValueProxyOrValue<boolean> | undefined {
+  private daysOf(value: string): Date[] {
+    return value.split(",").map((day) => {
+      const parsed = parseValue(day.trim());
+      if (!(parsed instanceof Date)) refuseFilterValue(value);
+      return parsed;
+    });
+  }
+
+  private ordered(value: string, mode: string): DateCondition | undefined {
     const calendarDay = CALENDAR_DAY.test(value.trim());
     const comparisons = calendarDay ? DAY_COMPARISONS : INSTANT_COMPARISONS;
     const compare = ownEntry(comparisons, mode);
@@ -250,7 +288,8 @@ export class DateType extends DataType {
       return undefined;
     }
     const instant = this.instant(value);
-    return compare(stored, calendarDay ? this.startOfUtcDay(instant) : instant);
+    const bound = calendarDay ? this.startOfUtcDay(instant) : instant;
+    return (stored) => compare(stored, bound);
   }
 
   private startOfUtcDay(date: Date): Date {
@@ -265,39 +304,33 @@ export class DateType extends DataType {
     return result;
   }
 
-  private sameDayFilter(
-    proxy: ValueProxy<unknown>,
-    value: string,
-    negate: boolean,
-  ): ValueProxyOrValue<boolean> {
-    const parsed = parseValue(value);
-    if (!(parsed instanceof Date)) {
-      refuseFilterValue(value);
-    }
-    const dayStart = this.startOfUtcDay(parsed);
-    const dayEnd = this.nextUtcDay(parsed);
-
-    const matchesDay = proxy.ge(dayStart).and(proxy.lt(dayEnd));
-
-    return negate ? matchesDay.not() : matchesDay;
+  private isOnDay(date: ValueProxy<Date>, day: Date): ValueProxy<boolean> {
+    return date.ge(this.startOfUtcDay(day)).and(date.lt(this.nextUtcDay(day)));
   }
 
-  private dayRangeFilter(
-    proxy: ValueProxy<unknown>,
-    value: string,
-  ): ValueProxyOrValue<boolean> {
-    const [rawStart, rawEnd] = value
-      .split(",")
-      .map((v) => parseValue(v.trim()));
-
-    if (!(rawStart instanceof Date) || !(rawEnd instanceof Date)) {
+  private sameDays(value: string): DateCondition {
+    const days = this.daysOf(value);
+    const [start, end = start, ...others] = days;
+    const { range, multiple } = this.options;
+    if (!start || !end || (range && others.length > 0)) {
       refuseFilterValue(value);
     }
+    if (range) {
+      return ({ first, last }) =>
+        this.isOnDay(first, start).and(this.isOnDay(last, end));
+    }
+    if (!multiple && days.length > 1) refuseFilterValue(value);
+    return ({ first }) =>
+      days
+        .map((day) => this.isOnDay(first, day))
+        .reduce((any, onDay) => any.or(onDay));
+  }
 
-    const rangeStart = this.startOfUtcDay(rawStart);
-    const rangeEnd = this.nextUtcDay(rawEnd);
-
-    return proxy.ge(rangeStart).and(proxy.lt(rangeEnd));
+  private withinDays(value: string): DateCondition {
+    const [start, end] = this.daysOf(value);
+    if (!start || !end) refuseFilterValue(value);
+    return ({ first, last }) =>
+      first.ge(this.startOfUtcDay(start)).and(last.lt(this.nextUtcDay(end)));
   }
 
   override filterComponents() {
@@ -308,8 +341,15 @@ export class DateType extends DataType {
       maxDate: this.options.maxDate,
     });
 
+    const holdsSeveral = this.options.range || this.options.multiple;
+    const day = FormComponents.DatePicker({
+      minDate: this.options.minDate,
+      maxDate: this.options.maxDate,
+    });
+
     return {
       default: datepicker,
+      ...(holdsSeveral && { less_than: day, greater_than: day }),
       is_between: FormComponents.DatePickerRange({
         minDate: this.options.minDate,
         maxDate: this.options.maxDate,

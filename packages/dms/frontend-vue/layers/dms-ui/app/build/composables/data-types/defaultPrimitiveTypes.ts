@@ -97,6 +97,18 @@ function formatFilterDate(value: CellValue, locale: string): string {
   );
 }
 
+/** Every date a filter compares with: one, both ends of a range, or each of a list. */
+function formatFilterDates(
+  value: CellValue,
+  locale: string,
+  options: CellOptions,
+): string {
+  if (isDateRange(value, options)) return formatDateBetween(value, locale);
+  return Array.isArray(value)
+    ? value.map((day) => formatFilterDate(day, locale)).join(", ")
+    : formatFilterDate(value, locale);
+}
+
 function formatDateBetween(value: CellValue, locale: string): string {
   const [start, end] = dateBoundsOf(value);
   return `${formatFilterDate(start, locale)} - ${formatFilterDate(end, locale)}`;
@@ -249,8 +261,8 @@ export const registerDateType = (
       default: (value, locale, options) => formatDates(value, locale, options),
       cell: (value, locale, options) =>
         formatDates(value, locale, options, CELL_DATE_FORMAT),
-      is: formatFilterDate,
-      is_not: formatFilterDate,
+      is: formatFilterDates,
+      is_not: formatFilterDates,
       less_than: formatFilterDate,
       greater_than: formatFilterDate,
       is_between: formatDateBetween,
