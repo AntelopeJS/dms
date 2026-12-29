@@ -4,6 +4,6 @@
   "type": "module",
   "dependencies": {
     "@antelopejs/core": "~1.27.0",
-    "@antelopejs/interface-dms": "~0.22.0"
+    "@antelopejs/interface-dms": "~0.24.0"
   }
 }
