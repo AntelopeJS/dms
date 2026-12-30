@@ -1,6 +1,6 @@
 import type { RowActionRule } from "../../types/row-action";
 import { FIELD_OPERATORS } from "../../types/row-action-operators";
-import { isNull, isObject, isString } from "../../../utils/internal/type-check";
+import { isKeyedObject, isString } from "../../../utils/internal/type-check";
 
 const MAX_ROW_RULE_DEPTH = 64;
 
@@ -9,9 +9,6 @@ interface RuleSite {
   readonly path: string;
   readonly depth: number;
 }
-
-const isRuleObject = (value: unknown): value is object =>
-  isObject(value) && !isNull(value) && !Array.isArray(value);
 
 const refusal = (site: RuleSite, problem: string): Error =>
   new Error(`${site.subject}: ${site.path}${problem}`);
@@ -49,7 +46,7 @@ function assertRuleAt(
       ` nests rules deeper than ${MAX_ROW_RULE_DEPTH} levels`,
     );
   }
-  if (!isRuleObject(rule)) throw refusal(site, " must be a rule object");
+  if (!isKeyedObject(rule)) throw refusal(site, " must be a rule object");
   if (Object.hasOwn(rule, "and") && "and" in rule) {
     assertRuleList(rule.and, operandSite(site, "and"));
   } else if (Object.hasOwn(rule, "or") && "or" in rule) {

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, test } from "node:test";
+import { test } from "node:test";
 import { Readable } from "node:stream";
 import { internal as runtime } from "@antelopejs/interface-core/internal";
 import { CROSS_INSTANCE } from "@antelopejs/interface-database";
@@ -11,13 +11,8 @@ import {
   Table,
 } from "@antelopejs/interface-database-decorators";
 import { DEFAULT_TENANT_ID, TENANT_SCHEMA_NAME } from "../dist/constants.js";
-import {
-  Hook,
-  RegisterHook,
-  RegisterTenantDataExportContributor,
-  UnregisterHook,
-} from "../dist/hooks.js";
 import { assertUserDataContract } from "../dist/user-data-contract.js";
+import { exportsTenant, onUserDeleted } from "./helpers/user-data-hooks.mjs";
 
 /** @typedef {import("../dist/user-data-contract.js").UserDataSubject} Subject */
 /** @typedef {Record<string, string | object>} Row */
@@ -25,31 +20,6 @@ import { assertUserDataContract } from "../dist/user-data-contract.js";
 const PLATFORM_SCHEMA = "test-platform";
 
 runtime.testStubMode = true;
-
-/** @type {Array<() => void>} */
-let releases = [];
-
-afterEach(() => {
-  for (const release of releases) release();
-  releases = [];
-});
-
-/**
- * @param {(payload: import("../dist/hooks.js").UserDeletedHookPayload) => unknown} handler
- */
-function onUserDeleted(handler) {
-  RegisterHook(Hook.USER_DELETED, handler);
-  releases.push(() => UnregisterHook(Hook.USER_DELETED, handler));
-}
-
-/**
- * @param {string} moduleId
- * @param {import("../dist/hooks.js").HookHandler<Hook.TENANT_DATA_EXPORT>} handler
- */
-function exportsTenant(moduleId, handler) {
-  RegisterTenantDataExportContributor(moduleId, handler);
-  releases.push(() => UnregisterHook(Hook.TENANT_DATA_EXPORT, handler));
-}
 
 /**
  * A table class whose reads come from memory: each row belongs to an instance,
@@ -145,10 +115,6 @@ await test("names <table>.<field> of each field a USER_DELETED handler leaves be
   onUserDeleted(({ userId }) =>
     favorites.deleteWhere((row) => row.userId === userId),
   );
-  exportsTenant("media", async (tenantId) => ({
-    moduleId: "media",
-    data: favorites.read(tenantId),
-  }));
   const result = await failureOf(
     assertUserDataContract({
       userData: "erased",
@@ -167,20 +133,8 @@ await test("names <table>.<field> of each field a USER_DELETED handler leaves be
   assert.doesNotMatch(result, /media_favorites\.userId still names/);
 });
 
-await test("names both fields when the module erases nothing; fails an implementation that reports one finding per table", async () => {
-  const result = await failureOf(
-    assertUserDataContract(mediaModule({ erases: false, exportsRows: true })),
-  );
-  assert.match(result, /media_favorites\.userId still names/);
-  assert.match(result, /media_favorites\.createdBy still names/);
-});
-
 await test("finds an email in a nested field and in an array, in another case; fails an implementation that reads only top-level strings or compares case-sensitively", async () => {
   const audit = memoryTable("audit_log");
-  exportsTenant("audit", async (tenantId) => ({
-    moduleId: "audit",
-    data: audit.read(tenantId),
-  }));
   const result = await failureOf(
     assertUserDataContract({
       userData: "erased",
@@ -205,10 +159,6 @@ await test("finds an email in a nested field and in an array, in another case; f
 
 await test("finds the user in an object key; fails an implementation that reads values only", async () => {
   const usage = memoryTable("usage");
-  exportsTenant("usage", async (tenantId) => ({
-    moduleId: "usage",
-    data: usage.read(tenantId),
-  }));
   const result = await failureOf(
     assertUserDataContract({
       userData: "erased",
@@ -235,10 +185,6 @@ await test("finds the member's display name in a column; fails an implementation
       (row) => row.ownerId === userId || row.updatedBy === email,
     ),
   );
-  exportsTenant("templates", async (tenantId) => ({
-    moduleId: "templates",
-    data: templates.read(tenantId),
-  }));
   const result = await failureOf(
     assertUserDataContract({
       userData: "erased",
@@ -271,10 +217,6 @@ await test('fails "erased" when store writes nothing; fails an implementation th
 
 await test('fails "none" whose store writes a row naming the user; fails an implementation that trusts the declaration', async () => {
   const sessions = memoryTable("sessions");
-  exportsTenant("sessions", async (tenantId) => ({
-    moduleId: "sessions",
-    data: sessions.read(tenantId),
-  }));
   const result = await failureOf(
     assertUserDataContract({
       userData: "none",

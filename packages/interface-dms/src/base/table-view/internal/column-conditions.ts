@@ -10,6 +10,7 @@ import { Validation } from "@antelopejs/interface-data-api/components";
 import { DataAPIMeta } from "@antelopejs/interface-data-api/metadata";
 import { z } from "zod";
 import type { FieldCondition } from "../../../component-options/form-field";
+import { ownEntry } from "../../../internal/own-entry";
 import { fieldTestsOf, inactiveFieldsOf } from "../../internal/field-condition";
 import { fetchRowForGuard } from "../data-functions";
 import type { ColumnOptions } from "../meta";
@@ -30,10 +31,6 @@ interface ColumnWriteParameters {
   id?: string;
   noMandatory?: string;
 }
-
-/** The value `row` holds under `key`; a key it does not hold itself reads as absent, whatever `Object.prototype` answers. */
-const ownValue = (row: Readonly<GuardRow>, key: string): GuardRow[string] =>
-  Object.hasOwn(row, key) ? row[key] : undefined;
 
 const isEmptyValue = (
   value: GuardRow[string],
@@ -63,9 +60,7 @@ function conditionsOnStoredRow(
   const isDecided = (condition: FieldCondition | undefined) =>
     !condition ||
     fieldTestsOf(condition).every(({ test }) => {
-      const field = Object.hasOwn(fields, test.field)
-        ? fields[test.field]
-        : undefined;
+      const field = ownEntry(fields, test.field);
       return !(field?.computed || field?.joined || field?.desc?.get);
     });
   const current = { ...stored };
@@ -73,7 +68,7 @@ function conditionsOnStoredRow(
   const undecided: string[] = [];
   for (const [key, column] of Object.entries(columns)) {
     const name = fields[key]?.dbName;
-    if (name && name !== key) current[key] = ownValue(stored, name);
+    if (name && name !== key) current[key] = ownEntry(stored, name);
     const { visibleWhen, disabledWhen } = column;
     decided[key] = {
       ...column,
@@ -118,7 +113,7 @@ function applyColumnConditions(
   const written = { ...body };
   for (const key of [...hidden, ...disabled]) delete written[key];
   for (const key of hidden) {
-    if (current && !isEmptyValue(ownValue(current, key))) written[key] = null;
+    if (current && !isEmptyValue(ownEntry(current, key))) written[key] = null;
   }
   return { written, row, hidden, disabled };
 }
@@ -152,7 +147,7 @@ function assertConditionedMandatory(
       !hidden.includes(key) &&
       !disabled.includes(key) &&
       !undecided.includes(key) &&
-      isEmptyValue(ownValue(row, key)),
+      isEmptyValue(ownEntry(row, key)),
   );
   if (missing.length > 0) {
     throw new HTTPResult(400, {

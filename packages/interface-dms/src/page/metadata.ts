@@ -7,13 +7,11 @@ import {
 import { type TenantGuardOptions } from "../guards";
 import type { NativeUploadFieldRegistration } from "../internal/uploads";
 import type { ComponentTreeNode } from "./component-tree";
-import type { UploadFieldNode } from "./internal/metadata-uploads";
 import { registerNativeUploadField } from "./internal/metadata-upload-registration";
 import type { PageExtensionEntry } from "./internal/extension-assembly";
 import type { ComponentNodeMap } from "./layout-filter";
 import {
   type MenuOptions,
-  type PageExtensionComponent,
   type PageExtensionInfo,
   type PageInfo,
   type PageLayout,
@@ -93,35 +91,18 @@ export class PageMetadata {
       set registeredPagePermission(value) {
         page.registeredPagePermission = value;
       },
-      registerPermission: (info) => page.registerPagePermission(info),
-      ownsPermissions: () => page.ownsPagePermissions(),
-      ownProperties: () => page.ownRouteProperties(),
-      auth: (info) => page.applyAuthDecorators(info),
+      registerPermission: (info) => metadata.registerPermission(page, info),
+      ownsPermissions: () => metadata.ownsPagePermissions(page),
+      ownProperties: () => metadata.ownRouteProperties(page.target),
+      auth: (info) => metadata.applyAuthDecorators(page, info),
       route: (info) => page.registerLayoutRoute(info),
       permissionId: (key) => page.componentPermissionId(key),
-      unregister: (component, key) => page.unregisterComponent(component, key),
-      register: (node) => page.registerComponentNode(node),
-      unregisterNode: (node) => page.unregisterComponentNode(node),
       registersPermissions: () => page.registersComponentPermissions(),
-      actions: (component) => page.actionPermissions(component),
-      actionsForNode: (node) => page.actionPermissions(node.component),
-      notify: (node) => page.notifyPageCreated(node),
       bind: (serialized, key) =>
         page.bindNativeUploadFields(
           serialized,
           page.componentPermissionId(key),
         ),
-      takenKeys: () => page.takenComponentKeys(),
-      path: (contribution) => page.extensionComponentPath(contribution),
-      prepareExtension: (contribution, path) =>
-        page.prepareComponent(contribution.component, path),
-      unregisterExtension: (contribution) =>
-        page.unregisterComponent(
-          contribution.component,
-          page.extensionComponentPath(contribution),
-        ),
-      drop: (info) => page.dropExtension(info),
-      rebuild: () => page.rebuildLayoutComponents(),
       releaseGate: () => page.releaseOwnComponentsGate(),
     }));
   }
@@ -239,7 +220,7 @@ export class PageMetadata {
     this.closeOwnComponentsGate();
 
     try {
-      this.publish(pageInfo);
+      metadata.publish(this, pageInfo);
       const prepared = metadata.prepareOwnComponents(this);
       metadata.claimEmbeddedBlocks(this);
       for (const prepare of prepared) {
@@ -247,7 +228,7 @@ export class PageMetadata {
         this.ownComponents[key] = serialized;
       }
       this.ownComponentsReady = true;
-      this.rebuildLayoutComponents();
+      metadata.rebuildLayoutComponents(this);
     } catch (error) {
       this.detached = true;
       this.registration.dispose();
@@ -259,21 +240,6 @@ export class PageMetadata {
     if (metadata.pageExtensions.has(pageInfo.fullId)) {
       await metadata.syncTargetExtensions(pageInfo.fullId);
     }
-  }
-
-  /**
-   * Claim everything the page owns that does not depend on its components: the
-   * registry entry, the navigation entry, the page permission and the layout
-   * route.
-   *
-   * Published before the first await of `Register()`. The old order left a
-   * window where the page was in the registry but not in this map: a module
-   * destroyed during it found nothing to clear, and the registration still in
-   * flight then wrote the metadata of a page that no longer serves — which
-   * later extensions would graft themselves onto.
-   */
-  private publish(pageInfo: PageInfo) {
-    metadata.publish(this, pageInfo);
   }
 
   /**
@@ -372,12 +338,8 @@ export class PageMetadata {
         });
       }
     }
-    this.rebuildLayoutComponents();
+    metadata.rebuildLayoutComponents(this);
     if (conflicts.length > 0) throw conflicts[0];
-  }
-
-  private registerPagePermission(pageInfo: PageInfo) {
-    return metadata.registerPermission(this, pageInfo);
   }
 
   private registerLayoutRoute(pageInfo: PageInfo) {
@@ -385,42 +347,27 @@ export class PageMetadata {
       () => pageController(this.target),
       pageInfo,
       () => this.registration,
-      (request) => this.resolvePageLayout(request),
       (request, options) => this.resolvePageLayout(request, options),
     );
   }
 
   private async resolvePageLayout(
-    {
-      user,
-      memberModel,
-      roleModel,
-      tenantId,
-      query,
-      params,
-      resolverContext,
-    }: PageLayoutRequest,
+    request: PageLayoutRequest,
     { enforceTenantAccessGate = false } = {},
   ) {
     const layout = metadata.registeredLayout(this);
-    if (metadata.tenantGateRequired(this, enforceTenantAccessGate, user)) {
-      await metadata.AssertTenantAccess(user._id, tenantId);
+    if (
+      metadata.tenantGateRequired(this, enforceTenantAccessGate, request.user)
+    ) {
+      await metadata.AssertTenantAccess(request.user._id, request.tenantId);
     }
     const components = await metadata.ResolveComponentSlots(layout.components);
-    const { loadPermissions, context } = metadata.prepareLayoutContext({
-      user,
-      memberModel,
-      roleModel,
-      tenantId,
-      query,
-      params,
-      resolverContext,
-    });
+    const { loadPermissions, context } = metadata.prepareLayoutContext(request);
     const read = await metadata.readPageRecord(layout.layout, context);
     context.record = read?.record;
     if (this.pageInfo?.publicAccess === true || this.skipComponentPermissions) {
-      const respond = metadata.prepareLayoutResponse(layout, components);
-      return respond(
+      return metadata.layoutResponse(
+        layout,
         await metadata.filterPageHeader(
           this,
           layout,
@@ -428,6 +375,7 @@ export class PageMetadata {
           context,
           read,
         ),
+        components,
       );
     }
     const permissions = await loadPermissions();
@@ -437,12 +385,8 @@ export class PageMetadata {
       permissions,
       context,
     );
-    const respond = metadata.prepareFilteredLayoutResponse(
+    return metadata.layoutResponse(
       layout,
-      components,
-      served,
-    );
-    return respond(
       await metadata.filterPageHeader(
         this,
         layout,
@@ -450,6 +394,8 @@ export class PageMetadata {
         context,
         read,
       ),
+      served,
+      components,
     );
   }
 
@@ -459,14 +405,6 @@ export class PageMetadata {
 
   private componentPermissionId(key: string) {
     return `${this.pagePermissionId}.${key}`;
-  }
-
-  private actionPermissions(component: Component) {
-    return metadata.actionPermissions(component, this.pageInfo);
-  }
-
-  private prepareComponent(component: Component, key: string) {
-    return metadata.prepareComponent(this, component, key);
   }
 
   private async bindNativeUploadFields(
@@ -493,40 +431,11 @@ export class PageMetadata {
   ) {
     if (!value || !isObject(value)) return;
     if (metadata.isNativeUploadField(value)) {
-      await this.registerNativeUploadField(value, name, id, path);
+      await registerNativeUploadField(this, value, name, id, path);
     }
     for (const [key, child] of Object.entries(value)) {
       await this.bindUploadOptions(child, name, id, [...path, key]);
     }
-  }
-
-  private async registerNativeUploadField(
-    node: UploadFieldNode,
-    name: string,
-    id: string,
-    path: string[],
-  ) {
-    await registerNativeUploadField(this, node, name, id, path);
-  }
-
-  private registerComponentNode(node: ComponentTreeNode) {
-    metadata.registerComponentNode(this, node);
-  }
-
-  private notifyPageCreated(node: ComponentTreeNode) {
-    metadata.notifyPageCreated(this, node);
-  }
-
-  private ownsPagePermissions() {
-    return metadata.ownsPagePermissions(this);
-  }
-
-  private unregisterComponent(_component: Component, key: string) {
-    metadata.unregisterComponent(this, key);
-  }
-
-  private unregisterComponentNode(node: ComponentTreeNode) {
-    metadata.unregisterComponentNode(this, node);
   }
 
   private async addExtension(info: PageExtensionInfo) {
@@ -561,36 +470,7 @@ export class PageMetadata {
       }
     }
     if (this.detached) {
-      this.dropExtension(info);
+      metadata.dropExtension(this, info);
     }
-  }
-
-  /**
-   * Who owns each component key of the page right now: the page itself for its
-   * own fields, the extension that injected it otherwise. One namespace,
-   * because a page's components share one permission subtree.
-   */
-  private takenComponentKeys() {
-    return metadata.takenKeys(this);
-  }
-
-  private dropExtension(info: PageExtensionInfo) {
-    metadata.dropExtension(this, info);
-  }
-
-  private extensionComponentPath(component: PageExtensionComponent) {
-    return metadata.extensionComponentPath(component);
-  }
-
-  private rebuildLayoutComponents() {
-    metadata.rebuildLayoutComponents(this);
-  }
-
-  private ownRouteProperties() {
-    metadata.ownRouteProperties(this.target);
-  }
-
-  private applyAuthDecorators(pageInfo: PageInfo) {
-    metadata.applyAuthDecorators(this, pageInfo);
   }
 }

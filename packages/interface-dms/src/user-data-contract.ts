@@ -21,6 +21,7 @@ import {
 } from "./internal/stored-events";
 import type { JsonValue } from "./json";
 import type { TenantExportArchive } from "./tenant-export";
+import { isKeyedObject, isString } from "./utils/internal/type-check";
 
 /** The made-up user the check stores, deletes and looks for. */
 export interface UserDataSubject {
@@ -110,14 +111,6 @@ async function readRows(
   return rowsSchema.parse(JSON.parse(JSON.stringify(rows)));
 }
 
-function isText(value: JsonValue): value is string {
-  return typeof value === "string";
-}
-
-function isFields(value: JsonValue): value is { [key: string]: JsonValue } {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 /** Whether a text holds the user's id, email or name, ignoring case. */
 type NamesUser = (text: string) => boolean;
 
@@ -137,13 +130,13 @@ function findNeedles(
   namesUser: NamesUser,
   path: string,
 ): string[] {
-  if (isText(value)) return namesUser(value) ? [path] : [];
+  if (isString(value)) return namesUser(value) ? [path] : [];
   if (Array.isArray(value)) {
     return value.flatMap((item, index) =>
       findNeedles(item, namesUser, `${path}[${index}]`),
     );
   }
-  if (!isFields(value)) return [];
+  if (!isKeyedObject(value)) return [];
   return Object.entries(value).flatMap(([key, item]) => [
     ...(namesUser(key) ? [`${path}.${key}`] : []),
     ...findNeedles(item, namesUser, `${path}.${key}`),

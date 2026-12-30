@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Controller, Get, IsHTTPResult } from "@antelopejs/interface-api";
+import { Controller, Get } from "@antelopejs/interface-api";
 import { Period, readPeriodRequest } from "../dist/period-request.js";
+import { assertRefusal } from "./helpers/refusal.mjs";
 import { serveRoute } from "./helpers/serve-route.mjs";
 
 const BAD_REQUEST = 400;
@@ -15,17 +16,6 @@ function read(query, cookie) {
     url: new URL(`/kpi?${new URLSearchParams(query)}`, "http://localhost"),
     rawRequest: { headers: { cookie } },
   });
-}
-
-/** @param {Record<string, string>} query */
-function refusal(query) {
-  try {
-    read(query);
-  } catch (error) {
-    if (IsHTTPResult(error)) return error;
-    throw error;
-  }
-  throw new Error(`The period ${JSON.stringify(query)} was accepted`);
 }
 
 /** @param {{ from: Date, to: Date } | undefined} window */
@@ -200,13 +190,7 @@ const MALFORMED = [
 
 await test("answers a malformed period with a 400 whose translation key and params name the fault, rather than a wrong range (fails a reader that drops what it cannot read, or that answers an English sentence the dashboard cannot translate)", () => {
   for (const [query, key, params] of MALFORMED) {
-    const error = refusal(query);
-    assert.equal(error.getStatus(), BAD_REQUEST, JSON.stringify(query));
-    assert.deepEqual(
-      JSON.parse(error.getBody()),
-      { message: `$dms.refusals.period.${key}`, ...(params && { params }) },
-      JSON.stringify(query),
-    );
+    assertRefusal(() => read(query), `$dms.refusals.period.${key}`, params);
   }
 });
 

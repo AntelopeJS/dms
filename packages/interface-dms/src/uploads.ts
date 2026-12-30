@@ -3,8 +3,10 @@ import {
   RegisteringProxy,
 } from "@antelopejs/interface-core";
 import {
+  isNativeUploadField,
   type NativeUploadFieldRegistration,
   readUploadFieldOptions,
+  type UploadFieldNode,
   type UploadTokenClaims,
 } from "./internal/uploads";
 
@@ -26,11 +28,6 @@ export namespace internal {
 export const SignUploadToken =
   InterfaceFunction<(claims: UploadTokenClaims) => Promise<string>>();
 
-interface UploadFieldNode {
-  type: string;
-  component: { options?: unknown };
-}
-
 function isTraversable(value: unknown): value is object {
   return !!value && typeof value === "object";
 }
@@ -40,22 +37,11 @@ function isClaimText(value: unknown): value is string {
   return typeof value === "string";
 }
 
-function isUploadFieldNode(node: unknown): node is UploadFieldNode {
-  return (
-    isTraversable(node) &&
-    !Array.isArray(node) &&
-    "type" in node &&
-    (node.type === "file" || node.type === "image") &&
-    "component" in node &&
-    isTraversable(node.component)
-  );
-}
-
 /** Every upload field of a serialized value, an enclosing one before the ones it holds. */
 function uploadFieldNodes(node: unknown): UploadFieldNode[] {
   if (isTraversable(node)) {
     return [
-      ...(isUploadFieldNode(node) ? [node] : []),
+      ...(isNativeUploadField(node) ? [node] : []),
       ...Object.values(node).flatMap(uploadFieldNodes),
     ];
   }

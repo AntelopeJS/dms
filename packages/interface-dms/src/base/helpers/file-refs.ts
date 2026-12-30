@@ -1,4 +1,5 @@
 import { type DataType, getDataTypeId } from "../data-types";
+import { ownEntry } from "../../internal/own-entry";
 import { isObject, isString } from "../../utils/internal/type-check";
 
 /** A stored file a `file` or `image` column of a row names. */
@@ -99,9 +100,7 @@ export function collectFileRefs(
     const extractor = typeId ? KEY_EXTRACTORS.get(typeId) : undefined;
     if (!extractor) continue;
     const storage = resolveStorage(column.type);
-    for (const key of extractor(
-      Object.hasOwn(row, field) ? row[field] : undefined,
-    )) {
+    for (const key of extractor(ownEntry(row, field))) {
       refs.push({ key, storage });
     }
   }

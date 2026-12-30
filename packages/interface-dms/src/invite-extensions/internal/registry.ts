@@ -28,13 +28,6 @@ export function listInviteExtensions(): InviteExtensionInfo[] {
 }
 
 /** @internal */
-export function getInviteExtension(
-  key: string,
-): InviteExtensionInfo | undefined {
-  return inviteExtensions.get(key)?.info;
-}
-
-/** @internal */
 export function logInviteExtensionFailure(
   key: string,
   action: string,
@@ -82,13 +75,4 @@ export function revokeInviteExtension(info: InviteExtensionInfo): void {
   const existing = inviteExtensions.get(info.key);
   if (!existing || existing.info !== info) return;
   inviteExtensions.delete(info.key);
-}
-
-/**
- * Test seam: drops every registration without going through the proxy.
- *
- * @internal
- */
-export function clearInviteExtensions(): void {
-  inviteExtensions.clear();
 }

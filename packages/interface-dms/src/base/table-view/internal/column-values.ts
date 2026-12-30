@@ -116,15 +116,14 @@ function sortedValues(entry: ColumnValues): readonly string[] {
 }
 
 /**
- * The values the rows the caller may list hold, as its list route reads them;
- * none when the runtime does not read them. It throws without the `list`
- * permission.
+ * The values the rows the caller may list hold, as its list route reads them.
+ * It throws without the `list` permission.
  */
 async function readColumns(
   source: TableViewColumnValues,
   ctx: RequestContext,
   user: User,
-): Promise<ReadColumnValues | undefined> {
+): Promise<ReadColumnValues> {
   const instance = await GetControllerInstance(source.controller, ctx);
   const permissions = await authorizeAction(
     instance,
@@ -139,7 +138,6 @@ async function readColumns(
     user,
     permissions,
   );
-  if (!read) return undefined;
   return new Map(
     read
       .filter((entry) => entry.complete)

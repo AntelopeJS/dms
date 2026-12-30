@@ -253,7 +253,7 @@ export interface MenuOptions {
   /**
    * Gives the page a Direct / Pause state over the realtime of its blocks
    * (see {@link PageLiveOptions}). A page without it refetches on every
-   * event, as before. Read on pages only: a category ignores it.
+   * event. Read on pages only: a category ignores it.
    *
    * ```ts
    * export class RequestLogs extends PageController("logs", {

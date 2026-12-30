@@ -54,14 +54,20 @@ export class InviteResolutionsModel extends BasicDataModel(
     return row ? InviteResolutionsModel.fromDatabase(row) : undefined;
   }
 
-  async tryRecord({
-    tenantId,
-    invite,
-    reason,
-    userId,
-    replacement,
-    extensionKeys,
-  }: InviteDecision): Promise<Error | undefined> {
+  async tryRecord(
+    {
+      tenantId,
+      invite,
+      reason,
+      userId,
+      replacement,
+      extensionKeys,
+    }: InviteDecision,
+    {
+      revision = randomUUID(),
+      completed = false,
+    }: { revision?: string; completed?: boolean } = {},
+  ): Promise<Error | undefined> {
     const id = decisionId(tenantId, invite._id);
     try {
       await this.insert({
@@ -75,10 +81,10 @@ export class InviteResolutionsModel extends BasicDataModel(
         replacement: replacement
           ? Object.assign({}, replacement, { creationResolutionId: id })
           : null,
-        revision: randomUUID(),
+        revision,
         membershipPhase: "pending",
         replacementPhase: "pending",
-        completed: false,
+        completed,
         decidedAt: new Date(),
       });
     } catch (error) {
@@ -114,29 +120,12 @@ export class InviteResolutionsModel extends BasicDataModel(
     tenantId: string,
     invite: UserInvite,
   ): Promise<{ resolution: InviteResolution; claimed: boolean }> {
-    const id = decisionId(tenantId, invite._id);
     const revision = randomUUID();
-    let insertError: unknown;
-    try {
-      await this.insert({
-        tenantId,
-        invite: plainInvite(invite),
-        inviteToken: invite.token,
-        reason: "cancelled",
-        extensionKeys: [],
-        _id: id,
-        userId: null,
-        replacement: null,
-        revision,
-        membershipPhase: "pending",
-        replacementPhase: "pending",
-        completed: true,
-        decidedAt: new Date(),
-      });
-    } catch (error) {
-      insertError = error;
-    }
-    const resolution = await this.get(id);
+    const insertError = await this.tryRecord(
+      { tenantId, invite, reason: "cancelled", extensionKeys: [] },
+      { revision, completed: true },
+    );
+    const resolution = await this.get(decisionId(tenantId, invite._id));
     if (!resolution) {
       throw insertError ?? new Error("Invite withdrawal was not persisted");
     }

@@ -1,7 +1,7 @@
 /** @internal @packageDocumentation */
 import type { ControllerClass } from "@antelopejs/interface-api";
 import type { DecoratorTarget } from "@antelopejs/interface-core/decorators";
-import { isClass, isFunction, isString } from "../../utils/internal/type-check";
+import { isControllerClass } from "../../utils/internal/controller-class";
 
 /**
  * A page's metadata whose target is not a controller class: a class built
@@ -16,16 +16,6 @@ export class PageTargetError extends TypeError {
     );
     this.name = new.target.name;
   }
-}
-
-function isControllerClass(target: DecoratorTarget): target is ControllerClass {
-  return (
-    isClass(target) &&
-    "extend" in target &&
-    isFunction(target.extend) &&
-    "location" in target &&
-    isString(target.location)
-  );
 }
 
 /**

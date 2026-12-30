@@ -18,9 +18,6 @@ interface NewExportJobInput {
 }
 
 const COMPLETED_PROGRESS = 100;
-const CREATED_AT_INDEX = "createdAt";
-const USER_ID_INDEX = "userId";
-const FIRST_RECORD_OFFSET = 0;
 
 /** @internal */
 export class ExportJobModel extends BasicDataModel(
@@ -53,14 +50,14 @@ export class ExportJobModel extends BasicDataModel(
     scope: string | undefined,
     limit: number,
   ): Promise<ExportJob[]> {
-    const query = this.table.getAll(userId, USER_ID_INDEX);
+    const query = this.table.getAll(userId, "userId");
     const scoped =
       scope === undefined
         ? query
         : query.filter((record) => record.key("scope").eq(scope));
     const records = await scoped
-      .orderBy(CREATED_AT_INDEX, "desc")
-      .slice(FIRST_RECORD_OFFSET, limit)
+      .orderBy("createdAt", "desc")
+      .slice(0, limit)
       .run();
     return records
       .map((record) => ExportJobModel.fromDatabase(record))

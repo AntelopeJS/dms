@@ -4,8 +4,47 @@ import type { PageMetadata } from "../metadata";
 import type { PageExtensionComponent, PageExtensionInfo } from "../types";
 import type { PageExtensionEntry } from "./extension-assembly";
 import { collectExtensionErrors } from "./extension-validation";
+import { prepareComponent, unregisterComponent } from "./metadata-components";
 import { metadataOwner } from "./metadata-owner";
 import { runAsPageExtensionOwner } from "./registry";
+
+/** @internal */
+export function extensionComponentPath(
+  component: PageExtensionComponent,
+): string {
+  const anchorPath = component.anchorPath ?? [];
+  if (anchorPath.length <= 1) return component.key;
+  return [...anchorPath.slice(0, -1), component.key].join(".");
+}
+
+/**
+ * Who owns each component key of the page right now: the page itself for its
+ * own fields, the extension that injected it otherwise. One namespace, because
+ * a page's components share one permission subtree.
+ */
+function takenComponentKeys(page: PageMetadata): Map<string, string> {
+  const owner = metadataOwner(page);
+  const pageId = page.pageInfo?.fullId ?? "";
+  const taken = new Map<string, string>(
+    Object.keys(owner.ownComponents).map((key) => [key, pageId]),
+  );
+  for (const [info, entries] of owner.extensionEntries) {
+    for (const entry of entries) taken.set(entry.key, info.extensionName);
+  }
+  return taken;
+}
+
+/** @internal */
+export function dropExtension(
+  page: PageMetadata,
+  info: PageExtensionInfo,
+): void {
+  const owner = metadataOwner(page);
+  for (const entry of owner.extensionEntries.get(info) ?? []) {
+    unregisterComponent(page, extensionComponentPath(entry));
+  }
+  owner.extensionEntries.delete(info);
+}
 
 /**
  * Drops the extensions `infos` no longer holds. Each one frees its keys, so the
@@ -23,7 +62,7 @@ export function removeStaleExtensions(
     (info) => !desired.has(info),
   );
   if (stale.length === 0) return;
-  for (const info of stale) owner.drop(info);
+  for (const info of stale) dropExtension(page, info);
   for (const [info, entries] of owner.extensionEntries) {
     if (entries.length === 0) owner.extensionEntries.delete(info);
   }
@@ -37,7 +76,7 @@ export function prepareExtensionEntries(
   const owner = metadataOwner(page);
   const errors = collectExtensionErrors(info, {
     own: owner.ownComponents,
-    taken: owner.takenKeys(),
+    taken: takenComponentKeys(page),
   });
   const entries: PageExtensionEntry[] = [];
   owner.extensionEntries.set(info, entries);
@@ -54,10 +93,9 @@ export function prepareExtensionComponent(
   info: PageExtensionInfo,
   contribution: PageExtensionComponent,
 ) {
-  const owner = metadataOwner(page);
-  const componentPath = owner.path(contribution);
+  const componentPath = extensionComponentPath(contribution);
   return runAsPageExtensionOwner(info, () =>
-    owner.prepareExtension(contribution, componentPath),
+    prepareComponent(page, contribution.component, componentPath),
   );
 }
 
@@ -69,9 +107,8 @@ export function reportExtensionFailure(
   contribution: PageExtensionComponent,
   cause: unknown,
 ): void {
-  const owner = metadataOwner(page);
   entries.pop();
-  owner.unregisterExtension(contribution);
+  unregisterComponent(page, extensionComponentPath(contribution));
   if (cause instanceof PageDeclarationConflictError) throw cause;
   Logging.Error(
     `[dms] page extension "${info.extensionName}" could not register component "${contribution.key}" on page "${info.targetFullId}": ${String(cause)}`,

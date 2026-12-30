@@ -3,26 +3,10 @@ import type { Component } from "../../component";
 import type { UploadFieldOptions } from "../../internal/uploads";
 import { isNumber, isObject, isString } from "../../utils/internal/type-check";
 
-const NATIVE_UPLOAD_FIELD_TYPES = new Set(["file", "image"]);
-
-/** @internal */
-export interface UploadFieldNode {
-  type: string;
-  disabled?: unknown;
-  component: { options?: unknown };
-}
-
-/** @internal */
-export function isNativeUploadField(value: unknown): value is UploadFieldNode {
-  if (!value || typeof value !== "object") return false;
-  const node: { type?: unknown; component?: unknown } = value;
-  if (
-    typeof node.type !== "string" ||
-    !NATIVE_UPLOAD_FIELD_TYPES.has(node.type)
-  )
-    return false;
-  return !!node.component && typeof node.component === "object";
-}
+export {
+  isNativeUploadField,
+  type UploadFieldNode,
+} from "../../internal/uploads";
 
 /** @internal */
 export function readUploadConstraints(

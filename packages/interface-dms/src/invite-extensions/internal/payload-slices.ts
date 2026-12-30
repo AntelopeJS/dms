@@ -9,6 +9,7 @@ import {
   isNull,
   isNumber,
   isObject,
+  isPlainObject,
   isString,
 } from "../../utils/internal/type-check";
 import { logInviteExtensionFailure } from "./registry";
@@ -50,12 +51,6 @@ function hasIssues(error: unknown): error is { issues: IssueLike[] } {
   }
   const { issues } = error;
   return Array.isArray(issues) && issues.every(isIssueLike);
-}
-
-function isPlainObject(value: unknown): value is object {
-  if (!isObject(value) || isNull(value)) return false;
-  const prototype = Reflect.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
 }
 
 /**

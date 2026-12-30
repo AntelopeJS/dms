@@ -74,9 +74,6 @@ export type QueryParamBinding = {
 /**
  * A filter value: either a plain scalar baked into the chain, or a
  * {@link QueryParamBinding}. `$expr` is refused — a query's values are data.
- *
- * The alias is deliberate: it documents that a parameter value is data, never an
- * expression, which `QueryParamBinding` relies on.
  */
 export type QueryParamValue = ConfigValue;
 

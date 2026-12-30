@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  CreateDataType,
-  DataType,
-} from "../dist/component-options/data-type.js";
+import { CreateDataType } from "../dist/component-options/data-type.js";
 import { remapRecordFileKeys } from "../dist/base/helpers/file-refs.js";
 import { ImageType } from "../dist/base/data-types/default/files.js";
 import {
@@ -15,6 +12,7 @@ import { tableViewFromSource } from "../dist/base/table-view/source.js";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { ComponentBuilder } from "../dist/component.js";
 import { DateType } from "../dist/base/data-types/default/numbers.js";
+import { PlainDataType } from "./helpers/plain-data-type.mjs";
 
 const INHERITED = ["constructor", "toString", "valueOf", "hasOwnProperty"];
 
@@ -25,15 +23,7 @@ await test("an id no data type registered is unknown, whatever Object.prototype 
 });
 
 await test("a compare mode id no mode registered filters nothing", () => {
-  class Plain extends DataType {
-    defaultInputComponent() {
-      throw new Error("not reached");
-    }
-    getValidation() {
-      throw new Error("not reached");
-    }
-  }
-  const plain = new Plain();
+  const plain = new PlainDataType();
   for (const mode of INHERITED) {
     assert.equal(plain.filter({}, {}, "field", "value", mode, {}), false);
   }

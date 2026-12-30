@@ -5,6 +5,7 @@ import {
 } from "@antelopejs/interface-api";
 import { MakeParameterAndPropertyDecorator } from "@antelopejs/interface-core/decorators";
 import { isExistingInstant } from "./base/internal/calendar-time";
+import { isTimeZone } from "./base/internal/calendar-values";
 import {
   PERIOD_COMPARISONS,
   PERIOD_PRESETS,
@@ -58,8 +59,6 @@ export interface PeriodRequest {
 const HTTP_BAD_REQUEST = 400;
 const TIME_ZONE_COOKIE = "dms-time-zone";
 const TIME_ZONE_KEY = "timeZone";
-const COOKIE_SEPARATOR = ";";
-const COOKIE_ASSIGNMENT = "=";
 
 /** The params each `$dms.refusals.period` key fills its sentence with. */
 interface PeriodRefusalParams {
@@ -166,15 +165,6 @@ function checkPresetBounds(
   }
 }
 
-function isKnownTimeZone(timeZone: string): boolean {
-  try {
-    new Intl.DateTimeFormat("en", { timeZone });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 /** The cookie's text: the dashboard writes it URI-encoded JSON (`%22Europe%2FBrussels%22`). */
 function decodedCookie(value: string): string | undefined {
   try {
@@ -189,11 +179,11 @@ function decodedCookie(value: string): string | undefined {
 
 function readCookieTimeZone(cookie: string | undefined): string | undefined {
   if (!cookie) return undefined;
-  for (const pair of cookie.split(COOKIE_SEPARATOR)) {
-    const at = pair.indexOf(COOKIE_ASSIGNMENT);
+  for (const pair of cookie.split(";")) {
+    const at = pair.indexOf("=");
     if (at === -1 || pair.slice(0, at).trim() !== TIME_ZONE_COOKIE) continue;
     const zone = decodedCookie(pair.slice(at + 1).trim());
-    return zone && isKnownTimeZone(zone) ? zone : undefined;
+    return zone && isTimeZone(zone) ? zone : undefined;
   }
   return undefined;
 }
@@ -203,7 +193,7 @@ function readTimeZone(
   cookie: string | undefined,
 ): string | undefined {
   const sent = query.get(TIME_ZONE_KEY);
-  return sent && isKnownTimeZone(sent) ? sent : readCookieTimeZone(cookie);
+  return sent && isTimeZone(sent) ? sent : readCookieTimeZone(cookie);
 }
 
 /**

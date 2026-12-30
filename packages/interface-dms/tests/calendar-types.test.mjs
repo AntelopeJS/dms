@@ -7,11 +7,9 @@ import {
   SPEC_OPTIONS,
   WRONG_VIEW_OPTIONS,
 } from "./helpers/calendar-options.mjs";
+import { compileVirtual } from "./helpers/compile-virtual.mjs";
 
-const SNIPPETS = join(
-  import.meta.dirname,
-  "calendar-snippets.virtual.ts",
-).replaceAll("\\", "/");
+const SNIPPETS = join(import.meta.dirname, "calendar-snippets.virtual.ts");
 const IMPORT = 'import type { CalendarProps } from "../dist/base/calendar";';
 
 const COMPILER_OPTIONS = {
@@ -35,22 +33,13 @@ function compileOptions(values) {
     (value, index) =>
       `const snippet${index}: CalendarProps = ${JSON.stringify(value)};`,
   );
-  const source = [IMPORT, ...lines].join("\n");
-  const host = ts.createCompilerHost(COMPILER_OPTIONS);
-  const readFile = host.readFile.bind(host);
-  const fileExists = host.fileExists.bind(host);
-  const getSourceFile = host.getSourceFile.bind(host);
-  host.readFile = (name) => (name === SNIPPETS ? source : readFile(name));
-  host.fileExists = (name) => name === SNIPPETS || fileExists(name);
-  host.getSourceFile = (name, ...rest) =>
-    name === SNIPPETS
-      ? ts.createSourceFile(name, source, ts.ScriptTarget.ES2022)
-      : getSourceFile(name, ...rest);
-  const program = ts.createProgram([SNIPPETS], COMPILER_OPTIONS, host);
-  const file = program.getSourceFile(SNIPPETS);
-  assert.ok(file, "The snippets were not compiled");
+  const { file, diagnostics } = compileVirtual(
+    SNIPPETS,
+    [IMPORT, ...lines].join("\n"),
+    COMPILER_OPTIONS,
+  );
   const messages = values.map(() => []);
-  for (const diagnostic of ts.getPreEmitDiagnostics(program, file)) {
+  for (const diagnostic of diagnostics) {
     const { line } = file.getLineAndCharacterOfPosition(diagnostic.start ?? 0);
     const text = ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n");
     if (line === 0) assert.fail(`The import does not compile: ${text}`);

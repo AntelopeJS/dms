@@ -9,9 +9,7 @@ import { MODULE_URL_PREFIX, type PageInfo } from "../types";
 /** @internal */
 export const RequestTenantIdProperty = MakeParameterAndPropertyDecorator(
   (target, key, index) => {
-    SetParameterProvider(target, key, index, (ctx: RequestContext) =>
-      resolveRequestTenantId(ctx),
-    );
+    SetParameterProvider(target, key, index, resolveRequestTenantId);
   },
 );
 

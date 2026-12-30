@@ -46,13 +46,13 @@ export function readWatchActions<O>(options: NonNullable<O>): WatchAction[] {
 
 /** @internal */
 export function appendChildWatch(
-  childWatches: () => ComponentBuilder["_childWatches"],
+  childWatches: ComponentBuilder["_childWatches"],
   childId: string,
   watch: WatchAction,
 ): void {
-  const existing = childWatches().get(childId) ?? [];
+  const existing = childWatches.get(childId) ?? [];
   existing.push(watch);
-  childWatches().set(childId, existing);
+  childWatches.set(childId, existing);
 }
 
 /** @internal */
@@ -98,11 +98,8 @@ export function mergeWatchesIntoOptions<T>(
   if (watches.length === 0) {
     return options;
   }
-  const optionsObj: {
-    watchActions?: WatchAction[];
-  } = options ?? {};
-  const existing = optionsObj.watchActions ?? [];
-  const merged = [...existing, ...watches];
+  const optionsObj = options ?? {};
+  const merged = [...readWatchActions(optionsObj), ...watches];
   // SAFETY: The result is a T exactly when options are a T whose watchActions, where T declares it, holds WatchAction[] as BaseComponentProps declares, or options are absent and T requires no member, as for CustomComponent's ComponentBuilder<unknown>. A builder whose T requires a member and that was never given options gets an object without it.
   return { ...optionsObj, watchActions: merged } as T;
 }
@@ -110,30 +107,23 @@ export function mergeWatchesIntoOptions<T>(
 /** @internal */
 export function spliceChildWatches<T>(
   result: ComponentInfoSerialized<T>,
-  childWatches: () => ComponentBuilder<T>["_childWatches"],
+  childWatches: ComponentBuilder<T>["_childWatches"],
 ): ComponentInfoSerialized<T> {
-  if (childWatches().size === 0 || !result.children) {
+  if (childWatches.size === 0 || !result.children) {
     return result;
   }
   return {
     ...result,
     children: result.children.map((child) => {
-      const watches = childWatches().get(child.id);
+      const watches = childWatches.get(child.id);
       if (!watches || watches.length === 0) {
         return child;
       }
-      const childOptions: {
-        watchActions?: WatchAction[];
-      } = child.component.options ?? {};
-      const existing = childOptions.watchActions ?? [];
       return {
         ...child,
         component: {
           ...child.component,
-          options: {
-            ...childOptions,
-            watchActions: [...existing, ...watches],
-          },
+          options: mergeWatchesIntoOptions(child.component.options, watches),
         },
       };
     }),

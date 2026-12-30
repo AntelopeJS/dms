@@ -162,7 +162,6 @@ export {
   TenantAccessGateInfo,
   TenantAccessResult,
 } from "./tenant-access";
-export * from "./tenant-export";
 export * from "./tenant-lifecycle";
 export * from "./tenant-ownership";
 export * from "./tenant-scoped-model";

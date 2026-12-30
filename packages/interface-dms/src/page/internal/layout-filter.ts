@@ -160,9 +160,6 @@ interface HeaderPlacingOptions {
 }
 
 const HEADER_PLACEMENT = "header";
-const ADD_BUTTON_LABEL = "$dms.table.new_row";
-const ADD_BUTTON_ICON = "i-ph-plus";
-const ADD_BUTTON_COLOR = "primary";
 
 /** The header buttons one component of the page places there. */
 function componentHeaderButtons(
@@ -185,9 +182,9 @@ function componentHeaderButtons(
     if (add.isEnabled === false) return buttons;
     buttons.push({
       id: `${componentId}:add`,
-      label: add.label ?? ADD_BUTTON_LABEL,
-      icon: add.icon ?? ADD_BUTTON_ICON,
-      color: ADD_BUTTON_COLOR,
+      label: add.label ?? "$dms.table.new_row",
+      icon: add.icon ?? "i-ph-plus",
+      color: "primary",
       componentId,
     });
   }
@@ -234,7 +231,7 @@ export function withComponentHeaderButtons<T>(
   } = layout.options ?? {};
   return {
     ...layout,
-    // SAFETY: The result is a T exactly when T admits the layout's options with headerActions extended by PageHeaderButtonSerialized entries: so for T unknown, which the one caller instantiates (prepareLayoutResponse passes PageLayout's ComponentInfo), and for T DefaultLayoutSerializedOptions, but not for another T a caller names.
+    // SAFETY: The result is a T exactly when T admits the layout's options with headerActions extended by PageHeaderButtonSerialized entries: so for T unknown, which the one caller instantiates (layoutResponse passes PageLayout's ComponentInfo), and for T DefaultLayoutSerializedOptions, but not for another T a caller names.
     options: {
       ...options,
       headerActions: [...(options.headerActions ?? []), ...placed],

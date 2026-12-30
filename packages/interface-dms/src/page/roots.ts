@@ -3,7 +3,7 @@ import {
   SettingsLayout,
 } from "../component-options/page-layout";
 import { internal } from "./categories";
-import { RootCategory } from "./internal/categories";
+import { createCategoryFunction } from "./internal/categories";
 import { Category, RootPageController } from "./controllers";
 import {
   moduleDefaultCategories,
@@ -24,7 +24,7 @@ export function RegisterModule(opts: ModuleInfo): CategoryInfo {
     throw new Error(`Module "${opts.id}" is already registered.`);
   }
 
-  const moduleRoot = RootCategory(opts.id, {
+  const moduleRoot = createCategoryFunction(opts.id, {
     displayName: opts.title,
     description: opts.description,
     icon: opts.icon,
@@ -37,7 +37,7 @@ export function RegisterModule(opts: ModuleInfo): CategoryInfo {
   moduleRootCategories.set(opts.id, moduleRoot);
 
   if (opts.defaultCategory) {
-    const defaultCategory = RootCategory("pages", {
+    const defaultCategory = createCategoryFunction("pages", {
       displayName: opts.defaultCategory.displayName || "$menu.section.pages",
       icon: opts.defaultCategory.icon,
       order: opts.defaultCategory.order,
@@ -58,7 +58,7 @@ export function RegisterModule(opts: ModuleInfo): CategoryInfo {
  * page under it opens at `/<urlSlug>`. Your own root categories sort in the
  * menu against its `order` of 1.
  */
-export const pagesCategory = RootCategory("pages", {
+export const pagesCategory = createCategoryFunction("pages", {
   displayName: "$menu.section.pages",
   urlSlug: "/",
   order: 1,

@@ -3,14 +3,9 @@ import { join } from "node:path";
 import test from "node:test";
 import ts from "typescript";
 import { TableViewSchema } from "../dist/base/table-view/schema.js";
+import { compileVirtual } from "./helpers/compile-virtual.mjs";
 
-const packageRoot = join(import.meta.dirname, "..");
-
-const FIXTURE_FILE = join(
-  packageRoot,
-  "tests",
-  "live-hold-fixture.ts",
-).replaceAll("\\", "/");
+const FIXTURE_FILE = join(import.meta.dirname, "live-hold-fixture.ts");
 
 const OPTIONS = {
   target: ts.ScriptTarget.ES2022,
@@ -32,22 +27,9 @@ const OPTIONS = {
  * @returns {number[]} The diagnostic codes of the fixture file
  */
 function diagnosticCodes(source) {
-  const host = ts.createCompilerHost(OPTIONS);
-  const readFile = host.readFile.bind(host);
-  const fileExists = host.fileExists.bind(host);
-  const getSourceFile = host.getSourceFile.bind(host);
-  host.fileExists = (file) => file === FIXTURE_FILE || fileExists(file);
-  host.readFile = (file) => (file === FIXTURE_FILE ? source : readFile(file));
-  host.getSourceFile = (file, languageVersion, ...rest) =>
-    file === FIXTURE_FILE
-      ? ts.createSourceFile(file, source, languageVersion)
-      : getSourceFile(file, languageVersion, ...rest);
-  const program = ts.createProgram([FIXTURE_FILE], OPTIONS, host);
-  const fixture = program.getSourceFile(FIXTURE_FILE);
-  assert.ok(fixture, "the fixture is part of the program");
-  return ts
-    .getPreEmitDiagnostics(program, fixture)
-    .map((diagnostic) => diagnostic.code);
+  return compileVirtual(FIXTURE_FILE, source, OPTIONS).diagnostics.map(
+    (diagnostic) => diagnostic.code,
+  );
 }
 
 /**

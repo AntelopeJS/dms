@@ -1,25 +1,5 @@
 import type { Class } from "@antelopejs/interface-core/decorators";
 
-const primitiveTypes = [
-  "string",
-  "number",
-  "boolean",
-  "undefined",
-  "bigint",
-  "symbol",
-] as const;
-type Primitive = (typeof primitiveTypes)[number];
-
-interface PrimitiveValueByTag {
-  string: string;
-  number: number;
-  boolean: boolean;
-  undefined: undefined;
-  bigint: bigint;
-  symbol: symbol;
-}
-type PrimitiveValue = PrimitiveValueByTag[Primitive];
-
 type TypeofTag<T> = T extends string
   ? "string"
   : T extends number
@@ -28,13 +8,11 @@ type TypeofTag<T> = T extends string
       ? "boolean"
       : T extends undefined
         ? "undefined"
-        : T extends bigint
-          ? "bigint"
-          : T extends symbol
-            ? "symbol"
-            : T extends Function
-              ? "function"
-              : "object";
+        : T extends symbol
+          ? "symbol"
+          : T extends Function
+            ? "function"
+            : "object";
 
 const createTypeGuard =
   <T>(type: TypeofTag<T>) =>
@@ -70,18 +48,20 @@ export const isClass = (value: unknown): value is Class =>
   typeof value.prototype === "object" &&
   value.prototype !== null;
 /** @internal */
-export const isBigint = createTypeGuard<bigint>("bigint");
-/** @internal */
 export const isSymbol = createTypeGuard<symbol>("symbol");
 
 /** @internal */
-export const isPrimitive = (value: unknown): value is PrimitiveValue => {
-  const types: readonly string[] = primitiveTypes;
-  return types.includes(typeof value);
-};
-
-/** @internal */
 export const isNull = (value: unknown): value is null => value === null;
+
+/**
+ * Whether `value` is a non-null, non-array object.
+ *
+ * @internal
+ */
+export const isKeyedObject = (
+  value: unknown,
+): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
 /**
  * Whether `value` is an object literal (its prototype `Object.prototype` or

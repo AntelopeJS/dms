@@ -55,7 +55,7 @@ The interface package holds the registries (pages, hooks, permissions, blocks, d
 
 The runtime receives a per-context view of interface values, not the values:
 
-- Reference equality does not survive. Compare registrations on a field (see `stampPageRegistration`), and resolve a view through `RegistrationIdentity` before you use it as a key.
+- Reference equality does not survive. Compare registrations on a field (see `pageIdentity.stamp`), and resolve a view through `RegistrationIdentity` before you use it as a key.
 - `isDeepStrictEqual` refuses two views. Compare plain data.
 - A call into the interface after the module context is gone throws `ERR_MODULE_CONTEXT_INVALIDATED`. Cancel timers and queued work on shutdown.
 

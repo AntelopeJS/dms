@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  applyInviteExtension,
-  clearInviteExtensions,
-} from "../dist/invite-extensions/internal/registry.js";
+import { applyInviteExtension } from "../dist/invite-extensions/internal/registry.js";
 import { INVITE_FORM_SLOT_ID } from "../dist/invite-extensions/internal/form-slot.js";
 import { ResolveComponentSlots } from "../dist/internal/component-slots.js";
 
@@ -16,6 +13,24 @@ function isObject(value) {
 }
 
 /**
+ * @param {Record<string, unknown>} options
+ * @returns {Promise<unknown>}
+ */
+async function resolvedInviteForm(options) {
+  applyInviteExtension({
+    key: "billing",
+    component: { serialize: async () => ({ options }) },
+    schema: { parse: (body) => body },
+    onAccept() {},
+    placement: { side: "end", order: 0 },
+  });
+  return ResolveComponentSlots({
+    componentName: "dms-form-block",
+    options: { slotId: INVITE_FORM_SLOT_ID, fields: [{ id: "emails" }] },
+  });
+}
+
+/**
  * The params of each watch the invite form slot hands back, read from the
  * tree the page layout resolves.
  *
@@ -23,27 +38,10 @@ function isObject(value) {
  * @returns {Promise<unknown[]>}
  */
 async function paramsOnInviteForm(watchActions) {
-  clearInviteExtensions();
-  applyInviteExtension({
-    key: "billing",
-    component: {
-      serialize: async () => ({
-        options: {
-          fields: [{ id: "costCenter", label: "Cost center", type: {} }],
-          watchActions,
-        },
-      }),
-    },
-    schema: { parse: (body) => body },
-    onAccept() {},
-    placement: { side: "end", order: 0 },
+  const resolved = await resolvedInviteForm({
+    fields: [{ id: "costCenter", label: "Cost center", type: {} }],
+    watchActions,
   });
-  /** @type {unknown} */
-  const resolved = await ResolveComponentSlots({
-    componentName: "dms-form-block",
-    options: { slotId: INVITE_FORM_SLOT_ID, fields: [{ id: "emails" }] },
-  });
-  clearInviteExtensions();
   assert.ok(isObject(resolved) && "options" in resolved);
   const { options: form } = resolved;
   assert.ok(isObject(form) && "watchActions" in form);
@@ -115,38 +113,22 @@ await test("params of a class instance keep their own members only", async () =>
 });
 
 await test("the conditions of an invite extension's field name the fields as the form does (fails when only ids and watches are prefixed)", async () => {
-  clearInviteExtensions();
-  applyInviteExtension({
-    key: "billing",
-    component: {
-      serialize: async () => ({
-        options: {
-          fields: [
-            { id: "plan", type: {} },
-            {
-              id: "seats",
-              type: {},
-              visibleWhen: { field: "plan", in: ["pro"] },
-              disabledWhen: {
-                all: [
-                  { not: { field: "plan", in: ["pro"] } },
-                  { any: [{ field: "seats", in: ["1"] }] },
-                ],
-              },
-            },
+  const resolved = await resolvedInviteForm({
+    fields: [
+      { id: "plan", type: {} },
+      {
+        id: "seats",
+        type: {},
+        visibleWhen: { field: "plan", in: ["pro"] },
+        disabledWhen: {
+          all: [
+            { not: { field: "plan", in: ["pro"] } },
+            { any: [{ field: "seats", in: ["1"] }] },
           ],
         },
-      }),
-    },
-    schema: { parse: (body) => body },
-    onAccept() {},
-    placement: { side: "end", order: 0 },
+      },
+    ],
   });
-  const resolved = await ResolveComponentSlots({
-    componentName: "dms-form-block",
-    options: { slotId: INVITE_FORM_SLOT_ID, fields: [{ id: "emails" }] },
-  });
-  clearInviteExtensions();
   const text = JSON.stringify(resolved);
   assert.ok(
     text.includes(
@@ -158,35 +140,19 @@ await test("the conditions of an invite extension's field name the fields as the
 
 await test("a relation field of an invite extension follows the extension's own field (fails when its filterBy keeps the id the module gave, which names no field of the invite form or one of the form's own)", async () => {
   const filterBy = { field: "customer", from: "customer" };
-  clearInviteExtensions();
-  applyInviteExtension({
-    key: "billing",
-    component: {
-      serialize: async () => ({
-        options: {
-          fields: [
-            { id: "customer", type: "relation" },
-            {
-              id: "site",
-              type: "relation",
-              component: {
-                componentName: "dms-input-relation",
-                options: { searchUrl: "/api/sites/select", filterBy },
-              },
-            },
-          ],
+  const resolved = await resolvedInviteForm({
+    fields: [
+      { id: "customer", type: "relation" },
+      {
+        id: "site",
+        type: "relation",
+        component: {
+          componentName: "dms-input-relation",
+          options: { searchUrl: "/api/sites/select", filterBy },
         },
-      }),
-    },
-    schema: { parse: (body) => body },
-    onAccept() {},
-    placement: { side: "end", order: 0 },
+      },
+    ],
   });
-  const resolved = await ResolveComponentSlots({
-    componentName: "dms-form-block",
-    options: { slotId: INVITE_FORM_SLOT_ID, fields: [{ id: "emails" }] },
-  });
-  clearInviteExtensions();
   const text = JSON.stringify(resolved);
   assert.ok(text.includes('"from":"billing__customer"'), text);
   assert.ok(

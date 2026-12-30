@@ -44,17 +44,12 @@ export function serializeInfoSync<T>(
       "serializeSync() cannot read a component built from a promise: call serialize()",
     );
   }
-  const componentInfo = info;
-  if (componentInfo.children) {
-    const serializedChildren = componentInfo.children.map((child) => {
-      const { id, component, ...additionalProps } = child;
-      return {
-        id,
-        component: component.serializeSync(),
-        ...additionalProps,
-      };
-    });
-    return { ...componentInfo, children: serializedChildren };
-  }
-  return { ...componentInfo, children: [] };
+  return {
+    ...info,
+    children: (info.children ?? []).map(({ id, component, ...rest }) => ({
+      id,
+      component: component.serializeSync(),
+      ...rest,
+    })),
+  };
 }

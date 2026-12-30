@@ -53,10 +53,10 @@ require(`../../dist/${process.argv[2]}.js`);
 console.log(
   JSON.stringify(
     Object.fromEntries(
-      Object.entries(OPTIONS).map(([id, options]) => [
-        id,
-        serialize(id, options),
-      ]),
+      Object.entries(OPTIONS).flatMap(([id, options]) => {
+        const serialized = serialize(id, options);
+        return serialized === id ? [] : [[id, serialized]];
+      }),
     ),
   ),
 );

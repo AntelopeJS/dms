@@ -10,6 +10,7 @@ import type { PageMetadata } from "../metadata";
 import { getDeclaredComponentChildren } from "./component-target";
 import { embeddedBlocksOf } from "./embedded-blocks";
 import { declaredLayoutOptions } from "./layout-filter";
+import { actionPermissions } from "./metadata-components";
 import { metadataOwner } from "./metadata-owner";
 import { embeddedBlockPositions, permissionMap } from "./registry";
 
@@ -104,11 +105,13 @@ export function claimEmbeddedBlocks(page: PageMetadata): void {
   if (!owner.registersPermissions()) return;
   const hostActions = new Map(
     hosts
-      .flatMap((node) => owner.actionsForNode(node))
+      .flatMap((node) => actionPermissions(node.component, page.pageInfo))
       .map((permission) => [permission.id, permission]),
   );
   const actions = new Map<string, Permission>();
-  for (const permission of claimed.flatMap((block) => owner.actions(block))) {
+  for (const permission of claimed.flatMap((block) =>
+    actionPermissions(block, page.pageInfo),
+  )) {
     const known = actions.get(permission.id) ?? hostActions.get(permission.id);
     actions.set(
       permission.id,

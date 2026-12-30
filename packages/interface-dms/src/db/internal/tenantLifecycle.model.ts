@@ -156,7 +156,7 @@ export class TenantLifecycleModel extends BasicDataModel(
   ): Promise<boolean> {
     const state = await this.state(tenantId);
     if ((state[turn] ?? null) !== previous) return false;
-    return this.transition(state, turnPatch(turn, writeId));
+    return this.transition(state, { [turn]: writeId });
   }
 
   /** Ends the turn of `writeId`, unless another write took it over. */
@@ -168,7 +168,7 @@ export class TenantLifecycleModel extends BasicDataModel(
     while (true) {
       const state = await this.state(tenantId);
       if (state[turn] !== writeId) return;
-      if (await this.transition(state, turnPatch(turn, null))) return;
+      if (await this.transition(state, { [turn]: null })) return;
     }
   }
 
@@ -190,12 +190,3 @@ export type MembershipTurn =
   | "memberAddId"
   | "membershipEditId"
   | "ownerChangeId";
-
-function turnPatch(
-  turn: MembershipTurn,
-  writeId: string | null,
-): Partial<TenantLifecycle> {
-  const patch: Partial<TenantLifecycle> = {};
-  patch[turn] = writeId;
-  return patch;
-}

@@ -3,7 +3,7 @@ import type { ColumnOptions } from "./meta";
 import {
   TABLE_VIEW_COMPONENT_NAME,
   UNTITLED_TABLE_VIEW_NAME,
-} from "./internal/options";
+} from "../../component-options/internal/page-layout";
 import type {
   TableViewFooterOptions,
   TableViewOptions,

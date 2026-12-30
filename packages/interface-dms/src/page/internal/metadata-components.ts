@@ -4,7 +4,6 @@ import {
   RunWithModuleContext,
 } from "@antelopejs/interface-core/modules";
 import type { Component, ComponentInfoSerialized } from "../../component";
-import type { NativeUploadFieldRegistration } from "../../internal/uploads";
 import {
   type Permission,
   RegisterPermission,
@@ -13,13 +12,24 @@ import {
 import { internal as uploadInternal } from "../../uploads";
 import type { ComponentTreeNode } from "../component-tree";
 import { PageDeclarationConflictError } from "../declaration-conflict";
-import type { ComponentNodeMap } from "../layout-filter";
 import type { PageMetadata } from "../metadata";
 import { collectComponentTree } from "./component-tree";
 import { getDeclaredComponentChildren } from "./component-target";
 import { opensToMembers } from "./member-access";
-import type { PageRegistration } from "./page-registration";
+import { metadataOwner } from "./metadata-owner";
 import { permissionMap } from "./registry";
+import {
+  NO_TABLE_VIEW_TITLES,
+  type TableViewTitles,
+  titledName,
+} from "./table-view-caption";
+
+/**
+ * What each page's current registration gives its table views as a title.
+ *
+ * @internal
+ */
+export const tableViewTitles = new WeakMap<PageMetadata, TableViewTitles>();
 
 /** @internal */
 export function actionPermissions(
@@ -35,15 +45,25 @@ export function actionPermissions(
     );
 }
 
-/** @internal */
+/**
+ * Run a component's `onCreated` hook once per registration regardless of how
+ * many positions the same instance occupies, so side effects (form sub-pages,
+ * realtime topics) register once.
+ *
+ * A nested component's hook is isolated like an extension's so a failing child
+ * does not abort the page, while a root component's failure aborts
+ * registration.
+ *
+ * @internal
+ */
 export function notifyPageCreated(
   page: PageMetadata,
   node: ComponentTreeNode,
-  notified: () => Set<Component>,
 ): void {
   if (!node.component.onPageCreated) return;
-  if (notified().has(node.component)) return;
-  notified().add(node.component);
+  const notified = metadataOwner(page).notifiedComponents;
+  if (notified.has(node.component)) return;
+  notified.add(node.component);
   if (node.depth === 0) {
     node.component.onPageCreated(page);
     return;
@@ -56,15 +76,6 @@ export function notifyPageCreated(
       `[dms] component "${node.permissionId}" failed its onCreated hook on page "${page.pageInfo?.fullId}": ${String(error)}`,
     );
   }
-}
-
-interface ComponentRegistrationContext {
-  componentMap(): ComponentNodeMap;
-  pageInfo(): PageMetadata["pageInfo"];
-  registersComponentPermissions(): boolean;
-  actionPermissions(component: Component): Permission[];
-  notify(node: ComponentTreeNode): void;
-  title(node: ComponentTreeNode): string;
 }
 
 const warnedSharedSlots = new Set<string>();
@@ -144,110 +155,109 @@ function leavePosition(leaving: ComponentTreeNode): void {
 
 /** @internal */
 export function registerComponentNode(
+  page: PageMetadata,
   node: ComponentTreeNode,
-  context: ComponentRegistrationContext,
 ): void {
+  const owner = metadataOwner(page);
   const { component, permissionId } = node;
-  context.componentMap().set(permissionId, node);
+  owner.componentMap.set(permissionId, node);
   if (node.access === "withheld") return;
-  warnIfChildrenShareSlot(node, context.pageInfo()?.fullId);
+  warnIfChildrenShareSlot(node, page.pageInfo?.fullId);
   const registerActions = () => {
-    if (!context.registersComponentPermissions()) return;
-    for (const actionPermission of context.actionPermissions(component))
+    if (!owner.registersPermissions()) return;
+    for (const actionPermission of actionPermissions(component, page.pageInfo))
       RegisterPermission(actionPermission.id, actionPermission);
   };
   holdPosition(node, registerActions);
-  if (context.registersComponentPermissions()) {
+  if (owner.registersPermissions()) {
     RegisterPermission(permissionId, {
       id: permissionId,
-      title: context.title(node),
+      title: titledName(
+        tableViewTitles.get(page) ?? NO_TABLE_VIEW_TITLES,
+        permissionId,
+        component,
+      ),
       icon: component.metadata.icon,
       description: component.metadata.description,
-      defaultGranted: opensToMembers(context.pageInfo()?.memberAccess),
+      defaultGranted: opensToMembers(page.pageInfo?.memberAccess),
     });
   }
-  context.notify(node);
+  notifyPageCreated(page, node);
   registerActions();
 }
 
 /** @internal */
 export function unregisterComponentNode(
+  page: PageMetadata,
   node: ComponentTreeNode,
-  registers: () => boolean,
-  actions: (node: ComponentTreeNode) => Permission[],
 ): void {
   if (node.access === "withheld") return;
-  if (registers()) {
-    for (const actionPermission of actions(node))
+  const owner = metadataOwner(page);
+  if (owner.registersPermissions()) {
+    for (const actionPermission of actionPermissions(
+      node.component,
+      page.pageInfo,
+    ))
       UnregisterPermission(actionPermission.id);
     UnregisterPermission(node.permissionId);
   }
   leavePosition(node);
 }
 
-interface ComponentRemovalContext {
-  trees(): Map<string, ComponentTreeNode[]>;
-  uploads(): Map<string, NativeUploadFieldRegistration[]>;
-  nodes(): ComponentNodeMap;
-  notified(): Set<Component>;
-  ownsPermissions(): boolean;
-  unregister(node: ComponentTreeNode): void;
-}
-
 /** @internal */
 export function unregisterComponent(
+  page: PageMetadata,
   componentKey: string,
-  context: ComponentRemovalContext,
 ): void {
-  const nodes = context.trees().get(componentKey);
+  const owner = metadataOwner(page);
+  const nodes = owner.componentTrees.get(componentKey);
   if (!nodes) return;
-  context.trees().delete(componentKey);
+  owner.componentTrees.delete(componentKey);
   for (const node of nodes) {
-    for (const field of context.uploads().get(node.permissionId) ?? [])
+    for (const field of owner.nativeUploadFields.get(node.permissionId) ?? [])
       uploadInternal.RegisterNativeUploadField.unregister(field);
-    context.uploads().delete(node.permissionId);
-    context.nodes().delete(node.permissionId);
-    context.notified().delete(node.component);
+    owner.nativeUploadFields.delete(node.permissionId);
+    owner.componentMap.delete(node.permissionId);
+    owner.notifiedComponents.delete(node.component);
   }
-  if (!context.ownsPermissions()) {
+  if (!owner.ownsPermissions()) {
     for (const node of nodes) {
       if (node.access === "own") leavePosition(node);
     }
     return;
   }
-  for (const node of nodes) context.unregister(node);
+  for (const node of nodes) unregisterComponentNode(page, node);
 }
 
-interface ComponentPreparationContext {
-  permissionId(key: string): string;
-  trees(): Map<string, ComponentTreeNode[]>;
-  registration(): PageRegistration;
-  unregister(component: Component, key: string): void;
-  register(node: ComponentTreeNode): void;
-  detached(): boolean;
-  bind(serialized: ComponentInfoSerialized, key: string): Promise<void>;
-}
-
-/** @internal */
+/**
+ * Claim a component's permissions synchronously, and hand back the
+ * serialization to await later: `RegisterPermission` reads the responsible
+ * module off the call stack, which is gone after an `await`, leaving the core
+ * with no module to sweep permissions from.
+ *
+ * A component's children are prepared with it under the permission id of each
+ * position, so per-request filtering runs their `onFilter`.
+ *
+ * @internal
+ */
 export function prepareComponent(
+  page: PageMetadata,
   component: Component,
   componentKey: string,
-  context: ComponentPreparationContext,
 ): () => Promise<{ key: string; serialized: ComponentInfoSerialized }> {
+  const owner = metadataOwner(page);
   const nodes = collectComponentTree(
     component,
-    context.permissionId(componentKey),
+    owner.permissionId(componentKey),
   );
-  context.trees().set(componentKey, nodes);
-  context
-    .registration()
-    .track(() => context.unregister(component, componentKey));
-  for (const node of nodes) context.register(node);
+  owner.componentTrees.set(componentKey, nodes);
+  owner.registration.track(() => unregisterComponent(page, componentKey));
+  for (const node of nodes) registerComponentNode(page, node);
   return async () => {
     const serialized = await component.serialize();
-    if (context.detached() || context.trees().get(componentKey) !== nodes)
+    if (owner.detached || owner.componentTrees.get(componentKey) !== nodes)
       return { key: componentKey, serialized };
-    await context.bind(serialized, componentKey);
+    await owner.bind(serialized, componentKey);
     return { key: componentKey, serialized };
   };
 }

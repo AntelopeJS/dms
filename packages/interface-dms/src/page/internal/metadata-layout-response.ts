@@ -35,34 +35,18 @@ export function tenantGateRequired(
 }
 
 /** @internal */
-export function prepareLayoutContext(
-  request: Pick<
-    PageLayoutRequest,
-    | "user"
-    | "memberModel"
-    | "roleModel"
-    | "tenantId"
-    | "query"
-    | "params"
-    | "resolverContext"
-  >,
-) {
-  const {
-    user,
-    memberModel,
-    roleModel,
-    tenantId,
-    query,
-    params,
-    resolverContext,
-  } = request;
-  const loadPermissions = permissionLoader(
-    user,
-    memberModel,
-    roleModel,
-    tenantId,
-    resolverContext,
-  );
+export function prepareLayoutContext(request: PageLayoutRequest) {
+  const { user, tenantId, query, params, resolverContext } = request;
+  const loadPermissions = async (): Promise<Set<string>> => {
+    if (!user) return new Set<string>();
+    const permissions = await loadMemberPermissions(
+      user,
+      tenantId,
+      request,
+      resolverContext,
+    );
+    return permissions ?? new Set<string>();
+  };
   const context: ComponentFilterContext = { tenantId, user, query, params };
   return { context, loadPermissions };
 }
@@ -102,49 +86,17 @@ export function filterPageComponents(
 }
 
 /** @internal */
-export function permissionLoader(
-  user: PageLayoutRequest["user"],
-  memberModel: PageLayoutRequest["memberModel"],
-  roleModel: PageLayoutRequest["roleModel"],
-  tenantId: PageLayoutRequest["tenantId"],
-  resolverContext: PageLayoutRequest["resolverContext"],
-) {
-  return async (): Promise<Set<string>> => {
-    if (!user) return new Set<string>();
-    const permissions = await loadMemberPermissions(
-      user,
-      tenantId,
-      { memberModel, roleModel },
-      resolverContext,
-    );
-    return permissions ?? new Set<string>();
-  };
-}
-
-/** @internal */
-export function prepareLayoutResponse(
+export function layoutResponse(
   layout: PageLayout,
-  components: PageLayout["components"],
-  declared = components,
-) {
-  const prefix = { ...layout };
-  const assembleHeader = withComponentHeaderButtons;
-  return (header: Parameters<typeof withComponentHeaderButtons>[0]) => ({
-    ...prefix,
-    layout: assembleHeader(header, components),
-    components: withTableViewPlacements(components, declared),
-  });
-}
-
-/** @internal */
-export function prepareFilteredLayoutResponse(
-  layout: PageLayout,
-  declared: PageLayout["components"],
+  header: Parameters<typeof withComponentHeaderButtons>[0],
   served: PageLayout["components"],
-) {
-  const respond = prepareLayoutResponse(layout, served, declared);
-  return (header: Parameters<typeof withComponentHeaderButtons>[0]) => ({
-    ...respond(header),
-    ...hiddenComponentsFlag(declared, served),
-  });
+  declared?: PageLayout["components"],
+): PageLayout {
+  const response: PageLayout = {
+    ...layout,
+    layout: withComponentHeaderButtons(header, served),
+    components: withTableViewPlacements(served, declared ?? served),
+  };
+  if (declared) Object.assign(response, hiddenComponentsFlag(declared, served));
+  return response;
 }

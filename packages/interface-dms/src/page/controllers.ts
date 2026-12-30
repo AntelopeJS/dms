@@ -16,7 +16,6 @@ import {
   calculateFullSlug,
   createCategoryFunction,
   resolveCategoryInfo,
-  RootCategory as createRootCategory,
   validateNotInsideSettings,
 } from "./internal/categories";
 import { internal } from "./categories";
@@ -333,7 +332,7 @@ export function RootCategory(
       `RootCategory id "${id}" is reserved by the built-in Pages/Modules/Settings groups. Choose a different id.`,
     );
   }
-  return createRootCategory(id, {
+  return createCategoryFunction(id, {
     ...options,
     type: options.type ?? "label",
   });

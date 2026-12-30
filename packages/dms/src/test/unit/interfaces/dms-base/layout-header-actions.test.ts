@@ -3,7 +3,7 @@ import { RegisterComponentSlot } from "@antelopejs/interface-dms/component-slots
 import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
 import { Form } from "@antelopejs/interface-dms/base/form-schema";
 import { DefaultLayout } from "@antelopejs/interface-dms/base/layouts";
-import type { PageHeaderButtonSerialized } from "@antelopejs/interface-dms/base/internal/layouts";
+import type { PageHeaderButtonSerialized } from "@antelopejs/interface-dms/component-options/internal/page-layout";
 import type { ComponentInfoSerialized } from "@antelopejs/interface-dms/component";
 import {
   filterLayoutHeaderActions,

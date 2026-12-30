@@ -7,8 +7,7 @@
     "incremental": false,
     "declaration": false,
     "module": "nodenext",
-    "moduleResolution": "nodenext",
-    "types": ["node"]
+    "moduleResolution": "nodenext"
   },
   "include": ["**/*.cjs", "**/*.mjs"]
 }

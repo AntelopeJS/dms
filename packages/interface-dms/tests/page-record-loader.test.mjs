@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import test from "node:test";
 import ts from "typescript";
 import { DefaultLayout } from "../dist/base/layouts.js";
@@ -7,6 +7,7 @@ import {
   readPageRecord,
   withPageRecord,
 } from "../dist/page/internal/page-record.js";
+import { compileVirtual } from "./helpers/compile-virtual.mjs";
 
 const LOADER_FILE = join(import.meta.dirname, "page-record-loader.fixture.ts");
 
@@ -30,7 +31,7 @@ class SiteModel extends BasicDataModel(Site, "sites") {}
  */
 function loaderErrors(loader) {
   const source = `${SITE_MODEL}\nDefaultLayout({ record: ${loader} });\nvoid GetModel; void Site;\n`;
-  const options = {
+  return compileVirtual(LOADER_FILE, source, {
     strict: true,
     noEmit: true,
     skipLibCheck: true,
@@ -38,26 +39,9 @@ function loaderErrors(loader) {
     module: ts.ModuleKind.CommonJS,
     moduleResolution: ts.ModuleResolutionKind.Bundler,
     types: [],
-  };
-  const base = ts.createCompilerHost(options);
-  /** @param {string} file */
-  const isLoader = (file) => resolve(file) === LOADER_FILE;
-  /** @type {ts.CompilerHost} */
-  const host = {
-    ...base,
-    fileExists: (file) => isLoader(file) || base.fileExists(file),
-    readFile: (file) => (isLoader(file) ? source : base.readFile(file)),
-    getSourceFile: (file, language, ...rest) =>
-      isLoader(file)
-        ? ts.createSourceFile(file, source, language)
-        : base.getSourceFile(file, language, ...rest),
-  };
-  const program = ts.createProgram([LOADER_FILE], options, host);
-  return ts
-    .getPreEmitDiagnostics(program, program.getSourceFile(LOADER_FILE))
-    .map((diagnostic) =>
-      ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"),
-    );
+  }).diagnostics.map((diagnostic) =>
+    ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"),
+  );
 }
 
 await test("the loader the TSDoc shows compiles: a model's get answers a PromiseLike of a row", () => {

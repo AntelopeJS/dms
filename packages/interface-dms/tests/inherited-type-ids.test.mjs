@@ -1,27 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  DataType,
-  RegisterDataType,
-} from "../dist/component-options/data-type.js";
+import { RegisterDataType } from "../dist/component-options/data-type.js";
 import {
   collectFileRefs,
   hasFileColumns,
   remapRecordFileKeys,
 } from "../dist/base/helpers/file-refs.js";
 import { validateKanbanOptions } from "../dist/base/table-view/internal/validation.js";
+import { PlainDataType } from "./helpers/plain-data-type.mjs";
 
-class Named extends DataType {
-  defaultInputComponent() {
-    throw new Error("not reached");
-  }
-  getValidation() {
-    throw new Error("not reached");
-  }
-}
-RegisterDataType("toString")(Named);
+RegisterDataType("toString")(PlainDataType);
 
-const columns = { photos: { type: new Named() } };
+const columns = { photos: { type: new PlainDataType() } };
 
 await test("a data type registered under an Object.prototype name is not a file type", async () => {
   assert.equal(hasFileColumns(columns), false);
@@ -39,7 +29,7 @@ await test("a kanban cannot group by a column whose type is registered under an 
     () =>
       validateKanbanOptions(
         "Cards",
-        { columns: { photos: { type: new Named() } } },
+        { columns: { photos: { type: new PlainDataType() } } },
         { groupByField: "photos" },
       ),
     /must be a non-multiple SelectType/,

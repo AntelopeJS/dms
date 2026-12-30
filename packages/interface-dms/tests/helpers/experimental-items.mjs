@@ -1,6 +1,6 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import ts from "typescript";
+import { sourceFiles } from "./docs-api-markers.mjs";
 
 const TAG = "experimental";
 
@@ -94,20 +94,6 @@ export function experimentalItemsIn(text, fileName = "source.ts") {
     }
   }
   return items;
-}
-
-/**
- * @param {string} directory
- * @returns {string[]} The `.ts` files under `directory`, `.d.ts` left out.
- */
-function sourceFiles(directory) {
-  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(directory, entry.name);
-    if (entry.isDirectory()) return sourceFiles(path);
-    return entry.name.endsWith(".ts") && !entry.name.endsWith(".d.ts")
-      ? [path]
-      : [];
-  });
 }
 
 /**
