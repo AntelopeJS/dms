@@ -184,15 +184,15 @@ export const BUILT_STATUS_LOOK: Readonly<
   },
   edited_locally: {
     icon: "i-ph-pencil-simple-fill",
-    text: "text-info",
-    badge: "bg-info text-inverted",
-    outline: "border-info",
-  },
-  built_changed: {
-    icon: "i-ph-arrow-down-bold",
     text: "text-warning",
     badge: "bg-warning text-inverted",
     outline: "border-warning",
+  },
+  built_changed: {
+    icon: "i-ph-arrow-down-bold",
+    text: "text-secondary",
+    badge: "bg-secondary text-inverted",
+    outline: "border-secondary",
   },
   both_changed: {
     icon: "i-ph-warning-fill",
