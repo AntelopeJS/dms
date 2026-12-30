@@ -3,6 +3,7 @@ import { adaptFieldValidationSchema, FormComponents } from "../form-schema";
 import { DefaultDataCompareTypes } from "./compare-types";
 import type { DefaultValue } from "../types";
 import { DataType, getDataTypeId, RegisterDataType } from "./core";
+import { StringType } from "./default/numbers";
 
 /** A field of the rows an `ArrayType` holds, with a column header. */
 export interface ArrayItemField {
@@ -221,7 +222,7 @@ export class KeyValueType extends DataType {
   }
 
   private valueType(): DataType {
-    return this.options.valueType ?? new DefaultTextType();
+    return this.options.valueType ?? new StringType();
   }
 
   protected defaultInputComponent() {
@@ -348,20 +349,5 @@ export class TagsType extends DataType {
         : z.string().min(1);
     const list = z.array(item);
     return this.options.max === undefined ? list : list.max(this.options.max);
-  }
-}
-
-/** The text a key-value pair holds when no value type is given. */
-class DefaultTextType extends DataType {
-  constructor() {
-    super([]);
-  }
-
-  protected defaultInputComponent() {
-    return FormComponents.InputText();
-  }
-
-  getValidation() {
-    return z.string();
   }
 }

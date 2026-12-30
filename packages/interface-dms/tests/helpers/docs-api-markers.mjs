@@ -19,22 +19,22 @@ function isExported(node) {
 
 /**
  * @param {ts.Statement} statement
- * @returns {string[]}
+ * @returns {string[]} The names a top-level statement declares.
  */
-function declaredNames(statement) {
-  if (ts.isVariableStatement(statement))
-    return statement.declarationList.declarations.map((declaration) =>
-      declaration.name.getText(),
+export function declaredNames(statement) {
+  if (ts.isVariableStatement(statement)) {
+    return statement.declarationList.declarations.flatMap((declaration) =>
+      ts.isIdentifier(declaration.name) ? [declaration.name.text] : [],
     );
-  if (
-    (ts.isFunctionDeclaration(statement) ||
-      ts.isClassDeclaration(statement) ||
-      ts.isInterfaceDeclaration(statement) ||
-      ts.isTypeAliasDeclaration(statement)) &&
+  }
+  return (ts.isInterfaceDeclaration(statement) ||
+    ts.isTypeAliasDeclaration(statement) ||
+    ts.isClassDeclaration(statement) ||
+    ts.isFunctionDeclaration(statement) ||
+    ts.isEnumDeclaration(statement)) &&
     statement.name
-  )
-    return [statement.name.text];
-  return [];
+    ? [statement.name.text]
+    : [];
 }
 
 /**

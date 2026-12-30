@@ -88,12 +88,6 @@ export class TenantMemberModel extends BasicDataModel(
    * counts every owner.
    */
   async countOwnersExcluding(excludedUserIds: string[]): Promise<number> {
-    if (excludedUserIds.length === 0) {
-      return this.table
-        .filter((row) => row.key("isTenantOwner").eq(true))
-        .count()
-        .run();
-    }
     return this.table
       .filter((row) =>
         row

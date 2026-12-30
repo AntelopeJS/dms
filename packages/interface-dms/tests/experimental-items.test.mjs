@@ -36,11 +36,19 @@ await test("reads a tag on a declaration, a variable, a member and a function, b
       /** @experimental */
       public slot = 1;
     }
+    /** @experimental */
+    export enum Stage {
+      /** @experimental */
+      Draft = "draft",
+      Live = "live",
+    }
   `;
   assert.deepEqual(experimentalItemsIn(source).toSorted(), [
     "Holder.slot",
     "LIMITS",
     "Mode",
+    "Stage",
+    "Stage.Draft",
     "Wide",
     "Wide.held",
     "reach",
