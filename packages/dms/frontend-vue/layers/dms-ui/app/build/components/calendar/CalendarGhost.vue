@@ -30,7 +30,9 @@ const dragged = computed(() => {
 const paint = computed<CalendarPaint>(() => {
   if (dragged.value) return dragged.value.paint;
   const category = ctx.categories.value.find(
-    (candidate) => !ctx.hiddenCategories.value.has(candidate.id),
+    (candidate) =>
+      candidate.editable !== false &&
+      !ctx.hiddenCategories.value.has(candidate.id),
   );
   return calendarPaint(category?.color);
 });
