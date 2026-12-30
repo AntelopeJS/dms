@@ -5,7 +5,6 @@ import {
   parseDesign,
 } from "@antelopejs/dms-design";
 import { describe, expect, it } from "vitest";
-import { designHealth } from "../layers/dms-ui/app/entries/utils/designHealth";
 import type {
   DesignDocument,
   DesignJsonObject,
@@ -19,6 +18,7 @@ import {
   leftoverSidebarTokens,
   sidebarScheme,
 } from "../layers/dms-ui/app/entries/utils/designStyle";
+import { healthOf } from "./helpers/design-health";
 import { mergeGroup } from "./helpers/mockup-design-values";
 
 const EMPTY: DesignDocument = {
@@ -205,26 +205,14 @@ describe("the dark sidebar's contrast", () => {
   it.each(["tinted", "solid", "outline"] as const)(
     "leaves the Health panel without a finding over the DMS default, in light and dark, with the %s active item (fails when a step of the table reads below AA on the sidebar's background, surface or field)",
     (active) => {
-      const { resolved, increasedContrast } = compileDesign(
+      const compiled = compileDesign(
         [...dms.sources, darkSidebar(active)],
         dms,
       );
-      const values = { ...resolved, increasedContrast };
 
-      expect(
-        designHealth({
-          values,
-          canvasValues: resolved,
-          ownInks: new Set(),
-          computedInks: undefined,
-          issues: [],
-          warnings: [],
-          colorModes: ["light", "dark"],
-          designProblem: undefined,
-        }),
-      ).toEqual([]);
-      expect(resolved.light["--dms-sidebar-bg"]).toBe("#10151a");
-      expect(resolved.dark["--dms-sidebar-bg"]).toBe("#10151a");
+      expect(healthOf(compiled)).toEqual([]);
+      expect(compiled.resolved.light["--dms-sidebar-bg"]).toBe("#10151a");
+      expect(compiled.resolved.dark["--dms-sidebar-bg"]).toBe("#10151a");
     },
   );
 });

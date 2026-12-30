@@ -16,7 +16,8 @@ import {
   FakeResizeObserver,
   message,
   mountPreview,
-  parentWindow,
+  parentIsStudio,
+  parentIsWindow,
   postFromParent,
   unmountPreview,
 } from "./helpers/preview-frame";
@@ -113,22 +114,23 @@ function appliedRules(): Record<string, Record<string, string>> {
   );
 }
 
-describe("the preview applying the variables", () => {
-  beforeEach(() => {
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    Object.defineProperty(window, "parent", {
-      value: parentWindow,
-      configurable: true,
-    });
-  });
+function stubPreviewHost(): void {
+  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  parentIsStudio();
+}
 
-  afterEach(() => {
-    unmountPreview();
-    document.head.innerHTML = "";
-    document.body.innerHTML = "";
-    document.documentElement.removeAttribute("data-dms-preview-variables");
-    vi.unstubAllGlobals();
-  });
+function resetPreviewHost(): void {
+  unmountPreview();
+  document.head.innerHTML = "";
+  document.body.innerHTML = "";
+  document.documentElement.removeAttribute("data-dms-preview-variables");
+  parentIsWindow();
+  vi.unstubAllGlobals();
+}
+
+describe("the preview applying the variables", () => {
+  beforeEach(stubPreviewHost);
+  afterEach(resetPreviewHost);
 
   it("sets light on the root and dark on every dark element, as the compiled design system does, so a dark part of a light page reads the dark values (fails when both schemes land on one selector)", () => {
     mountPreview();
@@ -244,12 +246,8 @@ const SYSTEM_LOGOS = {
 };
 
 describe("the assets of a design system in the variables message", () => {
-  afterEach(() => {
-    unmountPreview();
-    document.head.innerHTML = "";
-    document.body.innerHTML = "";
-    vi.unstubAllGlobals();
-  });
+  beforeEach(stubPreviewHost);
+  afterEach(resetPreviewHost);
 
   it("accepts the stylesheet and the full and folded logos a design system is served at (fails when a system's assets are refused)", () => {
     expect(accepts({ assets: { faces: FACES, logo: SYSTEM_LOGOS } })).toBe(
@@ -343,11 +341,6 @@ describe("the assets of a design system in the variables message", () => {
   );
 
   it("loads the system's fonts into the preview, and drops them with a set that has none (fails when a system's fonts never reach the frame or stay after it)", () => {
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    Object.defineProperty(window, "parent", {
-      value: parentWindow,
-      configurable: true,
-    });
     mountPreview();
     postFromParent(message({ assets: { faces: FACES } }));
     expect(

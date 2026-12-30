@@ -13,6 +13,11 @@ import {
   type MountedViewer,
 } from "./helpers/mockup-runtime";
 import { defined } from "./helpers/defined";
+import {
+  ORDER_DESK_RECTS as RECTS,
+  ORDER_DESK_STATE as STATE,
+  orderDeskSpec as spec,
+} from "./helpers/mockup-order-desk";
 import { FONT } from "./helpers/preview-frame";
 
 const KPI: MockupBlockType = {
@@ -25,36 +30,6 @@ const KPI: MockupBlockType = {
   },
   defaults: {},
 };
-
-function spec(): MockupSpecDocument {
-  return {
-    version: 1,
-    pages: [
-      {
-        id: "orders",
-        title: "Orders",
-        tree: [
-          { id: "revenue", type: "KpiCard", options: { title: "Revenue" } },
-          { id: "orders", type: "KpiCard", options: { title: "Orders" } },
-        ],
-      },
-    ],
-  };
-}
-
-const STATE = mockupState({
-  pages: [
-    mockupPage({
-      options: {},
-      tree: [],
-      paths: { "block-0": "/pages/0/tree/0", "block-1": "/pages/0/tree/1" },
-    }),
-  ],
-});
-const RECTS = [
-  { path: "block-0", rect: { x: 0, y: 40, width: 400, height: 100 } },
-  { path: "block-1", rect: { x: 0, y: 160, width: 400, height: 100 } },
-];
 
 let runtime: MockupRuntime;
 let viewer: MountedViewer;

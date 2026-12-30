@@ -5,8 +5,10 @@ import type {
   MockupEntityState,
   MockupState,
 } from "../../layers/dms-ui/app/entries/utils/mockup";
+import { readCamera } from "./canvas-input";
 import type { FakeDesign } from "./mockup-design-backend";
 import { CUSTOMERS, ORDERS } from "./mockup-entities";
+import { FakeResizeObserver } from "./preview-frame";
 import {
   flush,
   mockupPage,
@@ -163,14 +165,9 @@ export async function pickSize(index: number): Promise<void> {
   await flush();
 }
 
-const VIEWPORT =
-  /translate\(([-\d.e]+)(?:px)?,\s*([-\d.e]+)(?:px)?\)\s*scale\(([-\d.e]+)\)/;
-
 /** Where the diagram's Vue Flow looks from. */
 export function diagramView(): CanvasView {
-  const style = find(".vue-flow__transformationpane")?.style.transform ?? "";
-  const [, x, y, zoom] = VIEWPORT.exec(style) ?? [];
-  return { x: Number(x), y: Number(y), zoom: Number(zoom) };
+  return readCamera(find(".vue-flow__transformationpane")?.style.transform);
 }
 
 /** The tables the diagram draws, by name. */
@@ -210,14 +207,7 @@ export async function mount(
   state: Partial<MockupState>,
   design?: FakeDesign,
 ): Promise<void> {
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
+  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   mountedRuntime = stubMockupRuntime({
     spec: mockupSpec(),
     blocks: [],

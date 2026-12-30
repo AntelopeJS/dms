@@ -11,15 +11,12 @@
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import {
-  computed,
   createApp,
   defineComponent,
   h,
   nextTick,
-  provide,
   reactive,
   ref,
-  watch,
   type App,
   type Component,
   type FunctionalComponent,
@@ -137,17 +134,12 @@ beforeEach(() => {
   document.head.append(style);
   host = document.createElement("div");
   document.body.append(host);
-  vi.stubGlobal("ref", ref);
-  vi.stubGlobal("computed", computed);
-  vi.stubGlobal("watch", watch);
-  vi.stubGlobal("provide", provide);
   vi.stubGlobal("useDmsCookie", () => ref(null));
   vi.stubGlobal("useLeaveGuard", () => ({
     executeGuards: async () => true,
     clearGuards: vi.fn(),
   }));
   vi.stubGlobal("useDmsRoute", () => reactive({ path: "/" }));
-  vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
 });
 
 afterEach(() => {

@@ -4,8 +4,8 @@ import {
   parseDesign,
 } from "@antelopejs/dms-design";
 import { expect, it } from "vitest";
-import { designHealth } from "../layers/dms-ui/app/entries/utils/designHealth";
 import { patchOf } from "../layers/dms-ui/app/entries/utils/designSystemEdits";
+import { healthOf } from "./helpers/design-health";
 
 const RESOLVER = {
   version: "2025.10",
@@ -56,17 +56,8 @@ it.each([
 ])(
   "keeps every text at AA on the %s neutral, as on the DMS default (fails when a text takes a step too close to its surface)",
   (palette) => {
-    const { resolved, increasedContrast, colorModes } = neutralDesign(palette);
-    const findings = designHealth({
-      colorModes,
-      values: { ...resolved, increasedContrast },
-      canvasValues: resolved,
-      ownInks: new Set(),
-      computedInks: undefined,
-      issues: [],
-      warnings: [],
-      designProblem: undefined,
-    });
+    const compiled = neutralDesign(palette);
+    const findings = healthOf(compiled, { colorModes: compiled.colorModes });
 
     expect(findings).toEqual([]);
   },

@@ -1,20 +1,14 @@
 // @vitest-environment jsdom
 import {
-  computed,
-  createSSRApp,
   defineComponent,
   h,
-  provide,
   type Component,
   type FunctionalComponent,
 } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { z } from "zod";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import RecursiveComponent from "../layers/dms-ui/app/components/RecursiveComponent.vue";
 import Composition from "../layers/dms-ui/app/components/composition/Composition.vue";
-import { resolveComponentChildren } from "../layers/dms-ui/app/utils/componentTree";
-import { COMPONENT_PREFIX, registerComponents } from "../layer-components";
 import {
   COMPOSITION_ATOMS,
   MAX_COMPOSITION_DEPTH,
@@ -35,6 +29,13 @@ import HStack from "../layers/dms-layout/app/components/layout/HStack.vue";
 import VStack from "../layers/dms-layout/app/components/layout/VStack.vue";
 import { useRealDataEngine } from "./fixtures/dataEngine";
 import {
+  pageRoot,
+  pageSsrApp,
+  previewIssues as issues,
+  registeredLayerComponents,
+  renderPageHtml,
+} from "./helpers/page-render";
+import {
   atomMarks,
   markedAtoms,
 } from "../layers/dms-ui/app/entries/utils/atoms";
@@ -45,11 +46,7 @@ type Json = z.core.util.JSONType;
 const XSS = '<img src="x" onerror="window.__pwn = 1"><b id="injected">pwn</b>';
 const LEAK = "0;background:url(https://example.invalid/leak)";
 
-const registered = new Map<string, Component>();
-registerComponents({
-  registerComponent: (name, component) =>
-    registered.set(`${COMPONENT_PREFIX}${name}`, component),
-});
+const registered = registeredLayerComponents();
 
 const replaced = new Map<string, Component>();
 
@@ -66,46 +63,25 @@ function registry(name?: string): Component | undefined {
 const Stub: FunctionalComponent = (_, { slots }) =>
   h("span", slots.default?.());
 
-const UAlert: FunctionalComponent<{ title?: string }> = (props, { attrs }) =>
-  h("div", { ...attrs, role: "alert" }, props.title);
-UAlert.props = ["title"];
-
 function compositionPage(
   tree: Json,
   options: { [key: string]: Json } = { tree },
 ) {
-  const [component] = resolveComponentChildren([
-    {
-      id: "composition",
-      component: { componentName: "dms-composition", options },
-    },
-  ]);
-  return () =>
-    h(RecursiveComponent, {
-      component,
-      pageId: "page",
-      componentId: "composition",
-    });
+  return pageRoot("composition", {
+    componentName: "dms-composition",
+    options,
+  });
 }
 
 function appOf(root: () => ReturnType<typeof h>) {
-  const app = createSSRApp(root);
-  app.component("UAlert", UAlert);
-  app.component("UIcon", Stub);
-  app.component("DmsRecursiveComponent", RecursiveComponent);
-  return app;
+  return pageSsrApp(root, (app) => {
+    app.component("UIcon", Stub);
+  });
 }
 
 async function renderPage(tree: Json): Promise<HTMLElement> {
-  const host = document.createElement("div");
-  host.innerHTML = await renderToString(appOf(compositionPage(tree)));
-  return host;
+  return renderPageHtml(appOf(compositionPage(tree)));
 }
-
-const issues = (host: HTMLElement) =>
-  [...host.querySelectorAll("[data-dms-preview-issue]")].map(
-    (issue) => issue.textContent,
-  );
 
 function card(...children: Json[]): Json {
   return {
@@ -119,10 +95,6 @@ const pill = { component: "DmsStatusPill", props: { label: "Gold" } };
 
 beforeEach(() => {
   useRealDataEngine();
-  vi.stubGlobal("computed", computed);
-  vi.stubGlobal("provide", provide);
-  vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
-  vi.stubGlobal("useTranslation", () => ({ processI18n: String }));
   vi.stubGlobal("resolveDmsComponent", registry);
   replaced.clear();
 });

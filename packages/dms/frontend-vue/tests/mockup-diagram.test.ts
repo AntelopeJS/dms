@@ -41,6 +41,12 @@ function table(
   };
 }
 
+const KEYLESS: ExplorerTable = {
+  name: "keyless",
+  badges: [],
+  columns: [{ name: "label", type: "string", role: "plain" }],
+};
+
 type Positions = ReturnType<typeof layOutTables>;
 
 function at(positions: Positions, name: string) {
@@ -280,12 +286,7 @@ describe("the edges of the relations", () => {
   });
 
   it("enters the node itself when the target has no key (fails when the edge points at a handle the node does not draw)", () => {
-    const keyless: ExplorerTable = {
-      name: "keyless",
-      badges: [],
-      columns: [{ name: "label", type: "string", role: "plain" }],
-    };
-    const tables = [keyless, table("pointer", { keylessId: "keyless" })];
+    const tables = [KEYLESS, table("pointer", { keylessId: "keyless" })];
 
     const edges = relationEdges(tables, layOutTables(tables));
 
@@ -425,13 +426,8 @@ describe("the focus of the tables", () => {
   });
 
   it("links a keyless target with no column to light (fails when the node throws on a missing key or lights a column that is no key)", () => {
-    const keyless: ExplorerTable = {
-      name: "keyless",
-      badges: [],
-      columns: [{ name: "label", type: "string", role: "plain" }],
-    };
     const pointer = table("pointer", { keylessId: "keyless" });
-    const focus = focusOf([keyless, pointer], "pointer");
+    const focus = focusOf([KEYLESS, pointer], "pointer");
 
     expect(stateOf(focus, "keyless")).toBe("linked");
     expect(columnsOf(focus, "keyless")).toEqual([]);

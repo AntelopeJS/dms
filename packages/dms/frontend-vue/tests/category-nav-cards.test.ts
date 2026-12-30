@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { computed, ref } from "vue";
+import { ref } from "vue";
 import { useCategoryNavCards } from "../layers/dms-ui/app/entries/composables/navigation/useCategoryNavCards";
 import type { NavBadge } from "../layers/dms-ui/app/entries/composables/navigation/useNavBadges";
 import { useRealDataEngine } from "./fixtures/dataEngine";
@@ -49,8 +49,6 @@ const tree = ref({
 
 beforeEach(() => {
   useRealDataEngine();
-  vi.stubGlobal("computed", computed);
-  vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
   vi.stubGlobal("useSiteLayout", () => ({ siteLayoutTree: tree }));
   vi.stubGlobal("useDmsState", engine.useDmsState);
 });

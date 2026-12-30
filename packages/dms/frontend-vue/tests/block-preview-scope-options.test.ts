@@ -30,7 +30,11 @@ import {
   registerBlockUi,
 } from "./helpers/block-network-runtime";
 import { stubDmsState } from "./helpers/dms-state-stub";
-import { FakeResizeObserver } from "./helpers/preview-frame";
+import {
+  FakeResizeObserver,
+  parentIsStudio,
+  parentIsWindow,
+} from "./helpers/preview-frame";
 
 const FIXTURES = "/api/mockup/desk/pages/home/fixtures";
 const BLOCK_TYPES: PreviewBlockTypes = {
@@ -123,10 +127,7 @@ beforeEach(async () => {
   );
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   stubDmsState(new Map());
-  Object.defineProperty(window, "parent", {
-    value: parentWindow,
-    configurable: true,
-  });
+  parentIsStudio(parentWindow);
   host = document.createElement("div");
   document.body.append(host);
   app = createApp(BlockPreview, { embed: true, blockTypes: BLOCK_TYPES });
@@ -140,10 +141,7 @@ afterEach(() => {
   app?.unmount();
   app = undefined;
   host.remove();
-  Object.defineProperty(window, "parent", {
-    value: window,
-    configurable: true,
-  });
+  parentIsWindow();
   vi.unstubAllGlobals();
 });
 

@@ -221,7 +221,6 @@ export function fakeDesignHistory(
     design.version += 1;
     const made = history.record("you", `Restored version ${found.seq}`);
     made.parent = found.seq;
-    made.document = found.document;
     made.logos = found.logos;
     return { ok: true, data: { seq: made.seq } };
   }

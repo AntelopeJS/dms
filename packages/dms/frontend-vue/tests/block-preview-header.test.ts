@@ -1,15 +1,10 @@
 // @vitest-environment jsdom
 import {
-  computed,
   createApp,
   defineComponent,
   h,
   nextTick,
-  onMounted,
-  provide,
   ref,
-  useTemplateRef,
-  watch,
   type App,
   type FunctionalComponent,
   type Ref,
@@ -35,7 +30,11 @@ import {
 } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import { useRealDataEngine } from "./fixtures/dataEngine";
 import { stubDmsState } from "./helpers/dms-state-stub";
-import { FakeResizeObserver } from "./helpers/preview-frame";
+import {
+  parentIsStudio,
+  parentIsWindow,
+  stubPreviewRuntime,
+} from "./helpers/preview-frame";
 
 const sidebarState = new Map<string, Ref<unknown>>();
 
@@ -109,32 +108,13 @@ const UBreadcrumb: FunctionalComponent<{
 UBreadcrumb.props = ["items"];
 
 function stubRuntime(): void {
-  for (const [name, value] of Object.entries({
-    computed,
-    onMounted,
-    provide,
-    ref,
-    useTemplateRef,
-    watch,
-  })) {
-    vi.stubGlobal(name, value);
-  }
-  vi.stubGlobal("useI18n", () => ({
-    t: String,
-    locale: ref("en"),
-    locales: ref([]),
-    setLocale: vi.fn(),
-  }));
-  vi.stubGlobal("useTranslation", () => ({ processI18n: String }));
-  vi.stubGlobal("useDmsRoute", () => ({ query: {} }));
-  vi.stubGlobal("resolveDmsComponent", (name: string) =>
+  stubPreviewRuntime((name) =>
     name === "DmsPreviewPageHeader"
       ? PreviewPageHeader
       : name === "dms-probe"
         ? Probe
         : undefined,
   );
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   stubDmsState(sidebarState);
   vi.stubGlobal("useDmsCookie", () => ref(false));
   vi.stubGlobal("useConfirm", () => ({ confirm }));
@@ -199,10 +179,7 @@ async function mountPreview(header?: PreviewHeader): Promise<void> {
 beforeEach(() => {
   useRealDataEngine();
   stubRuntime();
-  Object.defineProperty(window, "parent", {
-    value: parentWindow,
-    configurable: true,
-  });
+  parentIsStudio(parentWindow);
   parentWindow.postMessage.mockClear();
   confirm.mockReset();
   navigateDms.mockReset();
@@ -218,10 +195,7 @@ afterEach(() => {
   previewHeaderSelected.value = false;
   previewNavigation.value = undefined;
   sidebarState.clear();
-  Object.defineProperty(window, "parent", {
-    value: window,
-    configurable: true,
-  });
+  parentIsWindow();
   vi.unstubAllGlobals();
 });
 

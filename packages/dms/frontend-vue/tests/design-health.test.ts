@@ -7,7 +7,6 @@ import {
 import { describe, expect, it } from "vitest";
 import {
   designHealth,
-  type HealthFinding,
   type HealthInput,
   healthCount,
   healthPlace,
@@ -15,6 +14,8 @@ import {
   roleFindings,
 } from "../layers/dms-ui/app/entries/utils/designHealth";
 import type { CompiledValues } from "../layers/dms-ui/app/entries/utils/designSystem";
+import { color } from "./helpers/design-color";
+import { healthSummary as summary } from "./helpers/design-health";
 
 const dmsDefault = dmsDefaultDesign();
 
@@ -27,17 +28,6 @@ function compiled(project?: DesignSource): CompiledValues {
 }
 
 const COMPILED_DMS_DEFAULT = compiled();
-
-const color = (hex: string) => ({
-  $type: "color",
-  $value: {
-    colorSpace: "srgb",
-    components: [1, 3, 5].map(
-      (at) => Number.parseInt(hex.slice(at, at + 2), 16) / 255,
-    ),
-    hex,
-  },
-});
 
 /** Lime primary, its label set by the project, and an increased contrast that darkens the fill under it. */
 function limeWithDarkerFillAtIncreasedContrast(): DesignSource {
@@ -137,13 +127,6 @@ function input(overrides: Partial<HealthInput> = {}): HealthInput {
     ...overrides,
   };
 }
-
-const summary = (findings: HealthFinding[]) =>
-  findings.map((finding) =>
-    finding.kind === "contrast"
-      ? `${finding.severity} ${finding.pair} ${finding.role} ${finding.scheme}${finding.contrast === "increased" ? " increased" : ""} ${finding.ratio}`
-      : `${finding.severity} ${finding.kind}`,
-  );
 
 describe("the design system's health", () => {
   it("reports nothing on the DMS default, whose every pair reads at AA (fails when a pair at AA is reported)", () => {

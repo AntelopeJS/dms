@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fakeDesign } from "./helpers/mockup-design-backend";
+import { designModeDriver } from "./helpers/mockup-design-mode";
 import {
   fakeDesignHistory,
   type FakeDesignHistory,
@@ -15,17 +16,14 @@ import {
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
-import { settle } from "./helpers/mockup-waits";
 
 let runtime: MockupRuntime;
 let viewer: MountedViewer;
 let history: FakeDesignHistory;
 
-const find = (selector: string) =>
-  viewer.host.querySelector<HTMLElement>(selector);
-const findAll = (selector: string) => [
-  ...viewer.host.querySelectorAll<HTMLElement>(selector),
-];
+const { find, findAll, settle, openDesign } = designModeDriver(
+  () => viewer.host,
+);
 
 async function click(selector: string): Promise<void> {
   find(selector)?.click();
@@ -41,9 +39,7 @@ async function mount(platform = false): Promise<void> {
   await viewer.publish("state", mockupState());
   await viewer.say({ type: "ready" });
   await settle();
-  await click(
-    '[data-dms-mockup-mode-switch] [aria-label="dms.mockup.mode_design"]',
-  );
+  await openDesign();
 }
 
 const RIGHT_DRAWER =

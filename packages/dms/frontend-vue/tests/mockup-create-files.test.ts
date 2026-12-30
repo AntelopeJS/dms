@@ -2,20 +2,10 @@
 import { nextTick } from "vue";
 import { expect, it } from "vitest";
 import { MAX_REFERENCE_BYTES } from "../layers/dms-ui/app/entries/mockups/references";
+import { fileOf } from "./helpers/file-of-size";
 import { click, mountNewPage } from "./helpers/mockup-cards-runtime";
 
 const MIB = 1024 * 1024;
-
-/** A file of the given name that reports `size` bytes, without allocating them. */
-function fileOf(name: string, size = 1): File {
-  const file = new File([], name);
-  Object.defineProperty(file, "size", { value: size });
-  return file;
-}
-
-function openForm(): Promise<HTMLElement> {
-  return mountNewPage();
-}
 
 function pick(root: HTMLElement, files: File[]): void {
   const input = root.querySelector(
@@ -42,7 +32,7 @@ const listed = (root: HTMLElement) =>
   );
 
 it("lists what is picked with its size, says why a refused file was not added, and lets each file be removed (fails on a refused file that is listed anyway, a refusal with no message, or a remove button that drops another file)", async () => {
-  const root = await openForm();
+  const root = await mountNewPage();
 
   pick(root, [
     fileOf("a.png", 2048),
@@ -64,7 +54,7 @@ it("lists what is picked with its size, says why a refused file was not added, a
 });
 
 it("takes files dropped on the zone as it takes picked ones, and labels the zone for a screen reader (fails on a drop that does nothing, a zone with no accessible name, or a drop zone with no file picker)", async () => {
-  const root = await openForm();
+  const root = await mountNewPage();
   const zone = root.querySelector("[data-dms-mockup-new-dropzone]");
   if (!(zone instanceof HTMLElement)) throw new Error("no drop zone");
 
@@ -79,7 +69,7 @@ it("takes files dropped on the zone as it takes picked ones, and labels the zone
 });
 
 it("says why each file of a drop was not added, for that drop alone (fails on a file of another type dropped without a word, or a message left from the drop before)", async () => {
-  const root = await openForm();
+  const root = await mountNewPage();
   const problems = () =>
     [...root.querySelectorAll("[data-dms-mockup-new-files-problems] > *")].map(
       (line) => line.textContent?.trim().split(" was ")[0],

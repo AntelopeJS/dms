@@ -1,19 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { defu } from "defu";
 import { createSSRApp, defineComponent, h, reactive, ref } from "vue";
 import { renderToString } from "vue/server-renderer";
 import dmsAppConfig from "../layers/dms-layout/app/app.config";
 import { themeOverride } from "../layers/dms-ui/app/entries/utils/atoms";
-
-function stubAppConfigFromLayers(...layers: object[]) {
-  const merged = reactive(
-    defu(
-      {},
-      ...[...layers, dmsAppConfig].map((layer) => structuredClone(layer)),
-    ),
-  );
-  vi.stubGlobal("useDmsAppConfig", () => merged);
-}
+import { stubAppConfigFromLayers } from "./helpers/app-config-layers";
 
 afterEach(() => {
   vi.unstubAllGlobals();

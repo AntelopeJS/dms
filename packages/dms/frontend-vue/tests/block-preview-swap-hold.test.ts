@@ -12,6 +12,7 @@ import {
 } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import {
   parentIsStudio,
+  parentIsWindow,
   parentWindow,
   postFromParent,
 } from "./helpers/preview-frame";
@@ -73,10 +74,7 @@ beforeEach(() => {
 afterEach(() => {
   app?.unmount();
   app = undefined;
-  Object.defineProperty(window, "parent", {
-    value: window,
-    configurable: true,
-  });
+  parentIsWindow();
   vi.unstubAllGlobals();
 });
 

@@ -8,7 +8,7 @@ import { flush, type MountedViewer } from "./helpers/mockup-runtime";
 let viewer: MountedViewer;
 
 const driver = overviewDriver(() => viewer);
-const { find, press, pointer, camera } = driver;
+const { find, press, drag, camera } = driver;
 
 afterEach(() => {
   viewer.unmount();
@@ -30,18 +30,6 @@ const chosen = () =>
 
 async function click(selector: string): Promise<void> {
   defined(find(selector)).click();
-  await flush();
-}
-
-/** Drags with the left button on `target`, from `from` to `to`, and lets go. */
-async function drag(
-  target: HTMLElement | null,
-  from: { x: number; y: number },
-  to: { x: number; y: number },
-): Promise<void> {
-  target?.dispatchEvent(pointer("pointerdown", from, { button: 0 }));
-  target?.dispatchEvent(pointer("pointermove", to));
-  target?.dispatchEvent(pointer("pointerup", to));
   await flush();
 }
 

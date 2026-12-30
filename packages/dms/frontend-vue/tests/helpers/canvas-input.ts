@@ -1,3 +1,5 @@
+import { afterEach, describe, expect, it } from "vitest";
+
 /** A rectangle of the screen, as `getBoundingClientRect` reports it. */
 export interface Box {
   left: number;
@@ -15,6 +17,15 @@ export interface CameraReading {
   x: number;
   y: number;
   zoom: number;
+}
+
+const CAMERA_TRANSFORM =
+  /translate\(([-\d.e]+)(?:px)?,\s*([-\d.e]+)(?:px)?\)\s*scale\(([-\d.e]+)\)/;
+
+/** Parses `{ x, y, zoom }` from a CSS `translate(x, y) scale(zoom)` transform string. */
+export function readCamera(transform?: string): CameraReading {
+  const [, x, y, zoom] = CAMERA_TRANSFORM.exec(transform ?? "") ?? [];
+  return { x: Number(x), y: Number(y), zoom: Number(zoom) };
 }
 
 /** One canvas of the product, driven through the wheel and read back through its camera. */
@@ -419,4 +430,31 @@ export async function judge(
     ),
   );
   return failures;
+}
+
+/** One canvas registered in a matrix test suite. */
+export interface CanvasMatrixEntry {
+  name: string;
+  mount: () => Promise<{ harness: CanvasHarness }>;
+}
+
+/** Runs `CANVAS_CASES` against every canvas in `canvases`, unmounting each after its test. */
+export function describeCanvases(canvases: readonly CanvasMatrixEntry[]): void {
+  let mounted: CanvasHarness | undefined;
+
+  afterEach(() => {
+    mounted?.unmount();
+    mounted = undefined;
+  });
+
+  describe.each(canvases)("$name", ({ mount }) => {
+    it.each(CANVAS_CASES)(
+      "$name (fails when $failsWhen)",
+      async (canvasCase: CanvasCase) => {
+        mounted = (await mount()).harness;
+
+        expect(await judge(mounted, canvasCase)).toEqual([]);
+      },
+    );
+  });
 }

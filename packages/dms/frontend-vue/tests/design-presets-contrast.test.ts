@@ -14,15 +14,10 @@ import {
 import { describe, expect, it } from "vitest";
 import {
   AA_CONTRAST,
-  designHealth,
-  type HealthFinding,
   resolvedColour,
 } from "../layers/dms-ui/app/entries/utils/designHealth";
-import type {
-  CompiledValues,
-  DesignValues,
-} from "../layers/dms-ui/app/entries/utils/designSystem";
 import { contrastRatio } from "../layers/dms-ui/app/entries/utils/designSystemView";
+import { healthOf, healthSummary as summary } from "./helpers/design-health";
 
 const dmsDefault = dmsDefaultDesign();
 
@@ -73,35 +68,8 @@ function shown(
     : surfaceTextsOverCanvas(variables, surface);
 }
 
-function contrastFindings(
-  values: CompiledValues,
-  canvasValues: DesignValues,
-): HealthFinding[] {
-  return designHealth({
-    values,
-    canvasValues,
-    ownInks: new Set(),
-    computedInks: undefined,
-    issues: [],
-    warnings: [],
-    colorModes: ["light", "dark"],
-    designProblem: undefined,
-  });
-}
-
-const summary = (findings: readonly HealthFinding[]) =>
-  findings.map((finding) =>
-    finding.kind === "contrast"
-      ? `${finding.severity} ${finding.pair} ${finding.role} ${finding.scheme}${finding.contrast === "increased" ? " increased" : ""} ${finding.ratio}`
-      : `${finding.severity} ${finding.kind}`,
-  );
-
 describe.each(DESIGN_PRESETS)("the %s preset", (id) => {
   const compiled = compilePreset(id);
-  const values: CompiledValues = {
-    ...compiled.resolved,
-    increasedContrast: compiled.increasedContrast,
-  };
   const { colorModes } = compiled;
 
   it("reads every surface the Health panel measures in each mode it supports, a translucent one as its worst case over the canvas, and the sidebar's active text as a #rrggbb, so no pair goes unchecked (fails when a surface is a gradient the check skips, or a translucent one is measured on its own colour)", () => {
@@ -121,16 +89,12 @@ describe.each(DESIGN_PRESETS)("the %s preset", (id) => {
   });
 
   it("has no contrast finding in any mode it supports, at normal and at increased contrast (fails when a text, a label on a fill or the sidebar reads below 4.5:1)", () => {
-    const atIncreasedContrast = contrastFindings(
-      values,
-      compiled.increasedContrast,
-    ).filter(
+    const atIncreasedContrast = healthOf(compiled, {
+      canvasValues: compiled.increasedContrast,
+    }).filter(
       (finding) => finding.kind !== "contrast" || finding.pair !== "on-fill",
     );
-    const findings = [
-      ...contrastFindings(values, compiled.resolved),
-      ...atIncreasedContrast,
-    ].filter(
+    const findings = [...healthOf(compiled), ...atIncreasedContrast].filter(
       (finding) =>
         finding.kind !== "contrast" || colorModes.includes(finding.scheme),
     );

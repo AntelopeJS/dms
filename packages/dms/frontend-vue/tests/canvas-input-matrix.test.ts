@@ -2,43 +2,27 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
   CANVAS_CASES,
+  describeCanvases,
   judge,
-  type CanvasCase,
   type CanvasHarness,
 } from "./helpers/canvas-input";
 import { mountSharedHandlerCanvas } from "./helpers/canvas-input-engines";
 
-interface Canvas {
-  name: string;
-  mount: () => Promise<{ harness: CanvasHarness }>;
-}
-
-const CANVASES: readonly Canvas[] = [
+describeCanvases([
   {
     name: "the shared handler on a fake camera",
     mount: async () => mountSharedHandlerCanvas(),
   },
-];
-
-let mounted: CanvasHarness | undefined;
-
-afterEach(() => {
-  mounted?.unmount();
-  mounted = undefined;
-});
-
-describe.each(CANVASES)("$name", ({ mount }) => {
-  it.each(CANVAS_CASES)(
-    "$name (fails when $failsWhen)",
-    async (canvasCase: CanvasCase) => {
-      mounted = (await mount()).harness;
-
-      expect(await judge(mounted, canvasCase)).toEqual([]);
-    },
-  );
-});
+]);
 
 describe("the matrix itself", () => {
+  let mounted: CanvasHarness | undefined;
+
+  afterEach(() => {
+    mounted?.unmount();
+    mounted = undefined;
+  });
+
   const find = (name: string) => {
     const found = CANVAS_CASES.find((candidate) => candidate.name === name);
     if (!found) throw new Error(`no case ${name}`);

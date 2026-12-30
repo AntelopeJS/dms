@@ -17,9 +17,15 @@ import {
   refresh,
 } from "./helpers/mockup-cards-runtime";
 
-async function typeTitle(root: HTMLElement, value: string): Promise<void> {
-  const input = root.querySelector("[data-dms-mockup-rename-title]");
-  if (!(input instanceof HTMLInputElement)) throw new Error("no title input");
+async function typeIn(
+  root: HTMLElement,
+  field: "title" | "name",
+  value: string,
+): Promise<void> {
+  const selector = `[data-dms-mockup-rename-${field}]`;
+  const input = root.querySelector(selector);
+  if (!(input instanceof HTMLInputElement))
+    throw new Error(`no ${field} input`);
   input.value = value;
   input.dispatchEvent(new Event("input"));
   await nextTick();
@@ -86,13 +92,6 @@ it("renames through a form that sends only what changed and refuses a name the A
   const root = await mountCards([built, draft]);
   await click(menuItem(card(root, "bike-rental"), "Rename"));
   const save = () => root.querySelector("[data-dms-mockup-rename-save]");
-  const type = async (selector: string, value: string) => {
-    const input = root.querySelector(selector);
-    if (!(input instanceof HTMLInputElement)) throw new Error(selector);
-    input.value = value;
-    input.dispatchEvent(new Event("input"));
-    await nextTick();
-  };
 
   expect(save()?.hasAttribute("disabled")).toBe(true);
   expect(
@@ -101,15 +100,15 @@ it("renames through a form that sends only what changed and refuses a name the A
       ?.getAttribute("maxlength"),
   ).toBe("120");
 
-  await type("[data-dms-mockup-rename-name]", "Not A Slug");
+  await typeIn(root, "name", "Not A Slug");
   expect(save()?.hasAttribute("disabled")).toBe(true);
   expect(root.querySelector("[data-modal]")?.textContent).toContain("reserved");
-  await type("[data-dms-mockup-rename-name]", "example");
+  await typeIn(root, "name", "example");
   expect(save()?.hasAttribute("disabled")).toBe(true);
-  await type("[data-dms-mockup-rename-name]", "new");
+  await typeIn(root, "name", "new");
   expect(save()?.hasAttribute("disabled")).toBe(true);
 
-  await type("[data-dms-mockup-rename-name]", "bike-hire");
+  await typeIn(root, "name", "bike-hire");
   expect(save()?.hasAttribute("disabled")).toBe(false);
 
   authFetch.mockResolvedValue({ name: "bike-hire" });
@@ -134,7 +133,7 @@ it("leaves the form opened since on another mockup alone when a slow rename ends
     }),
   );
   await click(menuItem(card(root, "bike-rental"), "Rename"));
-  await typeTitle(root, "Bike hire");
+  await typeIn(root, "title", "Bike hire");
   root
     .querySelector("[data-dms-mockup-rename-form]")
     ?.dispatchEvent(new Event("submit", { cancelable: true }));
@@ -144,7 +143,7 @@ it("leaves the form opened since on another mockup alone when a slow rename ends
   );
   await click(cancel ?? root);
   await click(menuItem(card(root, "stations-map"), "Rename"));
-  await typeTitle(root, "Stations");
+  await typeIn(root, "title", "Stations");
 
   answer({ name: "bike-rental" });
   await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
@@ -157,10 +156,7 @@ it("leaves the form opened since on another mockup alone when a slow rename ends
 it("keeps the rename form open and reports the failure when the API refuses (fails on closing the form or reading the list again after a refused rename)", async () => {
   const root = await mountCards([built]);
   await click(menuItem(card(root, "bike-rental"), "Rename"));
-  const title = root.querySelector("[data-dms-mockup-rename-title]");
-  if (!(title instanceof HTMLInputElement)) throw new Error("no title input");
-  title.value = "Bike hire";
-  title.dispatchEvent(new Event("input"));
+  await typeIn(root, "title", "Bike hire");
   authFetch.mockRejectedValue(new Error("conflict"));
 
   root

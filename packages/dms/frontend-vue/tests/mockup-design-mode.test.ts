@@ -395,19 +395,11 @@ describe("a seed colour applied in the Design system mode", () => {
       "text-highlighted": color(dark.ink),
       "text-muted": color("#a3abb3"),
     };
-    viewer.unmount();
-    vi.unstubAllGlobals();
-    runtime = stubMockupRuntime({
-      design: fakeDesign({
-        theme: {},
-        tokens: { base: {}, light: {}, dark: { ui } },
-      }),
+    runtime.design = fakeDesign({
+      theme: {},
+      tokens: { base: {}, light: {}, dark: { ui } },
     });
-    viewer = await mountViewer({ UColorPicker });
-    await viewer.publish("state", mockupState());
-    await viewer.say({ type: "ready" });
-    await settle();
-    await openDesign();
+    await remount();
     await typeColor("[data-dms-design-seed]", "#0a7fc0");
     find("[data-dms-design-seed-apply]")?.click();
     await settle();

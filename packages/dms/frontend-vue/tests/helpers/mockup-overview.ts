@@ -14,7 +14,9 @@ import type {
 } from "../../layers/dms-ui/app/entries/utils/mockup";
 import { captureKey } from "../../layers/dms-ui/app/entries/utils/mockupCaptures";
 import type { MockupAnnotation } from "../../layers/dms-ui/app/entries/utils/mockupAnnotations";
+import { readCamera } from "./canvas-input";
 import { defined } from "./defined";
+import { resizeAll, stubObservers } from "./fake-observers";
 import { fakeFingerprint } from "./mockup-design-fingerprint";
 import type { FakePageCapturesOptions } from "./mockup-page-captures-backend";
 import { FakeMockupFeed } from "./mockup-feed-backend";
@@ -28,19 +30,6 @@ import {
   type MockupRuntime,
   type MountedViewer,
 } from "./mockup-runtime";
-
-type SizeCallback = (entries: unknown[]) => void;
-
-const sizeCallbacks: SizeCallback[] = [];
-
-class FakeResizeObserver {
-  constructor(callback: SizeCallback) {
-    sizeCallbacks.push(callback);
-  }
-  observe(): void {}
-  unobserve(): void {}
-  disconnect(): void {}
-}
 
 /** The size the browser reports for the overview's viewport. */
 export const VIEWPORT = { width: 1200, height: 800 };
@@ -72,9 +61,8 @@ export async function mountOverviewViewer(
   pages: MockupPageState[] = overviewPages(count),
   captures?: FakePageCapturesOptions,
 ): Promise<{ viewer: MountedViewer; runtime: MockupRuntime }> {
-  sizeCallbacks.length = 0;
   const runtime = stubMockupRuntime({ notes, query, captures });
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  stubObservers();
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: query.includes("reduce"),
     addEventListener: () => undefined,
@@ -97,7 +85,7 @@ export async function remountOverviewViewer(
   state: MockupState = mockupState({ pages: overviewPages(count) }),
 ): Promise<MountedViewer> {
   viewer.unmount();
-  sizeCallbacks.length = 0;
+  stubObservers();
   FakeMockupFeed.instances = [];
   const next = await mountViewer();
   await next.publish("state", state);
@@ -278,15 +266,8 @@ export function liveFrames(
 
 /** Where the canvas looks from and where each frame is on the screen, as their styles draw them. */
 function canvasGeometry(find: Find) {
-  function camera() {
-    const style =
-      find("[data-dms-mockup-overview-world]")?.style.transform ?? "";
-    const [, x, y, zoom] =
-      /translate\(([\d.e-]+)px, ([\d.e-]+)px\) scale\(([\d.e-]+)\)/.exec(
-        style,
-      ) ?? [];
-    return { x: Number(x), y: Number(y), zoom: Number(zoom) };
-  }
+  const camera = () =>
+    readCamera(find("[data-dms-mockup-overview-world]")?.style.transform);
 
   function frameRect(id: string) {
     const style = find(`[data-dms-mockup-overview-frame="${id}"]`)?.style;
@@ -355,9 +336,7 @@ export function overviewDriver(current: () => MountedViewer) {
   const frames = liveFrames(find, findAll);
 
   async function measure(): Promise<void> {
-    for (const callback of sizeCallbacks) {
-      callback([{ contentRect: VIEWPORT }]);
-    }
+    resizeAll(VIEWPORT.width, VIEWPORT.height);
     await flush();
   }
 
@@ -369,6 +348,17 @@ export function overviewDriver(current: () => MountedViewer) {
     overview,
     press,
     pointer,
+    /** Drags with the left button on `target`, from `from` to `to`, and lets go. */
+    drag: async (
+      target: HTMLElement | null,
+      from: { x: number; y: number },
+      to: { x: number; y: number },
+    ): Promise<void> => {
+      target?.dispatchEvent(pointer("pointerdown", from, { button: 0 }));
+      target?.dispatchEvent(pointer("pointermove", to));
+      target?.dispatchEvent(pointer("pointerup", to));
+      await flush();
+    },
     openOverview: async (options: { boot?: boolean } = {}): Promise<void> => {
       find('[data-dms-mockup-crumb="diagram"]')?.click();
       await flush();

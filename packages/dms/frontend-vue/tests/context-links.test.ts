@@ -118,9 +118,6 @@ async function renderTopList(): Promise<string> {
 describe("a TopList row link", () => {
   beforeEach(() => {
     vi.stubGlobal("useI18n", () => ({ locale: ref("en-US"), t: String }));
-    vi.stubGlobal("useTranslation", () => ({
-      processI18n: (text: string) => text,
-    }));
     vi.stubGlobal("useComponentEvent", () => ({}));
     vi.stubGlobal("useWatch", () => ({ state: ref({}) }));
   });
@@ -148,11 +145,6 @@ const mountTargets = () =>
 describe("a link row action", () => {
   beforeEach(() => {
     vi.stubGlobal("useToast", () => ({ add: vi.fn() }));
-    vi.stubGlobal("useTranslation", () => ({
-      processI18n: (text: string) => text,
-      processApiMessage: (text: string) => text,
-    }));
-    vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
     vi.stubGlobal("useModal", () => ({ open: vi.fn() }));
     vi.stubGlobal("useDrawer", () => ({ open: vi.fn() }));
     vi.stubGlobal("useExportJob", () => ({ runJob: vi.fn() }));

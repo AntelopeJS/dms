@@ -49,7 +49,7 @@ describe("the camera of the Design system canvas on a selection", () => {
     tab?.find(`[data-dms-component-card="${id}"]`)?.click();
 
   it("stays where it is on a click on a card, and fits the card the search selects (fails when a click on the canvas fits the camera, or a pick in the search stops fitting)", async () => {
-    tab = await mountTab("design", undefined, CANVAS_BLOCKS, undefined, {
+    tab = await mountTab(undefined, CANVAS_BLOCKS, undefined, {
       cardLayout: true,
     });
     const before = tab.camera();

@@ -1,5 +1,6 @@
 import { vi } from "vitest";
 import { ref, shallowRef } from "vue";
+import { isString } from "../../layers/dms-core/app/utils/type-check";
 import { useComponentsCanvas } from "../../layers/dms-ui/app/entries/composables/block-preview/useComponentsCanvas";
 import { buildCanvasCards } from "../../layers/dms-ui/app/entries/utils/designComposition";
 import type { MockupMode } from "../../layers/dms-ui/app/entries/utils/mockupModes";
@@ -93,11 +94,18 @@ export const CANVAS_BLOCKS: MockupBlockType[] = [
   block("Dashboard", "Dashboard", "organism", ["KpiRow"]),
 ];
 
-export function makeCanvas(mode: MockupMode = "design") {
+export function makeCanvas(
+  modeOrExtra:
+    MockupMode | Partial<Parameters<typeof useComponentsCanvas>[0]> = "design",
+) {
   vi.stubGlobal("useDmsState", <T>(_key: string, init: () => T) => ref(init()));
+  const extra = isString(modeOrExtra)
+    ? { mode: ref<MockupMode>(modeOrExtra) }
+    : modeOrExtra;
   return useComponentsCanvas({
     name: "shop",
-    mode: ref<MockupMode>(mode),
+    mode: ref<MockupMode>("design"),
     cards: shallowRef(buildCanvasCards(CANVAS_BLOCKS, [])),
+    ...extra,
   });
 }

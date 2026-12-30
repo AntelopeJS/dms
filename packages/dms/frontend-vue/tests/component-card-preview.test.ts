@@ -38,22 +38,16 @@ const TABLE = defined(CARDS.byId("block:TableView"));
 const SPACER = defined(CARDS.byId("block:Spacer"));
 const FLEET_TABLE = defined(CARDS.byId("component:TableView"));
 const METER = defined(CARDS.byId("component:SeatMeter"));
-const SAMPLE = {
+const tableSample = (id: string, label: string, caption: string) => ({
   kind: "block" as const,
   type: "TableView",
-  id: "default",
-  label: "Table",
-  tree: { type: "TableView", options: { caption: "Orders" } },
+  id,
+  label,
+  tree: { type: "TableView", options: { caption } },
   fixtures: {},
-};
-const KANBAN_SAMPLE = {
-  kind: "block" as const,
-  type: "TableView",
-  id: "kanban",
-  label: "Kanban",
-  tree: { type: "TableView", options: { caption: "Board" } },
-  fixtures: {},
-};
+});
+const SAMPLE = tableSample("default", "Table", "Orders");
+const KANBAN_SAMPLE = tableSample("kanban", "Kanban", "Board");
 
 const METER_SAMPLE = {
   kind: "component" as const,
@@ -168,10 +162,6 @@ beforeEach(() => {
   ticks = [];
   isTile = ref(false);
   stubObservers();
-  vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
-  vi.stubGlobal("useTranslation", () => ({
-    processI18n: (text: string) => text,
-  }));
 });
 
 afterEach(() => {
@@ -284,10 +274,6 @@ describe("a card's preview after a failed one", () => {
 });
 
 describe("a module component card's live preview", () => {
-  const drawnOf = () =>
-    host
-      .querySelector("[data-test-block-preview]")
-      ?.getAttribute("data-test-block-preview");
   const allowedOf = () =>
     host
       .querySelector("[data-test-block-preview]")
@@ -311,7 +297,7 @@ describe("a module component card's live preview", () => {
     await show(METER);
 
     expect(hasPreview()).toBe(true);
-    expect(drawnOf()).toBe("SeatMeter");
+    expect(drawn()).toBe("SeatMeter");
     expect(allowedOf()).toBe("SeatMeter");
   });
 

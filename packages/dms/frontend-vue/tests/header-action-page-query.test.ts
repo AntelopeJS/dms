@@ -10,7 +10,6 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  computed,
   createApp,
   defineComponent,
   h,
@@ -35,6 +34,7 @@ import {
   type PageHeaderActionsOptions,
 } from "../layers/dms-ui/app/composables/layout/usePageHeaderActions";
 import { refreshPageBlocks } from "../layers/dms-ui/app/utils/blockRefresh";
+import { HeaderButtonStub as ButtonStub } from "./helpers/header-button-stub";
 import { stubMiscActions } from "./helpers/misc-runtime";
 import type PageHeaderActionsOutlet from "../layers/dms-layout/app/entries/components/layout/PageHeaderActionsOutlet";
 import type { LocationQuery } from "#dms/frontend-module";
@@ -56,21 +56,6 @@ const rawFetch = vi.fn(async () => ({
 const authFetch = Object.assign(vi.fn(), { raw: rawFetch });
 const downloads: string[] = [];
 
-const ButtonStub = defineComponent({
-  props: { label: String, disabled: Boolean, onClick: Function, to: String },
-  setup: (props) => () =>
-    h(
-      "button",
-      {
-        disabled: props.disabled,
-        "data-to": props.to,
-        onClick: () => {
-          props.onClick?.();
-        },
-      },
-      props.label,
-    ),
-});
 const SlotStub: FunctionalComponent = (_, { slots }) => slots.default?.();
 
 let app: App | undefined;
@@ -97,7 +82,6 @@ beforeEach(() => {
     },
   );
   vi.stubGlobal("useAuthFetch", () => ({ $authFetch: authFetch }));
-  vi.stubGlobal("computed", computed);
   vi.stubGlobal("useTranslation", () => ({
     processApiMessage: (value: string) => value,
     processI18n: (value: string, params?: NamedValue) =>
@@ -108,7 +92,6 @@ beforeEach(() => {
         ),
       ),
   }));
-  vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
   vi.stubGlobal("useDmsRoute", () => route);
   vi.stubGlobal("useDmsRouter", () => ({ replace: vi.fn() }));
   vi.stubGlobal("useSiteLayout", () => ({

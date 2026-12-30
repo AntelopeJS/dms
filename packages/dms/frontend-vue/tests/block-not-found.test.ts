@@ -9,7 +9,6 @@
  */
 import {
   type Component,
-  computed,
   createApp,
   defineComponent,
   h,
@@ -97,7 +96,6 @@ beforeEach(async () => {
     failure(404, { code: "unknown_workspace", message: "No such workspace" }),
   );
   answers.set("/api/kpis?workspace=down", failure(500));
-  vi.stubGlobal("computed", computed);
   vi.stubGlobal("useI18n", () => ({
     t: (key: string) => `t(${key})`,
     locale: ref("en"),

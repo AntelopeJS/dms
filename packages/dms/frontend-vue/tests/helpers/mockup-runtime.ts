@@ -18,7 +18,6 @@ import {
   type App,
   type Component,
   type FunctionalComponent,
-  type Ref,
   type ShallowRef,
 } from "vue";
 import { vi, type Mock } from "vitest";
@@ -150,7 +149,6 @@ function moveRoute(
 interface RuntimeOptions {
   /** The viewer's URL query, on the path of the mockup `demo`: by default the first page of {@link mockupSpec} open, not the Overview. */
   query?: Record<string, string>;
-  mockups?: Array<{ name: string; title?: string; pages: number }>;
   spec?: MockupSpecDocument;
   blocks?: MockupBlockType[];
   /** The notes the fake backend starts with. */
@@ -192,8 +190,6 @@ export interface MockupRuntime {
   route: { path: string; query: Record<string, string> };
   /** The queries the viewer pushed, oldest first: each one an entry of the browser's history. */
   pushes: Record<string, string>[];
-  /** The language the dashboard shows the viewer in, which the preview follows for a page that names none. */
-  locale: Ref<string>;
   /** Has the fake backend answer the requests `answer` gives an answer to, before it answers any other. */
   intercept: (answer: RequestInterceptor) => void;
   /**
@@ -254,19 +250,6 @@ function answerSpec(file: MockupRuntime["file"], init?: FakeRequest) {
     digest: `d${file.version}`,
     writtenBy: file.writtenBy,
   };
-}
-
-/** The answer of `GET /api/mockup`: each of `options.mockups` as a draft. */
-function mockupList(options: RuntimeOptions) {
-  const results = (options.mockups ?? []).map((mockup) => ({
-    ...mockup,
-    openComments: 0,
-    updatedAt: "2026-11-13T10:00:00.000Z",
-    captures: {},
-    status: "draft",
-    relatedPages: [],
-  }));
-  return { results, total: results.length };
 }
 
 /** Stubs the confirmation dialog: each one opened is recorded and given the answer set, and runs its `onConfirm` once answered yes. */
@@ -331,7 +314,7 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
       captureUploads.push(uploadOf(init));
       return { capturedAt: "2026-11-13T10:00:00.000Z" };
     }
-    if (url === "/api/mockup") return mockupList(options);
+    if (url === "/api/mockup") return { results: [], total: 0 };
     if (url === CATALOG_URL) return { blocks: options.blocks ?? [] };
     if (url === SPEC_URL) return answerSpec(file, init);
     if (url.startsWith(LOCKS_URL)) {
@@ -415,7 +398,6 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
     toasts,
     route,
     pushes,
-    locale,
     intercept: (answer) => interceptors.push(answer),
     confirms: stubConfirm(),
   };

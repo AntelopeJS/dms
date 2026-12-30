@@ -30,7 +30,6 @@ async function mountDesign(
   named?: string,
 ): Promise<MountedTab> {
   const mounted = await mountTab(
-    "design",
     undefined,
     CANVAS_BLOCKS,
     (design) => {
@@ -153,7 +152,6 @@ describe("the canvas of the Design system tab", () => {
 
   it("shows the loading or failed status in the board's place in the world, over no card, and leaves the board out of the world (fails when the status covers the whole canvas, or the missing board still holds a frame)", async () => {
     const mounted = await mountTab(
-      "design",
       undefined,
       CANVAS_BLOCKS,
       (design) => {

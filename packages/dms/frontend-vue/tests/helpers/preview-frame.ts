@@ -1,5 +1,13 @@
 import { vi } from "vitest";
-import { createApp, defineComponent, h, shallowRef, type App } from "vue";
+import {
+  createApp,
+  defineComponent,
+  h,
+  ref,
+  shallowRef,
+  type App,
+  type Component,
+} from "vue";
 import type { JsonValue } from "../../layers/dms-core/app/types/json";
 import type { AtomConfigs } from "../../layers/dms-ui/app/entries/composables/block-preview/previewVariables";
 import { useBlockPreviewEmbed } from "../../layers/dms-ui/app/entries/composables/block-preview/useBlockPreviewEmbed";
@@ -15,7 +23,23 @@ let app: App | undefined;
 
 export class FakeResizeObserver {
   observe(): void {}
+  unobserve(): void {}
   disconnect(): void {}
+}
+
+/** Stubs the preview frame globals for BlockPreview tests. */
+export function stubPreviewRuntime(
+  resolve: (name: string) => Component | undefined,
+): void {
+  vi.stubGlobal("useI18n", () => ({
+    t: String,
+    locale: ref("en"),
+    locales: ref([]),
+    setLocale: vi.fn(),
+  }));
+  vi.stubGlobal("useDmsRoute", () => ({ query: {} }));
+  vi.stubGlobal("resolveDmsComponent", resolve);
+  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
 }
 
 /** Mounts the embed of the preview frame, over the app config's `ui` when given. */
@@ -44,10 +68,22 @@ export function unmountPreview(): void {
   app = undefined;
 }
 
+interface ParentWindowStub {
+  postMessage: (...args: never[]) => void;
+}
+
 /** Makes the window's parent a stand-in for the studio, which the frame takes its messages from. */
-export function parentIsStudio(): void {
+export function parentIsStudio(target: ParentWindowStub = parentWindow): void {
   Object.defineProperty(window, "parent", {
-    value: parentWindow,
+    value: target,
+    configurable: true,
+  });
+}
+
+/** Restores `window.parent` to `window` itself. */
+export function parentIsWindow(): void {
+  Object.defineProperty(window, "parent", {
+    value: window,
     configurable: true,
   });
 }

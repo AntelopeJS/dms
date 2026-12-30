@@ -35,7 +35,6 @@ function page(
 
 interface CrmObject {
   category: string;
-  /** The list page's id and title. */
   list: [id: string, title: string];
   /** The id of the page of one record, which its forms are named after. */
   record: string;

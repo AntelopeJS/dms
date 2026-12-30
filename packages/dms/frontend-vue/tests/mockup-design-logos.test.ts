@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DesignDocument } from "../layers/dms-ui/app/entries/utils/designSystem";
 import { fakeDesign } from "./helpers/mockup-design-backend";
+import { designModeDriver } from "./helpers/mockup-design-mode";
 import {
   mockupState,
   mountViewer,
@@ -9,17 +10,17 @@ import {
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
-import { settle } from "./helpers/mockup-waits";
 import { UColorPicker } from "./helpers/mockup-ui-stand-ins";
 
 let runtime: MockupRuntime;
 let viewer: MountedViewer;
 
-const find = (selector: string) =>
-  viewer.host.querySelector<HTMLElement>(selector);
-const findAll = (selector: string) => [
-  ...viewer.host.querySelectorAll<HTMLElement>(selector),
-];
+const {
+  find,
+  findAll,
+  settle,
+  openDesign: openDesignMode,
+} = designModeDriver(() => viewer.host);
 const keysOf = (scope: string) =>
   findAll(`${scope} [data-dms-design-logo-tile]`).map((tile) =>
     tile.getAttribute("data-dms-design-logo-tile"),
@@ -58,10 +59,7 @@ async function openDesign(document: DesignDocument, branding = {}) {
   await viewer.publish("state", mockupState());
   await viewer.say({ type: "ready" });
   await settle();
-  find(
-    '[data-dms-mockup-mode-switch] [aria-label="dms.mockup.mode_design"]',
-  )?.click();
-  await settle();
+  await openDesignMode();
 }
 
 function fileInput(selector: string): HTMLInputElement {

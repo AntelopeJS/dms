@@ -7,17 +7,13 @@
  * @packageDocumentation
  */
 import {
-  computed,
   createApp,
   defineComponent,
   h,
   nextTick,
   onBeforeUnmount,
   onMounted,
-  provide,
   ref,
-  useTemplateRef,
-  watch,
   type App,
 } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -32,7 +28,11 @@ import {
 import { onPageBlocksRefresh } from "../layers/dms-ui/app/utils/blockRefresh";
 import { useRealDataEngine } from "./fixtures/dataEngine";
 import { stubDmsState } from "./helpers/dms-state-stub";
-import { FakeResizeObserver } from "./helpers/preview-frame";
+import {
+  parentIsStudio,
+  parentIsWindow,
+  stubPreviewRuntime,
+} from "./helpers/preview-frame";
 
 const REVENUE = "/api/mockup/desk/pages/home/fixtures/revenue";
 const BLOCK_TYPES: PreviewBlockTypes = {
@@ -61,28 +61,7 @@ const Probe = defineComponent({
 });
 
 function stubRuntime(): void {
-  for (const [name, value] of Object.entries({
-    computed,
-    onMounted,
-    provide,
-    ref,
-    useTemplateRef,
-    watch,
-  })) {
-    vi.stubGlobal(name, value);
-  }
-  vi.stubGlobal("useI18n", () => ({
-    t: String,
-    locale: ref("en"),
-    locales: ref([]),
-    setLocale: vi.fn(),
-  }));
-  vi.stubGlobal("useTranslation", () => ({ processI18n: String }));
-  vi.stubGlobal("useDmsRoute", () => ({ query: {} }));
-  vi.stubGlobal("resolveDmsComponent", (name: string) =>
-    name === "dms-probe" ? Probe : undefined,
-  );
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  stubPreviewRuntime((name) => (name === "dms-probe" ? Probe : undefined));
   stubDmsState(new Map());
 }
 
@@ -116,10 +95,7 @@ beforeEach(async () => {
   useRealDataEngine();
   stubRuntime();
   mounts = 0;
-  Object.defineProperty(window, "parent", {
-    value: parentWindow,
-    configurable: true,
-  });
+  parentIsStudio(parentWindow);
   host = document.createElement("div");
   document.body.append(host);
   const { default: BlockPreview } =
@@ -136,10 +112,7 @@ afterEach(() => {
   app?.unmount();
   app = undefined;
   host.remove();
-  Object.defineProperty(window, "parent", {
-    value: window,
-    configurable: true,
-  });
+  parentIsWindow();
   vi.unstubAllGlobals();
 });
 

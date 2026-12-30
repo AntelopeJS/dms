@@ -78,7 +78,7 @@ function wheel(mounted: MountedTab, init: WheelEventInit): Promise<void> {
 
 describe("the toolbar of each tab", () => {
   it("gives the Design system the Diagramme toolbar's controls, its fit label and no comment tool (fails when the tab keeps the reduced bar without zoom, draws the comment tool, or keeps another canvas's fit label)", async () => {
-    tab = await mountTab("design");
+    tab = await mountTab();
     const toolbar = toolbarOf(tab, "design");
 
     expect(toolbar).not.toBeNull();
@@ -95,7 +95,7 @@ describe("the toolbar of each tab", () => {
   });
 
   it("gives the Design system's Focus view the toolbar's controls and design chip, its own fit label and no comment tool (fails when Focus floats the bar without its zoom, or draws the comment tool)", async () => {
-    tab = await mountTab("design", undefined, CANVAS_BLOCKS);
+    tab = await mountTab(undefined, CANVAS_BLOCKS);
     await tab.openFocus("block:SearchToolbar");
     const toolbar = toolbarOf(tab, "design");
 
@@ -116,7 +116,7 @@ describe("the toolbar of each tab", () => {
   });
 
   it("keeps the comment tool on Pages (fails when the comment tool leaves Pages with the other tabs)", async () => {
-    tab = await mountTab("design");
+    tab = await mountTab();
     await tab.open("pages");
     const toolbar = toolbarOf(tab, "pages");
 
@@ -127,7 +127,7 @@ describe("the toolbar of each tab", () => {
   });
 
   it("drives the zoom of the Design system from its buttons: in, out, back to 100% on the level (fails when a tab's buttons drive another tab's camera)", async () => {
-    tab = await mountTab("design");
+    tab = await mountTab();
     await click(tab, "[data-dms-canvas-zoom-in]");
     const zoomedIn = tab.camera().zoom;
     await click(tab, "[data-dms-canvas-zoom-out]");
@@ -154,7 +154,7 @@ describe("the tool across the tabs and the DB explorer", () => {
     toolbarOf(mounted, mode)?.querySelector(tool)?.getAttribute("aria-pressed");
 
   it("keeps the Hand from Pages into the DB explorer, and a Select chosen there on Pages and the Design system after it closes (fails when the explorer keeps a tool of its own, or a tab resets the choice)", async () => {
-    tab = await mountTab("design");
+    tab = await mountTab();
     await tab.viewer.publish(
       "state",
       mockupState({ pages: [mockupPage()], entities: [CUSTOMERS] }),
@@ -198,7 +198,7 @@ function worldBounds(mounted: MountedTab) {
 
 describe("the Design system canvas", () => {
   const mountWithCards = () =>
-    mountTab("design", undefined, CANVAS_BLOCKS, undefined, {
+    mountTab(undefined, CANVAS_BLOCKS, undefined, {
       cardLayout: true,
     });
 
@@ -212,7 +212,7 @@ describe("the Design system canvas", () => {
   });
 
   it("shows the board alone while it has no card to show beside it, and every frame once the cards are drawn (fails when the cards stay out of the fit)", async () => {
-    tab = await mountTab("design");
+    tab = await mountTab();
 
     expect(tab.camera()).toEqual(
       fitCamera({ x: 0, y: 0, ...BOARD_SIZE }, CANVAS_SIZE, FIT_PADDING),
@@ -239,13 +239,9 @@ describe("the Design system canvas", () => {
   });
 
   it("moves the camera to the role card a Health finding names instead of scrolling (fails when the card stays off screen below the first screen of the canvas)", async () => {
-    tab = await mountTab(
-      "design",
-      WHITE_ON_PRIMARY_LIGHT,
-      CANVAS_BLOCKS,
-      undefined,
-      { cardLayout: true },
-    );
+    tab = await mountTab(WHITE_ON_PRIMARY_LIGHT, CANVAS_BLOCKS, undefined, {
+      cardLayout: true,
+    });
     await click(tab, "[data-dms-canvas-zoom-level]");
     const before = tab.camera();
     const cardBottom = ROLE_CARD.primary.top + ROLE_CARD.primary.height;
@@ -267,7 +263,7 @@ describe("the Design system canvas", () => {
   });
 
   it("closes Focus to show the role a finding is about (fails when Focus stays open over the role card)", async () => {
-    tab = await mountTab("design", WHITE_ON_PRIMARY_LIGHT, CANVAS_BLOCKS);
+    tab = await mountTab(WHITE_ON_PRIMARY_LIGHT, CANVAS_BLOCKS);
     await tab.openFocus("block:SearchToolbar");
     await click(tab, "[data-dms-mockup-health]");
     await click(
@@ -282,7 +278,7 @@ describe("the Design system canvas", () => {
 
 describe("the dot grid of the Design system canvas", () => {
   it("is the shared grid at the canvas's camera, as it zooms (fails when the canvas draws a grid of its own, or leaves it where the camera was)", async () => {
-    const mounted = await mountTab("design");
+    const mounted = await mountTab();
     tab = mounted;
     const drawn = () => {
       const { backgroundImage, backgroundSize, backgroundPosition } =
@@ -313,7 +309,7 @@ describe("the Design system canvas once a composition's file is gone or new", ()
       LOYALTY_BANNER,
       { ...LOYALTY_BANNER, name: "tier-pill" },
     ];
-    tab = await mountTab("design", undefined, CANVAS_BLOCKS, undefined, {
+    tab = await mountTab(undefined, CANVAS_BLOCKS, undefined, {
       compositions,
     });
     await tab.openFocus("composition:loyalty-banner");
@@ -331,7 +327,7 @@ describe("the Design system canvas once a composition's file is gone or new", ()
 
   it("walks with the arrows to a composition listed after the cards were measured (fails when only a new size measures them, so the card is on the canvas and out of reach)", async () => {
     const compositions: object[] = [LOYALTY_BANNER];
-    tab = await mountTab("design", undefined, CANVAS_BLOCKS, undefined, {
+    tab = await mountTab(undefined, CANVAS_BLOCKS, undefined, {
       compositions,
       cardLayout: true,
     });

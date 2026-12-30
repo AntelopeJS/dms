@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { computed, createSSRApp, defineComponent, h } from "vue";
+import { createSSRApp, defineComponent, h } from "vue";
 import { renderToString } from "vue/server-renderer";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import CardPanel from "../layers/dms-ui/app/components/card/CardPanel.vue";
 import StatusPill from "../layers/dms-ui/app/components/status-pill/StatusPill.vue";
 import {
@@ -61,11 +61,6 @@ function at(host: HTMLElement, selector: string) {
   if (!element) throw new Error(`Nothing matches ${selector}`);
   return atomAt(element);
 }
-
-beforeAll(() => {
-  vi.stubGlobal("computed", computed);
-  vi.stubGlobal("useDmsAppConfig", () => ({}));
-});
 
 afterEach(() => {
   unmount?.();

@@ -5,22 +5,11 @@ import {
   parseDesign,
 } from "@antelopejs/dms-design";
 import { describe, expect, it } from "vitest";
-import {
-  type ContrastFinding,
-  designHealth,
-  type HealthFinding,
-} from "../layers/dms-ui/app/entries/utils/designHealth";
+import type { ContrastFinding } from "../layers/dms-ui/app/entries/utils/designHealth";
 import { contrastRatio } from "../layers/dms-ui/app/entries/utils/designSystemView";
+import { colour, contrastOf } from "./helpers/design-health";
 
 const dmsDefault = dmsDefaultDesign();
-
-const colour = (hex: string, alpha = 1) => ({
-  colorSpace: "srgb",
-  components: [1, 3, 5].map(
-    (at) => Number.parseInt(hex.slice(at, at + 2), 16) / 255,
-  ),
-  alpha,
-});
 
 function design(
   translucency: "opaque" | "frosted" | "glass",
@@ -58,22 +47,7 @@ function contrast(
     [...dmsDefault.sources, design(translucency, popover)],
     dmsDefault,
   );
-  return designHealth({
-    values: {
-      ...compiled.resolved,
-      increasedContrast: compiled.increasedContrast,
-    },
-    canvasValues: compiled.resolved,
-    ownInks: new Set(),
-    computedInks: undefined,
-    issues: [],
-    warnings: [],
-    colorModes: ["light", "dark"],
-    designProblem: undefined,
-  }).filter(
-    (finding: HealthFinding): finding is ContrastFinding =>
-      finding.kind === "contrast",
-  );
+  return contrastOf(compiled);
 }
 
 describe("the Health panel's contrast on a menu or a popover", () => {
