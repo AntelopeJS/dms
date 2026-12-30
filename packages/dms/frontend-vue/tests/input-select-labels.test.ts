@@ -57,8 +57,9 @@ it.each<{
     field: "Beta",
   },
 ])("labels $items", async ({ props, menu, field }) => {
+  const input: vue.Component = InputSelect;
   app = vue.createApp(() =>
-    vue.h(InputSelect, { ...props, open: true, portal: false }),
+    vue.h(input, { ...props, open: true, portal: false }),
   );
   app.component("USelect", Select).component("UIcon", Icon);
   const host = document.body.appendChild(document.createElement("div"));
