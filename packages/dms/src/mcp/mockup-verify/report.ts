@@ -53,6 +53,8 @@ export interface MockupPageReport {
   page: string;
   /** One readable line per finding below. */
   failures: string[];
+  /** One line per break of a UI rule a program can tell, with its place and its fix. They never make the report not ok. */
+  warnings: string[];
   console: ConsoleEntry[];
   failedRequests: RequestFailure[];
   blocks: BlockProblem[];
@@ -230,7 +232,7 @@ function overflows(
 }
 
 function failureLines(
-  report: Omit<MockupPageReport, "failures" | "screenshot">,
+  report: Omit<MockupPageReport, "failures" | "warnings" | "screenshot">,
   drawn: boolean,
 ): string[] {
   return [
@@ -286,6 +288,7 @@ export function assemblePage(
   return {
     ...found,
     failures: failureLines(found, observation.drawn),
+    warnings: facts.uiWarnings,
     screenshot: "not attached: not taken",
   };
 }

@@ -177,6 +177,7 @@ The protocol is done when every visibly different component has an answer and ev
 A `docs/<path>` link is `https://dms.antelopejs.com/docs/<path>`.
 
 - Every page field and child is a DMS block, except custom blocks the user chose through the path.
+- Every page and custom block meets the _UI rules_ of **dms-page-design**: its copy, badges, banners, buttons and custom parts.
 - Every page has a `description`, one sentence saying what it is for: copied from its mockup page when it was built from one, else written as **dms-page-design** _Name every page_ says.
 - A page that extends another keeps the target's title, icon and description, read from the project, never invented.
 - Every `CustomComponent` has `.meta({ name, description, icon })` with `$` keys present in every locale file.

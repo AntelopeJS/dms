@@ -1,6 +1,6 @@
 ---
 name: dms-page-design
-description: Designs AntelopeJS DMS pages that show data. Use when building or changing an analytics, stats or dashboard page or a table page, choosing a chart or a KPI for some data, picking a page's period, naming a page and its icon, grouping an app's pages into menu sections, giving a list its details view and forms, linking pages together, or deciding how a table displays (badges, prices, relation labels, status tabs, saved views, kanban, cards, footer totals, KPI cards above the table), or when the user asks to change a colour, font, corner radius, spacing or shadow on a page.
+description: Holds the UI rules of every page an agent designs, mocks up or builds (copy, banners, badges and their colours, buttons, custom parts), and designs AntelopeJS DMS pages that show data. Use when writing or reviewing a page's texts, badges, banners or buttons, when building or changing an analytics, stats or dashboard page or a table page, choosing a chart or a KPI for some data, picking a page's period, naming a page and its icon, grouping an app's pages into menu sections, giving a list its details view and forms, linking pages together, or deciding how a table displays (badges, prices, relation labels, status tabs, saved views, kanban, cards, footer totals, KPI cards above the table), or when the user asks to change a colour, font, corner radius, spacing or shadow on a page.
 ---
 
 # Designing data pages
@@ -23,6 +23,60 @@ arguments are in `dms-builder-mcp`, the code in `dms-pages`.
   features are `TableView` options. There is no preview call: before you write a block, call
   its route for the default period and check only whether it answers no rows, zeros or an
   error, as _Build a page in one call_ checks a preview's status. Open each page in the browser at the end.
+
+## UI rules
+
+Every page you design, mock up or build follows these rules, a data page or not, its custom
+parts included. They hold for the pages of the app, never for the Studio's own screens.
+`mockup_verify` warns on the ones a program can tell, each warning with its place and its fix.
+
+**Text**
+
+- Give each page one brief description, a sentence on what it holds or answers. Never explain
+  the whole page.
+- Show a banner only when it blocks the work or asks for a decision.
+- A help text is one short sentence. Put a rule that is useful but secondary in a tooltip
+  where the block or component has one.
+- Show each fact once per page: a table repeats no figure its KPI cards show, and a record's
+  head repeats none of its fields.
+- Use the words the customer uses, with one term per concept on every screen ("Delete" on
+  every page, never "Remove" on one), and no technical jargon.
+- Every text is in the project's language, in one register, plain and literal: no slogan, no
+  cute heading, and no title, label or row that reads "Demo", "example" or "test".
+- A button names its exact action: "Create invoice", never "Submit".
+- Never join words with a separator character ("Paid · Card", "Web | Store"): write a phrase,
+  or give each value its own field, column or badge.
+- In a request, a rule or a notice, name a role ("Ask a manager"), never a person. A person's
+  name stays only for a fact: who did it, who is signed in, who it is assigned to.
+
+**Information to keep**
+
+- Keep the dashboard's counters: they are the stats people watch.
+- Keep every piece of information people need to work, such as the reference, brand, stock and
+  discount of a sale line. Improve how it reads instead of removing it.
+
+**Colour and badges**
+
+- Give every state a coloured badge, the normal case included, with one meaning on every page:
+  green (`success`) done, orange (`warning`) waiting, red (`error`) a problem, blue (`info`) in
+  progress, grey (`neutral`) neutral or closed. A badge shows its label beside its colour.
+- Show a time, a quantity or a selected option (a size, a channel, a type picked from a list)
+  as plain text, never as a badge.
+- Use the design system's colours only, a tone, a token or a public variable as _Design
+  values_ says, never a hard-coded one.
+- In a custom part (a sketch, a `Composition`, a custom block): no coloured left border, and no
+  sparkles icon.
+- Gradients are allowed, through the design system (a chart's `seriesFill`, the button's
+  `primaryFill`, `--dms-accent-gradient`).
+
+**Actions and consistency**
+
+- One filled primary button per screen, for its main action. Every other button is outline,
+  soft or neutral.
+- Use a DMS block, or a composition of them, before you draw a custom part, as
+  **dms-best-practices** _Before any custom block_ says.
+- Apply each change to every sibling page: the pages of the same kind in the same app (the
+  other lists, the other details pages) get it too.
 
 ## Design values
 
@@ -157,8 +211,8 @@ never a title.
 - **Icon**: a Phosphor icon, `i-ph-<name>`, that a reader links to the content at a glance
   (`i-ph-users` for people, `i-ph-package` for goods, `i-ph-receipt` for invoices,
   `i-ph-chart-line-up` for an analytics page). Two pages in one menu never share an icon.
-- **Description**: one sentence on what the page holds or answers, from the data
-  ("Every order with its payment and shipping status").
+- **Description**: written as _UI rules_ says, from the data ("Every order with its payment
+  and shipping status").
 - **Order**: the main analytics page first (`order: 0`), then the most used lists. Keep a
   table page's order at 100 or more unless it must sit among the dashboards. The main
   analytics page is also the dashboard's home: the `homepage` config key of `@antelopejs/dms`
@@ -167,10 +221,6 @@ never a title.
 
 Set them with `builder_create_page` on new pages, per resource in `builder_map_resources`
 (`title`, `icon`, `description`, `order`), or with `builder_configure_page` afterwards.
-
-Every text on screen is in the project's language, in one register throughout. One word names
-each action and each state across the app: "Delete" on every page, never "Remove" on one. A
-help text is one short sentence. No title, label or row reads "Demo", "example" or "test".
 
 ## Group pages into sections
 
@@ -219,15 +269,13 @@ default display (no badge). A column that a view filters on, a tab splits on, or
 `where` reads must be `filterable` in the mapping; one that a view sorts on or the grouped
 display groups by, `sortable`.
 Keep the Builder's proposed displays unless the column's meaning says otherwise:
-a column with few distinct values (a status, a type, a channel, a priority, under about 12
-values) shows coloured badges. Leave its `display` out: the Builder proposes the badge, its
+a column of states (a status, a stage, a priority, under about 12 values) shows coloured
+badges, toned as _UI rules_ says. Leave its `display` out: the Builder proposes the badge, its
 items and their tones itself. Send a badge only over a native enum, one item per label the
-schema declares, one tone per label. A tone keeps one meaning across the whole app: green for
-done or good, amber for waiting, red for failed or lost, grey for closed or neutral. A badge
-always shows its label beside its colour, and a column whose states you define (a new entity,
-a mockup) keeps them few. Free text (a subject, a note, a name) never shows badges,
-even when it has few distinct values: send `"display": null` on it when the Builder proposed
-one. A money column shows a price only in a known currency: a price with no `currency` draws euros.
+schema declares, one tone per label. A column whose states you define (a new entity, a mockup)
+keeps them few. A selected option (a type, a channel) and free text (a subject, a note, a name)
+never show badges, even with few distinct values: send `"display": null` on such a column when
+the Builder proposed one. A money column shows a price only in a known currency: a price with no `currency` draws euros.
 Leave its `display` out when the price the Builder proposes carries a `currency`. When it
 carries none, or the Builder left the column plain, send
 `{ "kind": "price", "currency": "<code>" }` with a code the schema or the integrator names;
@@ -297,7 +345,8 @@ table otherwise:
 
 **Footer totals** (`footer.summary`). When the table has an additive money or quantity column,
 show its `sum`, and a `count` of rows; add a `count` with a `where` on a native enum label when
-that number is what the reader checks ("Refunded"). Never sum a unit price, a rate or a score.
+that number is what the reader checks ("Refunded"). Leave out a total a KPI card above the
+table already shows. Never sum a unit price, a rate or a score.
 A price column's sum adds its stored integers and reads like its cells: give it no `format`.
 
 **Row actions.** Details, edit and a download show as icons in the row by default. A download is a custom action (`rowActions.custom`) with a `download`
@@ -358,8 +407,8 @@ An app clicks through: from a figure to its rows, from a row to its record, and 
   never chosen unasked. When it would clearly help, suggest it in one sentence ("a details page
   could show the order's KPIs above the record, want it?") and build it only on a yes: a
   sub-page of the list, left out of the menu, that opens on a click on its row, built as
-  **dms-best-practices** _Custom pages are blocks_ says. Its head shows what the blocks below do
-  not: no banner repeats the record's fields.
+  **dms-best-practices** _Custom pages are blocks_ says. Its head shows only what the blocks
+  below do not.
 - **A many-to-many links from both sides**, with the same verb and labels on each. The side
   people edit it from holds the `multiple` relation
   (`RelationType({ multiple: true, dataApiController: <Controller> })`). The other side lists

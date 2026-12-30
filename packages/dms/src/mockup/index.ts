@@ -84,6 +84,7 @@ export * from "./state-patch";
 export * from "./store";
 export { MISSING_SPEC } from "./store-entry";
 export * from "./table-title";
+export * from "./ui-rules";
 export * from "./warning-text";
 
 let engine: MockupEngine | undefined;
