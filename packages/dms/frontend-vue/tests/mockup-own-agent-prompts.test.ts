@@ -67,7 +67,7 @@ it("offers the build and resolve commands the viewer's buttons copy, untouched, 
     "resolve-page",
   ]);
   expect(byKind(onPage)["resolve-page"]).toMatch(
-    /^\/dms-mockup Resolve the open comments of the page "Orders" of the mockup "demo": /,
+    /^\/dms-mockup Resolve the open comments of the page "Orders" of the mockup "demo" through the dms-grill skill: /,
   );
 });
 
@@ -90,7 +90,7 @@ it("builds the command for a mockup with the build skill, and names the page or 
   expect(
     mockupCommand(t, { name: "demo" }, { source: "resolve-comments" }, []),
   ).toMatch(
-    /^\/dms-mockup Résous les commentaires ouverts de la maquette "demo" : /,
+    /^\/dms-mockup Résous les commentaires ouverts de la maquette "demo" avec le skill dms-grill : /,
   );
 });
 
@@ -119,7 +119,7 @@ it("names every page a mockup of an existing app builds, behind the build skill'
   );
 });
 
-it("offers general prompts with a placeholder in place of the name, and one to create a mockup, in each locale (fails on a name from a mockup that is not open, a placeholder that is not in the locale, or a missing create prompt)", () => {
+it("offers general prompts with a placeholder in place of the name, and one to create a mockup, in each locale, the create and resolve ones through the dms-grill skill (fails on a name from a mockup that is not open, a placeholder that is not in the locale, a missing create prompt, or a create or resolve prompt that lets the agent write before it asked)", () => {
   const { resolve: frenchResolve, ...french } = byKind(
     ownAgentPrompts(translator("fr"), undefined),
   );
@@ -128,19 +128,21 @@ it("offers general prompts with a placeholder in place of the name, and one to c
   );
 
   expect(french).toEqual({
-    create: "/dms-mockup Crée une maquette : <ce que tu veux>",
+    create:
+      "/dms-mockup Crée une maquette : <ce que tu veux>. Tranche d’abord avec moi chaque décision ouverte avec le skill dms-grill, et n’écris la spec qu’après mon accord.",
     modify: '/dms-mockup Modifie la maquette "<nom>" : <ce que tu veux>',
     build: '/dms-mockup-build Construis la maquette "<nom>"',
   });
   expect(frenchResolve).toMatch(
-    /^\/dms-mockup Résous les commentaires ouverts de la maquette "<nom>" : /,
+    /^\/dms-mockup Résous les commentaires ouverts de la maquette "<nom>" avec le skill dms-grill : /,
   );
   expect(english).toEqual({
-    create: "/dms-mockup Create a mockup: <what you want>",
+    create:
+      "/dms-mockup Create a mockup: <what you want>. Settle every open decision with me through the dms-grill skill first, and write the spec only once I said yes.",
     modify: '/dms-mockup Modify the mockup "<name>": <what you want>',
     build: '/dms-mockup-build Build the mockup "<name>"',
   });
   expect(englishResolve).toMatch(
-    /^\/dms-mockup Resolve the open comments of the mockup "<name>": /,
+    /^\/dms-mockup Resolve the open comments of the mockup "<name>" through the dms-grill skill: /,
   );
 });

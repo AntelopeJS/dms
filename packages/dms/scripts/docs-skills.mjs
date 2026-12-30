@@ -38,6 +38,7 @@ const DOCS = {
   "dms-builder-mcp": "[MCP server](/docs/ai-and-claude-code/mcp-server)",
   "dms-external-database":
     "[Existing database](/docs/getting-started/existing-database)",
+  "dms-grill": "[Mockups](/docs/ai-and-claude-code/mockups)",
   "dms-mockup": "[Mockups](/docs/ai-and-claude-code/mockups)",
   "dms-mockup-build": "[Mockups](/docs/ai-and-claude-code/mockups)",
 };
