@@ -11,6 +11,7 @@ import {
   parseSpec,
   projectCompile,
   readSpecText,
+  uiRuleWarnings,
 } from "../../mockup";
 import { SKETCH_TYPE } from "../../mockup/sketch";
 
@@ -33,6 +34,8 @@ export interface PageFacts {
   /** The page draws a real block of a registered page, which reads the project's data API even on sample data. */
   drawsLiveBlocks: boolean;
   refusedSketches: RefusedSketch[];
+  /** What the page writes against the UI rules a program can tell, one line each with its place and its fix. */
+  uiWarnings: string[];
 }
 
 function holdsLiveBlock(nodes: readonly MockupNode[]): boolean {
@@ -118,6 +121,11 @@ export function analyzePages(
         refusedSketches: spec.pages.flatMap((drawn, at) =>
           drawnIdOf(spec, drawn) === page.id
             ? refusedSketchesOf(drawn, `/pages/${at}`, compiled.issues)
+            : [],
+        ),
+        uiWarnings: spec.pages.flatMap((drawn, at) =>
+          drawnIdOf(spec, drawn) === page.id
+            ? uiRuleWarnings(drawn, `/pages/${at}`)
             : [],
         ),
       },

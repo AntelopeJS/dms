@@ -5,7 +5,7 @@ description: Builds the real AntelopeJS DMS pages from an approved mockup (mocku
 
 # Building pages from a mockup
 
-The spec is the contract: the pages it lists, their blocks in its order, their options, and a custom component for each sketch. [SPEC.md](../dms-mockup/SPEC.md) holds its format. Every page you write follows **dms-best-practices**; data pages also follow **dms-page-design**.
+The spec is the contract: the pages it lists, their blocks in its order, their options, and a custom component for each sketch. [SPEC.md](../dms-mockup/SPEC.md) holds its format. Every page you write follows **dms-best-practices** and the _UI rules_ of **dms-page-design**; data pages follow the rest of **dms-page-design** too.
 
 ## Detect what the project has
 
