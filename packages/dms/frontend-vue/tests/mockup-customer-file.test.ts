@@ -57,21 +57,14 @@ afterEach(() => {
 });
 
 describe("Export for a customer", () => {
-  it("saves one file that shows the diagram in both groupings and each page at its full size (fails when the file misses a page, an arrow or a picture)", async () => {
+  it("saves one file that shows the diagram and each page at its full size (fails when the file misses a page, an arrow or a picture)", async () => {
     studio = await mountCustomerStudio({ state: crm() });
     file = await openCustomerFile(defined(await studio.exportTo(ADDRESS)));
-    const places = () =>
-      file.findAll("[data-page]").map((frame) => frame.style.cssText);
-    const byCategory = places();
-
-    expect(byCategory).toHaveLength(28);
+    expect(file.findAll("[data-page]")).toHaveLength(28);
     expect(file.findAll('[data-arrow="quote>order"]')).toHaveLength(1);
     expect(file.findAll(".cf-arrow-label").map((e) => e.textContent)).toContain(
       "Turn into order",
     );
-
-    await file.press("Domain");
-    expect(places()).not.toEqual(byCategory);
 
     await file.open("quote");
     expect(file.find("[data-sheet] img")?.getAttribute("src")).toBe(

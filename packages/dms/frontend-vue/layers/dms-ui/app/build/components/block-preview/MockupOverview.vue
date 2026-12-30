@@ -15,17 +15,11 @@ import {
   mockupPageIcon,
   type MockupSidebarExtras,
 } from "../../utils/mockupFrame";
-import {
-  overviewSectionKey,
-  type OverviewSectionTitle,
-} from "../../utils/mockupOverviewSections";
+import { overviewSectionKey } from "../../utils/mockupOverviewSections";
 import {
   frameTitleScale,
-  SECTION_LABEL_SCREEN_HEIGHT,
   sectionLabelScale,
   showsOpenButton,
-  ZONE_LABEL_INSET,
-  type OverviewSectionLabel,
 } from "../../utils/mockupOverview";
 import { shownCapture } from "../../utils/mockupCaptures";
 import type { MockupPageBuild } from "../../utils/mockupBuilt";
@@ -34,7 +28,6 @@ import { shownArrows } from "../../utils/mockupOverviewArrows";
 import MockupCanvas from "./MockupCanvas.vue";
 import MockupOverviewArrows from "./MockupOverviewArrows.vue";
 import MockupOverviewFrame from "./MockupOverviewFrame.vue";
-import MockupOverviewGrouping from "./MockupOverviewGrouping.vue";
 import MockupOverviewSectionLabel from "./MockupOverviewSectionLabel.vue";
 import MockupOverviewMinimap from "./MockupOverviewMinimap.vue";
 import MockupSelectionPill from "./MockupSelectionPill.vue";
@@ -43,13 +36,12 @@ import MockupPinLayer from "./MockupPinLayer.vue";
 
 /**
  * The Overview: every page of the mockup laid out side by side on
- * `MockupCanvas` (by category or by domain, with section labels, navigation
- * arrows, live preview slots, pins, selection pill, grouping switch and
- * minimap). Captured page images show under the few live slots that draw the
- * picked and visible frames; isolating a page lays out its neighbourhood in
- * three bands and fits the camera on it. Camera updates write CSS transforms
- * and custom properties (`--dms-zoom`, `--dms-title-scale`,
- * `--dms-section-scale`) directly on the canvas. The Overview stays mounted,
+ * `MockupCanvas` (by category, with section labels, navigation arrows, live
+ * preview slots, pins, selection pill and minimap). Captured page images show
+ * under the few live slots that draw the picked and visible frames; isolating
+ * a page lays out its neighbourhood in three bands and fits the camera on it.
+ * Camera updates write CSS transforms and custom properties (`--dms-zoom`,
+ * `--dms-title-scale`, `--dms-section-scale`) directly on the canvas. The Overview stays mounted,
  * hidden, while a page is open so its live frames stay booted.
  */
 const props = defineProps<{
@@ -94,18 +86,11 @@ const isOpenShown = computed(() =>
   showsOpenButton(props.overview.camera.value.zoom),
 );
 
-/** Draws a section's title at its own size on the screen, above its first row's page titles, and inside its zone when it has one. */
-function sectionStyle({
-  y,
-  width,
-  zone,
-}: OverviewSectionLabel<OverviewSectionTitle>) {
-  const scale = zone
-    ? `min(var(--dms-section-scale, 1), ${(y - zone.y) / (SECTION_LABEL_SCREEN_HEIGHT + ZONE_LABEL_INSET)})`
-    : "var(--dms-section-scale, 1)";
+/** Draws a section's title at its own size on the screen, above its first row's page titles. */
+function sectionStyle(width: number) {
   return {
-    width: `calc(${width}px / ${scale})`,
-    transform: `scale(${scale})`,
+    width: `calc(${width}px / var(--dms-section-scale, 1))`,
+    transform: "scale(var(--dms-section-scale, 1))",
     transformOrigin: "bottom left",
   };
 }
@@ -220,9 +205,8 @@ function focusFrame(id: string): void {
   props.overview.pick(id);
 }
 
-/** The title of the page `id` is a sub-page of, which its frame's title names first: not by domain, where it heads the column. */
+/** The title of the page `id` is a sub-page of, which its frame's title names first. */
 function parentTitle(id: string): string | undefined {
-  if (props.overview.grouping.value === "domain") return undefined;
   const parent = pageById.value.get(id)?.parent;
   return parent === undefined ? undefined : pageById.value.get(parent)?.title;
 }
@@ -254,17 +238,6 @@ function onPointerDown(event: PointerEvent): void {
     data-dms-mockup-overview
     @pointerdown="onPointerDown"
   >
-    <template
-      v-for="entry in overview.labels.value"
-      :key="overviewSectionKey(entry.label)"
-    >
-      <div
-        v-if="entry.zone"
-        class="dms-overview-zone bg-default/50 border-default pointer-events-none absolute"
-        :style="rectStyle(entry.zone)"
-        :data-dms-mockup-overview-zone="overviewSectionKey(entry.label)"
-      />
-    </template>
     <MockupOverviewArrows :arrows="quietArrows" layer="quiet" />
     <MockupOverviewFrame
       v-for="frame in overview.frames.value"
@@ -305,11 +278,11 @@ function onPointerDown(event: PointerEvent): void {
       :style="{ left: `${entry.x}px`, top: `${entry.y}px` }"
       :data-dms-mockup-overview-section="overviewSectionKey(entry.label)"
     >
-      <div class="absolute bottom-full left-0" :style="sectionStyle(entry)">
-        <MockupOverviewSectionLabel
-          :label="entry.label"
-          :class="{ 'bg-muted': !entry.zone }"
-        />
+      <div
+        class="absolute bottom-full left-0"
+        :style="sectionStyle(entry.width)"
+      >
+        <MockupOverviewSectionLabel :label="entry.label" class="bg-muted" />
       </div>
     </div>
     <MockupOverviewArrows :arrows="litArrows" layer="lit" />
@@ -368,12 +341,6 @@ function onPointerDown(event: PointerEvent): void {
         @action="emit('open', selected.id)"
         @isolate="toggleIsolation"
       />
-      <MockupOverviewGrouping
-        v-if="overview.isOpen.value && overview.frames.value.length"
-        class="absolute top-13.25 right-4 z-40"
-        :grouping="overview.grouping.value"
-        @group="overview.group"
-      />
       <MockupOverviewMinimap
         v-if="hasMinimap && overview.isOpen.value"
         class="absolute right-4 bottom-4 z-50"
@@ -382,10 +349,3 @@ function onPointerDown(event: PointerEvent): void {
     </template>
   </MockupCanvas>
 </template>
-
-<style scoped>
-.dms-overview-zone {
-  border-width: var(--dms-line);
-  border-radius: calc(var(--dms-line) * 8);
-}
-</style>

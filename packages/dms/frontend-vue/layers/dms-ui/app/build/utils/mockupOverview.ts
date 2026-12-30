@@ -162,9 +162,6 @@ export const SECTION_GAP = 640;
 /** What a section's label takes above its first row on the screen: its text, and the clearance that leaves the row's page titles free. */
 export const SECTION_LABEL_SCREEN_HEIGHT = 64;
 
-/** What a zone keeps free over its label, in the same pixels. */
-export const ZONE_LABEL_INSET = 8;
-
 /**
  * The factor a section's label is drawn at on the canvas: its own size on
  * the screen, `1 / zoom`, until that would reach the arrows under the section
@@ -189,8 +186,6 @@ export interface OverviewSectionLabel<Label> {
   y: number;
   /** The most the label takes across. */
   width: number;
-  /** The box drawn around its pages and its label; none for a section laid out in rows across the whole canvas. */
-  zone?: PreviewRect;
   /** The pages laid out under it. */
   pages: string[];
 }

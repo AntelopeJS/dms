@@ -3,9 +3,8 @@ import { overviewArrows } from "../utils/mockupOverviewArrows";
 import {
   layoutOverview,
   type OverviewContent,
-  type OverviewGrouping,
-} from "../utils/mockupOverviewGrouping";
-import type { OverviewSectionTitle } from "../utils/mockupOverviewSections";
+  type OverviewSectionTitle,
+} from "../utils/mockupOverviewSections";
 import { pageExits } from "../utils/mockupPageExits";
 import type {
   CustomerDiagram,
@@ -37,38 +36,32 @@ export function customerFileData(source: CustomerFileSource): CustomerFileData {
     (page) => !page.generated,
   );
   const exits = new Map(drawn.map((page) => [page.id, pageExits(page)]));
-  const layoutOf = (grouping: OverviewGrouping) =>
-    layoutOverview(grouping, {
-      ...source.content,
-      pages: drawn,
-      exits,
-      heightOf: (page) => pictures.get(page)?.height,
-    });
-  const diagramOf = (grouping: OverviewGrouping): CustomerDiagram => {
-    const { frames, labels } = layoutOf(grouping);
-    return {
-      frames: frames.map(({ id, rect }) => ({ id, rect })),
-      sections: labels.map(({ label, x, y, width, zone }) => ({
-        text: sectionText(label),
-        x,
-        y,
-        width,
-        ...(zone && { zone }),
-      })),
-      arrows: overviewArrows(frames, drawn, { exits, localize }).map(
-        ({ from, to, kind, isTwoWay, points, label }) => ({
-          from,
-          to,
-          kind,
-          isTwoWay,
-          points: [...points],
-          ...(label && { label: { text: label.text, at: label.at } }),
-        }),
-      ),
-    };
+  const { frames, labels } = layoutOverview({
+    ...source.content,
+    pages: drawn,
+    heightOf: (page) => pictures.get(page)?.height,
+  });
+  const diagram: CustomerDiagram = {
+    frames: frames.map(({ id, rect }) => ({ id, rect })),
+    sections: labels.map(({ label, x, y, width }) => ({
+      text: sectionText(label),
+      x,
+      y,
+      width,
+    })),
+    arrows: overviewArrows(frames, drawn, { exits, localize }).map(
+      ({ from, to, kind, isTwoWay, points, label }) => ({
+        from,
+        to,
+        kind,
+        isTwoWay,
+        points: [...points],
+        ...(label && { label: { text: label.text, at: label.at } }),
+      }),
+    ),
   };
   const sections = new Map(
-    layoutOf("category").labels.flatMap(({ label, pages }) =>
+    labels.flatMap(({ label, pages }) =>
       pages.map((page) => [page, sectionText(label)] as const),
     ),
   );
@@ -90,9 +83,6 @@ export function customerFileData(source: CustomerFileSource): CustomerFileData {
         ...(picture && { picture }),
       };
     }),
-    diagrams: {
-      category: diagramOf("category"),
-      domain: diagramOf("domain"),
-    },
+    diagram,
   };
 }

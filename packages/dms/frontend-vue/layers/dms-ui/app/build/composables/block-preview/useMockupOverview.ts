@@ -38,9 +38,8 @@ import {
 import type { MockupSidebarExtras } from "../../utils/mockupFrame";
 import {
   layoutOverview,
-  type OverviewGrouping,
-} from "../../utils/mockupOverviewGrouping";
-import type { OverviewSectionTitle } from "../../utils/mockupOverviewSections";
+  type OverviewSectionTitle,
+} from "../../utils/mockupOverviewSections";
 import { pageExits } from "../../utils/mockupPageExits";
 import type { PagePoint, PinCanvas } from "../../utils/mockupPins";
 import {
@@ -53,7 +52,6 @@ import { pageDrawing, type PageDrawing } from "../../utils/mockupPageDrawing";
 import type { ClientPoint } from "./useMockupPins";
 import { useLiveSlots } from "./useLiveSlots";
 import { useOverviewCaptures } from "./useOverviewCaptures";
-import { useOverviewGrouping } from "./useOverviewGrouping";
 
 /** The room kept between the viewport's edges and the frames a fit or a reveal shows, titles included. */
 const FIT_PADDING_PX = 56;
@@ -104,10 +102,6 @@ interface OverviewOptions {
 export interface MockupOverview extends CanvasCamera {
   /** The frames on the canvas: every page's, where the full layout puts it, or while a page is isolated, its own and those of the pages its arrows reach, laid out again around it. */
   frames: ComputedRef<OverviewFrame[]>;
-  /** How the pages are grouped, as this browser keeps it for every mockup. */
-  grouping: Readonly<Ref<OverviewGrouping>>;
-  /** Groups the pages by `grouping`, drops the isolation, whose layout has no groups, and fits the camera on every page. */
-  group: (grouping: OverviewGrouping) => void;
   /** The label above each section's frames on the canvas; none for a mockup without sections, nor while a page is isolated, whose frames the sections no longer group. */
   labels: ComputedRef<OverviewSectionLabel<OverviewSectionTitle>[]>;
   /** The arrows between the frames on the canvas. */
@@ -213,7 +207,6 @@ function usePageLayout(
   options: OverviewOptions,
   reports: ReturnType<typeof usePageReports>,
   keys: Readonly<Ref<ReadonlyMap<string, string>>>,
-  grouping: Readonly<Ref<OverviewGrouping>>,
 ) {
   const { processI18n } = useTranslation();
   const captured = mockupCaptures(options.name);
@@ -234,11 +227,10 @@ function usePageLayout(
     () => new Map(pages.value.map((page) => [page.id, pageExits(page)])),
   );
   const layout = computed(() =>
-    layoutOverview(grouping.value, {
+    layoutOverview({
       pages: pages.value,
       categories: options.categories.value,
       modules: options.modules.value,
-      exits: exits.value,
       heightOf,
     }),
   );
@@ -289,8 +281,7 @@ export function useMockupOverview(options: OverviewOptions): MockupOverview {
   const { isOpen } = options;
   const reports = usePageReports();
   const captured = useOverviewCaptures(options, reports.drawnOf);
-  const grouping = useOverviewGrouping();
-  const laidOut = usePageLayout(options, reports, captured.keys, grouping);
+  const laidOut = usePageLayout(options, reports, captured.keys);
   const { canvases } = laidOut;
   const allArrows = computed(() => laidOut.arrowsOf(laidOut.frames.value));
   const isolatedPage = ref<string>();
@@ -338,12 +329,6 @@ export function useMockupOverview(options: OverviewOptions): MockupOverview {
 
   return {
     frames,
-    grouping,
-    group: (next) => {
-      grouping.value = next;
-      isolatedPage.value = undefined;
-      moves.fitAll();
-    },
     labels,
     arrows,
     camera,

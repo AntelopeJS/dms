@@ -70,11 +70,11 @@ function useExportNotices() {
 
 /**
  * The viewer's Export for a customer: the backend draws every page, then the
- * browser puts the pictures, the diagram in both groupings and the file's own
- * viewer in one HTML file and saves it. The comments of that file come back
- * by mail, to `address`. `isWriting` tells that every page is drawn and the
- * browser writes the file. A page that could not be drawn is named, and has no
- * picture in the file.
+ * browser puts the pictures, the diagram and the file's own viewer in one
+ * HTML file and saves it. The comments of that file come back by mail, to
+ * `address`. `isWriting` tells that every page is drawn and the browser
+ * writes the file. A page that could not be drawn is named, and has no picture
+ * in the file.
  */
 export function useMockupCustomerExport(options: CustomerExportOptions) {
   const { name } = options;
