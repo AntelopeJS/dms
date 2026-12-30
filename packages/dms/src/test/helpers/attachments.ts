@@ -1,3 +1,4 @@
+import { stripStagingPrefix } from "@antelopejs/interface-file-storage";
 import axios, { type AxiosInstance } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
@@ -5,6 +6,7 @@ import type { PageLayout } from "@antelopejs/interface-dms/page";
 import type { TableViewOptionsSerialized } from "@antelopejs/interface-dms/base/table-view";
 import type { createAttachmentUpload, readAttachment } from "../../attachments";
 import { signUploadToken, type UploadTokenClaims } from "../../utils";
+import { ownValue } from "../../utils/own-value";
 import { type BodyResponse, parseBody } from "./parse-body";
 import {
   isNull,
@@ -214,4 +216,59 @@ export async function uploadAttachment(
     uploadUrl: upload.uploadUrl,
     headers: upload.headers,
   };
+}
+
+const METADATA_URL = "/api/files/metadata";
+
+export async function layoutUploadToken(
+  client: AxiosInstance,
+  slug: string,
+  componentKey: string,
+  field: string,
+): Promise<string> {
+  const layout = await client.get("/dms/pagelayout", { params: { slug } });
+  expect(layout.status, JSON.stringify(layout.data)).to.equal(HTTP_OK);
+  const token = findUploadToken(
+    ownValue(parsePageLayout(layout).components, componentKey),
+    field,
+  );
+  if (!token) throw new Error(`No upload token on ${slug}`);
+  return token;
+}
+
+export interface StageFormFileOptions {
+  client: AxiosInstance;
+  slug: string;
+  componentKey: string;
+  field: string;
+  content: Buffer;
+}
+
+export async function stageFormFile({
+  client,
+  slug,
+  componentKey,
+  field,
+  content,
+}: StageFormFileOptions): Promise<string> {
+  const upload = await uploadAttachment({
+    client,
+    content,
+    mimetype: "text/plain",
+    claims: {},
+    filename: "file.txt",
+    token: await layoutUploadToken(client, slug, componentKey, field),
+  });
+  return upload.key;
+}
+
+export async function storedFileUrl(
+  client: AxiosInstance,
+  key: string,
+): Promise<string> {
+  const promoted = await client.get(METADATA_URL, {
+    params: { resourceKey: stripStagingPrefix(key) },
+  });
+  expect(promoted.status, JSON.stringify(promoted.data)).to.equal(HTTP_OK);
+  return parseAttachmentMetadata(promoted).url;
 }

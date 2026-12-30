@@ -1,11 +1,11 @@
-import { HTTPResult } from "@antelopejs/interface-api";
-import { assert, expect } from "chai";
+import { expect } from "chai";
 import {
   type OAuthPolicy,
   decideOAuthResolution,
   type OAuthAccountMatch,
   type ProviderIdentity,
 } from "../../routes/oauth";
+import { expectHttpRefusal } from "../helpers/http-rejection";
 
 const HTTP_FORBIDDEN = 403;
 
@@ -38,17 +38,8 @@ const OPEN_POLICY: OAuthPolicy = {
   linkByVerifiedEmail: true,
 };
 
-function expectRefusal(run: () => void, expectedMessage: string): void {
-  try {
-    run();
-  } catch (error: unknown) {
-    assert.instanceOf(error, HTTPResult);
-    expect(error.getStatus()).to.equal(HTTP_FORBIDDEN);
-    expect(error.getBody()).to.equal(expectedMessage);
-    return;
-  }
-  expect.fail(`expected a refusal with "${expectedMessage}"`);
-}
+const expectRefusal = (run: () => void, expectedMessage: string) =>
+  expectHttpRefusal(run, HTTP_FORBIDDEN, expectedMessage);
 
 function registerLinkedAccountCases(): void {
   describe("an already linked provider account", () => {

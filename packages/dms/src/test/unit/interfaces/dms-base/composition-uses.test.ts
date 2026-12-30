@@ -16,15 +16,13 @@ import {
   CompositionSchema,
 } from "@antelopejs/interface-dms/base/composition";
 import {
-  GetPageLayoutBySlug,
   PageController,
   PageMetadata,
   pagesCategory,
   RegisterPage,
 } from "@antelopejs/interface-dms/page";
-import { assert, expect } from "chai";
-import { stubPageAccessModels } from "../../../helpers/page-access";
-import { userFixture } from "../../../helpers/user-fixture";
+import { expect } from "chai";
+import { grantedTo, loadLayout } from "../../../helpers/page-layout";
 import { recordProjectPath } from "../../../../config";
 
 const PAGE_ID = "composition-uses";
@@ -84,16 +82,13 @@ describe("[unit] a Composition that uses a named composition on a page", () => {
     Record<string, CompositionOptions | undefined>
   > {
     const slug = GetMetadata(UsesPage, PageMetadata).pageInfo?.fullSlug ?? "";
-    const handler = GetPageLayoutBySlug(slug);
-    assert.isDefined(handler, `no layout handler registered for ${slug}`);
     const permissions = ["loyalty", "club", "missing", "filtered"].map(
       (field) => `pages.${PAGE_ID}.${field}`,
     );
-    const layout = await handler({
-      user: userFixture({ _id: "uses-user" }),
-      ...stubPageAccessModels([`pages.${PAGE_ID}`, ...permissions]),
-      tenantId: "uses-tenant",
-    });
+    const layout = await loadLayout(
+      slug,
+      grantedTo([`pages.${PAGE_ID}`, ...permissions]),
+    );
     return Object.fromEntries(
       Object.entries(layout.components).map(([field, component]) => [
         field,

@@ -1,7 +1,6 @@
 import { strict as assert } from "node:assert";
 import { mock } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
-import { CROSS_INSTANCE } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { type Collection, MongoClient } from "mongodb";
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
@@ -43,7 +42,6 @@ const data: NotificationData = {
 
 const ADMIN = "recipients-admin";
 const SUPPORT = "recipients-support";
-const TENANTS = ["recipients-a", "recipients-b"];
 
 function member(id: string, userId: string, roleIds: string[]): TenantMember {
   return {
@@ -61,26 +59,9 @@ async function recipients(): Promise<string[]> {
   return rows.map((row) => row.userId).sort();
 }
 
-function holdersInJs(
-  members: Pick<TenantMember, "userId" | "roleIds">[],
-  roleIds: string[],
-): string[] {
-  const wanted = new Set(roleIds);
-  const userIds = new Set<string>();
-  for (const row of members) {
-    if (row.roleIds?.some((roleId) => wanted.has(roleId))) {
-      userIds.add(row.userId);
-    }
-  }
-  return [...userIds].sort();
-}
-
 describe("Notification recipients (MongoDB adapter)", () => {
   beforeEach(async () => {
     await resetDatabase();
-    for (const tenant of TENANTS) {
-      await GetModel(TenantMemberModel, tenant).table.delete().run();
-    }
     internal.RegisterNotificationCategory.register(data.subject.category);
     internal.RegisterNotificationSubject.register(data.subject);
     await GetModel(TenantMemberModel, "recipients-a").insert([
@@ -106,30 +87,23 @@ describe("Notification recipients (MongoDB adapter)", () => {
   });
 
   it("sends to a role the members of one tenant the in-memory filter picked", async () => {
-    const members = await GetModel(TenantMemberModel, "recipients-a")
-      .table.pluck("userId", "roleIds")
-      .run();
-
     await internal.SendToRoles([ADMIN, SUPPORT], data, {
       tenantId: "recipients-a",
       dedupe: false,
     });
 
-    const expected = holdersInJs(members, [ADMIN, SUPPORT]);
-    assert.deepEqual(expected, ["u-admin", "u-both", "u-support"]);
-    assert.deepEqual(await recipients(), expected);
+    assert.deepEqual(await recipients(), ["u-admin", "u-both", "u-support"]);
   });
 
   it("sends once to a user holding the role in several tenants when read across them", async () => {
-    const members = await GetModel(TenantMemberModel, CROSS_INSTANCE)
-      .table.pluck("userId", "roleIds")
-      .run();
-
     await internal.SendToRoles([ADMIN, SUPPORT], data, { dedupe: false });
 
-    const expected = holdersInJs(members, [ADMIN, SUPPORT]);
-    assert.deepEqual(expected, ["u-admin", "u-b-only", "u-both", "u-support"]);
-    assert.deepEqual(await recipients(), expected);
+    assert.deepEqual(await recipients(), [
+      "u-admin",
+      "u-b-only",
+      "u-both",
+      "u-support",
+    ]);
   });
 
   it("sends to the holders of any of many roles", async () => {

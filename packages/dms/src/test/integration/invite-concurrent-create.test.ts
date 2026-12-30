@@ -12,13 +12,12 @@ import {
   type CreateUserInviteTokenOptions,
   createUserInviteToken,
 } from "@antelopejs/interface-dms/invites";
-import {
-  completeInviteResolution,
-  decideInvite,
-} from "@antelopejs/interface-dms/invite-resolution";
 import { runCleanupUserInvites } from "../../crons";
 import { resetDatabase } from "../helpers/db";
-import { inviteFixture } from "../helpers/invite-resolution-fixtures";
+import {
+  retireInvite,
+  seedStrayFreshBesideKept,
+} from "../helpers/invite-resolution-fixtures";
 import {
   failFirstDelete,
   holdFirstCall,
@@ -126,19 +125,12 @@ describe("[integration] three concurrent invitations of one email", () => {
 });
 
 /** Creates and replaces an invite, then stores a stray fresh row beside the kept replacement. */
-async function keptInviteWithStrayFresh() {
-  const invites = GetModel(UserInviteModel, TENANT);
-  await createUserInviteToken(inviteOptions("member"));
-  const kept = await createUserInviteToken(inviteOptions("member"));
-  const replacement = await invites.get(kept.inviteId);
-  assert.ok(replacement);
-  const fresh = Object.assign(inviteFixture(replacement), {
-    _id: "fresh-invite-before-withdrawal",
-    token: "fresh-invite-token",
-    creationResolutionId: "",
-  });
-  await invites.insert(fresh);
-  return { invites, kept, fresh };
+function keptInviteWithStrayFresh() {
+  return seedStrayFreshBesideKept(
+    inviteOptions("member"),
+    "fresh-invite-before-withdrawal",
+    "fresh-invite-token",
+  );
 }
 
 async function assertReplacementRefused(fresh: UserInvite): Promise<void> {
@@ -157,7 +149,7 @@ describe("[integration] four concurrent invitations of one email", () => {
   beforeEach(resetDatabase);
 
   it("keeps one pending invitation when a fourth caller replaces a fresh invite before it withdraws", async () => {
-    const { invites, kept, fresh } = await keptInviteWithStrayFresh();
+    const { invites, kept, stray: fresh } = await keptInviteWithStrayFresh();
     await assertReplacementRefused(fresh);
     await invites.delete(fresh._id);
     const rows = await invites.getAll();
@@ -167,14 +159,6 @@ describe("[integration] four concurrent invitations of one email", () => {
     );
   });
 });
-
-async function retire(
-  invite: UserInvite,
-  reason: "cancelled" | "expired",
-): Promise<void> {
-  const resolution = await decideInvite({ tenantId: TENANT, invite, reason });
-  await completeInviteResolution(resolution);
-}
 
 const holds: { restore: () => void }[] = [];
 
@@ -191,7 +175,7 @@ async function freshHeldAfterRivalRead() {
 /** Holds B after its rival read, then retires the invite B read as its rival. */
 async function freshHeldAfterRivalRetired(reason: "cancelled" | "expired") {
   const held = await freshHeldAfterRivalRead();
-  await retire(held.keptInvite, reason);
+  await retireInvite(TENANT, held.keptInvite, reason);
   return held;
 }
 

@@ -1,6 +1,3 @@
-import { GetModel } from "@antelopejs/interface-database-decorators";
-import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
-import { TenantMemberModel } from "@antelopejs/interface-dms/db";
 import { SendableNotification } from "@antelopejs/interface-dms/notifications/sendable";
 import type { NotificationSubjectInfo } from "@antelopejs/interface-dms/notifications/types";
 import type { AxiosInstance, AxiosResponse } from "axios";
@@ -10,6 +7,7 @@ import { authorizedClient, registerUser } from "../helpers/auth";
 import { resetDatabase } from "../helpers/db";
 import { pageRoutePath } from "@antelopejs/interface-dms/page";
 import { defined } from "../helpers/defined";
+import { memberRowId } from "../helpers/member-action-fixtures";
 
 const HTTP_OK = 200;
 const HTTP_FORBIDDEN = 403;
@@ -27,14 +25,6 @@ interface InboxRow {
   _id: string;
   title: string;
   isRead: boolean;
-}
-
-async function memberRowId(userId: string): Promise<string> {
-  const member = await GetModel(TenantMemberModel, DEFAULT_TENANT_ID).getByUser(
-    userId,
-  );
-  if (!member) throw new Error(`${userId} is no member`);
-  return member._id;
 }
 
 describe("[integration] a member removed from their workspace", () => {

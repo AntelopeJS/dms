@@ -1,6 +1,19 @@
+import { strict as assert } from "node:assert";
+import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { listenersFor } from "../../automation";
-import type { InviteResolution } from "@antelopejs/interface-dms/db/tables/inviteResolutions.table";
-import type { UserInvite } from "@antelopejs/interface-dms/db";
+import type {
+  InviteResolution,
+  InviteResolutionReason,
+} from "@antelopejs/interface-dms/db/tables/inviteResolutions.table";
+import { type UserInvite, UserInviteModel } from "@antelopejs/interface-dms/db";
+import {
+  type CreateUserInviteTokenOptions,
+  createUserInviteToken,
+} from "@antelopejs/interface-dms/invites";
+import {
+  completeInviteResolution,
+  decideInvite,
+} from "@antelopejs/interface-dms/invite-resolution";
 
 export type ListenerPayload = Parameters<
   Parameters<ReturnType<typeof listenersFor>["add"]>[0]
@@ -49,4 +62,34 @@ export function resolutionFixture(source: InviteResolution): InviteResolution {
     completed: source.completed,
     decidedAt: source.decidedAt,
   };
+}
+
+export async function retireInvite(
+  tenantId: string,
+  invite: UserInvite,
+  reason: InviteResolutionReason,
+  userId?: string,
+): Promise<void> {
+  const resolution = await decideInvite({ tenantId, invite, reason, userId });
+  await completeInviteResolution(resolution);
+}
+
+/** Creates and replaces an invite, then stores a stray fresh row beside the kept replacement. */
+export async function seedStrayFreshBesideKept(
+  options: CreateUserInviteTokenOptions,
+  strayId: string,
+  strayToken: string,
+) {
+  const invites = GetModel(UserInviteModel, options.tenantId);
+  await createUserInviteToken(options);
+  const kept = await createUserInviteToken(options);
+  const keptInvite = await invites.get(kept.inviteId);
+  assert.ok(keptInvite);
+  const stray = Object.assign(inviteFixture(keptInvite), {
+    _id: strayId,
+    token: strayToken,
+    creationResolutionId: "",
+  });
+  await invites.insert(stray);
+  return { invites, kept, keptInvite, stray };
 }

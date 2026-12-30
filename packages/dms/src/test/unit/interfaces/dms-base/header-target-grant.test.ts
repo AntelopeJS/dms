@@ -3,17 +3,10 @@ import { GetMetadata, ImplementInterface } from "@antelopejs/interface-core";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { assert, expect } from "chai";
 import { z } from "zod";
-import * as guardsImpl from "../../../../implementations/dms/guards";
 import * as pageImpl from "../../../../implementations/dms/page";
 import * as permissionsImpl from "../../../../implementations/dms/permissions";
 import * as permissionsResolverImpl from "../../../../implementations/dms/permissions-resolver";
-import * as dmsAuthImpl from "../../../../implementations/dms-auth";
-import {
-  createRole,
-  loadRoleEditorTree,
-  type RoleEditorPermissionNode,
-} from "../../../../pages/permissions";
-import type { TenantTokenInput } from "@antelopejs/interface-dms/auth";
+import { loadRoleEditorTree } from "../../../../pages/permissions";
 import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
 import { Calendar } from "@antelopejs/interface-dms/base/calendar";
 import { DefaultLayout } from "@antelopejs/interface-dms/base/layouts";
@@ -34,11 +27,15 @@ import {
 } from "@antelopejs/interface-dms/page";
 import * as permissionsInterface from "@antelopejs/interface-dms/permissions";
 import * as permissionsResolverInterface from "@antelopejs/interface-dms/permissions-resolver";
+import {
+  findRoleEditorNode,
+  guardedAction,
+  memberWithRole,
+} from "../../../helpers/grant-fixtures";
 import { httpRejectionOf } from "../../../helpers/http-rejection";
 import { userFixture } from "../../../helpers/user-fixture";
 
 const TENANT = "header-target-grant-tenant";
-const OWNER = { tenantId: TENANT, permissions: new Set(["*"]) };
 const HTTP_FORBIDDEN = 403;
 const LISTED_PAGE_TITLE = "Header target beside a list";
 
@@ -214,37 +211,6 @@ const CASES: HeaderTargetCase[] = [
   },
 ];
 
-function findNode(
-  nodes: RoleEditorPermissionNode[],
-  id: string,
-): RoleEditorPermissionNode | undefined {
-  for (const node of nodes) {
-    if (node.id === id) return node;
-    const found = findNode(node.children ?? [], id);
-    if (found) return found;
-  }
-  return undefined;
-}
-
-async function memberWithRole(
-  userId: string,
-  permissions: string[],
-): Promise<void> {
-  const roleId = await createRole(OWNER, {
-    name: userId,
-    description: "",
-    permissions,
-  });
-  await GetModel(TenantMemberModel, TENANT).insert({
-    _id: userId,
-    userId,
-    roleIds: [roleId],
-    isTenantOwner: false,
-    joinedAt: new Date(),
-    invitedBy: null,
-  });
-}
-
 async function servedSaving(
   testCase: HeaderTargetCase,
   userId: string,
@@ -266,34 +232,6 @@ async function servedSaving(
   );
   assert.isDefined(button, "the header button was not served");
   return testCase.saving(button.target.component);
-}
-
-async function guardedSave(
-  action: Action,
-  userId: string,
-): ReturnType<typeof guardsImpl.internal.AuthUserWithPermissionValidator> {
-  const previousValidator = dmsAuthImpl.internal.AuthUserValidator;
-  Object.defineProperty(dmsAuthImpl.internal, "AuthUserValidator", {
-    configurable: true,
-    value: async () => ({ _id: userId }),
-  });
-  try {
-    const token: TenantTokenInput = {
-      id: userId,
-      rawToken: `${userId}-token`,
-      tenantId: TENANT,
-    };
-    return await guardsImpl.internal.AuthUserWithPermissionValidator(
-      action,
-      token,
-      { bypassTenantAccessGate: true },
-    );
-  } finally {
-    Object.defineProperty(dmsAuthImpl.internal, "AuthUserValidator", {
-      configurable: true,
-      value: previousValidator,
-    });
-  }
 }
 
 describe("[unit] interfaces/dms-base — header target grant", () => {
@@ -324,7 +262,7 @@ describe("[unit] interfaces/dms-base — header target grant", () => {
     const editPermission = `${testCase.pagePermission}.edit`;
 
     it(`lists the edit action of ${testCase.name} under its page in the roles editor (fails when the block a header button opens registers no permission)`, async () => {
-      const page = findNode(
+      const page = findRoleEditorNode(
         await loadRoleEditorTree(),
         testCase.pagePermission,
       );
@@ -336,25 +274,27 @@ describe("[unit] interfaces/dms-base — header target grant", () => {
 
     it(`serves ${testCase.name} its save route to a role given that edit in the roles editor, and the route's editAction guard admits it (fails when that editAction resolves to no permission, or to another than the editor lists)`, async () => {
       const userId = `${testCase.pagePermission}-editor`;
-      await memberWithRole(userId, [editPermission]);
+      await memberWithRole(TENANT, userId, [editPermission]);
 
       expect((await servedSaving(testCase, userId)).saveUrl).to.equal(
         testCase.saveUrl,
       );
-      expect(await guardedSave(testCase.editAction, userId)).to.deep.equal({
+      expect(
+        await guardedAction(TENANT, testCase.editAction, userId),
+      ).to.deep.equal({
         _id: userId,
       });
     });
 
     it(`serves ${testCase.name} no save route to a role given only its page, and the route's editAction guard refuses it naming that edit (fails when the guard resolves to no permission or to another)`, async () => {
       const userId = `${testCase.pagePermission}-reader`;
-      await memberWithRole(userId, [testCase.pagePermission]);
+      await memberWithRole(TENANT, userId, [testCase.pagePermission]);
 
       expect(await servedSaving(testCase, userId)).to.not.have.property(
         "saveUrl",
       );
       const error = await httpRejectionOf(
-        guardedSave(testCase.editAction, userId),
+        guardedAction(TENANT, testCase.editAction, userId),
       );
       expect(error.getStatus()).to.equal(HTTP_FORBIDDEN);
       expect(error.getBody()).to.equal(
@@ -369,17 +309,17 @@ describe("[unit] interfaces/dms-base — header target grant", () => {
   it("gives no position to a header block whose action shares its id with a component of the page, so it takes none of that component's grant (fails when the block's actions register over the component or resolve to its id)", async () => {
     const tree = await loadRoleEditorTree();
 
-    expect(findNode(tree, "pages.header-target-listed.list")?.label).to.equal(
-      LISTED_PAGE_TITLE,
-    );
-    expect(findNode(tree, "pages.header-target-listed.edit")).to.equal(
-      undefined,
-    );
+    expect(
+      findRoleEditorNode(tree, "pages.header-target-listed.list")?.label,
+    ).to.equal(LISTED_PAGE_TITLE);
+    expect(
+      findRoleEditorNode(tree, "pages.header-target-listed.edit"),
+    ).to.equal(undefined);
     expect(listedMatrix.editAction.permissionId).to.equal(undefined);
   });
 
   it("lists the edit that a header Calendar and a header Matrix share with the Matrix's list as its dependency (fails when the shared grant keeps only the first block's dependencies)", async () => {
-    const edit = findNode(
+    const edit = findRoleEditorNode(
       await loadRoleEditorTree(),
       "pages.header-target-shared.edit",
     );

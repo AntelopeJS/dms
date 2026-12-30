@@ -1,22 +1,9 @@
-import { GetMetadata, ImplementInterface } from "@antelopejs/interface-core";
+import { ImplementInterface } from "@antelopejs/interface-core";
 import { expect } from "chai";
-import {
-  internal as pageImplInternal,
-  buildSiteLayoutPayload,
-} from "../../../../implementations/dms/page";
-import * as permissionsImpl from "../../../../implementations/dms/permissions";
-import * as permissionsResolverImpl from "../../../../implementations/dms/permissions-resolver";
+import { buildSiteLayoutPayload } from "../../../../implementations/dms/page";
 import * as quickActionsImpl from "../../../../implementations/dms/quick-actions";
-import * as tenantAccessImpl from "../../../../implementations/dms/tenant-access";
-import type { ComponentBuilder } from "@antelopejs/interface-dms/component";
-import {
-  PageController,
-  PageMetadata,
-  internal as pageInterfaceInternal,
-  pagesCategory,
-} from "@antelopejs/interface-dms/page";
-import * as permissionsInterface from "@antelopejs/interface-dms/permissions";
-import * as permissionsResolverInterface from "@antelopejs/interface-dms/permissions-resolver";
+import { ComponentBuilder } from "@antelopejs/interface-dms/component";
+import { PageController, pagesCategory } from "@antelopejs/interface-dms/page";
 import {
   QuickAction,
   QuickActionCategory,
@@ -26,7 +13,9 @@ import * as tenantAccessInterface from "@antelopejs/interface-dms/tenant-access"
 import { CustomComponent } from "@antelopejs/interface-dms/base/custom";
 import {
   denyingTenantGate,
-  registerTestPage,
+  implementPageInterfaces,
+  registerPageWithComponents,
+  releaseTenantGate,
   stubPageAccessModels,
 } from "../../../helpers/page-access";
 import { userFixture } from "../../../helpers/user-fixture";
@@ -93,24 +82,10 @@ async function actionsFor(grantedPermissions: string[], tenantId: string) {
   return payload.quickActions.actions;
 }
 
-async function registerPageWithComponents(
-  page: typeof PageOfRecovery | typeof PageOfAmbiguous | typeof PageOfNested,
-  components: Record<string, ComponentBuilder<unknown>>,
-): Promise<() => void> {
-  const meta = GetMetadata(page, PageMetadata);
-  for (const [key, component] of Object.entries(components)) {
-    meta.SetComponent(key, component);
-  }
-  return registerTestPage(page);
-}
-
 const cleanups: Array<() => void> = [];
 
 async function registerFixtures() {
-  ImplementInterface(permissionsInterface, permissionsImpl);
-  ImplementInterface(permissionsResolverInterface, permissionsResolverImpl);
-  ImplementInterface(tenantAccessInterface, tenantAccessImpl);
-  ImplementInterface(pageInterfaceInternal, pageImplInternal);
+  implementPageInterfaces();
   ImplementInterface(quickActionsInterface, quickActionsImpl.internal);
 
   cleanups.push(
@@ -179,17 +154,10 @@ async function registerFixtures() {
   tenantAccessInterface.RegisterTenantAccessGate(gateInfo);
 }
 
-function releaseFixtures() {
-  tenantAccessInterface.internal.RegisterTenantAccessGate.unregister(gateInfo);
-  for (const cleanup of cleanups.splice(0)) {
-    cleanup();
-  }
-}
-
 describe("[unit] implementations/dms/quick-actions — openForm targets", () => {
   before(registerFixtures);
 
-  after(releaseFixtures);
+  after(() => releaseTenantGate(gateInfo, cleanups));
 
   it("keeps a recovery page's form while the gate denies the tenant", async () => {
     const actions = await actionsFor(

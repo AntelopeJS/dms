@@ -1,9 +1,6 @@
-import { GetModel } from "@antelopejs/interface-database-decorators";
-import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
-import { RoleModel } from "@antelopejs/interface-dms/db/models";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
-import { authorizedClient, registerUser } from "../helpers/auth";
+import { authorizedClient, memberHolding, registerUser } from "../helpers/auth";
 import { resetDatabase } from "../helpers/db";
 
 const MODULE_TABLE = "/api/module-table/notes";
@@ -17,13 +14,7 @@ describe("[integration] a member whose stored role holds *", () => {
   beforeEach(async () => {
     await resetDatabase();
     owner = authorizedClient((await registerUser({ owner: true })).accessToken);
-    const [roleId] = await GetModel(RoleModel, DEFAULT_TENANT_ID).insert({
-      name: "Stored before roles refused *",
-      permissions: ["*"],
-    });
-    member = authorizedClient(
-      (await registerUser({ roles_ids: [roleId] })).accessToken,
-    );
+    member = await memberHolding(["*"]);
   });
 
   it("is refused a module's table routes the platform owner is served", async () => {

@@ -12,10 +12,7 @@ import {
   RegisterHook,
   UnregisterHook,
 } from "@antelopejs/interface-dms/hooks";
-import {
-  completeInviteResolution,
-  decideInvite,
-} from "@antelopejs/interface-dms/invite-resolution";
+import { completeInviteResolution } from "@antelopejs/interface-dms/invite-resolution";
 import { createUserInviteToken } from "@antelopejs/interface-dms/invites";
 import {
   closeTenantLifecycleAdmission,
@@ -25,6 +22,7 @@ import { applyTenantOwnership } from "@antelopejs/interface-dms/tenant-ownership
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import { resetDatabase } from "../helpers/db";
 import {
+  createAcceptedInviteResolution,
   TENANT,
   HTTP_PAYMENT_REQUIRED,
 } from "../helpers/tenant-lifecycle-fixtures";
@@ -226,23 +224,10 @@ describe("Tenant lifecycle admission (MongoDB adapter), unknown acknowledgements
   });
 
   it("cannot replay a pending acceptance after hard-delete", async () => {
-    const created = await createUserInviteToken({
-      tenantId: TENANT,
-      email: "pending@example.test",
-      language: "en",
-      roleIds: [],
-      asTenantOwner: false,
-    });
-    const invite = await GetModel(UserInviteModel, TENANT).get(
-      created.inviteId,
+    const resolution = await createAcceptedInviteResolution(
+      "pending@example.test",
+      "late-member",
     );
-    assert.ok(invite);
-    const resolution = await decideInvite({
-      tenantId: TENANT,
-      invite,
-      reason: "accepted",
-      userId: "late-member",
-    });
     await closeTenantLifecycleAdmission(TENANT);
     await ExecuteHooks(Hook.TENANT_DELETED, TENANT);
     await assert.rejects(completeInviteResolution(resolution), /closed/);

@@ -34,7 +34,7 @@ export interface ReloadHostProvisionedTenant {
   afterStart: boolean;
 }
 
-interface ReloadHostProbe {
+export interface ReloadHostProbe {
   generations: string[];
   calls: ReloadHostCall[];
   owners: string[];
@@ -42,7 +42,7 @@ interface ReloadHostProbe {
   provisioned: ReloadHostProvisionedTenant[];
 }
 
-function probe(): ReloadHostProbe {
+export function reloadHostProbe(): ReloadHostProbe {
   const holder: typeof globalThis & { [PROBE_KEY]?: ReloadHostProbe } =
     globalThis;
   holder[PROBE_KEY] ??= {
@@ -57,17 +57,17 @@ function probe(): ReloadHostProbe {
 
 /** The generation constructed last: the only one a reload leaves running. */
 export function liveReloadHostGeneration(): string | undefined {
-  return probe().generations.at(-1);
+  return reloadHostProbe().generations.at(-1);
 }
 
 /** Every `TENANT_BEING_PROVISIONED` call received since the harness booted. */
 export function reloadHostProvisionedTenants(): ReloadHostProvisionedTenant[] {
-  return [...probe().provisioned];
+  return [...reloadHostProbe().provisioned];
 }
 
 /** The execution owner of the generation constructed last. */
 export function liveReloadHostOwner(): string | undefined {
-  return probe().owners.at(-1);
+  return reloadHostProbe().owners.at(-1);
 }
 
 /**
@@ -75,7 +75,7 @@ export function liveReloadHostOwner(): string | undefined {
  * list leaves the pages it extended so far without its extension.
  */
 export function setReloadHostExtendedPages(pageIds: string[]): void {
-  probe().extendedPages = [...pageIds];
+  reloadHostProbe().extendedPages = [...pageIds];
 }
 
 /**
@@ -86,7 +86,7 @@ export function setReloadHostExtendedPages(pageIds: string[]): void {
 export function takeReloadHostCalls(
   source?: ReloadHostCallSource,
 ): ReloadHostCall[] {
-  const { calls } = probe();
+  const { calls } = reloadHostProbe();
   const taken = calls.filter((call) => !source || call.source === source);
   const kept = calls.filter((call) => !taken.includes(call));
   calls.splice(0, calls.length, ...kept);

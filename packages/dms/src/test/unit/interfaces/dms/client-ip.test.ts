@@ -5,7 +5,7 @@ import {
   getClientIp,
 } from "@antelopejs/interface-dms/client-ip";
 import { getAuthConfig } from "../../../../config";
-import { peerRequestContext } from "../../../helpers/peer-request-context";
+import { requestContextFixture } from "../../../helpers/request-context";
 
 const PROXY_ADDRESS = "::ffff:10.0.0.9";
 const CLIENT_ADDRESS = "109.132.199.8";
@@ -21,7 +21,12 @@ function requestContext(request: FakeRequest): RequestContext {
     request.forwardedFor === undefined
       ? {}
       : { "x-forwarded-for": request.forwardedFor };
-  return peerRequestContext(request.socketAddress, headers);
+  return requestContextFixture(
+    undefined,
+    undefined,
+    request.socketAddress,
+    headers,
+  );
 }
 
 describe("[unit] client ip interface", () => {

@@ -1,12 +1,10 @@
-import { ImplementInterface } from "@antelopejs/interface-core";
 import { expect } from "chai";
-import * as permissionsImpl from "../../../../implementations/dms/permissions";
 import {
   permissionIdAncestors,
   withPermissionAncestors,
 } from "@antelopejs/interface-dms/internal/permission-ids";
-import * as permissionsInterface from "@antelopejs/interface-dms/permissions";
 import { HasPermission } from "@antelopejs/interface-dms/permissions";
+import { registerPermissionsInSuite } from "../../../helpers/permission-registry";
 
 const CATEGORY = "hpa-library";
 const PAGE = `${CATEGORY}.archive`;
@@ -41,18 +39,7 @@ const REGISTERED = [
 ];
 
 describe("[unit] interfaces/dms/permissions — HasPermission requires the ancestors", () => {
-  before(() => {
-    ImplementInterface(permissionsInterface, permissionsImpl);
-    for (const permission of REGISTERED) {
-      permissionsInterface.RegisterPermission(permission.id, permission);
-    }
-  });
-
-  after(() => {
-    for (const { id } of REGISTERED) {
-      permissionsInterface.UnregisterPermission(id);
-    }
-  });
+  registerPermissionsInSuite(REGISTERED);
 
   it("refuses an action granted without its table and page", async () => {
     expect(await HasPermission(new Set([DELETE]), DELETE)).to.equal(false);
@@ -93,18 +80,7 @@ describe("[unit] interfaces/dms/permissions — HasPermission requires the ances
 });
 
 describe("[unit] interfaces/dms/permissions — HasPermission requires the dependencies", () => {
-  before(() => {
-    ImplementInterface(permissionsInterface, permissionsImpl);
-    for (const permission of REGISTERED) {
-      permissionsInterface.RegisterPermission(permission.id, permission);
-    }
-  });
-
-  after(() => {
-    for (const { id } of REGISTERED) {
-      permissionsInterface.UnregisterPermission(id);
-    }
-  });
+  registerPermissionsInSuite(REGISTERED);
 
   it("refuses an edit stored without the view that loads its row", async () => {
     expect(await HasPermission(new Set([...TABLE_CHAIN, EDIT]), EDIT)).to.equal(

@@ -1,9 +1,7 @@
-import { GetModel } from "@antelopejs/interface-database-decorators";
-import { validateRefreshToken } from "@antelopejs/interface-dms/auth";
-import { SessionModel } from "@antelopejs/interface-dms/auth/db";
 import { expect } from "chai";
 import {
   authorizedClient,
+  endGrace,
   loginUser,
   parseAuthBody,
   registerUser,
@@ -14,7 +12,6 @@ import { createClient } from "../../helpers/http";
 const REFRESH_URL = "/api/auth/refresh";
 const HTTP_OK = 200;
 const HTTP_UNAUTHORIZED = 401;
-const PAST_GRACE_MS = 60_000;
 const CONCURRENT_REFRESHES = 3;
 
 interface TokenPair {
@@ -31,15 +28,6 @@ async function renew(token: string): Promise<TokenPair> {
   expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
   const body = parseAuthBody(response);
   return { accessToken: body.access_token, refreshToken: body.refresh_token };
-}
-
-/** Moves the session's last rotation out of the grace window. */
-async function endGrace(refreshToken: string): Promise<void> {
-  const { sessionId } = await validateRefreshToken(refreshToken);
-  if (!sessionId) throw new Error("The refresh token names no session");
-  await GetModel(SessionModel).update(sessionId, {
-    refreshTokenRotatedAt: new Date(Date.now() - PAST_GRACE_MS),
-  });
 }
 
 describe("[integration] auth/refresh token rotation", () => {

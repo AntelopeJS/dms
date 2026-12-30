@@ -1,4 +1,3 @@
-import { HTTPResult, IsHTTPResult } from "@antelopejs/interface-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { expect } from "chai";
 import {
@@ -17,6 +16,7 @@ import {
 } from "../../../../pages/account";
 import { sessionFixture } from "../../../helpers/table-fixtures";
 import { isString } from "@antelopejs/interface-dms/utils/internal/type-check";
+import { httpRejectionOf as refusal } from "../../../helpers/http-rejection";
 import { RecordingUserModel } from "../../../helpers/recording-user-model";
 import {
   plainPasswordUserFixture,
@@ -140,15 +140,6 @@ function buildHarness(password: string | null = "hashed"): Harness {
 }
 
 const currentSession = { sessionId: CURRENT_SESSION, tenantId: TENANT_ID };
-
-async function refusal(action: Promise<unknown>): Promise<HTTPResult> {
-  const outcome = await action.then(
-    () => undefined,
-    (error: unknown) => error,
-  );
-  if (IsHTTPResult(outcome)) return outcome;
-  throw new Error(`Expected an HTTP refusal, got ${String(outcome)}`);
-}
 
 function passwordChange(
   harness: Harness,

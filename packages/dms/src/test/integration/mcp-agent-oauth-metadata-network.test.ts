@@ -288,64 +288,60 @@ describe("[integration] what a client metadata document fetch accepts as an answ
 describe("[integration] the authorizations, per client address", function () {
   this.timeout(60_000);
 
-  it("keep a bounded number of requests of a registered client from one address, and leave another address served (fails if only a URL client_id is counted)", async () => {
-    const previous = getAuthConfig().trustedProxies;
+  let previousProxies: number | undefined;
+
+  beforeEach(() => {
+    previousProxies = getAuthConfig().trustedProxies;
     getAuthConfig().trustedProxies = 1;
-    try {
-      const clientId = await registerAgent();
-      const authorizeFrom = (address: string) =>
-        createClient().get(OAUTH_AUTHORIZE, {
-          params: authorizationQuery(clientId, pkcePair().challenge),
-          maxRedirects: 0,
-          headers: { "x-forwarded-for": address },
-        });
-      const answers = await Promise.all(
-        Array.from({ length: 2 * AUTHORIZATION_BURST }, () =>
-          authorizeFrom("203.0.113.20"),
-        ),
-      );
-      const kept = answers.filter(({ status }) => status === HTTP_FOUND);
-      expect(kept.length).to.be.within(
-        AUTHORIZATION_BURST,
-        1.5 * AUTHORIZATION_BURST,
-      );
-      const refused = answers.find(({ status }) => status !== HTTP_FOUND);
-      expect(refused?.status).to.equal(HTTP_TOO_MANY_REQUESTS);
-      expect(Number(refused?.headers["retry-after"])).to.be.within(1, 60);
-      expect((await authorizeFrom("203.0.113.21")).status).to.equal(HTTP_FOUND);
-    } finally {
-      getAuthConfig().trustedProxies = previous;
-    }
+  });
+
+  afterEach(() => {
+    getAuthConfig().trustedProxies = previousProxies;
+  });
+
+  const authorizeFrom = (address: string, clientId: string) =>
+    createClient().get(OAUTH_AUTHORIZE, {
+      params: authorizationQuery(clientId, pkcePair().challenge),
+      maxRedirects: 0,
+      headers: { "x-forwarded-for": address },
+    });
+
+  it("keep a bounded number of requests of a registered client from one address, and leave another address served (fails if only a URL client_id is counted)", async () => {
+    const clientId = await registerAgent();
+    const answers = await Promise.all(
+      Array.from({ length: 2 * AUTHORIZATION_BURST }, () =>
+        authorizeFrom("203.0.113.20", clientId),
+      ),
+    );
+    const kept = answers.filter(({ status }) => status === HTTP_FOUND);
+    expect(kept.length).to.be.within(
+      AUTHORIZATION_BURST,
+      1.5 * AUTHORIZATION_BURST,
+    );
+    const refused = answers.find(({ status }) => status !== HTTP_FOUND);
+    expect(refused?.status).to.equal(HTTP_TOO_MANY_REQUESTS);
+    expect(Number(refused?.headers["retry-after"])).to.be.within(1, 60);
+    expect((await authorizeFrom("203.0.113.21", clientId)).status).to.equal(
+      HTTP_FOUND,
+    );
   });
 
   it("are counted per address, so one address past its budget leaves another served and registered clients on their own budget (fails if a URL client_id is not counted, the budget is shared, or registered clients share it)", async () => {
-    const previous = getAuthConfig().trustedProxies;
-    getAuthConfig().trustedProxies = 1;
-    try {
-      const authorizeFrom = (address: string, clientId: string) =>
-        createClient().get(OAUTH_AUTHORIZE, {
-          params: authorizationQuery(clientId, pkcePair().challenge),
-          maxRedirects: 0,
-          headers: { "x-forwarded-for": address },
-        });
-      const refusedUrl = `http://agent.example${documentPath()}`;
-      let status = HTTP_BAD_REQUEST;
-      for (
-        let call = 0;
-        call <= AUTHORIZATION_BURST && status === HTTP_BAD_REQUEST;
-        call++
-      ) {
-        status = (await authorizeFrom("203.0.113.7", refusedUrl)).status;
-      }
-      expect(status).to.equal(HTTP_TOO_MANY_REQUESTS);
-      expect((await authorizeFrom("203.0.113.8", refusedUrl)).status).to.equal(
-        HTTP_BAD_REQUEST,
-      );
-      expect(
-        (await authorizeFrom("203.0.113.7", "unregistered-client")).status,
-      ).to.equal(HTTP_BAD_REQUEST);
-    } finally {
-      getAuthConfig().trustedProxies = previous;
+    const refusedUrl = `http://agent.example${documentPath()}`;
+    let status = HTTP_BAD_REQUEST;
+    for (
+      let call = 0;
+      call <= AUTHORIZATION_BURST && status === HTTP_BAD_REQUEST;
+      call++
+    ) {
+      status = (await authorizeFrom("203.0.113.7", refusedUrl)).status;
     }
+    expect(status).to.equal(HTTP_TOO_MANY_REQUESTS);
+    expect((await authorizeFrom("203.0.113.8", refusedUrl)).status).to.equal(
+      HTTP_BAD_REQUEST,
+    );
+    expect(
+      (await authorizeFrom("203.0.113.7", "unregistered-client")).status,
+    ).to.equal(HTTP_BAD_REQUEST);
   });
 });

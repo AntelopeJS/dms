@@ -1,23 +1,11 @@
-import { GetModel } from "@antelopejs/interface-database-decorators";
-import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
-import { RoleModel } from "@antelopejs/interface-dms/db/models";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
-import { authorizedClient, registerUser } from "../helpers/auth";
+import { authorizedClient, memberHolding, registerUser } from "../helpers/auth";
 import { resetDatabase } from "../helpers/db";
 
 const TARGETS = "/api/picker/targets";
 const HTTP_OK = 200;
 const HTTP_FORBIDDEN = 403;
-
-async function memberHolding(permissions: string[]): Promise<AxiosInstance> {
-  const [roleId] = await GetModel(RoleModel, DEFAULT_TENANT_ID).insert({
-    name: `Holds ${permissions.join(", ") || "nothing"}`,
-    permissions,
-  });
-  const member = await registerUser({ roles_ids: [roleId] });
-  return authorizedClient(member.accessToken);
-}
 
 describe("[integration] table view select access", () => {
   before(async () => {
@@ -39,8 +27,8 @@ describe("[integration] table view select access", () => {
 
   it("refuses a member whose page picks from another table", async () => {
     const member = await memberHolding([
-      "picker-loners",
-      "picker-loners.content",
+      "archive-notes",
+      "archive-notes.content",
     ]);
     expect(await status(member, TARGETS)).to.equal(HTTP_FORBIDDEN);
   });
@@ -73,6 +61,6 @@ describe("[integration] table view select access", () => {
       "picker-hosts",
       "picker-hosts.content",
     ]);
-    expect(await status(member, "/api/picker/loners")).to.equal(HTTP_FORBIDDEN);
+    expect(await status(member, "/api/archive/notes")).to.equal(HTTP_FORBIDDEN);
   });
 });

@@ -15,7 +15,6 @@ import {
 } from "@antelopejs/interface-dms/component";
 import * as pageInterface from "@antelopejs/interface-dms/page";
 import {
-  GetPageLayoutBySlug,
   PageController,
   PageMetadata,
   pagesCategory,
@@ -23,10 +22,8 @@ import {
 } from "@antelopejs/interface-dms/page";
 import * as permissionsInterface from "@antelopejs/interface-dms/permissions";
 import * as permissionsResolverInterface from "@antelopejs/interface-dms/permissions-resolver";
-import { stubPageAccessModels } from "../../../helpers/page-access";
-import { userFixture } from "../../../helpers/user-fixture";
+import { grantedTo, loadLayout } from "../../../helpers/page-layout";
 
-const TENANT = "edit-grant-bypasses-tenant";
 const PAGE_ID = "edit-grant-bypasses";
 const PAGE_PERMISSION = `pages.${PAGE_ID}`;
 const PAGE_EDIT_PERMISSION = `${PAGE_PERMISSION}.edit`;
@@ -229,17 +226,7 @@ const OpeningCalendar = z.object({ customButtons: z.array(Opened) });
 
 async function servedLayout(permissions: string[]) {
   const slug = GetMetadata(TargetsPage, PageMetadata).pageInfo?.fullSlug ?? "";
-  const handler = GetPageLayoutBySlug(slug);
-  assert.isDefined(handler, `no layout handler registered for ${slug}`);
-  const { memberModel, roleModel } = stubPageAccessModels(permissions);
-  return ServedLayout.parse(
-    await handler({
-      user: userFixture({ _id: "edit-grant-bypasses-user" }),
-      memberModel,
-      roleModel,
-      tenantId: TENANT,
-    }),
-  );
+  return ServedLayout.parse(await loadLayout(slug, grantedTo(permissions)));
 }
 
 function headerTarget(

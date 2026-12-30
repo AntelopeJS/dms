@@ -1,23 +1,15 @@
-import { ImplementInterface } from "@antelopejs/interface-core";
 import { expect } from "chai";
 import {
-  internal as pageImplInternal,
   buildSiteLayoutPayload,
   type SiteLayoutPayload,
 } from "../../../../implementations/dms/page";
-import * as permissionsImpl from "../../../../implementations/dms/permissions";
-import * as permissionsResolverImpl from "../../../../implementations/dms/permissions-resolver";
-import * as tenantAccessImpl from "../../../../implementations/dms/tenant-access";
 import {
-  internal as pageInterfaceInternal,
   pagesCategory,
   RegisterDynamicMenuProvider,
 } from "@antelopejs/interface-dms/page";
-import * as permissionsInterface from "@antelopejs/interface-dms/permissions";
-import * as permissionsResolverInterface from "@antelopejs/interface-dms/permissions-resolver";
-import * as tenantAccessInterface from "@antelopejs/interface-dms/tenant-access";
 import { captureWarnings } from "../../../helpers/logging";
 import {
+  implementPageInterfaces,
   registerTestCategory,
   stubPageAccessModels,
   type TestCategory,
@@ -78,13 +70,6 @@ function slugCollisionWarnings(messages: string[]): string[] {
 
 const cleanups: Array<() => void> = [];
 
-async function implementInterfaces() {
-  ImplementInterface(permissionsInterface, permissionsImpl);
-  ImplementInterface(permissionsResolverInterface, permissionsResolverImpl);
-  ImplementInterface(tenantAccessInterface, tenantAccessImpl);
-  ImplementInterface(pageInterfaceInternal, pageImplInternal);
-}
-
 function runCleanups() {
   for (const cleanup of cleanups.splice(0)) {
     cleanup();
@@ -92,7 +77,7 @@ function runCleanups() {
 }
 
 describe("[unit] implementations/dms/page — category slug registry", () => {
-  before(implementInterfaces);
+  before(implementPageInterfaces);
 
   afterEach(runCleanups);
 
@@ -138,7 +123,7 @@ describe("[unit] implementations/dms/page — category slug registry", () => {
 });
 
 describe("[unit] implementations/dms/page — category slug registry, unregistering and warnings", () => {
-  before(implementInterfaces);
+  before(implementPageInterfaces);
 
   afterEach(runCleanups);
 

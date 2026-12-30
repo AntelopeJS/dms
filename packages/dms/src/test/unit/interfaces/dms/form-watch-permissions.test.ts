@@ -1,6 +1,4 @@
-import { ImplementInterface } from "@antelopejs/interface-core";
 import { expect } from "chai";
-import * as permissionsImpl from "../../../../implementations/dms/permissions";
 import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
 import {
   Form,
@@ -13,7 +11,7 @@ import {
   type ComponentNodeMap,
   filterComponents,
 } from "@antelopejs/interface-dms/page/layout-filter";
-import * as permissionsInterface from "@antelopejs/interface-dms/permissions";
+import { registerPermissionsInSuite } from "../../../helpers/permission-registry";
 import {
   formOptionsOf,
   type ServedComponent,
@@ -131,18 +129,7 @@ async function servedWatchTargets(permissions: Set<string>) {
 }
 
 describe("[unit] interfaces/dms/page — a form's watches gated by requirePermission", () => {
-  before(() => {
-    ImplementInterface(permissionsInterface, permissionsImpl);
-    for (const permission of REGISTERED) {
-      permissionsInterface.RegisterPermission(permission.id, permission);
-    }
-  });
-
-  after(() => {
-    for (const { id } of REGISTERED) {
-      permissionsInterface.UnregisterPermission(id);
-    }
-  });
+  registerPermissionsInSuite(REGISTERED);
 
   it("serves the gated watch to the owner, who bypasses every permission", async () => {
     expect(await servedWatchTargets(new Set(["*"]))).to.deep.equal([

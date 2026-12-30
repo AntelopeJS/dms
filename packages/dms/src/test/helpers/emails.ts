@@ -5,6 +5,7 @@ import {
   type HtmlTemplateRef,
 } from "@antelopejs/interface-dms/html-render";
 import { Send } from "@antelopejs/interface-email";
+import { z } from "zod";
 import { GenerateHtml as renderHtml } from "../../implementations/dms-html-render";
 
 const MAIL_TRANSPORT_MODULE = "nodemailer";
@@ -97,4 +98,15 @@ export async function lastRenderedEmail(
     await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
   }
   return undefined;
+}
+
+const InviteEmailProps = z.object({ signupLink: z.string() });
+
+export function tokenOf(link: string): string {
+  return new URL(link, "http://dms.test").searchParams.get("token") ?? "";
+}
+
+export async function emailedToken(): Promise<string> {
+  const email = await lastRenderedEmail("EmailAdminInvite");
+  return tokenOf(InviteEmailProps.parse(email?.props).signupLink);
 }

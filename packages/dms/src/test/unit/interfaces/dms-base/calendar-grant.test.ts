@@ -1,5 +1,5 @@
 import { GetMetadata, ImplementInterface } from "@antelopejs/interface-core";
-import { assert, expect } from "chai";
+import { expect } from "chai";
 import { z } from "zod";
 import * as guardsImpl from "../../../../implementations/dms/guards";
 import * as pageImpl from "../../../../implementations/dms/page";
@@ -10,7 +10,6 @@ import type { TenantTokenInput } from "@antelopejs/interface-dms/auth";
 import { Calendar } from "@antelopejs/interface-dms/base/calendar";
 import * as pageInterface from "@antelopejs/interface-dms/page";
 import {
-  GetPageLayoutBySlug,
   PageController,
   PageMetadata,
   pagesCategory,
@@ -19,10 +18,8 @@ import {
 import * as permissionsInterface from "@antelopejs/interface-dms/permissions";
 import * as permissionsResolverInterface from "@antelopejs/interface-dms/permissions-resolver";
 import { httpRejectionOf } from "../../../helpers/http-rejection";
-import { stubPageAccessModels } from "../../../helpers/page-access";
-import { userFixture } from "../../../helpers/user-fixture";
+import { grantedTo, loadLayout } from "../../../helpers/page-layout";
 
-const TENANT = "calendar-grant-tenant";
 const PAGE_ID = "calendar-grant";
 const PAGE_PERMISSION = `pages.${PAGE_ID}`;
 const CALENDAR_PERMISSION = `${PAGE_PERMISSION}.calendar`;
@@ -54,15 +51,7 @@ const ServedCalendar = z.object({
 
 async function servedCalendar(permissions: string[]) {
   const slug = GetMetadata(CalendarPage, PageMetadata).pageInfo?.fullSlug ?? "";
-  const handler = GetPageLayoutBySlug(slug);
-  assert.isDefined(handler, `no layout handler registered for ${slug}`);
-  const { memberModel, roleModel } = stubPageAccessModels(permissions);
-  const layout = await handler({
-    user: userFixture({ _id: "calendar-grant-user" }),
-    memberModel,
-    roleModel,
-    tenantId: TENANT,
-  });
+  const layout = await loadLayout(slug, grantedTo(permissions));
   return ServedCalendar.parse(layout.components.calendar?.options);
 }
 

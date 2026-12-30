@@ -101,6 +101,18 @@ export interface McpMessage {
   params?: { [key: string]: JsonValue };
 }
 
+export function toolCallMessage(
+  name: string,
+  args: { [key: string]: JsonValue } = {},
+): McpMessage {
+  return {
+    jsonrpc: "2.0",
+    id: 1,
+    method: "tools/call",
+    params: { name, arguments: args },
+  };
+}
+
 /** Sends one JSON-RPC message, or a batch of them, to `/dms/mcp` with the bearer given. */
 export function mcpPost(
   bearer: string | undefined,
@@ -119,16 +131,9 @@ export async function callTool(
   args: { [key: string]: JsonValue } = {},
   sessionId = "data-tools-test",
 ): Promise<ToolAnswer> {
-  const response = await mcpPost(
-    bearer,
-    {
-      jsonrpc: "2.0",
-      id: 1,
-      method: "tools/call",
-      params: { name, arguments: args },
-    },
-    { "mcp-session-id": sessionId },
-  );
+  const response = await mcpPost(bearer, toolCallMessage(name, args), {
+    "mcp-session-id": sessionId,
+  });
   expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
   const { result } = ToolAnswerSchema.parse(response.data);
   const [{ text }] = result.content;
@@ -165,16 +170,10 @@ export async function callToolBlocks(
   headers: Record<string, string> = {},
   sessionId = "data-tools-test",
 ): Promise<{ isError: boolean; blocks: AnswerBlock[] }> {
-  const response = await mcpPost(
-    bearer,
-    {
-      jsonrpc: "2.0",
-      id: 1,
-      method: "tools/call",
-      params: { name, arguments: args },
-    },
-    { "mcp-session-id": sessionId, ...headers },
-  );
+  const response = await mcpPost(bearer, toolCallMessage(name, args), {
+    "mcp-session-id": sessionId,
+    ...headers,
+  });
   expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
   const { result } = BlocksAnswerSchema.parse(response.data);
   return {
@@ -281,14 +280,20 @@ export function readerOf(page: string): string[] {
   return [page, `${page}.content`, `${page}.content.list`];
 }
 
-export async function addSales(
+async function postRows(
   owner: Person,
-  sales: typeof SALES_A,
+  route: string,
+  rows: readonly object[],
 ): Promise<void> {
-  for (const sale of sales) {
-    const added = await clientOf(owner).post(`${SALES_ROUTE}/new`, sale);
+  const client = clientOf(owner);
+  for (const row of rows) {
+    const added = await client.post(`${route}/new`, row);
     expect(added.status, JSON.stringify(added.data)).to.equal(HTTP_OK);
   }
+}
+
+export function addSales(owner: Person, sales: typeof SALES_A): Promise<void> {
+  return postRows(owner, SALES_ROUTE, sales);
 }
 
 /** One customer row of the customers table. */
@@ -298,17 +303,11 @@ export interface CustomerRow {
   city: string;
 }
 
-export async function addCustomers(
+export function addCustomers(
   owner: Person,
   customers: readonly CustomerRow[],
 ): Promise<void> {
-  for (const customer of customers) {
-    const added = await clientOf(owner).post(
-      `${CUSTOMERS_ROUTE}/new`,
-      customer,
-    );
-    expect(added.status, JSON.stringify(added.data)).to.equal(HTTP_OK);
-  }
+  return postRows(owner, CUSTOMERS_ROUTE, customers);
 }
 
 /** Sets, as `person`, the fields their workspace hides from AI on a route. */
@@ -326,11 +325,12 @@ export async function hideFromAi(
 
 /** Adds the ledger's entries as the owner, then archives the archived ones. */
 export async function addLedger(owner: Person): Promise<void> {
+  await postRows(
+    owner,
+    LEDGER_ROUTE,
+    [...LEDGER_ACTIVE, ...LEDGER_ARCHIVED].map((label) => ({ label })),
+  );
   const client = clientOf(owner);
-  for (const label of [...LEDGER_ACTIVE, ...LEDGER_ARCHIVED]) {
-    const added = await client.post(`${LEDGER_ROUTE}/new`, { label });
-    expect(added.status, JSON.stringify(added.data)).to.equal(HTTP_OK);
-  }
   const listed = ListedSchema.parse(
     (await client.get(`${LEDGER_ROUTE}/list?limit=100`)).data,
   );
@@ -367,14 +367,11 @@ const VaultListSchema = z.object({
   results: z.array(z.object({ _id: z.string(), label: z.string() })),
 });
 
-export async function addVault(
+export function addVault(
   owner: Person,
   rows: readonly VaultRow[],
 ): Promise<void> {
-  for (const row of rows) {
-    const added = await clientOf(owner).post(`${VAULT_ROUTE}/new`, row);
-    expect(added.status, JSON.stringify(added.data)).to.equal(HTTP_OK);
-  }
+  return postRows(owner, VAULT_ROUTE, rows);
 }
 
 /** Adds one dossier per vault entry, each pointing at its entry. */

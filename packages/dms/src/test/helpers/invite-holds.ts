@@ -13,19 +13,11 @@ import {
 /** Holds the first caller at `INVITE_BEING_CREATED`, after it read no invitation, until `release` runs. */
 export function holdFirstFreshCaller() {
   let held = false;
-  let park = () => {};
-  const parked = new Promise<void>((resolve) => {
-    park = resolve;
-  });
-  let release = () => {};
-  const released = new Promise<void>((resolve) => {
-    release = resolve;
-  });
+  const { parked, release, pass } = gate();
   const hold = async () => {
     if (held) return;
     held = true;
-    park();
-    await released;
+    await pass();
   };
   RegisterHook(Hook.INVITE_BEING_CREATED, hold);
   return {
@@ -36,7 +28,12 @@ export function holdFirstFreshCaller() {
 }
 
 function restorer(
-  method: "getByEmail" | "isOnlyInviteOfEmail" | "listByEmail",
+  method:
+    | "getByEmail"
+    | "getOtherByEmail"
+    | "isOnlyInviteOfEmail"
+    | "listByEmail"
+    | "settleFresh",
 ) {
   const original = Object.getOwnPropertyDescriptor(
     UserInviteModel.prototype,
@@ -153,14 +150,7 @@ function holdFreshCallers(count: number) {
 
 /** Holds the first `settleFresh` call after it settled, until `release` runs. */
 export function holdAfterFirstSettle() {
-  const original = Object.getOwnPropertyDescriptor(
-    UserInviteModel.prototype,
-    "settleFresh",
-  );
-  if (!original) throw new Error("UserInviteModel has no settleFresh method");
-  const restore = () => {
-    Object.defineProperty(UserInviteModel.prototype, "settleFresh", original);
-  };
+  const restore = restorer("settleFresh");
   const { parked, release, pass } = gate();
   UserInviteModel.prototype.settleFresh = async function (
     this: UserInviteModel,
@@ -243,19 +233,7 @@ export function gate() {
 
 /** Holds the first `getOtherByEmail` call after it read its rival, until `release` runs. */
 export function holdFirstRivalRead() {
-  const original = Object.getOwnPropertyDescriptor(
-    UserInviteModel.prototype,
-    "getOtherByEmail",
-  );
-  if (!original)
-    throw new Error("UserInviteModel has no getOtherByEmail method");
-  const restore = () => {
-    Object.defineProperty(
-      UserInviteModel.prototype,
-      "getOtherByEmail",
-      original,
-    );
-  };
+  const restore = restorer("getOtherByEmail");
   const { parked, release, pass } = gate();
   UserInviteModel.prototype.getOtherByEmail = async function (
     this: UserInviteModel,

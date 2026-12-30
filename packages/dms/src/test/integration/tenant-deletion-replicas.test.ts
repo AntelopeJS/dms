@@ -1,13 +1,12 @@
-import { randomUUID } from "node:crypto";
 import axios from "axios";
 import { expect } from "chai";
-import { type Db, type Document, MongoClient } from "mongodb";
+import type { Db, Document } from "mongodb";
 import { z } from "zod";
 import { parseBody } from "../helpers/parse-body";
-import { LEASE, ReplicaProcess } from "../helpers/replica-process";
+import { LEASE, type ReplicaProcess } from "../helpers/replica-process";
+import { useReplicaDatabase } from "../helpers/replica-suite";
 
 const TEST_TIMEOUT_MS = 120_000;
-const NO_PROVISIONING_HOLD_MS = 0;
 const WORKSPACE = "deleted-after-a-crash";
 const MEMBER = `${WORKSPACE}:member`;
 /** Longer than a lease, so a writer that does not renew would look stopped. */
@@ -55,39 +54,10 @@ async function deleteWorkspace(replica: ReplicaProcess): Promise<boolean> {
 describe("[integration] a workspace after a server was killed", function () {
   this.timeout(TEST_TIMEOUT_MS);
 
-  let database: string;
-  let mongo: MongoClient;
-  let db: Db;
-  let replicas: ReplicaProcess[];
-
-  beforeEach(async () => {
-    database = `tenant-deletion-${randomUUID()}`;
-    replicas = [];
-    mongo = await MongoClient.connect(process.env.TEST_MONGO_URL ?? "");
-    db = mongo.db(database);
-  });
-
-  afterEach(async () => {
-    await Promise.all(replicas.map((replica) => replica.remove()));
-    await db.dropDatabase();
-    await mongo.close();
-  });
-
-  async function startReplica(
-    env: Record<string, string> = {},
-  ): Promise<ReplicaProcess> {
-    const replica = await ReplicaProcess.start(
-      database,
-      NO_PROVISIONING_HOLD_MS,
-      { env },
-    );
-    replicas.push(replica);
-    await replica.started();
-    return replica;
-  }
+  const { db, startReplica } = useReplicaDatabase("tenant-deletion");
 
   async function joinWorkspace(): Promise<void> {
-    await members(db).insertOne({
+    await members(db()).insertOne({
       _id: MEMBER,
       _instance: WORKSPACE,
       userId: "member",
@@ -104,12 +74,12 @@ describe("[integration] a workspace after a server was killed", function () {
     await joinWorkspace();
     await leave(first).catch(() => undefined);
     await first.kill();
-    expect(await openAdmissions(db)).to.equal(1);
+    expect(await openAdmissions(db())).to.equal(1);
 
     const next = await startReplica();
     expect(await deleteWorkspace(next), next.log).to.equal(true);
-    expect(await openAdmissions(db)).to.equal(0);
-    expect(await members(db).countDocuments()).to.equal(0);
+    expect(await openAdmissions(db())).to.equal(0);
+    expect(await members(db()).countDocuments()).to.equal(0);
   });
 
   it("refuses to delete it while another server writes, however long it takes, then deletes it (fails when an old admission counts as a dead one)", async () => {
@@ -120,8 +90,8 @@ describe("[integration] a workspace after a server was killed", function () {
     await writer.printed("replica-host leaving");
 
     expect(await deleteWorkspace(deleter)).to.equal(false);
-    expect(await openAdmissions(db)).to.equal(1);
-    expect(await members(db).countDocuments()).to.equal(1);
+    expect(await openAdmissions(db())).to.equal(1);
+    expect(await members(db()).countDocuments()).to.equal(1);
 
     await left;
     expect(await deleteWorkspace(deleter), deleter.log).to.equal(true);
@@ -136,11 +106,11 @@ describe("[integration] a workspace after a server was killed", function () {
     await joinWorkspace();
     await leave(killed).catch(() => undefined);
     await killed.kill();
-    const [dead] = (await admission(db))?.activeAttemptIds ?? [];
+    const [dead] = (await admission(db()))?.activeAttemptIds ?? [];
     const written = leave(writer, LIVE_WRITE_MS).catch(() => undefined);
     await writer.printed("replica-host leaving");
-    expect(await openAdmissions(db)).to.equal(2);
-    expect(await isOpen(db)).to.equal(true);
+    expect(await openAdmissions(db())).to.equal(2);
+    expect(await isOpen(db())).to.equal(true);
 
     const startedAt = performance.now();
     const retired = axios.post(
@@ -149,15 +119,15 @@ describe("[integration] a workspace after a server was killed", function () {
       { params: { tenantId: WORKSPACE } },
     );
     await leave(caller);
-    expect(await isOpen(db)).to.equal(true);
-    expect(await openAdmissions(db)).to.equal(2);
+    expect(await isOpen(db())).to.equal(true);
+    expect(await openAdmissions(db())).to.equal(2);
     await retired;
 
     expect(performance.now() - startedAt).to.be.at.least(LEASE.staleAfterMs);
-    const row = await admission(db);
+    const row = await admission(db());
     expect(row?.activeAttemptIds).to.have.length(1).and.not.include(dead);
-    expect(await isOpen(db)).to.equal(true);
+    expect(await isOpen(db())).to.equal(true);
     await written;
-    expect(await openAdmissions(db)).to.equal(0);
+    expect(await openAdmissions(db())).to.equal(0);
   });
 });

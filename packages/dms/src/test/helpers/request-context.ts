@@ -1,18 +1,39 @@
-import { IncomingMessage, ServerResponse } from "node:http";
+import {
+  type IncomingHttpHeaders,
+  IncomingMessage,
+  ServerResponse,
+} from "node:http";
 import { Socket } from "node:net";
 import { HTTPResult, type RequestContext } from "@antelopejs/interface-api";
 
 const DEFAULT_URL = "http://localhost/";
 
+class PeerSocket extends Socket {
+  override readonly remoteAddress: string;
+
+  constructor(peerAddress: string) {
+    super();
+    this.remoteAddress = peerAddress;
+  }
+}
+
 /**
  * A request context over a real, unconnected request and response, with no
- * headers unless an `Authorization` value is given.
+ * headers unless `authorization` or `headers` is given, and an optional socket
+ * peer address.
  */
 export function requestContextFixture(
   url: URL = new URL(DEFAULT_URL),
   authorization?: string,
+  peerAddress?: string,
+  headers?: IncomingHttpHeaders,
 ): RequestContext {
-  const rawRequest = new IncomingMessage(new Socket());
+  const socket =
+    peerAddress !== undefined ? new PeerSocket(peerAddress) : new Socket();
+  const rawRequest = new IncomingMessage(socket);
+  if (headers !== undefined) {
+    rawRequest.headers = headers;
+  }
   if (authorization !== undefined) {
     rawRequest.headers.authorization = authorization;
   }

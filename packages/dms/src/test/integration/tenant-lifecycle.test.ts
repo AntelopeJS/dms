@@ -11,10 +11,7 @@ import {
   RegisterHook,
   UnregisterHook,
 } from "@antelopejs/interface-dms/hooks";
-import {
-  completeInviteResolution,
-  decideInvite,
-} from "@antelopejs/interface-dms/invite-resolution";
+import { completeInviteResolution } from "@antelopejs/interface-dms/invite-resolution";
 import { createUserInviteToken } from "@antelopejs/interface-dms/invites";
 import {
   closeTenantLifecycleAdmission,
@@ -29,6 +26,7 @@ import { resetDatabase } from "../helpers/db";
 import { setMemberOwnership } from "../../pages/members";
 import { registerTenantMembershipCases } from "./tenant-membership.cases";
 import {
+  createAcceptedInviteResolution,
   TENANT,
   HTTP_PAYMENT_REQUIRED,
 } from "../helpers/tenant-lifecycle-fixtures";
@@ -191,23 +189,10 @@ describe("Tenant lifecycle admission (MongoDB adapter), ownership and preparatio
       "member",
     );
     assert.ok(member);
-    const created = await createUserInviteToken({
-      tenantId: TENANT,
-      email: "veto@example.test",
-      language: "en",
-      roleIds: [],
-      asTenantOwner: false,
-    });
-    const invite = await GetModel(UserInviteModel, TENANT).get(
-      created.inviteId,
+    const resolution = await createAcceptedInviteResolution(
+      "veto@example.test",
+      "recipient",
     );
-    assert.ok(invite);
-    const resolution = await decideInvite({
-      tenantId: TENANT,
-      invite,
-      reason: "accepted",
-      userId: "recipient",
-    });
     const veto = () => {
       throw new HTTPResult(HTTP_PAYMENT_REQUIRED, "$test.pending_free");
     };

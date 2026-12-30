@@ -7,6 +7,7 @@ import {
   PublicOnboardingController,
   PublicSystemStateController,
 } from "../../routes";
+import { ensureSystemState } from "../helpers/fixtures";
 
 const FIXTURE_ROW_ID = "onboarding-platform-fixture";
 const PLATFORM_NAME = "Acme back office";
@@ -63,15 +64,7 @@ describe("[unit] onboarding — platform details", () => {
 
   before(async () => {
     model = GetModel(SystemStateModel);
-    if (!(await model.getConfig())) {
-      await model.insert({
-        _id: FIXTURE_ROW_ID,
-        has_onboarded: false,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      });
-    }
-    original = await readState(model);
+    original = await ensureSystemState(model, FIXTURE_ROW_ID);
   });
 
   afterEach(async () => {

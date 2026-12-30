@@ -9,10 +9,9 @@ import {
 } from "@antelopejs/interface-dms/hooks";
 import { applyTenantOwnership } from "@antelopejs/interface-dms/tenant-ownership";
 import { expect } from "chai";
-import { SetupTokenModel, SystemStateModel } from "../../db";
 import { type OAuthPolicy, resolveOAuthUser } from "../../routes/oauth";
-import { resetDatabase } from "../helpers/db";
 import { createClient } from "../helpers/http";
+import { seedUnclaimedInstance } from "../helpers/onboarding";
 
 const HTTP_OK = 200;
 const HTTP_FORBIDDEN = 403;
@@ -31,16 +30,6 @@ const admin = {
   language: "fr",
   setupToken: SETUP_TOKEN,
 };
-
-async function seedUnclaimedInstance(): Promise<void> {
-  await resetDatabase();
-  await GetModel(SystemStateModel).insert({
-    has_onboarded: false,
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  });
-  await GetModel(SetupTokenModel).ensure(SETUP_TOKEN);
-}
 
 function signUpWithOAuth() {
   return resolveOAuthUser(GetModel(UserModel), {
@@ -64,8 +53,8 @@ async function ownerEmails(): Promise<string[]> {
 }
 
 describe("[integration] OAuth sign-up before onboarding", () => {
-  beforeEach(seedUnclaimedInstance);
-  after(seedUnclaimedInstance);
+  beforeEach(() => seedUnclaimedInstance(SETUP_TOKEN));
+  after(() => seedUnclaimedInstance(SETUP_TOKEN));
 
   it("refuses the sign-up and leaves the first admin able to register", async () => {
     const refusal = await signUpWithOAuth();

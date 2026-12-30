@@ -5,6 +5,8 @@ import { assert, expect } from "chai";
 import {
   authorizedClient,
   loginUser,
+  meStatus,
+  refreshStatus,
   type RegisteredUser,
   registerUser,
 } from "../../helpers/auth";
@@ -48,17 +50,6 @@ function resetPassword(email: string, token: string) {
     token,
     password: NEW_PASSWORD,
   });
-}
-
-async function meStatus(accessToken: string): Promise<number> {
-  return (await authorizedClient(accessToken).get("/api/auth/me")).status;
-}
-
-async function refreshStatus(refreshToken: string): Promise<number> {
-  const response = await createClient().post("/api/auth/refresh", {
-    token: refreshToken,
-  });
-  return response.status;
 }
 
 async function expectSignedOut(device: TokenPair): Promise<void> {

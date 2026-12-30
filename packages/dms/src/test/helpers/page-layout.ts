@@ -4,9 +4,11 @@ import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import { RoleModel, TenantMemberModel } from "@antelopejs/interface-dms/db";
 import {
   GetPageLayoutBySlug,
+  pagesCategory,
   type PageLayout,
 } from "@antelopejs/interface-dms/page";
 import type { User } from "@antelopejs/interface-dms/auth/db";
+import { buildSiteLayoutPayload } from "../../implementations/dms/page";
 import { ownValue } from "../../utils/own-value";
 import { stubPageAccessModels } from "./page-access";
 import { userFixture } from "./user-fixture";
@@ -69,20 +71,25 @@ class UnqueriedRoleModel extends RoleModel {
   }
 }
 
+let cachedAnonymous: LayoutCaller | undefined;
+
 /**
  * A caller with no user. Its real models reject every lookup method of the
  * membership and role models, because anonymous layout access queries
  * neither.
  */
-export const ANONYMOUS: LayoutCaller = {
-  user: undefined,
-  memberModel: new UnqueriedMemberModel(
-    GetModel(TenantMemberModel, DEFAULT_TENANT_ID).database,
-  ),
-  roleModel: new UnqueriedRoleModel(
-    GetModel(RoleModel, DEFAULT_TENANT_ID).database,
-  ),
-};
+function anonymousCaller(): LayoutCaller {
+  cachedAnonymous ??= {
+    user: undefined,
+    memberModel: new UnqueriedMemberModel(
+      GetModel(TenantMemberModel, DEFAULT_TENANT_ID).database,
+    ),
+    roleModel: new UnqueriedRoleModel(
+      GetModel(RoleModel, DEFAULT_TENANT_ID).database,
+    ),
+  };
+  return cachedAnonymous;
+}
 
 export function grantedTo(permissions: string[]): LayoutCaller {
   const { memberModel, roleModel } = stubPageAccessModels(permissions);
@@ -91,7 +98,7 @@ export function grantedTo(permissions: string[]): LayoutCaller {
 
 export async function loadLayout(
   fullSlug: string,
-  caller = ANONYMOUS,
+  caller = anonymousCaller(),
 ): Promise<PageLayout> {
   const handler = GetPageLayoutBySlug(fullSlug);
   assert.isDefined(handler, `no layout handler registered for ${fullSlug}`);
@@ -105,7 +112,7 @@ export async function loadLayout(
 
 export async function layoutKeys(
   fullSlug: string,
-  caller = ANONYMOUS,
+  caller = anonymousCaller(),
 ): Promise<string[]> {
   return Object.keys((await loadLayout(fullSlug, caller)).components);
 }
@@ -114,16 +121,26 @@ export async function layoutChildIds(
   fullSlug: string,
   rootKey: string,
 ): Promise<string[]> {
-  const handler = GetPageLayoutBySlug(fullSlug);
-  assert.isDefined(handler, `no layout handler registered for ${fullSlug}`);
-  const layout = await handler({
-    user: ANONYMOUS.user,
-    memberModel: ANONYMOUS.memberModel,
-    roleModel: ANONYMOUS.roleModel,
-    tenantId: "pe-tenant",
-  });
+  const layout = await loadLayout(fullSlug);
   return (
     ownValue(layout.components, rootKey)?.children?.map((child) => child.id) ??
     []
+  );
+}
+
+export async function pagesLevelFor(
+  user: User,
+  tenantId: string,
+  permissions: string[],
+) {
+  const { memberModel, roleModel } = stubPageAccessModels(permissions);
+  const payload = await buildSiteLayoutPayload(
+    user,
+    memberModel,
+    roleModel,
+    tenantId,
+  );
+  return (
+    ownValue(payload.siteLayoutTree.children, pagesCategory.id)?.children ?? {}
   );
 }

@@ -6,22 +6,21 @@ import {
   type CreateUserInviteTokenOptions,
   createUserInviteToken,
 } from "@antelopejs/interface-dms/invites";
-import {
-  completeInviteResolution,
-  decideInvite,
-} from "@antelopejs/interface-dms/invite-resolution";
 import { runCleanupUserInvites } from "../../crons";
 import { resetDatabase } from "../helpers/db";
 import {
   failFirstDelete,
-  holdFirstFreshCaller,
+  holdFreshAfterRivalRead,
   afterFirstEmailRead,
   beforeFirstOnlyInviteCheck,
   beforeSecondEmailList,
   beforeSecondOnlyInviteCheck,
   readFirstEmailAs,
 } from "../helpers/invite-holds";
-import { inviteFixture } from "../helpers/invite-resolution-fixtures";
+import {
+  retireInvite,
+  seedStrayFreshBesideKept,
+} from "../helpers/invite-resolution-fixtures";
 
 const TENANT = "invite-stray-fresh-tenant";
 const HTTP_CONFLICT = 409;
@@ -59,19 +58,12 @@ async function refusal(creation: Promise<unknown>): Promise<HTTPResult> {
  * withdrawal and fails to delete its row: the row stays beside the kept invite.
  */
 async function withdrawalThatFailedToDelete() {
-  const invites = GetModel(UserInviteModel, TENANT);
-  const firstRead = holdFirstFreshCaller();
-  const fresh = createUserInviteToken(inviteOptions());
-  await firstRead.parked;
-  firstRead.unregister();
-  await createUserInviteToken(inviteOptions());
-  const kept = await createUserInviteToken(inviteOptions());
+  const { invites, fresh, rivalRead, keptInvite } =
+    await holdFreshAfterRivalRead(inviteOptions());
   const deletion = failFirstDelete();
-  firstRead.release();
+  rivalRead.release();
   await assert.rejects(fresh, /delete failed/);
   deletion.restore();
-  const keptInvite = await invites.get(kept.inviteId);
-  assert.ok(keptInvite);
   const stray = (await invites.getAll()).find(
     (row) => row._id !== keptInvite._id,
   );
@@ -80,19 +72,12 @@ async function withdrawalThatFailedToDelete() {
 }
 
 /** Stores a fresh row beside a kept replacement, as a creator that stopped before its withdrawal leaves it. */
-async function undecidedStrayBesideKept() {
-  const invites = GetModel(UserInviteModel, TENANT);
-  await createUserInviteToken(inviteOptions());
-  const kept = await createUserInviteToken(inviteOptions());
-  const keptInvite = await invites.get(kept.inviteId);
-  assert.ok(keptInvite);
-  const stray = Object.assign(inviteFixture(keptInvite), {
-    _id: "stray-fresh-invite",
-    token: "stray-fresh-token",
-    creationResolutionId: "",
-  });
-  await invites.insert(stray);
-  return { invites, keptInvite, stray };
+function undecidedStrayBesideKept() {
+  return seedStrayFreshBesideKept(
+    inviteOptions(),
+    "stray-fresh-invite",
+    "stray-fresh-token",
+  );
 }
 
 async function idsOf(invites: UserInviteModel): Promise<string[]> {
@@ -147,24 +132,11 @@ async function pendingInvite() {
   return { invites, invite };
 }
 
-async function cancel(invite: UserInvite): Promise<void> {
-  const resolution = await decideInvite({
-    tenantId: TENANT,
-    invite,
-    reason: "cancelled",
-  });
-  await completeInviteResolution(resolution);
-}
+const cancel = (invite: UserInvite) =>
+  retireInvite(TENANT, invite, "cancelled");
 
-async function accept(invite: UserInvite): Promise<void> {
-  const resolution = await decideInvite({
-    tenantId: TENANT,
-    invite,
-    reason: "accepted",
-    userId: "accepting-user",
-  });
-  await completeInviteResolution(resolution);
-}
+const accept = (invite: UserInvite) =>
+  retireInvite(TENANT, invite, "accepted", "accepting-user");
 
 describe("[integration] an invitation retired while another creation reads it", () => {
   let hold: { restore: () => void } | undefined;

@@ -1,25 +1,12 @@
-import type { ControllerClass } from "@antelopejs/interface-api";
-import { GetMetadata, ImplementInterface } from "@antelopejs/interface-core";
 import { expect } from "chai";
-import {
-  buildPagePayload,
-  internal as pageImplInternal,
-} from "../../../../implementations/dms/page";
-import * as permissionsImpl from "../../../../implementations/dms/permissions";
-import * as permissionsResolverImpl from "../../../../implementations/dms/permissions-resolver";
-import * as tenantAccessImpl from "../../../../implementations/dms/tenant-access";
+import { buildPagePayload } from "../../../../implementations/dms/page";
 import { ComponentBuilder } from "@antelopejs/interface-dms/component";
+import { PageController, pagesCategory } from "@antelopejs/interface-dms/page";
 import {
-  PageController,
-  PageMetadata,
-  RegisterPage,
-  internal as pageInterfaceInternal,
-  pagesCategory,
-} from "@antelopejs/interface-dms/page";
-import * as permissionsInterface from "@antelopejs/interface-dms/permissions";
-import * as permissionsResolverInterface from "@antelopejs/interface-dms/permissions-resolver";
-import * as tenantAccessInterface from "@antelopejs/interface-dms/tenant-access";
-import { stubPageAccessModels } from "../../../helpers/page-access";
+  implementPageInterfaces,
+  registerDecoratedPage,
+  stubPageAccessModels,
+} from "../../../helpers/page-access";
 import { userFixture } from "../../../helpers/user-fixture";
 
 const TENANT = "hidden-blocks-tenant";
@@ -50,14 +37,6 @@ function settle(): Promise<void> {
   return new Promise((resolve) => setImmediate(resolve));
 }
 
-function registerPage(page: ControllerClass): () => void {
-  RegisterPage()(page);
-  return () => {
-    const { pageInfo } = GetMetadata(page, PageMetadata);
-    if (pageInfo) pageInterfaceInternal.RegisterPage.unregister(pageInfo);
-  };
-}
-
 async function servedLayout(slug: string, permissions: string[]) {
   const { memberModel, roleModel } = stubPageAccessModels(permissions);
   const payload = await buildPagePayload(
@@ -75,11 +54,11 @@ describe("[unit] interface-dms/page — a layout whose every component is hidden
   const cleanups: Array<() => void> = [];
 
   before(async () => {
-    ImplementInterface(permissionsInterface, permissionsImpl);
-    ImplementInterface(permissionsResolverInterface, permissionsResolverImpl);
-    ImplementInterface(tenantAccessInterface, tenantAccessImpl);
-    ImplementInterface(pageInterfaceInternal, pageImplInternal);
-    cleanups.push(registerPage(BlocksPage), registerPage(BarePage));
+    implementPageInterfaces();
+    cleanups.push(
+      registerDecoratedPage(BlocksPage),
+      registerDecoratedPage(BarePage),
+    );
     await settle();
   });
 

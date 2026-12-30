@@ -5,11 +5,9 @@ import type { Role } from "@antelopejs/interface-dms/db";
 import { RoleModel } from "@antelopejs/interface-dms/db/models";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
-import { z } from "zod";
-import type { CreatedRole } from "../../pages";
-import { authorizedClient, registerUser } from "../helpers/auth";
+import { authorizedClient, memberHolding, registerUser } from "../helpers/auth";
 import { resetDatabase } from "../helpers/db";
-import { type BodyResponse, parseBody } from "../helpers/parse-body";
+import { createdRoleId, storedPermissions } from "../helpers/roles";
 import { pageRoutePath } from "@antelopejs/interface-dms/page";
 
 const ROLES = pageRoutePath("/settings/workspace/roles");
@@ -33,28 +31,6 @@ const HTTP_FORBIDDEN = 403;
 const HTTP_CONFLICT = 409;
 const ID_LENGTH = 256;
 const ROLE_PERMISSIONS = 5000;
-
-const CreatedRoleBody = z.object({
-  id: z.string(),
-}) satisfies z.ZodType<CreatedRole>;
-
-function createdRoleId(response: BodyResponse): string {
-  return parseBody(CreatedRoleBody, response).id;
-}
-
-async function storedPermissions(roleId: string): Promise<string[]> {
-  const role = await GetModel(RoleModel, DEFAULT_TENANT_ID).get(roleId);
-  return role?.permissions ?? [];
-}
-
-async function memberHolding(permissions: string[]): Promise<AxiosInstance> {
-  const [roleId] = await GetModel(RoleModel, DEFAULT_TENANT_ID).insert({
-    name: `Holds ${permissions.join(", ")}`,
-    permissions,
-  });
-  const member = await registerUser({ roles_ids: [roleId] });
-  return authorizedClient(member.accessToken);
-}
 
 describe("[integration] role permissions and their ancestors", () => {
   let owner: AxiosInstance;

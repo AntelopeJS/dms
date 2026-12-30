@@ -19,17 +19,10 @@ import {
 } from "@antelopejs/interface-database-decorators";
 import { assert, expect } from "chai";
 import { z } from "zod";
-import * as guardsImpl from "../../../../implementations/dms/guards";
 import * as pageImpl from "../../../../implementations/dms/page";
 import * as permissionsImpl from "../../../../implementations/dms/permissions";
 import * as permissionsResolverImpl from "../../../../implementations/dms/permissions-resolver";
-import * as dmsAuthImpl from "../../../../implementations/dms-auth";
-import {
-  createRole,
-  loadRoleEditorTree,
-  type RoleEditorPermissionNode,
-} from "../../../../pages/permissions";
-import type { TenantTokenInput } from "@antelopejs/interface-dms/auth";
+import { loadRoleEditorTree } from "../../../../pages/permissions";
 import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
 import { Calendar } from "@antelopejs/interface-dms/base/calendar";
 import { DefaultLayout } from "@antelopejs/interface-dms/base/layouts";
@@ -54,11 +47,15 @@ import * as permissionsInterface from "@antelopejs/interface-dms/permissions";
 import * as permissionsResolverInterface from "@antelopejs/interface-dms/permissions-resolver";
 import { defined } from "../../../helpers/defined";
 import { derivedController } from "../../../helpers/derived-controller";
+import {
+  findRoleEditorNode,
+  guardedAction,
+  memberWithRole,
+} from "../../../helpers/grant-fixtures";
 import { httpRejectionOf } from "../../../helpers/http-rejection";
 import { userFixture } from "../../../helpers/user-fixture";
 
 const TENANT = "embedded-block-grant-tenant";
-const OWNER = { tenantId: TENANT, permissions: new Set(["*"]) };
 const HTTP_FORBIDDEN = 403;
 const PAGE_ID = "embedded-block-grant";
 const PAGE_PERMISSION = `pages.${PAGE_ID}`;
@@ -349,37 +346,6 @@ const CASES: EmbeddedCase[] = [
   },
 ];
 
-function findNode(
-  nodes: RoleEditorPermissionNode[],
-  id: string,
-): RoleEditorPermissionNode | undefined {
-  for (const node of nodes) {
-    if (node.id === id) return node;
-    const found = findNode(node.children ?? [], id);
-    if (found) return found;
-  }
-  return undefined;
-}
-
-async function memberWithRole(
-  userId: string,
-  permissions: string[],
-): Promise<void> {
-  const roleId = await createRole(OWNER, {
-    name: userId,
-    description: "",
-    permissions,
-  });
-  await GetModel(TenantMemberModel, TENANT).insert({
-    _id: userId,
-    userId,
-    roleIds: [roleId],
-    isTenantOwner: false,
-    joinedAt: new Date(),
-    invitedBy: null,
-  });
-}
-
 async function servedLayout(userId: string): Promise<Layout> {
   const slug = GetMetadata(HostsPage, PageMetadata).pageInfo?.fullSlug ?? "";
   const handler = defined(GetPageLayoutBySlug(slug));
@@ -391,34 +357,6 @@ async function servedLayout(userId: string): Promise<Layout> {
       tenantId: TENANT,
     }),
   );
-}
-
-async function guarded(
-  action: Action,
-  userId: string,
-): ReturnType<typeof guardsImpl.internal.AuthUserWithPermissionValidator> {
-  const previousValidator = dmsAuthImpl.internal.AuthUserValidator;
-  Object.defineProperty(dmsAuthImpl.internal, "AuthUserValidator", {
-    configurable: true,
-    value: async () => ({ _id: userId }),
-  });
-  try {
-    const token: TenantTokenInput = {
-      id: userId,
-      rawToken: `${userId}-token`,
-      tenantId: TENANT,
-    };
-    return await guardsImpl.internal.AuthUserWithPermissionValidator(
-      action,
-      token,
-      { bypassTenantAccessGate: true },
-    );
-  } finally {
-    Object.defineProperty(dmsAuthImpl.internal, "AuthUserValidator", {
-      configurable: true,
-      value: previousValidator,
-    });
-  }
 }
 
 describe("[unit] interfaces/dms-base — embedded block grant", () => {
@@ -443,7 +381,10 @@ describe("[unit] interfaces/dms-base — embedded block grant", () => {
     const permission = `${testCase.host}.${testCase.action.id}`;
 
     it(`lists the ${testCase.action.id} action of ${testCase.name} under its host in the roles editor (fails when a block an action opens registers no permission)`, async () => {
-      const host = findNode(await loadRoleEditorTree(), testCase.host);
+      const host = findRoleEditorNode(
+        await loadRoleEditorTree(),
+        testCase.host,
+      );
 
       assert.isDefined(host, "the roles editor does not list the host");
       const listed = host.children?.find((node) => node.id === permission);
@@ -452,24 +393,28 @@ describe("[unit] interfaces/dms-base — embedded block grant", () => {
 
     it(`serves ${testCase.name} its ${testCase.action.id} to a role given it in the roles editor, and the action's guard admits it (fails when the action resolves to no permission, or to another than the editor lists)`, async () => {
       const userId = `${permission}-granted`;
-      await memberWithRole(userId, [permission]);
+      await memberWithRole(TENANT, userId, [permission]);
 
       expect(
         testCase.offers(testCase.served(await servedLayout(userId))),
       ).to.equal(true);
-      expect(await guarded(testCase.action, userId)).to.deep.equal({
+      expect(
+        await guardedAction(TENANT, testCase.action, userId),
+      ).to.deep.equal({
         _id: userId,
       });
     });
 
     it(`serves ${testCase.name} no ${testCase.action.id} to a role given only its host, and the action's guard refuses it naming that permission (fails when the guard resolves to no permission or to another)`, async () => {
       const userId = `${permission}-host`;
-      await memberWithRole(userId, [testCase.host]);
+      await memberWithRole(TENANT, userId, [testCase.host]);
 
       expect(
         testCase.offers(testCase.served(await servedLayout(userId))),
       ).to.equal(false);
-      const error = await httpRejectionOf(guarded(testCase.action, userId));
+      const error = await httpRejectionOf(
+        guardedAction(TENANT, testCase.action, userId),
+      );
       expect(error.getStatus()).to.equal(HTTP_FORBIDDEN);
       expect(error.getBody()).to.equal(
         JSON.stringify({
@@ -482,7 +427,7 @@ describe("[unit] interfaces/dms-base — embedded block grant", () => {
 
   it("keeps the label of a calendar's edit that the TableView its toolbar drawer opens shares, with that TableView's dependencies (fails when the opened block's registration overwrites the host's action, or drops what it needs)", async () => {
     const tree = await loadRoleEditorTree();
-    const edit = findNode(tree, `${PAGE_PERMISSION}.planner.edit`);
+    const edit = findRoleEditorNode(tree, `${PAGE_PERMISSION}.planner.edit`);
 
     expect(edit?.label).to.equal("$dms.calendar.action_edit");
     expect(edit?.dependencies).to.have.members(

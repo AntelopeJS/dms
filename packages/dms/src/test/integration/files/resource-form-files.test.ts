@@ -1,19 +1,17 @@
-import { stripStagingPrefix } from "@antelopejs/interface-file-storage";
 import axios, { type AxiosInstance } from "axios";
 import { expect } from "chai";
 import {
-  findUploadToken,
+  layoutUploadToken,
   nativeUploadToken,
-  parseAttachmentMetadata,
-  parsePageLayout,
   parseSavedDocument,
+  stageFormFile,
+  storedFileUrl as storedUrl,
   uploadAttachment,
 } from "../../helpers/attachments";
-import { authorizedClient, registerUser } from "../../helpers/auth";
+import { ownerClient } from "../../helpers/auth";
 import { resetDatabase } from "../../helpers/db";
 
 const CONTENT = Buffer.from("resource-form file");
-const METADATA = "/api/files/metadata";
 const PRESIGN_URL = "/api/files/presign";
 const LOCATION = "/api/native-attachments";
 const FILE_FIELD = `${LOCATION}#file`;
@@ -22,46 +20,17 @@ const NEW_FORM_SLUG = "/nativefiles-new-form";
 const EDIT_FORM_SLUG = "/nativefiles-edit-form";
 const FIELD_MAX_SIZE = 64;
 
-async function ownerClient(): Promise<AxiosInstance> {
-  const owner = await registerUser({ owner: true });
-  return authorizedClient(owner.accessToken);
-}
+const formUploadToken = (client: AxiosInstance, slug: string) =>
+  layoutUploadToken(client, slug, "content", FILE_FIELD);
 
-async function formUploadToken(
-  client: AxiosInstance,
-  slug: string,
-): Promise<string> {
-  const layout = await client.get("/dms/pagelayout", {
-    params: { slug },
-  });
-  expect(layout.status, JSON.stringify(layout.data)).to.equal(200);
-  const token = findUploadToken(
-    parsePageLayout(layout).components.content,
-    FILE_FIELD,
-  );
-  if (!token) throw new Error(`No upload token on ${slug}`);
-  return token;
-}
-
-async function stageFrom(client: AxiosInstance, slug: string): Promise<string> {
-  const upload = await uploadAttachment({
+const stageFrom = (client: AxiosInstance, slug: string) =>
+  stageFormFile({
     client,
+    slug,
+    componentKey: "content",
+    field: FILE_FIELD,
     content: CONTENT,
-    mimetype: "text/plain",
-    claims: {},
-    filename: "file.txt",
-    token: await formUploadToken(client, slug),
   });
-  return upload.key;
-}
-
-async function storedUrl(client: AxiosInstance, key: string): Promise<string> {
-  const promoted = await client.get(METADATA, {
-    params: { resourceKey: stripStagingPrefix(key) },
-  });
-  expect(promoted.status, JSON.stringify(promoted.data)).to.equal(200);
-  return parseAttachmentMetadata(promoted).url;
-}
 
 describe("[integration] native files submitted from ResourceForm blocks", () => {
   beforeEach(resetDatabase);

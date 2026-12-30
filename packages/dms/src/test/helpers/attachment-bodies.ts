@@ -1,4 +1,33 @@
+import type { AttachmentSaveRequest } from "@antelopejs/interface-dms/attachments";
+import { untouchedRequestContext } from "./request-context";
+
 const MIB = 1024 * 1024;
+
+export const CONTAINERS = ["array", "object"] as const;
+export type Container = (typeof CONTAINERS)[number];
+export type NestedNull = null | NestedNull[] | { child: NestedNull };
+
+/**
+ * The value of a submitted field whose deepest container sits `levels` levels
+ * down, the body itself counted. It ends in `null`, which holds no reference.
+ */
+export function nestedField(levels: number, container: Container): NestedNull {
+  let value: NestedNull = null;
+  for (let level = 2; level <= levels; level += 1)
+    value = container === "array" ? [value] : { child: value };
+  return value;
+}
+
+export function attachmentSaveRequest(
+  body: Pick<AttachmentSaveRequest, "fields" | "submitted">,
+): AttachmentSaveRequest {
+  return {
+    context: untouchedRequestContext(),
+    componentIds: [],
+    ...body,
+    before: {},
+  };
+}
 
 /** An object that nests `levels` objects around `leaf`. */
 function nestedObject(levels: number, leaf: string) {

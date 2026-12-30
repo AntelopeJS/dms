@@ -1,9 +1,10 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { expect } from "chai";
 import { readPublishedFile, readTarFile } from "../../../store";
+import { recordNpm, type RecordingNpm } from "../../helpers/recording-npm";
 
 const TAR_BLOCK = 512;
 
@@ -25,44 +26,23 @@ function tarball(
   return gzipSync(Buffer.concat([header, body, Buffer.alloc(2 * TAR_BLOCK)]));
 }
 
-/** Writes the archive where `--pack-destination` points, from npm's cwd, and logs that argument. */
-const NPM_STAND_IN = `#!/usr/bin/env node
-const { appendFileSync, copyFileSync } = require("node:fs");
-const path = require("node:path");
-const destination = process.argv[process.argv.indexOf("--pack-destination") + 1];
-appendFileSync(process.env.NPM_STAND_IN_LOG, destination + "\\n");
-copyFileSync(process.env.NPM_STAND_IN_ARCHIVE, path.resolve(destination, "pkg-1.0.0.tgz"));
-`;
-
-const NPM_CMD_SHIM = `@"${process.execPath}" "%~dp0npm" %*\r\n`;
-
 describe("[unit] store/tarball — published files", () => {
-  const originalPath = process.env.PATH;
   let root: string;
   let project: string;
-  let log: string;
+  let npm: RecordingNpm;
 
   before(async () => {
     root = await mkdtemp(path.join(tmpdir(), "dms-store-tarball-"));
     project = path.join(root, "project");
-    const binFolder = path.join(root, "bin");
     await mkdir(project);
-    await mkdir(binFolder);
-    await writeFile(path.join(binFolder, "npm"), NPM_STAND_IN, {
-      mode: 0o755,
-    });
-    await writeFile(path.join(binFolder, "npm.cmd"), NPM_CMD_SHIM);
-    const archive = path.join(root, "archive.tgz");
-    await writeFile(archive, tarball("package/dms.json", '{"ok":true}'));
-    log = path.join(root, "destinations.log");
-    process.env.NPM_STAND_IN_ARCHIVE = archive;
-    process.env.NPM_STAND_IN_LOG = log;
-    process.env.PATH = `${binFolder}${path.delimiter}${originalPath}`;
+    npm = await recordNpm();
+    await npm.publish(
+      { name: "@acme/x", version: "1.0.0" },
+      { "dms.json": '{"ok":true}' },
+    );
   });
   after(async () => {
-    process.env.PATH = originalPath;
-    delete process.env.NPM_STAND_IN_ARCHIVE;
-    delete process.env.NPM_STAND_IN_LOG;
+    await npm.restore();
     await rm(root, { recursive: true, force: true });
   });
 
@@ -73,7 +53,8 @@ describe("[unit] store/tarball — published files", () => {
     expect(
       await readPublishedFile("@acme/x", "1.0.0", project, "missing.json"),
     ).to.equal(undefined);
-    const [destination] = (await readFile(log, "utf8")).split("\n");
+    const args = ((await npm.runs())[0] ?? "").split(" ");
+    const destination = args[args.indexOf("--pack-destination") + 1];
     expect(path.isAbsolute(destination ?? "")).to.equal(false);
     expect(destination).to.not.include(root);
   });

@@ -1,4 +1,3 @@
-import { HTTPResult, IsHTTPResult } from "@antelopejs/interface-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { expect } from "chai";
 import { RoleModel, TenantMemberModel } from "@antelopejs/interface-dms/db";
@@ -7,6 +6,7 @@ import {
   prepareRoleDeletion,
   REASSIGN_FIELD,
 } from "../../../../pages/permissions";
+import { httpRejectionOf } from "../../../helpers/http-rejection";
 
 const TENANT = "role-delete-confirm-tenant";
 const HTTP_CONFLICT = 409;
@@ -56,27 +56,15 @@ describe("[unit] pages/settings/users roles delete dialog", () => {
     expect(dialog.fields).to.equal(undefined);
   });
 
-  async function refusal(
-    run: () => ReturnType<typeof prepareRoleDeletion>,
-  ): Promise<HTTPResult> {
-    try {
-      await run();
-    } catch (error: unknown) {
-      if (IsHTTPResult(error)) return error;
-      expect.fail(`expected an HTTPResult refusal, got ${String(error)}`);
-    }
-    return expect.fail("Expected the deletion to be refused");
-  }
-
   it("refuses a held role when no dialog was answered", async () => {
-    const error = await refusal(() =>
+    const error = await httpRejectionOf(
       prepareRoleDeletion(TENANT, [heldRole], undefined),
     );
     expect(error.getStatus()).to.equal(HTTP_CONFLICT);
   });
 
   it("refuses to move the holders to a deleted role, naming the field", async () => {
-    const error = await refusal(() =>
+    const error = await httpRejectionOf(
       prepareRoleDeletion(TENANT, [heldRole, freeRole], {
         reassignTo: freeRole,
       }),

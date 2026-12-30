@@ -6,6 +6,8 @@ import { hashInviteToken } from "@antelopejs/interface-dms/db/internal/invite-to
 import type { UserInvite } from "@antelopejs/interface-dms/db/tables/user_invites.table";
 import { UserModel } from "@antelopejs/interface-dms/auth/db/models";
 import type { User } from "@antelopejs/interface-dms/auth/db/tables/users.table";
+import { SystemStateModel } from "../../db";
+import type { SystemState } from "../../db/tables";
 
 const MILLISECONDS_IN_HOUR = 3_600_000;
 
@@ -61,13 +63,26 @@ export async function updateUserByEmail(
   email: string,
   update: Partial<User>,
 ): Promise<void> {
-  const model = GetModel(UserModel);
-  const user = await model.getByEmail(email);
-  if (!user) {
-    throw new Error(`User not found: ${email}`);
-  }
+  const user = await findUserByEmail(email);
+  await GetModel(UserModel).update(Object.assign(user, update));
+}
 
-  await model.update(Object.assign(user, update));
+export async function ensureSystemState(
+  model: SystemStateModel,
+  fixtureRowId: string,
+): Promise<SystemState> {
+  const existing = await model.getConfig();
+  if (existing) return existing;
+  await model.insert({
+    _id: fixtureRowId,
+    has_onboarded: false,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  });
+  const created = await model.getConfig();
+  if (!created)
+    throw new Error(`Failed to create system state: ${fixtureRowId}`);
+  return created;
 }
 
 export async function listUserInvitesByEmail(

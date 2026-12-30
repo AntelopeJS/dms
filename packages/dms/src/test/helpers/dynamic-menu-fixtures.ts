@@ -1,25 +1,15 @@
-import { ImplementInterface } from "@antelopejs/interface-core";
-import {
-  internal as pageImplInternal,
-  buildSiteLayoutPayload,
-} from "../../implementations/dms/page";
-import * as permissionsImpl from "../../implementations/dms/permissions";
-import * as permissionsResolverImpl from "../../implementations/dms/permissions-resolver";
-import * as tenantAccessImpl from "../../implementations/dms/tenant-access";
+import { buildSiteLayoutPayload } from "../../implementations/dms/page";
 import {
   type CategoryInfo,
   type DynamicMenuResolver,
   PageController,
-  internal as pageInterfaceInternal,
   pagesCategory,
   RegisterDynamicMenuProvider,
 } from "@antelopejs/interface-dms/page";
-import * as permissionsInterface from "@antelopejs/interface-dms/permissions";
-import * as permissionsResolverInterface from "@antelopejs/interface-dms/permissions-resolver";
-import * as tenantAccessInterface from "@antelopejs/interface-dms/tenant-access";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import {
   denyingTenantGate,
+  implementPageInterfaces,
   registerTestCategory,
   registerTestPage,
   stubPageAccessModels,
@@ -48,8 +38,9 @@ type SiteLayoutNode = Awaited<
 export async function resolveCategoryNode(
   user: User,
   tenantId: string,
+  granted: string[] = [],
 ): Promise<SiteLayoutNode | undefined> {
-  const { memberModel, roleModel } = stubPageAccessModels([]);
+  const { memberModel, roleModel } = stubPageAccessModels(granted);
   const payload = await buildSiteLayoutPayload(
     user,
     memberModel,
@@ -74,10 +65,7 @@ export function projectsCategory(): CategoryInfo {
 }
 
 export async function registerMenuFixtures() {
-  ImplementInterface(permissionsInterface, permissionsImpl);
-  ImplementInterface(permissionsResolverInterface, permissionsResolverImpl);
-  ImplementInterface(tenantAccessInterface, tenantAccessImpl);
-  ImplementInterface(pageInterfaceInternal, pageImplInternal);
+  implementPageInterfaces();
 
   const projects = registerTestCategory(CATEGORY_ID, {
     displayName: "Projects",

@@ -1,6 +1,7 @@
 import type { ControllerClass } from "@antelopejs/interface-api";
-import { GetMetadata } from "@antelopejs/interface-core";
+import { GetMetadata, ImplementInterface } from "@antelopejs/interface-core";
 import { GetModel } from "@antelopejs/interface-database-decorators";
+import type { ComponentBuilder } from "@antelopejs/interface-dms/component";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import {
   type Role,
@@ -13,11 +14,26 @@ import {
   type CategoryInfo,
   type MenuOptions,
   PageMetadata,
+  RegisterPage,
   internal as pageInterfaceInternal,
 } from "@antelopejs/interface-dms/page";
+import * as permissionsInterface from "@antelopejs/interface-dms/permissions";
+import * as permissionsResolverInterface from "@antelopejs/interface-dms/permissions-resolver";
+import * as tenantAccessInterface from "@antelopejs/interface-dms/tenant-access";
 import type { TenantAccessGateInfo } from "@antelopejs/interface-dms/tenant-access";
 import { permissionGuards } from "@antelopejs/interface-dms/internal/permission-guards";
 import { withPermissionAncestors } from "@antelopejs/interface-dms/internal/permission-ids";
+import { internal as pageImplInternal } from "../../implementations/dms/page";
+import * as permissionsImpl from "../../implementations/dms/permissions";
+import * as permissionsResolverImpl from "../../implementations/dms/permissions-resolver";
+import * as tenantAccessImpl from "../../implementations/dms/tenant-access";
+
+export function implementPageInterfaces(): void {
+  ImplementInterface(permissionsInterface, permissionsImpl);
+  ImplementInterface(permissionsResolverInterface, permissionsResolverImpl);
+  ImplementInterface(tenantAccessInterface, tenantAccessImpl);
+  ImplementInterface(pageInterfaceInternal, pageImplInternal);
+}
 
 export interface PageAccessModels {
   memberModel: TenantMemberModel;
@@ -118,5 +134,34 @@ export function denyingTenantGate(
       tenantId === deniedTenantId
         ? { allowed: false, code }
         : { allowed: true },
+  };
+}
+
+export function releaseTenantGate(
+  gate: TenantAccessGateInfo,
+  cleanups: Array<() => void>,
+): void {
+  tenantAccessInterface.internal.RegisterTenantAccessGate.unregister(gate);
+  for (const cleanup of cleanups.splice(0)) {
+    cleanup();
+  }
+}
+
+export async function registerPageWithComponents(
+  page: ControllerClass,
+  components: Record<string, ComponentBuilder<unknown>>,
+): Promise<() => void> {
+  const meta = GetMetadata(page, PageMetadata);
+  for (const [key, component] of Object.entries(components)) {
+    meta.SetComponent(key, component);
+  }
+  return registerTestPage(page);
+}
+
+export function registerDecoratedPage(page: ControllerClass): () => void {
+  RegisterPage()(page);
+  return () => {
+    const { pageInfo } = GetMetadata(page, PageMetadata);
+    if (pageInfo) pageInterfaceInternal.RegisterPage.unregister(pageInfo);
   };
 }

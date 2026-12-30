@@ -242,22 +242,8 @@ describe("[unit] interfaces/dms/page — header availability reads the route par
     for (const cleanup of cleanups.splice(0)) cleanup();
   });
 
-  async function served(id: string) {
-    const path = pattern.replace(":id", id);
-    const payload = await buildPagePayload(
-      path,
-      OWNER,
-      models.memberModel,
-      models.roleModel,
-      TENANT,
-      false,
-      requestAt(new URL(`http://dms.test/dms/page?path=${path}&shared=false`)),
-    );
-    return headerOptions(payload.layout.layout);
-  }
-
   it("serves the button for an existing record, and says which one", async () => {
-    const options = await served("p1");
+    const options = headerOptions(await servedLayout("p1", pattern));
     expect(options.headerActions.map((action) => action.id)).to.deep.equal([
       "edit",
     ]);
@@ -265,7 +251,7 @@ describe("[unit] interfaces/dms/page — header availability reads the route par
   });
 
   it("leaves it out for a record that does not exist", async () => {
-    const options = await served("missing");
+    const options = headerOptions(await servedLayout("missing", pattern));
     expect(options.headerActions).to.deep.equal([]);
     expect(options.headerActionsParams).to.deep.equal({ id: "missing" });
   });

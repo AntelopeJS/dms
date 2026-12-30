@@ -1,26 +1,12 @@
-import type { ControllerClass } from "@antelopejs/interface-api";
-import { GetMetadata, ImplementInterface } from "@antelopejs/interface-core";
+import { ImplementInterface } from "@antelopejs/interface-core";
 import { expect } from "chai";
-import {
-  internal as pageImplInternal,
-  buildSiteLayoutPayload,
-} from "../../../../implementations/dms/page";
-import * as permissionsImpl from "../../../../implementations/dms/permissions";
-import * as permissionsResolverImpl from "../../../../implementations/dms/permissions-resolver";
+import { buildSiteLayoutPayload } from "../../../../implementations/dms/page";
 import * as quickActionsImpl from "../../../../implementations/dms/quick-actions";
-import * as tenantAccessImpl from "../../../../implementations/dms/tenant-access";
-import type {
-  ButtonPermission,
+import {
+  type ButtonPermission,
   ComponentBuilder,
 } from "@antelopejs/interface-dms/component";
-import {
-  PageController,
-  PageMetadata,
-  internal as pageInterfaceInternal,
-  pagesCategory,
-} from "@antelopejs/interface-dms/page";
-import * as permissionsInterface from "@antelopejs/interface-dms/permissions";
-import * as permissionsResolverInterface from "@antelopejs/interface-dms/permissions-resolver";
+import { PageController, pagesCategory } from "@antelopejs/interface-dms/page";
 import {
   QuickAction,
   QuickActionCategory,
@@ -31,8 +17,10 @@ import * as tenantAccessInterface from "@antelopejs/interface-dms/tenant-access"
 import { CustomComponent } from "@antelopejs/interface-dms/base/custom";
 import {
   denyingTenantGate,
-  registerTestPage,
+  implementPageInterfaces,
   type PageAccessModels,
+  registerPageWithComponents,
+  releaseTenantGate,
   stubExactPermissionModels,
   stubPageAccessModels,
 } from "../../../helpers/page-access";
@@ -142,17 +130,6 @@ async function actionsServedTo(
   return payload.quickActions.actions;
 }
 
-async function registerPage(
-  page: ControllerClass,
-  components: Record<string, ComponentBuilder<unknown>>,
-): Promise<() => void> {
-  const meta = GetMetadata(page, PageMetadata);
-  for (const [key, component] of Object.entries(components)) {
-    meta.SetComponent(key, component);
-  }
-  return registerTestPage(page);
-}
-
 function actionKey(id: string): string {
   return `${CATEGORY_ID}:${id}`;
 }
@@ -161,10 +138,7 @@ describe("[unit] implementations/dms/quick-actions — button targets", () => {
   const cleanups: Array<() => void> = [];
 
   before(async () => {
-    ImplementInterface(permissionsInterface, permissionsImpl);
-    ImplementInterface(permissionsResolverInterface, permissionsResolverImpl);
-    ImplementInterface(tenantAccessInterface, tenantAccessImpl);
-    ImplementInterface(pageInterfaceInternal, pageImplInternal);
+    implementPageInterfaces();
     ImplementInterface(quickActionsInterface, quickActionsImpl.internal);
 
     for (const page of [
@@ -173,10 +147,12 @@ describe("[unit] implementations/dms/quick-actions — button targets", () => {
       PageQbForeign,
       PageQbRecovery,
     ]) {
-      cleanups.push(await registerPage(page, { table: page.table }));
+      cleanups.push(
+        await registerPageWithComponents(page, { table: page.table }),
+      );
     }
     cleanups.push(
-      await registerPage(PageQbAmbiguous, {
+      await registerPageWithComponents(PageQbAmbiguous, {
         first: PageQbAmbiguous.first,
         second: PageQbAmbiguous.second,
       }),
@@ -205,14 +181,7 @@ describe("[unit] implementations/dms/quick-actions — button targets", () => {
     tenantAccessInterface.RegisterTenantAccessGate(gateInfo);
   });
 
-  after(() => {
-    tenantAccessInterface.internal.RegisterTenantAccessGate.unregister(
-      gateInfo,
-    );
-    for (const cleanup of cleanups.splice(0)) {
-      cleanup();
-    }
-  });
+  after(() => releaseTenantGate(gateInfo, cleanups));
 
   it("serves the button's page, component and id to a caller holding its permission", async () => {
     const actions = await actionsFor([

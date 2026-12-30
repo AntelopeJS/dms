@@ -1,25 +1,17 @@
-import { ImplementInterface } from "@antelopejs/interface-core";
 import { expect } from "chai";
 import {
   buildSiteLayoutPayload,
-  internal as pageImplInternal,
   resolvePermissionPreviewAccess,
 } from "../../../../implementations/dms/page";
-import * as permissionsImpl from "../../../../implementations/dms/permissions";
-import * as permissionsResolverImpl from "../../../../implementations/dms/permissions-resolver";
-import * as tenantAccessImpl from "../../../../implementations/dms/tenant-access";
 import {
   type DynamicMenuItem,
   PageController,
-  internal as pageInterfaceInternal,
   pagesCategory,
   RegisterDynamicMenuProvider,
 } from "@antelopejs/interface-dms/page";
-import * as permissionsInterface from "@antelopejs/interface-dms/permissions";
-import * as permissionsResolverInterface from "@antelopejs/interface-dms/permissions-resolver";
-import * as tenantAccessInterface from "@antelopejs/interface-dms/tenant-access";
 import { withPermissionAncestors } from "@antelopejs/interface-dms/internal/permission-ids";
 import {
+  implementPageInterfaces,
   registerTestPage,
   stubPageAccessModels,
 } from "../../../helpers/page-access";
@@ -63,10 +55,7 @@ function provide(items: DynamicMenuItem[]): void {
 }
 
 async function registerNestedMenuPages() {
-  ImplementInterface(permissionsInterface, permissionsImpl);
-  ImplementInterface(permissionsResolverInterface, permissionsResolverImpl);
-  ImplementInterface(tenantAccessInterface, tenantAccessImpl);
-  ImplementInterface(pageInterfaceInternal, pageImplInternal);
+  implementPageInterfaces();
   for (const [id, publicAccess] of [
     ["nested-menu-public", true],
     ["nested-menu-private", false],

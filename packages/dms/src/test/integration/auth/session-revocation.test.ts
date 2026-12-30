@@ -2,6 +2,7 @@ import { expect } from "chai";
 import {
   authorizedClient,
   loginUser,
+  meStatus,
   parseAuthBody,
   type RegisteredUser,
   registerUser,
@@ -13,7 +14,6 @@ import { pageRoutePath } from "@antelopejs/interface-dms/page";
 const SESSIONS_URL = pageRoutePath("/settings/user/security", "/sessions");
 const LOGOUT_URL = "/api/auth/logout";
 const REFRESH_URL = "/api/auth/refresh";
-const ME_URL = "/api/auth/me";
 const HTTP_OK = 200;
 const HTTP_NO_CONTENT = 204;
 const HTTP_UNAUTHORIZED = 401;
@@ -26,10 +26,6 @@ interface TokenPair {
 interface SessionEntry {
   _id: string;
   isCurrent: boolean;
-}
-
-async function meStatus(accessToken: string): Promise<number> {
-  return (await authorizedClient(accessToken).get(ME_URL)).status;
 }
 
 async function currentSessionId(accessToken: string): Promise<string> {

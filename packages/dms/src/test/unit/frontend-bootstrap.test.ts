@@ -1,5 +1,4 @@
-import { HTTPResult } from "@antelopejs/interface-api";
-import { assert, expect } from "chai";
+import { expect } from "chai";
 import {
   assertFrontendBootstrap,
   decideLayerAccess,
@@ -7,21 +6,10 @@ import {
   matchesFrontendBootstrap,
   resolveBootstrapOutcome,
 } from "../../store/frontend";
+import { expectHttpRefusal } from "../helpers/http-rejection";
 
 const HTTP_UNAUTHORIZED = 401;
 const SECRET = "a-configured-bootstrap-secret";
-
-function expectRefusal(run: () => void): void {
-  try {
-    run();
-  } catch (error: unknown) {
-    assert.instanceOf(error, HTTPResult);
-    expect(error.getStatus()).to.equal(HTTP_UNAUTHORIZED);
-    expect(error.getBody()).to.equal("error.frontend.bootstrap_required");
-    return;
-  }
-  expect.fail("expected the bootstrap check to refuse");
-}
 
 describe("[unit] frontend bootstrap", () => {
   it("accepts the exact credential", () => {
@@ -66,7 +54,11 @@ describe("[unit] frontend bootstrap", () => {
   });
 
   it("refuses an anonymous caller at the gate", () => {
-    expectRefusal(() => assertFrontendBootstrap("anonymous"));
+    expectHttpRefusal(
+      () => assertFrontendBootstrap("anonymous"),
+      HTTP_UNAUTHORIZED,
+      "error.frontend.bootstrap_required",
+    );
   });
 
   describe("layer access decision", () => {

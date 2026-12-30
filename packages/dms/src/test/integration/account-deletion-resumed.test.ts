@@ -24,7 +24,12 @@ import {
   type RegisteredUser,
   registerUser,
 } from "../helpers/auth";
-import { countRawDocuments, resetDatabase } from "../helpers/db";
+import {
+  countRawDocuments,
+  erasuresEnded,
+  resetDatabase,
+  until,
+} from "../helpers/db";
 import { captureErrors } from "../helpers/logging";
 
 const HTTP_OK = 200;
@@ -36,7 +41,6 @@ const OTHER_WORKSPACE = "resumed-deletion-other";
 const WORKSPACE_LEFT_BEFORE = "resumed-deletion-left";
 const BARRIER = "resumed-deletion-barrier";
 const DEADLINE_MS = 15_000;
-const POLL_MS = 50;
 /** Several looks of the harness's 250 ms poll. */
 const SETTLE_MS = 1500;
 const DAY_MS = 86_400_000;
@@ -45,19 +49,6 @@ const UNDELETABLE_KEY = "../outside-the-storage";
 
 type DeletionPayload = Parameters<HookHandler<Hook.USER_DELETED>>[0];
 
-async function until(
-  what: string,
-  holds: () => Promise<boolean> | boolean,
-): Promise<void> {
-  const deadline = Date.now() + DEADLINE_MS;
-  while (!(await holds())) {
-    if (Date.now() > deadline) {
-      expect.fail(`${what}: not within ${DEADLINE_MS} ms`);
-    }
-    await sleep(POLL_MS);
-  }
-}
-
 const askDeletion = (member: RegisteredUser, password = member.password) =>
   authorizedClient(member.accessToken).post(ACCOUNT_DELETION, {
     password,
@@ -65,9 +56,6 @@ const askDeletion = (member: RegisteredUser, password = member.password) =>
   });
 
 const storedDeletions = () => countRawDocuments("user_erasures");
-
-const deletionEnded = () =>
-  until("the deletion ended", async () => (await storedDeletions()) === 0);
 
 async function hasAccount({ userId }: RegisteredUser): Promise<boolean> {
   return (await GetModel(UserModel).get(userId)) !== undefined;
@@ -163,7 +151,7 @@ describe("[integration] a deletion the server did not finish", () => {
   it("keeps the account when the user has become the last owner (fails when a resumed deletion skips the checks, or waits for another owner to join)", async () => {
     await storeCutDeletion(owner);
 
-    await deletionEnded();
+    await erasuresEnded();
 
     expect(await hasAccount(owner)).to.equal(true);
     expect(await isMember(owner, DEFAULT_TENANT_ID)).to.equal(true);
@@ -179,7 +167,7 @@ describe("[integration] a deletion the server did not finish", () => {
     RegisterHook(Hook.MEMBER_BEING_CHANGED, refuses);
     try {
       await storeCutDeletion(member);
-      await deletionEnded();
+      await erasuresEnded();
       await sleep(SETTLE_MS);
     } finally {
       UnregisterHook(Hook.MEMBER_BEING_CHANGED, refuses);
@@ -209,7 +197,7 @@ describe("[integration] a deletion the server did not finish", () => {
     expect(await hasAccount(member)).to.equal(true);
 
     await resumeTenantLifecycleAdmission(DEFAULT_TENANT_ID, BARRIER);
-    await deletionEnded();
+    await erasuresEnded();
 
     expect(await hasAccount(member)).to.equal(false);
     expect(await isMember(member, DEFAULT_TENANT_ID)).to.equal(false);
@@ -228,7 +216,7 @@ describe("[integration] a deletion the server did not finish", () => {
         tenantIds: [WORKSPACE_LEFT_BEFORE, DEFAULT_TENANT_ID],
         pendingHooks: [{ moduleId: "local", handler: "recordsPayload" }],
       });
-      await deletionEnded();
+      await erasuresEnded();
     } finally {
       UnregisterHook(Hook.USER_DELETED, recordsPayload);
     }
@@ -261,7 +249,7 @@ describe("[integration] a deletion the server did not finish", () => {
     expect(await storedDeletions()).to.equal(1);
 
     await users.update(member.userId, { avatar: null });
-    await deletionEnded();
+    await erasuresEnded();
     expect(await hasAccount(member)).to.equal(false);
     expect(logged.messages.join("\n")).to.not.include(member.email);
   });

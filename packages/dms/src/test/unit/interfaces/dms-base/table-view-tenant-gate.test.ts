@@ -117,6 +117,21 @@ function registerFlaggedActionCases(): void {
   });
 }
 
+async function insertGrantedMember(id: string) {
+  const granted = userWithId(`${id}-member`);
+  const [roleId] = await GetModel(RoleModel, DENIED_TENANT).insert({
+    name: id,
+    permissions: [PERMISSION_ID],
+  });
+  await GetModel(TenantMemberModel, DENIED_TENANT).insert({
+    userId: granted._id,
+    roleIds: [roleId],
+    isTenantOwner: false,
+    invitedBy: null,
+  });
+  return granted;
+}
+
 function registerFlaggedAccessCases(): void {
   for (const writeAction of WRITE_ACTIONS) {
     it(`re-gates the "${writeAction}" action of a flagged table view`, async () => {
@@ -135,17 +150,7 @@ function registerFlaggedAccessCases(): void {
 
   for (const readAction of READ_ACTIONS) {
     it(`serves the "${readAction}" action of a flagged table view`, async () => {
-      const granted = userWithId(`tv-gate-${readAction}-member`);
-      const [roleId] = await GetModel(RoleModel, DENIED_TENANT).insert({
-        name: `tv-gate-${readAction}`,
-        permissions: [PERMISSION_ID],
-      });
-      await GetModel(TenantMemberModel, DENIED_TENANT).insert({
-        userId: granted._id,
-        roleIds: [roleId],
-        isTenantOwner: false,
-        invitedBy: null,
-      });
+      const granted = await insertGrantedMember(`tv-gate-${readAction}`);
 
       const permissions = await authorizeAction(
         tableViewInstance({ bypassTenantAccessGate: true }, PERMISSION_ID),
@@ -204,17 +209,7 @@ function registerBypassCases(): void {
   });
 
   it("keeps the bypass when a later registration omits the flag", async () => {
-    const granted = userWithId("tv-gate-latch-member");
-    const [roleId] = await GetModel(RoleModel, DENIED_TENANT).insert({
-      name: "tv-gate-latch",
-      permissions: [PERMISSION_ID],
-    });
-    await GetModel(TenantMemberModel, DENIED_TENANT).insert({
-      userId: granted._id,
-      roleIds: [roleId],
-      isTenantOwner: false,
-      invitedBy: null,
-    });
+    const granted = await insertGrantedMember("tv-gate-latch");
 
     const Controller = tableViewController(
       { bypassTenantAccessGate: true },

@@ -2,11 +2,11 @@ import { createHook } from "node:async_hooks";
 import { expect } from "chai";
 import { SaveComponentFiles } from "../../attachments";
 import {
+  attachmentSaveRequest,
   megabyteOfNestedObjects,
   wideArray,
   wideObject,
 } from "../helpers/attachment-bodies";
-import { untouchedRequestContext } from "../helpers/request-context";
 
 const DEEPEST_LEVELS = 62;
 const WIDTH = 200_000;
@@ -55,13 +55,10 @@ describe("[unit] saving a wide or deep file field", () => {
       const promises = countPromises();
       const started = performance.now();
       const saved = await SaveComponentFiles(
-        {
-          context: untouchedRequestContext(),
-          componentIds: [],
+        attachmentSaveRequest({
           fields: [{ id: "f", key: "f", kind: "image", storage: "s" }],
           submitted: { f: value },
-          before: {},
-        },
+        }),
         async (document) => ({ document, result: document }),
       );
       const milliseconds = performance.now() - started;
@@ -82,13 +79,10 @@ describe("[unit] saving a wide or deep file field", () => {
       a: 2,
     };
     const saved = await SaveComponentFiles(
-      {
-        context: untouchedRequestContext(),
-        componentIds: [],
+      attachmentSaveRequest({
         fields: [{ id: "cover", key: "cover", kind: "image" }],
         submitted: { cover },
-        before: {},
-      },
+      }),
       async (document) => ({ document, result: document }),
     );
     expect(saved.cover).to.not.equal(cover);

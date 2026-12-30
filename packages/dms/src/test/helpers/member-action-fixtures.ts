@@ -1,10 +1,13 @@
+import { randomUUID } from "node:crypto";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
+import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import {
   RoleModel,
   type TenantMember,
   TenantMemberModel,
   TenantModel,
+  UserInviteModel,
 } from "@antelopejs/interface-dms/db";
 import {
   type Hook,
@@ -71,6 +74,33 @@ export function storedMember(
   tenantId = TENANT,
 ): Promise<TenantMember | undefined> {
   return GetModel(TenantMemberModel, tenantId).getByUser(userId);
+}
+
+export async function memberRowId(
+  userId: string,
+  tenantId = DEFAULT_TENANT_ID,
+): Promise<string> {
+  const member = await GetModel(TenantMemberModel, tenantId).getByUser(userId);
+  if (!member) throw new Error(`${userId} is no member`);
+  return member._id;
+}
+
+const INVITE_HOUR_MS = 3_600_000;
+
+export async function insertInvite(
+  tenantId: string,
+  email: string,
+  expiresAt = new Date(Date.now() + INVITE_HOUR_MS),
+): Promise<string> {
+  const [inviteId] = await GetModel(UserInviteModel, tenantId).insert({
+    email,
+    roles_ids: [],
+    language: "en",
+    token: randomUUID(),
+    asTenantOwner: false,
+    expiresAt,
+  });
+  return inviteId;
 }
 
 /** Runs `run` with `handler` registered on `hook`. */

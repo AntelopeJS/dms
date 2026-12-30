@@ -4,41 +4,22 @@ import {
   type AttachmentReference,
   collectAttachments,
 } from "../../../attachments";
+import {
+  megabyteOfNestedObjects,
+  wideArray,
+} from "../../helpers/attachment-bodies";
 
 const FILE: AttachmentField = { id: "doc", key: "doc", kind: "file" };
 const IMAGE: AttachmentField = { id: "logo", key: "logo", kind: "image" };
 
 type Nested = string | Nested[];
-type NestedObject = string | { a: NestedObject };
 
 const WIDTH = 200_000;
 const WIDE_BODY_MS = 2_000;
-const MIB = 1024 * 1024;
 const BODY_AND_ARRAY_LEVELS = 2;
 
 function keys(references: AttachmentReference[]): string[] {
   return references.map(({ key }) => key);
-}
-
-function indexedKeys(count: number): string[] {
-  return Array.from({ length: count }, (_, index) => `k${index}`);
-}
-
-function nestedElement(levels: number, leaf: string): NestedObject {
-  let element: NestedObject = leaf;
-  for (let level = 0; level < levels; level += 1) element = { a: element };
-  return element;
-}
-
-function wideAndDeepElements(levels: number): NestedObject[] {
-  const elements: NestedObject[] = [];
-  let size = 0;
-  while (size < MIB) {
-    const element = nestedElement(levels, `k${elements.length}`);
-    elements.push(element);
-    size += JSON.stringify(element).length + 1;
-  }
-  return elements;
 }
 
 function timed<Result>(run: () => Result) {
@@ -112,7 +93,7 @@ describe("[unit] attachments/fields collectAttachments", () => {
 describe("[unit] attachments/fields collectAttachments", () => {
   describe("walks a wide body without a size limit of its own", () => {
     it("reads an array of two hundred thousand strings in order", () => {
-      const expected = indexedKeys(WIDTH);
+      const expected = wideArray(WIDTH);
       const { result, ms } = timed(() =>
         collectAttachments([FILE], { doc: expected }),
       );
@@ -121,7 +102,7 @@ describe("[unit] attachments/fields collectAttachments", () => {
     });
 
     it("reads an object of two hundred thousand entries in order", () => {
-      const expected = indexedKeys(WIDTH);
+      const expected = wideArray(WIDTH);
       const wide = Object.fromEntries(expected.map((key) => [key, key]));
       const { result, ms } = timed(() =>
         collectAttachments([FILE], { doc: wide }),
@@ -131,7 +112,7 @@ describe("[unit] attachments/fields collectAttachments", () => {
     });
 
     it("reads an array of two hundred thousand image references", () => {
-      const expected = indexedKeys(WIDTH);
+      const expected = wideArray(WIDTH);
       const { result, ms } = timed(() =>
         collectAttachments([IMAGE], {
           logo: expected.map((key) => ({ key })),
@@ -145,11 +126,11 @@ describe("[unit] attachments/fields collectAttachments", () => {
   describe("walks a one MiB body of deeply nested elements", () => {
     for (const depth of [63, 64]) {
       it(`reads every element when the body nests ${depth} levels deep`, () => {
-        const elements = wideAndDeepElements(depth - BODY_AND_ARRAY_LEVELS);
+        const elements = megabyteOfNestedObjects(depth - BODY_AND_ARRAY_LEVELS);
         const { result, ms } = timed(() =>
           collectAttachments([FILE], { doc: elements }),
         );
-        expect(keys(result)).to.deep.equal(indexedKeys(elements.length));
+        expect(keys(result)).to.deep.equal(wideArray(elements.length));
         expect(ms).to.be.below(WIDE_BODY_MS);
       });
     }

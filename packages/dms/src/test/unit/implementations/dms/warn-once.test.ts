@@ -1,24 +1,14 @@
-import { ImplementInterface } from "@antelopejs/interface-core";
 import { expect } from "chai";
-import {
-  internal as pageImplInternal,
-  buildSiteLayoutPayload,
-} from "../../../../implementations/dms/page";
-import * as permissionsImpl from "../../../../implementations/dms/permissions";
-import * as permissionsResolverImpl from "../../../../implementations/dms/permissions-resolver";
-import * as tenantAccessImpl from "../../../../implementations/dms/tenant-access";
+import { buildSiteLayoutPayload } from "../../../../implementations/dms/page";
 import {
   type DynamicMenuItem,
   PageController,
-  internal as pageInterfaceInternal,
   pagesCategory,
   RegisterDynamicMenuProvider,
 } from "@antelopejs/interface-dms/page";
-import * as permissionsInterface from "@antelopejs/interface-dms/permissions";
-import * as permissionsResolverInterface from "@antelopejs/interface-dms/permissions-resolver";
-import * as tenantAccessInterface from "@antelopejs/interface-dms/tenant-access";
 import { captureWarnings } from "../../../helpers/logging";
 import {
+  implementPageInterfaces,
   registerTestPage,
   stubPageAccessModels,
 } from "../../../helpers/page-access";
@@ -52,10 +42,7 @@ function runCleanups() {
 }
 
 async function registerTarget() {
-  ImplementInterface(permissionsInterface, permissionsImpl);
-  ImplementInterface(permissionsResolverInterface, permissionsResolverImpl);
-  ImplementInterface(tenantAccessInterface, tenantAccessImpl);
-  ImplementInterface(pageInterfaceInternal, pageImplInternal);
+  implementPageInterfaces();
 
   cleanups.push(
     await registerTestPage(

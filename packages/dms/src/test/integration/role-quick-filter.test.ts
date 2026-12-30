@@ -1,11 +1,10 @@
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
-import { pageRoutePath } from "@antelopejs/interface-dms/page";
 import { authorizedClient, registerUser } from "../helpers/auth";
 import { resetDatabase } from "../helpers/db";
 import { seedUserInvite } from "../helpers/fixtures";
+import { createRole } from "../helpers/roles";
 
-const ROLES = pageRoutePath("/settings/workspace/roles");
 const MEMBERS = "/api/tables/members";
 const INVITES = "/api/tables/admin-invites";
 const HTTP_OK = 200;
@@ -27,14 +26,6 @@ describe("[integration] the role quick filter of members and invites", () => {
   let client: AxiosInstance;
   let editors: string;
   let editorEmail: string;
-
-  async function createRole(name: string): Promise<string> {
-    const response = await client.post<{ id: string }>(`${ROLES}/create`, {
-      name,
-    });
-    expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
-    return response.data.id;
-  }
 
   async function emailsWithRole(
     table: string,
@@ -58,8 +49,8 @@ describe("[integration] the role quick filter of members and invites", () => {
     await resetDatabase();
     const owner = await registerUser({ owner: true });
     client = authorizedClient(owner.accessToken);
-    editors = await createRole("Editors");
-    const readers = await createRole("Readers");
+    editors = await createRole(client, "Editors");
+    const readers = await createRole(client, "Readers");
     editorEmail = (await registerUser({ roles_ids: [editors] })).email;
     await registerUser({ roles_ids: [readers] });
     await seedUserInvite({ email: INVITED_EDITOR, roles_ids: [editors] });

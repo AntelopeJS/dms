@@ -1,6 +1,4 @@
-import { ImplementInterface } from "@antelopejs/interface-core";
 import { expect } from "chai";
-import * as permissionsImpl from "../../../../implementations/dms/permissions";
 import { DefaultLayout } from "@antelopejs/interface-dms/base/layouts";
 import {
   ComponentBuilder,
@@ -12,8 +10,8 @@ import {
   filterComponents,
 } from "@antelopejs/interface-dms/page/layout-filter";
 import { filterLayoutHeaderActions } from "@antelopejs/interface-dms/page/internal/layout-filter";
-import * as permissionsInterface from "@antelopejs/interface-dms/permissions";
 import { z } from "zod";
+import { registerPermissionsInSuite } from "../../../helpers/permission-registry";
 import { headerActionsOf } from "../../../helpers/serialized-options";
 
 const CONTEXT = { tenantId: "tenant", user: undefined };
@@ -78,22 +76,8 @@ async function servedWatchIds(
   );
 }
 
-function registerPermissions(): void {
-  ImplementInterface(permissionsInterface, permissionsImpl);
-  for (const permission of REGISTERED) {
-    permissionsInterface.RegisterPermission(permission.id, permission);
-  }
-}
-
-function unregisterPermissions(): void {
-  for (const { id } of REGISTERED) {
-    permissionsInterface.UnregisterPermission(id);
-  }
-}
-
 describe("[unit] interfaces/dms/page — the watches embedded in a component's options", () => {
-  before(registerPermissions);
-  after(unregisterPermissions);
+  registerPermissionsInSuite(REGISTERED);
 
   it("serves the open watch and the granted one, and withholds the one the caller lacks", async () => {
     expect(
@@ -179,8 +163,7 @@ describe("[unit] interfaces/dms/page — the watches of a block a header button 
     };
   }
 
-  before(registerPermissions);
-  after(unregisterPermissions);
+  registerPermissionsInSuite(REGISTERED);
 
   it("leaves out those whose permission the caller lacks, as in the page (fails when only the page's own components are checked)", async () => {
     const kept = ["open", "granted"];

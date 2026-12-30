@@ -7,7 +7,7 @@ import {
   parseSavedDocument,
   uploadAttachment,
 } from "../../helpers/attachments";
-import { authorizedClient, registerUser } from "../../helpers/auth";
+import { ownerClient } from "../../helpers/auth";
 import { resetDatabase } from "../../helpers/db";
 import { type BodyResponse, parseBody } from "../../helpers/parse-body";
 
@@ -18,11 +18,6 @@ const TEST_TIMEOUT_MS = 20 * 1000;
 
 function answerOf({ status, data }: BodyResponse) {
   return { status, body: data };
-}
-
-async function ownerClient() {
-  const user = await registerUser({ owner: true });
-  return authorizedClient(user.accessToken);
 }
 
 async function stagedKey(

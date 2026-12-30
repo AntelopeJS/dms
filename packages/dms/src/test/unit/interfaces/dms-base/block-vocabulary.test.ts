@@ -12,15 +12,8 @@ import {
   Section,
   StatGroup,
 } from "@antelopejs/interface-dms/base";
-import { GetBlockType } from "@antelopejs/interface-dms/base/block-types";
 import { TONES } from "@antelopejs/interface-dms/base/types/tone";
-import { defined } from "../../../helpers/defined";
-
-function declared(type: string) {
-  const block = GetBlockType(type);
-  expect(block, `${type} is declared`).to.not.equal(undefined);
-  return defined(block);
-}
+import { declaredBlockType as declared } from "../../../helpers/block-types";
 
 const LIST_BLOCKS = [
   "StatGroup",

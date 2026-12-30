@@ -1,14 +1,9 @@
 import { expect } from "chai";
-import { buildSiteLayoutPayload } from "../../../../implementations/dms/page";
 import { PageController, pagesCategory } from "@antelopejs/interface-dms/page";
-import {
-  registerTestPage,
-  stubPageAccessModels,
-} from "../../../helpers/page-access";
+import { registerTestPage } from "../../../helpers/page-access";
 import { userFixture } from "../../../helpers/user-fixture";
 import {
   CATEGORY_FULL_ID,
-  CATEGORY_ID,
   cleanups,
   OWNER,
   PAGE_SLUG,
@@ -155,15 +150,11 @@ describe("[unit] implementations/dms/page — dynamic menu providers, entries a 
       ]),
     );
 
-    const { memberModel, roleModel } = stubPageAccessModels([CATEGORY_FULL_ID]);
-    const member = userFixture({ _id: "dyn-member" });
-    const payload = await buildSiteLayoutPayload(
-      member,
-      memberModel,
-      roleModel,
+    const node = await resolveCategoryNode(
+      userFixture({ _id: "dyn-member" }),
       TENANT_A,
+      [CATEGORY_FULL_ID],
     );
-    const node = payload.siteLayoutTree.children.pages?.children[CATEGORY_ID];
 
     expect(node?.childrenOrders).to.deep.equal(["granted"]);
   });
@@ -183,15 +174,10 @@ describe("[unit] implementations/dms/page — dynamic menu providers, entries a 
       }),
     );
 
-    const { memberModel, roleModel } = stubPageAccessModels([]);
-    const outsider = userFixture({ _id: "dyn-outsider" });
-    const payload = await buildSiteLayoutPayload(
-      outsider,
-      memberModel,
-      roleModel,
+    const node = await resolveCategoryNode(
+      userFixture({ _id: "dyn-outsider" }),
       TENANT_A,
     );
-    const node = payload.siteLayoutTree.children.pages?.children[CATEGORY_ID];
 
     expect(resolverCalls).to.equal(0);
     expect(node?.childrenOrders).to.deep.equal([]);
@@ -220,15 +206,11 @@ describe("[unit] implementations/dms/page — dynamic menu providers, entries a 
       ]),
     );
 
-    const { memberModel, roleModel } = stubPageAccessModels([CATEGORY_FULL_ID]);
-    const member = userFixture({ _id: "dyn-member" });
-    const payload = await buildSiteLayoutPayload(
-      member,
-      memberModel,
-      roleModel,
+    const node = await resolveCategoryNode(
+      userFixture({ _id: "dyn-member" }),
       TENANT_A,
+      [CATEGORY_FULL_ID],
     );
-    const node = payload.siteLayoutTree.children.pages?.children[CATEGORY_ID];
 
     expect(node?.childrenOrders).to.deep.equal(["open-target"]);
   });

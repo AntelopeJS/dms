@@ -1,20 +1,8 @@
 import { ImplementInterface } from "@antelopejs/interface-core";
 import { expect } from "chai";
-import {
-  internal as pageImplInternal,
-  buildSiteLayoutPayload,
-} from "../../../../implementations/dms/page";
-import * as permissionsImpl from "../../../../implementations/dms/permissions";
-import * as permissionsResolverImpl from "../../../../implementations/dms/permissions-resolver";
+import { buildSiteLayoutPayload } from "../../../../implementations/dms/page";
 import * as quickActionsImpl from "../../../../implementations/dms/quick-actions";
-import * as tenantAccessImpl from "../../../../implementations/dms/tenant-access";
-import {
-  PageController,
-  internal as pageInterfaceInternal,
-  pagesCategory,
-} from "@antelopejs/interface-dms/page";
-import * as permissionsInterface from "@antelopejs/interface-dms/permissions";
-import * as permissionsResolverInterface from "@antelopejs/interface-dms/permissions-resolver";
+import { PageController, pagesCategory } from "@antelopejs/interface-dms/page";
 import {
   QuickAction,
   QuickActionCategory,
@@ -23,7 +11,9 @@ import {
 import * as tenantAccessInterface from "@antelopejs/interface-dms/tenant-access";
 import {
   denyingTenantGate,
+  implementPageInterfaces,
   registerTestPage,
+  releaseTenantGate,
   stubPageAccessModels,
 } from "../../../helpers/page-access";
 import { userFixture } from "../../../helpers/user-fixture";
@@ -68,10 +58,7 @@ describe("[unit] implementations/dms/quick-actions — access follows the page",
   const cleanups: Array<() => void> = [];
 
   before(async () => {
-    ImplementInterface(permissionsInterface, permissionsImpl);
-    ImplementInterface(permissionsResolverInterface, permissionsResolverImpl);
-    ImplementInterface(tenantAccessInterface, tenantAccessImpl);
-    ImplementInterface(pageInterfaceInternal, pageImplInternal);
+    implementPageInterfaces();
     ImplementInterface(quickActionsInterface, quickActionsImpl.internal);
 
     cleanups.push(await registerTestPage(PageQaOpen));
@@ -103,14 +90,7 @@ describe("[unit] implementations/dms/quick-actions — access follows the page",
     tenantAccessInterface.RegisterTenantAccessGate(gateInfo);
   });
 
-  after(() => {
-    tenantAccessInterface.internal.RegisterTenantAccessGate.unregister(
-      gateInfo,
-    );
-    for (const cleanup of cleanups.splice(0)) {
-      cleanup();
-    }
-  });
+  after(() => releaseTenantGate(gateInfo, cleanups));
 
   it("serves an action whose page the caller may reach", async () => {
     const actions = await actionsFor([RESTRICTED_PAGE_ID], ALLOWED_TENANT);

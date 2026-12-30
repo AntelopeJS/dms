@@ -6,9 +6,9 @@ import {
   UnregisterHook,
 } from "@antelopejs/interface-dms/hooks";
 import { assert, expect } from "chai";
-import { SetupTokenModel, SystemStateModel } from "../../db";
-import { resetDatabase } from "../helpers/db";
+import { SystemStateModel } from "../../db";
 import { createClient } from "../helpers/http";
+import { seedUnclaimedInstance } from "../helpers/onboarding";
 
 const HTTP_OK = 200;
 const SETUP_TOKEN = "a-setup-token-of-24-chars";
@@ -24,16 +24,6 @@ const registration = {
   platformName: PLATFORM_NAME,
   language: LANGUAGE,
 };
-
-async function seedUnclaimedInstance(): Promise<void> {
-  await resetDatabase();
-  await GetModel(SystemStateModel).insert({
-    has_onboarded: false,
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  });
-  await GetModel(SetupTokenModel).ensure(SETUP_TOKEN);
-}
 
 /** Holds every `Hook.MEMBER_BEING_ADDED` call until {@link release}. */
 function holdMemberBeingAdded() {
@@ -54,15 +44,8 @@ function holdMemberBeingAdded() {
 }
 
 describe("[integration] onboarding register and a page load", () => {
-  beforeEach(seedUnclaimedInstance);
-  after(async () => {
-    await resetDatabase();
-    await GetModel(SystemStateModel).insert({
-      has_onboarded: false,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    });
-  });
+  beforeEach(() => seedUnclaimedInstance(SETUP_TOKEN));
+  after(() => seedUnclaimedInstance());
 
   it("completes the register when a page load lands after the owner insert", async () => {
     const held = holdMemberBeingAdded();

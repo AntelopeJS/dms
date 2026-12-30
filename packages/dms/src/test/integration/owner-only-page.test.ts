@@ -1,11 +1,8 @@
-import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
-import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
-import { RoleModel } from "@antelopejs/interface-dms/db";
 import { pageRoutePath } from "@antelopejs/interface-dms/page";
 import type { RoleEditorPermissionNode } from "../../pages/permissions";
-import { authorizedClient, registerUser } from "../helpers/auth";
+import { authorizedClient, memberHolding, registerUser } from "../helpers/auth";
 import { resetDatabase } from "../helpers/db";
 
 const PAGE = "owner-only-tools";
@@ -15,15 +12,6 @@ const EDITOR_TREE = pageRoutePath("/settings/workspace/roles", "/editor-tree");
 const GRANTABLE_ROOT_PAGE = "base-notes";
 const HTTP_OK = 200;
 const HTTP_FORBIDDEN = 403;
-
-async function memberHolding(permissions: string[]): Promise<AxiosInstance> {
-  const [role] = await GetModel(RoleModel, DEFAULT_TENANT_ID).insert({
-    name: `Holds ${permissions.join(", ")}`,
-    permissions,
-  });
-  const member = await registerUser({ roles_ids: [role] });
-  return authorizedClient(member.accessToken);
-}
 
 function nodeIds(nodes: RoleEditorPermissionNode[]): string[] {
   return nodes.flatMap((node) => [node.id, ...nodeIds(node.children ?? [])]);

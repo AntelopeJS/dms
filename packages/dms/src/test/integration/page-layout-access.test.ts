@@ -19,7 +19,7 @@ import {
   recordPageId,
   recordReads,
 } from "../attachment-host/record-pages";
-import { authorizedClient, registerUser } from "../helpers/auth";
+import { authorizedClient, memberHolding, registerUser } from "../helpers/auth";
 import { resetDatabase } from "../helpers/db";
 import { findUserByEmail } from "../helpers/fixtures";
 import { createClient } from "../helpers/http";
@@ -61,12 +61,6 @@ async function insertRole(
     permissions,
   });
   return role;
-}
-
-async function memberHolding(permissions: string[]): Promise<AxiosInstance> {
-  const role = await insertRole(DEFAULT_TENANT_ID, "Holds", permissions);
-  const member = await registerUser({ roles_ids: [role] });
-  return authorizedClient(member.accessToken);
 }
 
 const openPage = (client: AxiosInstance, page: string, id: string) =>

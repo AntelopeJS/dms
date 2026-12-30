@@ -62,7 +62,6 @@ const OTHER_WORKSPACE = "member-erasure-other";
 const LEFT_WORKSPACE = "member-erasure-left";
 const MEMBER_NAME = "Erased Leaving Member";
 const BARRIER = "member-erasure-barrier";
-const DEADLINE_MS = 15_000;
 const POLL_MS = 50;
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
@@ -183,11 +182,7 @@ async function retryInvitations(
     tries: 0,
     nextTryAt: new Date(),
   });
-  const deadline = Date.now() + DEADLINE_MS;
-  while (await erasures.get(userId)) {
-    if (Date.now() > deadline) expect.fail("the erasure did not end");
-    await sleep(POLL_MS);
-  }
+  await erasuresEnded();
 }
 
 /** An empty database with its owner and two more workspaces. */

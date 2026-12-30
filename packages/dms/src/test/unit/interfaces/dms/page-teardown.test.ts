@@ -4,10 +4,6 @@ import { expect } from "chai";
 import { internal as pageImplInternal } from "../../../../implementations/dms/page";
 import * as permissionsImpl from "../../../../implementations/dms/permissions";
 import * as realtimeImpl from "../../../../implementations/dms/realtime";
-import {
-  Component,
-  type ComponentInfo,
-} from "@antelopejs/interface-dms/component";
 import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
 import {
   Category,
@@ -26,6 +22,7 @@ import {
 } from "@antelopejs/interface-dms/realtime";
 import { CustomComponent } from "@antelopejs/interface-dms/base/custom";
 import { getPageTopics } from "../../../../realtime";
+import { heldComponent } from "./page-extension.helpers";
 
 const PAGE_ID = "teardown-full";
 const PAGE_FULL_ID = `pages.${PAGE_ID}`;
@@ -41,22 +38,6 @@ const LAYOUT_REQUEST_PROPERTIES = [
   "pageParams",
   "layoutRequest",
 ];
-
-interface DelayedComponentFixture {
-  component: Component;
-  resolve: () => void;
-}
-
-function delayedComponent(): DelayedComponentFixture {
-  let resolveInfo: (info: ComponentInfo) => void = () => undefined;
-  const componentInfo = new Promise<ComponentInfo>((resolve) => {
-    resolveInfo = resolve;
-  });
-  return {
-    component: new Component(componentInfo, { name: "Delayed" }),
-    resolve: () => resolveInfo({ componentName: "Delayed" }),
-  };
-}
 
 function routeCount(location: string): number {
   return getRegisteredRoutes().filter((route) => route.location === location)
@@ -298,7 +279,7 @@ describe("[unit] interfaces/dms/page — the decorator path still registers", ()
 
 describe("[unit] interfaces/dms/page — layout route request context", () => {
   it("exists before component serialization settles", async () => {
-    const delayed = delayedComponent();
+    const delayed = heldComponent();
     class DelayedPage extends PageController("layout-context-delayed", {
       displayName: "Delayed layout context",
       category: pagesCategory,
@@ -319,7 +300,7 @@ describe("[unit] interfaces/dms/page — layout route request context", () => {
         routeCount("/dms/pages/layout-context-delayed/pagelayout"),
       ).to.equal(1);
     } finally {
-      delayed.resolve();
+      delayed.release();
       await registration;
       if (meta.pageInfo)
         pageInterfaceInternal.RegisterPage.unregister(meta.pageInfo);

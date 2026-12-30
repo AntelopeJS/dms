@@ -1,10 +1,7 @@
 import { expect } from "chai";
-import {
-  GetBlockType,
-  ValidateBlockOptions,
-} from "@antelopejs/interface-dms/base/block-types";
+import { ValidateBlockOptions } from "@antelopejs/interface-dms/base/block-types";
 import { StatGroup } from "@antelopejs/interface-dms/base/stat-group";
-import { defined } from "../../../helpers/defined";
+import { declaredBlockType as declared } from "../../../helpers/block-types";
 
 const DISPLAY_BLOCKS = [
   "StatGroup",
@@ -14,12 +11,6 @@ const DISPLAY_BLOCKS = [
   "Banner",
   "Card",
 ];
-
-function declared(type: string) {
-  const block = GetBlockType(type);
-  expect(block, `${type} is declared`).to.not.equal(undefined);
-  return defined(block);
-}
 
 describe("[unit] interfaces/dms-base/display blocks — in the catalog, placed and configured from the page builder with their options described, and naming the block wrapper that resolves `$` keys and fetches its items, not the bare generic component", () => {
   it("declares every display block with a block component", () => {

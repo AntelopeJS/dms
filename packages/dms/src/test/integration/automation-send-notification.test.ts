@@ -1,7 +1,6 @@
 import { strict as assert } from "node:assert";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
-import { TenantMemberModel } from "@antelopejs/interface-dms/db";
 import type {
   ExecutionCtx,
   JsonObject,
@@ -9,6 +8,7 @@ import type {
 import { ACTIONS, SEND_NOTIFICATION_ACTION_ID } from "../../automation";
 import { UserNotificationsModel } from "../../db";
 import { resetDatabase } from "../helpers/db";
+import { addMember } from "../helpers/member-action-fixtures";
 
 const USER = "automation-notified-user";
 const OTHER_USER = "automation-other-user";
@@ -40,12 +40,6 @@ function send(input: JsonObject, nodeId?: string) {
 
 function inboxOf(userId: string) {
   return GetModel(UserNotificationsModel).getByUserId(userId);
-}
-
-async function addMember(tenantId: string, userId: string, roleIds: string[]) {
-  await GetModel(TenantMemberModel, tenantId)
-    .table.insert({ userId, roleIds })
-    .run();
 }
 
 describe("Automation action dms.send-notification", () => {

@@ -1,3 +1,4 @@
+import { expect } from "chai";
 import {
   type Document,
   type Filter,
@@ -19,7 +20,7 @@ function getMongoUrl(): string {
 
 let sharedClient: Promise<MongoClient> | undefined;
 
-function getClient(): Promise<MongoClient> {
+export function getClient(): Promise<MongoClient> {
   sharedClient ??= MongoClient.connect(getMongoUrl()).catch(
     (error: unknown) => {
       sharedClient = undefined;
@@ -144,6 +145,20 @@ export async function unsetRawField(
 
 const ERASURE_DEADLINE_MS = 15_000;
 const ERASURE_POLL_MS = 50;
+
+/** Polls until `holds` becomes true, failing with `what` after 15 s. */
+export async function until(
+  what: string,
+  holds: () => Promise<boolean> | boolean,
+): Promise<void> {
+  const deadline = Date.now() + ERASURE_DEADLINE_MS;
+  while (!(await holds())) {
+    if (Date.now() > deadline) {
+      expect.fail(`${what}: not within ${ERASURE_DEADLINE_MS} ms`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, ERASURE_POLL_MS));
+  }
+}
 
 /** Waits until no deletion has a handler left to run, those run after its answer included. */
 export async function erasuresEnded(): Promise<void> {

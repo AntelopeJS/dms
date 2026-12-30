@@ -6,7 +6,7 @@ import {
   parseSavedDocument,
   uploadAttachment,
 } from "../../helpers/attachments";
-import { authorizedClient, registerUser } from "../../helpers/auth";
+import { ownerClient } from "../../helpers/auth";
 import { resetDatabase } from "../../helpers/db";
 import { applyConfig } from "../../../config";
 
@@ -23,11 +23,6 @@ interface PresignCase {
   field: string;
   mimetype: string;
   size: number;
-}
-
-async function ownerClient(): Promise<AxiosInstance> {
-  const user = await registerUser({ owner: true });
-  return authorizedClient(user.accessToken);
 }
 
 async function presign(

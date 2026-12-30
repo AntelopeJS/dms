@@ -1,17 +1,16 @@
-import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import { pageRoutePath } from "@antelopejs/interface-dms/page";
 import axios, { type AxiosInstance } from "axios";
 import { expect } from "chai";
-import { type Db, type Document, MongoClient } from "mongodb";
+import type { Db, Document } from "mongodb";
 import { z } from "zod";
 import { parseAuthBody } from "../helpers/auth";
 import { parseBody } from "../helpers/parse-body";
-import { ERASURE, ReplicaProcess } from "../helpers/replica-process";
+import { ERASURE, type ReplicaProcess } from "../helpers/replica-process";
+import { useReplicaDatabase } from "../helpers/replica-suite";
 
 const TEST_TIMEOUT_MS = 240_000;
-const NO_PROVISIONING_HOLD_MS = 0;
 const POLL_MS = 50;
 const ERASURE_DEADLINE_MS = 60_000;
 const HTTP_OK = 200;
@@ -258,53 +257,26 @@ async function cutDuringRewrite(
 describe("[integration] a deleted member is erased whatever happens to the server", function () {
   this.timeout(TEST_TIMEOUT_MS);
 
-  let database: string;
-  let mongo: MongoClient;
-  let db: Db;
-  let replicas: ReplicaProcess[];
-
-  beforeEach(async () => {
-    database = `user-erasure-${randomUUID()}`;
-    replicas = [];
-    mongo = await MongoClient.connect(process.env.TEST_MONGO_URL ?? "");
-    db = mongo.db(database);
+  const { db, replicas, startReplica } = useReplicaDatabase("user-erasure", {
+    DMS_SETUP_TOKEN: SETUP_TOKEN,
   });
-
-  afterEach(async () => {
-    await Promise.all(replicas.map((replica) => replica.remove()));
-    await db.dropDatabase();
-    await mongo.close();
-  });
-
-  async function startReplica(
-    env: Record<string, string> = {},
-  ): Promise<ReplicaProcess> {
-    const replica = await ReplicaProcess.start(
-      database,
-      NO_PROVISIONING_HOLD_MS,
-      { env: { DMS_SETUP_TOKEN: SETUP_TOKEN, ...env } },
-    );
-    replicas.push(replica);
-    await replica.started();
-    return replica;
-  }
 
   it("finishes after the server is killed between two tries (fails when the tries left are kept in memory)", async () => {
     const env = { REPLICA_HOST_ERASURE_FAILURES: "2" };
     const first = await startReplica(env);
     const member = await joinedMember(first);
-    await keepNoteAbout(db, member);
+    await keepNoteAbout(db(), member);
 
     const response = await leave(first, member);
     await first.kill();
     expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
-    expect(await notesAbout(db, member)).to.equal(1);
+    expect(await notesAbout(db(), member)).to.equal(1);
 
     await startReplica(env);
-    await erasureEnded(db, replicas);
+    await erasureEnded(db(), replicas());
 
-    expect(await notesAbout(db, member)).to.equal(0);
-    const tries = await triesRun(db);
+    expect(await notesAbout(db(), member)).to.equal(0);
+    const tries = await triesRun(db());
     expect(tries).to.have.length(3);
     expect(new Set(tries.map(({ pid }) => pid)).size).to.equal(2);
   });
@@ -317,14 +289,14 @@ describe("[integration] a deleted member is erased whatever happens to the serve
     const first = await startReplica(env);
     await startReplica(env);
     const member = await joinedMember(first);
-    await keepNoteAbout(db, member);
+    await keepNoteAbout(db(), member);
 
     const response = await leave(first, member);
     expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
-    await erasureEnded(db, replicas);
+    await erasureEnded(db(), replicas());
 
-    expect(await notesAbout(db, member)).to.equal(0);
-    const tries = await triesRun(db);
+    expect(await notesAbout(db(), member)).to.equal(0);
+    const tries = await triesRun(db());
     expect(tries).to.have.length(3);
     for (const [index, { startedAt }] of tries.slice(1).entries()) {
       expect(
@@ -341,23 +313,23 @@ describe("[integration] a deleted member is erased whatever happens to the serve
     };
     const first = await startReplica(env);
     const member = await joinedMember(first);
-    await keepNoteAbout(db, member);
+    await keepNoteAbout(db(), member);
 
     const response = await leave(first, member);
     expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
-    await failedTries(db, 2);
+    await failedTries(db(), 2);
     await first.stop();
 
-    expect(await triesRun(db), first.log).to.have.length(2);
-    expect(await notesAbout(db, member)).to.equal(1);
+    expect(await triesRun(db()), first.log).to.have.length(2);
+    expect(await notesAbout(db(), member)).to.equal(1);
 
     await startReplica();
-    await erasureEnded(db, replicas);
-    expect(await notesAbout(db, member)).to.equal(0);
+    await erasureEnded(db(), replicas());
+    expect(await notesAbout(db(), member)).to.equal(0);
   });
 
   it("finishes on the next start when the server is killed while the values of the audit trail are rewritten (fails when the name is not stored with the deletion)", async () => {
-    const written = await cutDuringRewrite(startReplica, db, replicas);
+    const written = await cutDuringRewrite(startReplica, db(), replicas());
     expect(written).to.deep.equal({ assignee: "erased-member" });
   });
 
@@ -366,24 +338,24 @@ describe("[integration] a deleted member is erased whatever happens to the serve
       const first = await startReplica({ REPLICA_HOST_KILL_ON_WRITE: write });
       await startReplica();
       const member = await joinedMember(first);
-      await joinSecondWorkspace(db, member);
-      await keepNoteAbout(db, member);
-      await writeMemberName(db);
+      await joinSecondWorkspace(db(), member);
+      await keepNoteAbout(db(), member);
+      await writeMemberName(db());
 
       expect(await leaveCutOff(first, member)).to.equal(true);
       await first.kill();
-      expect(await erasuresLeft(db)).to.equal(1);
-      await erasureEnded(db, replicas);
+      expect(await erasuresLeft(db())).to.equal(1);
+      await erasureEnded(db(), replicas());
 
-      expect(await accountsOf(db, member)).to.equal(0);
-      expect(await membershipsOf(db, member)).to.equal(0);
-      expect(await notesAbout(db, member)).to.equal(0);
-      expect(await assigneeWritten(db)).to.deep.equal({
+      expect(await accountsOf(db(), member)).to.equal(0);
+      expect(await membershipsOf(db(), member)).to.equal(0);
+      expect(await notesAbout(db(), member)).to.equal(0);
+      expect(await assigneeWritten(db())).to.deep.equal({
         assignee: "erased-member",
       });
       const workspaces = [DEFAULT_TENANT_ID, SECOND_WORKSPACE];
-      expect(await removalsRun(db)).to.have.members(workspaces);
-      const tries = await triesRun(db);
+      expect(await removalsRun(db())).to.have.members(workspaces);
+      const tries = await triesRun(db());
       expect(tries).to.have.length(1);
       expect(tries[0].tenantIds).to.have.members(workspaces);
     });

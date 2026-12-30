@@ -24,7 +24,7 @@ import {
 } from "@antelopejs/interface-dms/tenant-access";
 import {
   authorizedClient,
-  type RegisteredUser,
+  registerMemberHolding as memberHolding,
   registerUser,
 } from "../helpers/auth";
 import { resetDatabase } from "../helpers/db";
@@ -115,14 +115,6 @@ function meetingOf(count: number): () => Promise<void> {
     if (arrived >= count) resolve();
     return promise;
   };
-}
-
-async function memberHolding(permissions: string[]): Promise<RegisteredUser> {
-  const [role] = await GetModel(RoleModel, DEFAULT_TENANT_ID).insert({
-    name: `Holds ${permissions.join(", ")}`,
-    permissions,
-  });
-  return registerUser({ roles_ids: [role] });
 }
 
 describe("[integration] the access checks of one page request", () => {

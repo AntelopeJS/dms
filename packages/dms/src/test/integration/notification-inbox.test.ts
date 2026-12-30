@@ -103,6 +103,15 @@ describe("[integration] notifications inbox table", () => {
     expect(read.total).to.equal(baseline.read + 1);
   });
 
+  for (const filter of ["constructor", "toString", "__proto__"]) {
+    it(`lists the whole inbox for the unrecognised filter ${filter}`, async () => {
+      const unfiltered = await inbox({ limit: 10 });
+      const filtered = await inbox({ limit: 10, filter_isRead: filter });
+      expect(filtered.total).to.equal(unfiltered.total);
+      expect(filtered.results).to.have.length(unfiltered.results.length);
+    });
+  }
+
   it("counts what 'Delete all' deletes in its dialog", async () => {
     const response = await client.get(`${LOCATION}/delete-all/confirm`);
     expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);

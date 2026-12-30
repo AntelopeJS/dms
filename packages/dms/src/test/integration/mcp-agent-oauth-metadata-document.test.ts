@@ -3,24 +3,16 @@ import { expect } from "chai";
 import { z } from "zod";
 import { OAuthClientModel } from "../../db/models";
 import {
-  approveAs,
   authorizationQuery,
   authorize,
+  connectAs,
   consentRequestOf,
   CONSENT_ROUTE,
   parseTokens,
   pkcePair,
-  REDIRECT_URI,
   refreshTokens,
-  responseParams,
-  tokenRequest,
 } from "../helpers/agent-oauth";
-import {
-  callTool,
-  clientOf,
-  listedTools,
-  type Person,
-} from "../helpers/data-tools";
+import { callTool, clientOf, listedTools } from "../helpers/data-tools";
 import {
   documentPath,
   expectClientAccepted,
@@ -42,31 +34,6 @@ const PagesSchema = z.object({
   pages: z.array(z.object({ path: z.string() })),
 });
 
-/** Authorization, the member's consent at read and the code exchange for the client `clientId`. */
-async function connect(reader: Person, clientId: string) {
-  const { verifier, challenge } = pkcePair();
-  const requestId = await consentRequestOf(
-    authorizationQuery(clientId, challenge),
-  );
-  const consent = await clientOf(reader).get(
-    `${CONSENT_ROUTE}/requests/${requestId}`,
-  );
-  const shown: unknown = consent.data;
-  const approved = await approveAs(reader, requestId, {
-    tenantId: reader.tenantId,
-    scope: "read",
-  });
-  const exchanged = await tokenRequest({
-    grant_type: "authorization_code",
-    code: z.string().parse(responseParams(approved.data).get("code")),
-    redirect_uri: REDIRECT_URI,
-    client_id: clientId,
-    code_verifier: verifier,
-  });
-  expect(exchanged.status, JSON.stringify(exchanged.data)).to.equal(HTTP_OK);
-  return { shown, tokens: parseTokens(exchanged.data) };
-}
-
 describe("[integration] an agent identified by a metadata document connects to /dms/mcp", function () {
   this.timeout(60_000);
   const reader = useReader();
@@ -79,12 +46,7 @@ describe("[integration] an agent identified by a metadata document connects to /
       }),
     );
     const clientId = server.url(documentPath());
-    const { shown, tokens } = await connect(reader(), clientId);
-    expect(shown).to.deep.include({
-      clientName: "Document Agent",
-      verified: false,
-      redirectHost: "127.0.0.1:43123",
-    });
+    const tokens = await connectAs(reader(), clientId);
     const pages = await callTool(tokens.access_token, "data_list_pages");
     expect(pages.isError, pages.text).to.equal(false);
     expect(PagesSchema.parse(pages.body).pages.length).to.be.greaterThan(0);
@@ -109,6 +71,8 @@ describe("[integration] an agent identified by a metadata document connects to /
     );
     expect(consent.data).to.deep.include({
       clientName: "Document Agent",
+      verified: false,
+      redirectHost: "127.0.0.1:43123",
       clientIdHost: `localhost:${server.port}`,
     });
   });
@@ -154,7 +118,7 @@ describe("[integration] an agent identified by a metadata document connects to /
       });
     });
     const clientId = server.url(documentPath());
-    const { tokens } = await connect(reader(), clientId);
+    const tokens = await connectAs(reader(), clientId);
     serving = false;
     await expectClientRefused(clientId, DOCUMENT_NOT_FETCHED);
     expect(await listedTools(tokens.access_token)).to.include(

@@ -1,29 +1,25 @@
 import { HTTPResult } from "@antelopejs/interface-api";
-import { GetMetadata, ImplementInterface } from "@antelopejs/interface-core";
+import { GetMetadata } from "@antelopejs/interface-core";
 import { expect } from "chai";
 import { ownValue } from "../../../../utils/own-value";
 import {
   buildPagePayload,
-  internal as pageImplInternal,
   userCanAccessPage,
   buildSiteLayoutPayload,
 } from "../../../../implementations/dms/page";
-import * as permissionsImpl from "../../../../implementations/dms/permissions";
-import * as permissionsResolverImpl from "../../../../implementations/dms/permissions-resolver";
-import * as tenantAccessImpl from "../../../../implementations/dms/tenant-access";
 import {
   PageController,
   PageMetadata,
   internal as pageInterfaceInternal,
   pagesCategory,
 } from "@antelopejs/interface-dms/page";
-import * as permissionsInterface from "@antelopejs/interface-dms/permissions";
-import * as permissionsResolverInterface from "@antelopejs/interface-dms/permissions-resolver";
 import * as tenantAccessInterface from "@antelopejs/interface-dms/tenant-access";
 import {
   denyingTenantGate,
+  implementPageInterfaces,
   registerTestCategory,
   registerTestPage,
+  releaseTenantGate,
   stubPageAccessModels,
 } from "../../../helpers/page-access";
 import { userFixture } from "../../../helpers/user-fixture";
@@ -58,10 +54,7 @@ async function pageAccess(
 const suiteCleanups: Array<() => void> = [];
 
 async function registerGatePages() {
-  ImplementInterface(permissionsInterface, permissionsImpl);
-  ImplementInterface(permissionsResolverInterface, permissionsResolverImpl);
-  ImplementInterface(tenantAccessInterface, tenantAccessImpl);
-  ImplementInterface(pageInterfaceInternal, pageImplInternal);
+  implementPageInterfaces();
 
   suiteCleanups.push(
     await registerTestPage(
@@ -120,17 +113,10 @@ async function registerGatePages() {
   tenantAccessInterface.RegisterTenantAccessGate(gateInfo);
 }
 
-function runSuiteCleanups() {
-  tenantAccessInterface.internal.RegisterTenantAccessGate.unregister(gateInfo);
-  for (const cleanup of suiteCleanups.splice(0)) {
-    cleanup();
-  }
-}
-
 describe("[unit] implementations/dms/page — page-level bypassTenantAccessGate", () => {
   before(registerGatePages);
 
-  after(runSuiteCleanups);
+  after(() => releaseTenantGate(gateInfo, suiteCleanups));
 
   it("keeps a flagged page visible while the gate denies the tenant", async () => {
     expect(
@@ -190,7 +176,7 @@ describe("[unit] implementations/dms/page — page-level bypassTenantAccessGate"
 describe("[unit] implementations/dms/page — page-level bypassTenantAccessGate, inheritance and guards", () => {
   before(registerGatePages);
 
-  after(runSuiteCleanups);
+  after(() => releaseTenantGate(gateInfo, suiteCleanups));
 
   it("inherits the flag from the page's category", async () => {
     expect(

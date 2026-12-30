@@ -1,8 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { HTTPResult } from "@antelopejs/interface-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { type User, UserModel } from "@antelopejs/interface-dms/auth/db";
-import { assert, expect } from "chai";
+import { expect } from "chai";
 import { AgentConnectionModel } from "../../db/models";
 import {
   generateMemberAccessToken,
@@ -10,21 +9,10 @@ import {
   validateRefreshToken,
 } from "../../implementations/dms-auth";
 import { revokeAgentConnection } from "../../implementations/dms-auth/services";
+import { expectUnauthorized, insertTokenUser } from "../helpers/forged-tokens";
 
 const TENANT_ID = "agent-token-test-tenant";
-const HTTP_UNAUTHORIZED = 401;
 const HOUR_MS = 60 * 60 * 1000;
-
-async function expectUnauthorized<T>(run: () => Promise<T>): Promise<void> {
-  try {
-    await run();
-  } catch (error) {
-    assert.instanceOf(error, HTTPResult);
-    expect(error.getStatus()).to.equal(HTTP_UNAUTHORIZED);
-    return;
-  }
-  expect.fail("Expected authentication to reject the token");
-}
 
 /** The token the data tools sign for a connection's member, in `tenantId`. */
 function connectionToken(
@@ -48,20 +36,7 @@ describe("[unit] the access token of an agent connection", () => {
   let user: User;
 
   before(async () => {
-    const model = GetModel(UserModel);
-    const [id] = await model.insert({
-      email: `${randomUUID()}@agent-token.test`,
-      name: "Agent token test",
-      authKey: randomUUID(),
-      isValidated: true,
-      owner: true,
-      language: "en",
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    });
-    const created = await model.get(id);
-    if (!created) throw new Error("Failed to create agent-token-test user");
-    user = created;
+    user = await insertTokenUser();
   });
 
   after(async () => {

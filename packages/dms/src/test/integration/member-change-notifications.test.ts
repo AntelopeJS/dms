@@ -1,6 +1,6 @@
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
-import { RoleModel, TenantMemberModel } from "@antelopejs/interface-dms/db";
+import { RoleModel } from "@antelopejs/interface-dms/db";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { UserNotificationsModel } from "../../db/models";
@@ -10,6 +10,7 @@ import {
   registerUser,
 } from "../helpers/auth";
 import { resetDatabase } from "../helpers/db";
+import { memberRowId } from "../helpers/member-action-fixtures";
 
 const MEMBERS_API = "/api/tables/members";
 const MESSAGES = "$dms.notifications.messages";
@@ -21,14 +22,6 @@ async function titlesOf(userId: string): Promise<string[]> {
     userId,
   );
   return notifications.map((notification) => notification.title ?? "");
-}
-
-async function memberRowId(userId: string): Promise<string> {
-  const member = await GetModel(TenantMemberModel, DEFAULT_TENANT_ID).getByUser(
-    userId,
-  );
-  if (!member) throw new Error(`${userId} is no member`);
-  return member._id;
 }
 
 describe("[integration] member change notifications", () => {

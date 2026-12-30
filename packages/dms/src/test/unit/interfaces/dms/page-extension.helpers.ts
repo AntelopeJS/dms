@@ -1,6 +1,9 @@
 import type { ControllerClass } from "@antelopejs/interface-api";
 
-import { Component } from "@antelopejs/interface-dms/component";
+import {
+  Component,
+  type ComponentInfo,
+} from "@antelopejs/interface-dms/component";
 
 import {
   PageController,
@@ -42,4 +45,17 @@ export function failingComponent(): Component {
   const rejected = Promise.reject(new Error("component boom"));
   rejected.catch(() => undefined);
   return new Component(rejected, { name: "Failing" });
+}
+
+export interface HeldComponent {
+  component: Component;
+  release: () => void;
+}
+
+export function heldComponent(): HeldComponent {
+  let release: () => void = () => undefined;
+  const info = new Promise<ComponentInfo>((resolve) => {
+    release = () => resolve({ componentName: "Held" });
+  });
+  return { component: new Component(info, { name: "Held" }), release };
 }
