@@ -147,12 +147,6 @@ export const SYSTEM_FEATURES: PlaygroundFeature[] = [
   },
   {
     area: AREA,
-    feature: "Tables kept readable while the gate refuses",
-    api: "TableView({ bypassTenantAccessGate })",
-    demo: "/table-view/table-view-gate-bypass",
-  },
-  {
-    area: AREA,
     feature: "An email template of the module's own",
     api: "RegisterHtmlTemplate + GenerateHtml + dms.email.ts",
     demo: "/emails",

@@ -2,10 +2,10 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Frame, Locator, Page } from "@playwright/test";
 import { expect, test } from "@antelopejs/dms/e2e";
+import { frameWith } from "./journeys/mockups/preview.mjs";
 
 const MOCKUP = "block-popover";
 const VIEWPORT = { width: 1280, height: 900 };
-const PREVIEW_PATH = "/dms-preview";
 const FRAME_TIMEOUT_MS = 30_000;
 const POLL_MS = 250;
 /** The band the canvas chrome (pins, banners) draws over the top of the canvas. */
@@ -127,24 +127,6 @@ const PAGES = [
   },
 ];
 
-async function drawnPreview(page: Page, marker: string): Promise<Frame> {
-  const deadline = Date.now() + FRAME_TIMEOUT_MS;
-  for (;;) {
-    const frame = page
-      .frames()
-      .find((candidate) => candidate.url().includes(PREVIEW_PATH));
-    const drawn = await frame
-      ?.getByText(marker, { exact: false })
-      .first()
-      .isVisible()
-      .catch(() => false);
-    if (frame && drawn) return frame;
-    if (Date.now() > deadline)
-      throw new Error(`the preview frame never drew ${marker}`);
-    await page.waitForTimeout(POLL_MS);
-  }
-}
-
 /** Where `inner` sits in the page that holds the frame, as the pointer sees it. */
 async function pageBox(frame: Frame, inner: Locator): Promise<Box> {
   const element = await frame.frameElement();
@@ -183,7 +165,7 @@ async function openPage(page: Page, id: string, marker: string) {
   ).toHaveAttribute("data-dms-mockup-activation", "drawn", {
     timeout: FRAME_TIMEOUT_MS,
   });
-  return drawnPreview(page, marker);
+  return frameWith(page, `text=${marker}`);
 }
 
 /** The block's popover must be on screen, inside the canvas below its chrome, and nothing may paint over it. */

@@ -129,15 +129,6 @@ export class taskDataAPI extends DataController(
   @Access(AccessMode.ReadWrite)
   declare name: string;
 
-  @Column({
-    name: "Owner",
-    type: new DefaultDataTypes.StringType(),
-    description: "The owner of the task",
-    readonlyBehavior: ReadonlyBehaviorType.hidden,
-  })
-  @Access(AccessMode.ReadOnly)
-  declare owner: string;
-
   @Searchable()
   @Listable()
   @Exported()

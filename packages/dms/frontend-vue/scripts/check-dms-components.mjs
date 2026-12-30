@@ -8,10 +8,13 @@ import {
   rendererComponentNames,
 } from "./dms-components-dependencies.mjs";
 import {
+  DMS_ALIASES,
   layerPrefix,
   parseScript,
+  pascalCase,
   scriptBindings,
   scriptStrings,
+  UNREGISTERED_DMS_FILES,
 } from "./dms-components-script.mjs";
 
 /**
@@ -47,39 +50,6 @@ const PAGE_SECTIONS_FILE = join(
 );
 const PAGE_FILE = /\/app\/custom-pages\/(.+?)(?:\/index)?\.vue$/;
 const LAYOUT_FILE = /\/app\/custom-layouts\/(.+)\.vue$/;
-
-/** Layer files dms.frontend.ts leaves out of its component globs. */
-const UNREGISTERED_DMS_FILES = new Set([
-  "dms-ui/app/components/form/components/ImagePresentation.vue",
-  "dms-ui/app/build/components/table/TableBody.vue",
-  "dms-ui/app/build/components/table/TableBodyRow.vue",
-]);
-
-/**
- * The second names dms.frontend.ts registers some components under.
- *
- * @type {Readonly<Record<string, string>>}
- */
-const DMS_ALIASES = {
-  ActivityFeed: "ActivityFeedBlock",
-  SectionPanel: "SectionBlock",
-  FieldRow: "FieldRowBlock",
-};
-
-/**
- * A file path as dms.frontend.ts names its component: `notice-banner.vue` is `NoticeBanner`.
- *
- * @param {string} name
- * @returns {string} The PascalCase name of `name`.
- */
-function pascalCase(name) {
-  return name
-    .replace(/\.vue$/, "")
-    .split(/[./_-]+/)
-    .filter(Boolean)
-    .map((part) => `${part[0].toUpperCase()}${part.slice(1)}`)
-    .join("");
-}
 
 /**
  * The last name Vue's `resolveComponent` tries for a tag: `dms-card-panel` is `DmsCardPanel`.

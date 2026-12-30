@@ -1,24 +1,9 @@
 import { expect, test } from "@antelopejs/dms/e2e";
+import { dragBetween, readCalendarEvents, resetCalendar } from "./calendar.js";
 
 const LEAVE_PAGE = "/calendar/calendar-leave";
 const LEAVE_API = "/api/playground/calendar/leave";
 const LEAVE_ZONE = "Europe/Brussels";
-const DRAG_STEPS = 12;
-
-interface LeaveRow {
-  title: string;
-  start: string;
-  end?: string;
-}
-
-function isLeaveList(body: unknown): body is { events: LeaveRow[] } {
-  return (
-    typeof body === "object" &&
-    body !== null &&
-    "events" in body &&
-    Array.isArray(body.events)
-  );
-}
 
 function currentYear(): string {
   return new Intl.DateTimeFormat("en-CA", {
@@ -33,21 +18,19 @@ test(
   async ({ adminPage, dms }) => {
     const year = currentYear();
     const readTom = async () => {
-      const answer = await dms.api("read Tom's leave of the year", {
-        method: "GET",
-        path: `${LEAVE_API}/events?from=${year}-01-01&to=${year}-12-31`,
-      });
-      if (!isLeaveList(answer.body)) throw new Error("no leave list answered");
-      return answer.body.events
+      const events = await readCalendarEvents(
+        dms,
+        LEAVE_API,
+        "read Tom's leave of the year",
+        `${year}-01-01`,
+        `${year}-12-31`,
+      );
+      return events
         .filter((event) => event.title === "Tom" && event.start < `${year}-07`)
         .map((event) => [event.start, event.end]);
     };
 
-    const reset = await dms.api("reset the leave planner", {
-      method: "POST",
-      path: `${LEAVE_API}/reset`,
-    });
-    expect(reset.status).toBe(200);
+    await resetCalendar(dms, LEAVE_API, "reset the leave planner");
 
     await adminPage.goto(LEAVE_PAGE);
     const dayCell = (day: string) =>
@@ -61,17 +44,11 @@ test(
     const dropped = await to.boundingBox();
     if (!grabbed || !dropped) throw new Error("the year is not drawn");
 
-    await adminPage.mouse.move(
-      grabbed.x + grabbed.width / 2,
-      grabbed.y + grabbed.height / 2,
+    await dragBetween(
+      adminPage,
+      { x: grabbed.x + grabbed.width / 2, y: grabbed.y + grabbed.height / 2 },
+      { x: dropped.x + dropped.width / 2, y: dropped.y + dropped.height / 2 },
     );
-    await adminPage.mouse.down();
-    await adminPage.mouse.move(
-      dropped.x + dropped.width / 2,
-      dropped.y + dropped.height / 2,
-      { steps: DRAG_STEPS },
-    );
-    await adminPage.mouse.up();
 
     await expect(to).toHaveAccessibleName(/Tom/);
     await expect(to).toHaveAttribute("data-state", "staged");

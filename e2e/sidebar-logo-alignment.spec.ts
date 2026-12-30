@@ -1,12 +1,11 @@
 import type { Frame, Page } from "@playwright/test";
 import { expect, test } from "@antelopejs/dms/e2e";
+import { frameWith } from "./journeys/mockups/preview.mjs";
 import { writeSpec } from "./journeys/mockups/spec.mjs";
 
 const MOCKUP = "sidebar-logo-alignment";
 const VIEWPORT = { width: 1280, height: 900 };
-const PREVIEW_PATH = "/dms-preview";
 const FRAME_TIMEOUT_MS = 30_000;
-const POLL_MS = 500;
 const LOGO_HEIGHT_PX = 32;
 /** Sub-pixel layout rounding the browser may leave between two edges. */
 const TOLERANCE_PX = 0.5;
@@ -21,24 +20,6 @@ interface Edges {
   logoHeight: number;
   logoCentre: number;
   sidebarCentre: number;
-}
-
-async function drawnPreview(page: Page): Promise<Frame> {
-  const deadline = Date.now() + FRAME_TIMEOUT_MS;
-  for (;;) {
-    const frame = page
-      .frames()
-      .find((candidate) => candidate.url().includes(PREVIEW_PATH));
-    const drawn = await frame
-      ?.getByRole("button", { name: /^Search/ })
-      .first()
-      .isVisible()
-      .catch(() => false);
-    if (frame && drawn) return frame;
-    if (Date.now() > deadline)
-      throw new Error("the preview frame drew no sidebar");
-    await page.waitForTimeout(POLL_MS);
-  }
 }
 
 /**
@@ -133,7 +114,7 @@ test("in the expanded sidebar every logo starts on the left edge of the card pos
     ],
   });
   await adminPage.goto(`/studio/${MOCKUP}?page=home`);
-  const frame = await drawnPreview(adminPage);
+  const frame = await frameWith(adminPage, "role=button[name=/^Search/]");
 
   const defaultLogo = await edgesIn(frame);
   expect(

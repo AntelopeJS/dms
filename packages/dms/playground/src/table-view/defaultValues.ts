@@ -86,7 +86,6 @@ const buildRandomTask = (i: number): Partial<Task> => {
   return {
     _id: i.toString(),
     name: taskName,
-    owner: ownerName,
     email: generateEmailFromName(ownerName),
     status: pickRandom(TASK_STATUSES),
     priority: pickRandom(TASK_PRIORITIES),
@@ -166,7 +165,6 @@ const fixtureTasks: Partial<Task>[] = [
   {
     _id: "1",
     name: "Task 1",
-    owner: "John Doe",
     email: "john.doe@example.com",
     status: "pending",
     priority: "low",
@@ -192,7 +190,6 @@ const fixtureTasks: Partial<Task>[] = [
   {
     _id: "2",
     name: "Task 2",
-    owner: "Jane Doe",
     email: "jane.doe@example.com",
     status: "in_progress",
     priority: "medium",
@@ -217,7 +214,6 @@ const fixtureTasks: Partial<Task>[] = [
   {
     _id: "3",
     name: "Task 3",
-    owner: "Alice Smith",
     email: "alice.smith@example.com",
     status: "completed",
     priority: "high",
@@ -242,7 +238,6 @@ const fixtureTasks: Partial<Task>[] = [
   {
     _id: "4",
     name: "Task 4",
-    owner: "Bob Brown",
     email: "bob.brown@example.com",
     status: "cancelled",
     priority: "low",
@@ -267,7 +262,6 @@ const fixtureTasks: Partial<Task>[] = [
   {
     _id: "5",
     name: "Task 5",
-    owner: "Charlie Green",
     email: "charlie.green@example.com",
     status: "pending",
     priority: "medium",
@@ -292,7 +286,6 @@ const fixtureTasks: Partial<Task>[] = [
   {
     _id: "6",
     name: "Task 6",
-    owner: "Diana Prince",
     email: "diana.prince@example.com",
     status: "in_progress",
     priority: "high",
@@ -309,7 +302,6 @@ const fixtureTasks: Partial<Task>[] = [
   {
     _id: "7",
     name: "Task 7",
-    owner: "Clark Kent",
     email: "clark.kent@example.com",
     status: "completed",
     priority: "medium",
@@ -326,7 +318,6 @@ const fixtureTasks: Partial<Task>[] = [
   {
     _id: "8",
     name: "Task 8",
-    owner: "Bruce Wayne",
     email: "bruce.wayne@example.com",
     status: "pending",
     priority: "low",
@@ -343,7 +334,6 @@ const fixtureTasks: Partial<Task>[] = [
   {
     _id: "9",
     name: "Task 9",
-    owner: "Selina Kyle",
     email: "selina.kyle@example.com",
     status: "cancelled",
     priority: "high",
@@ -360,7 +350,6 @@ const fixtureTasks: Partial<Task>[] = [
   {
     _id: "10",
     name: "Task 10",
-    owner: "Barry Allen",
     email: "barry.allen@example.com",
     status: "in_progress",
     priority: "medium",
@@ -377,7 +366,6 @@ const fixtureTasks: Partial<Task>[] = [
   {
     _id: "11",
     name: "Task 11",
-    owner: "Iris West",
     email: "iris.west@example.com",
     status: "completed",
     priority: "low",
@@ -394,7 +382,6 @@ const fixtureTasks: Partial<Task>[] = [
   {
     _id: "12",
     name: "Task 12",
-    owner: "Arthur Curry",
     email: "arthur.curry@example.com",
     status: "pending",
     priority: "high",
@@ -411,7 +398,6 @@ const fixtureTasks: Partial<Task>[] = [
   {
     _id: "13",
     name: "Task 13",
-    owner: "Mera",
     email: "mera@example.com",
     status: "cancelled",
     priority: "medium",
@@ -428,7 +414,6 @@ const fixtureTasks: Partial<Task>[] = [
   {
     _id: "14",
     name: "Task 14",
-    owner: "Victor Stone",
     email: "victor.stone@example.com",
     status: "in_progress",
     priority: "low",
@@ -445,7 +430,6 @@ const fixtureTasks: Partial<Task>[] = [
   {
     _id: "15",
     name: "Task 15",
-    owner: "Silas Stone",
     email: "silas.stone@example.com",
     status: "completed",
     priority: "high",

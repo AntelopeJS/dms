@@ -30,7 +30,6 @@ export class Task extends Table.with(LocalizationModifier) {
   @Localized()
   @Field("string")
   declare name: string;
-  @Field("string") declare owner: string;
   @Field("string") declare email: string;
   @Index() @Field("string") declare status:
     | "pending"

@@ -1,4 +1,5 @@
-import { EXPORT_PERMISSION, PLAYGROUND_ONLY, createRole, storedRoles, listMembers, openRoles, selectRole, joinedMember } from "./steps.mjs";
+import { createRole, listMembers } from "../settings-members/steps.mjs";
+import { EXPORT_PERMISSION, PLAYGROUND_ONLY, storedRoles, openRoles, selectRole, joinedMember } from "./steps.mjs";
 
 /**
  * @typedef {import("@antelopejs/dms/e2e").Ctx} Ctx

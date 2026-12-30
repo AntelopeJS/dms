@@ -7,9 +7,11 @@ import {
 } from "@antelopejs/interface-database-decorators";
 import { User } from "@antelopejs/interface-dms/auth/db";
 import { CORE_SCHEMA_NAME } from "@antelopejs/interface-dms/constants";
+import { TableView } from "@antelopejs/interface-dms/base/table-view";
 import { fireAndForget } from "@antelopejs/interface-dms/utils/fire-and-forget";
 import { cellAccountDataAPI } from "./cell-displays/data-api";
 import { CellAccount, CellAccountModel } from "./cell-displays/database";
+import { taskDataAPI } from "./data-api";
 import { type Task, TaskModel } from "./database";
 import { defaultTasks } from "./defaultValues";
 import { KanbanCardActionsController } from "./kanban-custom-card/page";
@@ -79,6 +81,21 @@ export const settled = Promise.all([
     assert.deepEqual(
       defaultTasks.filter(({ updatedAt }) => updatedAt && +updatedAt > now),
       [],
+    );
+  }),
+  test("seeded tasks build localized TaskModel rows and taskDataAPI never lists or exposes owner in table columns", () => {
+    assert.ok(defaultTasks.length > 0);
+    for (const raw of defaultTasks) {
+      const row = TaskModel.fromPlainData(raw);
+      row.localize("en");
+      assert.ok(row.name.length > 0);
+      assert.match(row.email, /@/);
+    }
+    const serialized = JSON.stringify(TableView(taskDataAPI).serializeSync());
+    assert.doesNotMatch(serialized, /"listable":true[^}]*"owner"/);
+    assert.match(
+      JSON.stringify(TableView(jobRunDataAPI).serializeSync()),
+      /"readonlyBehavior":"hidden"/,
     );
   }),
 ]);

@@ -395,3 +395,36 @@ export function layerPrefix(layer, ts) {
     );
   return prefix ?? "";
 }
+
+/** Layer files dms.frontend.ts leaves out of its component globs. */
+export const UNREGISTERED_DMS_FILES = new Set([
+  "dms-ui/app/components/form/components/ImagePresentation.vue",
+  "dms-ui/app/build/components/table/TableBody.vue",
+  "dms-ui/app/build/components/table/TableBodyRow.vue",
+]);
+
+/**
+ * The second names dms.frontend.ts registers some components under.
+ *
+ * @type {Readonly<Record<string, string>>}
+ */
+export const DMS_ALIASES = {
+  ActivityFeed: "ActivityFeedBlock",
+  SectionPanel: "SectionBlock",
+  FieldRow: "FieldRowBlock",
+};
+
+/**
+ * A file path as dms.frontend.ts names its component: `notice-banner.vue` is `NoticeBanner`.
+ *
+ * @param {string} name
+ * @returns {string} The PascalCase name of `name`.
+ */
+export function pascalCase(name) {
+  return name
+    .replace(/\.vue$/, "")
+    .split(/[./_-]+/)
+    .filter(Boolean)
+    .map((part) => `${part[0].toUpperCase()}${part.slice(1)}`)
+    .join("");
+}

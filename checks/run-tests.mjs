@@ -101,7 +101,7 @@ const STEPS = [
   {
     when: (selected) => selected.has("e2e"),
     command:
-      "node --test e2e/rows.test.mjs e2e/journey-list.test.mjs e2e/budgets.test.mjs",
+      "node --test e2e/rows.test.mjs e2e/calendar.test.mjs e2e/preview.test.mjs e2e/settings-steps.test.mjs e2e/journey-list.test.mjs e2e/budgets.test.mjs",
   },
   {
     when: (selected) => selected.has("dms"),

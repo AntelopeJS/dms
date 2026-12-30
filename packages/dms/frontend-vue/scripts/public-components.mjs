@@ -2,6 +2,11 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "vue/compiler-sfc";
+import {
+  DMS_ALIASES,
+  pascalCase,
+  UNREGISTERED_DMS_FILES,
+} from "./dms-components-script.mjs";
 
 /**
  * @typedef {import("vue/compiler-sfc").SFCTemplateBlock["ast"]} TemplateRoot
@@ -19,39 +24,11 @@ const DIRECTIVE = 7;
 const SCRIPT_SLOT = /\bslots\.(\w+)/g;
 const SCRIPT_DYNAMIC_SLOT = /\b(?:slots|\$slots)\[/;
 
-/** Files `layer-components.ts` leaves out of its component glob. */
-const UNREGISTERED = new Set([
-  "dms-ui/app/components/form/components/ImagePresentation.vue",
-]);
-
-/**
- * The second names `layer-components.ts` registers some components under.
- *
- * @type {Readonly<Record<string, string>>}
- */
-const ALIASES = {
-  ActivityFeed: "ActivityFeedBlock",
-  SectionPanel: "SectionBlock",
-  FieldRow: "FieldRowBlock",
-};
-
 const SLOTS_FILE = join(
   LAYERS,
   "dms-ui/app/build/registry/publicComponents.generated.ts",
 );
 const TYPES_FILE = join(ROOT, "public-components.generated.d.ts");
-
-/**
- * @param {string} name
- * @returns {string} `name` as `layer-components.ts` registers it: `notice-banner` is `NoticeBanner`.
- */
-function pascalCase(name) {
-  return name
-    .split(/[./_-]+/)
-    .filter(Boolean)
-    .map((part) => `${part[0].toUpperCase()}${part.slice(1)}`)
-    .join("");
-}
 
 /**
  * @param {string} directory
@@ -126,7 +103,7 @@ function slotsOf(source, file) {
 export function publicComponentName(path) {
   const file = relative(LAYERS, path).split(sep).join("/");
   const match = PUBLIC_FILE.exec(file);
-  if (!match || UNREGISTERED.has(file)) return undefined;
+  if (!match || UNREGISTERED_DMS_FILES.has(file)) return undefined;
   return `Dms${pascalCase(match[1])}`;
 }
 
@@ -142,10 +119,10 @@ export function publicComponents() {
     .map((path) => relative(LAYERS, path).split(sep).join("/"))
     .flatMap((file) => {
       const match = PUBLIC_FILE.exec(file);
-      if (!match || UNREGISTERED.has(file)) return [];
+      if (!match || UNREGISTERED_DMS_FILES.has(file)) return [];
       const base = pascalCase(match[1]);
       const slots = slotsOf(readFileSync(join(LAYERS, file), "utf8"), file);
-      return [base, ALIASES[base]]
+      return [base, DMS_ALIASES[base]]
         .filter(Boolean)
         .map((name) => ({ name: `Dms${name}`, file, slots }));
     })
