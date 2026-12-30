@@ -6,6 +6,7 @@ import {
   FileExists,
   type FileMetadata,
   GetFileMetadata,
+  IsFileNotFoundError,
   isStagedKey,
   PromoteFile,
   stripStagingPrefix,
@@ -26,7 +27,6 @@ import {
   rejectUpload,
 } from "./constraints";
 import { holdsOtherContent } from "./file-content";
-import { isFileNotFoundError } from "./file-not-found";
 import { type AttachmentReference, collectAttachments } from "./fields";
 import {
   attachmentId,
@@ -52,7 +52,7 @@ async function storedReference(ref: AttachmentReference) {
       : ref.key;
     return { key, metadata: await GetFileMetadata(key, ref.field.storage) };
   } catch (error) {
-    if (isFileNotFoundError(error))
+    if (IsFileNotFoundError(error))
       throw new HTTPResult(BAD_REQUEST, "$dms.refusals.upload.file_not_stored");
     throw error;
   }

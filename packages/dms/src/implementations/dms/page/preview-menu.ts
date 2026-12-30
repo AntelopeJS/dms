@@ -35,7 +35,7 @@ import {
   addAccessToTree,
   resolveDynamicChildren,
 } from "./dynamic-menu";
-import { previewLossCacheFor, PREVIEW_PAGE_CONCURRENCY } from "./preview-cache";
+import { previewLossCache, PREVIEW_PAGE_CONCURRENCY } from "./preview-cache";
 import { previewStructureVersion } from "./notifications";
 import { memoizeViewerModels } from "./preview-models";
 import {
@@ -132,7 +132,7 @@ export async function findPagesLosingInPreview(
     real: contexts.real.ungated.permissions,
     preview: request.previewPermissions,
   };
-  const answers = previewLossCacheFor(check).pagesFor(
+  const answers = previewLossCache.pagesFor(
     previewCacheKey({
       tenantId: request.tenantId,
       userId: request.user._id,

@@ -298,19 +298,14 @@ export function buildAccountActivity(
   sources: AccountActivitySources,
 ): AccountActivityEvent[] {
   const notifications = sources.notifications
-    .filter((notification) => notification.userId === sources.user._id)
     .map(notificationToEvent)
     .filter((event): event is Draft => !!event);
   const records = [
-    ...sources.sessions
-      .filter((session) => session.userId === String(sources.user._id))
-      .map((session) => sessionToEvent(session, sources.currentSessionId)),
-    ...sources.memberships
-      .filter(({ member }) => member.userId === sources.user._id)
-      .map(membershipToEvent),
-    ...sources.invites
-      .filter(({ invite }) => invite.invitedBy === sources.user._id)
-      .map(inviteToEvent),
+    ...sources.sessions.map((session) =>
+      sessionToEvent(session, sources.currentSessionId),
+    ),
+    ...sources.memberships.map(membershipToEvent),
+    ...sources.invites.map(inviteToEvent),
   ];
   const merged = dedupeActivity(
     notifications,

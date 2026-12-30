@@ -2,19 +2,9 @@ import type {
   Permission,
   PermissionTree,
 } from "@antelopejs/interface-dms/permissions";
+import type { RoleEditorPermissionNode } from "./role-editor";
 
 const UNTITLED_PERMISSION_LABEL = "Unknown Permission";
-
-/** Node every permission tree mapping produces: a permission and its children. */
-export interface MappedPermissionNode<TNode> {
-  children?: TNode[];
-}
-
-/** Builds one rendered node from a registered permission and its mapped children. */
-export type PermissionNodeFactory<TNode extends MappedPermissionNode<TNode>> = (
-  permission: Permission,
-  children: TNode[] | undefined,
-) => TNode;
 
 const NO_IDS: ReadonlySet<string> = new Set();
 
@@ -45,53 +35,63 @@ interface MenuPermissionIds {
  * A category with nothing registered below it stays: a dynamic menu provider
  * may fill it, and its permission is what guards those entries.
  */
-export function mapPermissionTree<TNode extends MappedPermissionNode<TNode>>(
+export function mapPermissionTree(
   permissionTree: Record<string, PermissionTree>,
-  createNode: PermissionNodeFactory<TNode>,
   categoryIds: ReadonlySet<string> = NO_IDS,
   entryIds: ReadonlySet<string> = NO_IDS,
-): TNode[] {
+): RoleEditorPermissionNode[] {
   const menu: MenuPermissionIds = { categoryIds, entryIds };
-  return mapBranch(permissionTree, createNode, menu);
+  return mapBranch(permissionTree, menu);
 }
 
-function mapBranch<TNode extends MappedPermissionNode<TNode>>(
+function createEditorNode(
+  permission: Permission,
+  children: RoleEditorPermissionNode[] | undefined,
+): RoleEditorPermissionNode {
+  return {
+    id: permission.id,
+    label: permissionLabel(permission),
+    icon: permission.icon,
+    description: permission.description,
+    dependencies: permission.dependencies,
+    children,
+  };
+}
+
+function mapBranch(
   branch: Record<string, PermissionTree>,
-  createNode: PermissionNodeFactory<TNode>,
   menu: MenuPermissionIds,
-): TNode[] {
+): RoleEditorPermissionNode[] {
   return Object.values(branch).flatMap((node) =>
-    mapPermissionTreeNode(node, createNode, menu),
+    mapPermissionTreeNode(node, menu),
   );
 }
 
-function mapPermissionTreeNode<TNode extends MappedPermissionNode<TNode>>(
+function mapPermissionTreeNode(
   node: PermissionTree,
-  createNode: PermissionNodeFactory<TNode>,
   menu: MenuPermissionIds,
-): TNode[] {
+): RoleEditorPermissionNode[] {
   if (!node.data) {
-    return mapBranch(node.children, createNode, menu);
+    return mapBranch(node.children, menu);
   }
   if (node.data.defaultGranted) {
-    return liftFiledEntries(node.children, createNode, menu);
+    return liftFiledEntries(node.children, menu);
   }
 
-  const children = mapBranch(node.children, createNode, menu);
-  if (children.length > 0) return [createNode(node.data, children)];
+  const children = mapBranch(node.children, menu);
+  if (children.length > 0) return [createEditorNode(node.data, children)];
   if (isHeadingOverNothing(node.data.id, node, menu.categoryIds)) return [];
-  return [createNode(node.data, undefined)];
+  return [createEditorNode(node.data, undefined)];
 }
 
-function liftFiledEntries<TNode extends MappedPermissionNode<TNode>>(
+function liftFiledEntries(
   branch: Record<string, PermissionTree>,
-  createNode: PermissionNodeFactory<TNode>,
   menu: MenuPermissionIds,
-): TNode[] {
+): RoleEditorPermissionNode[] {
   return Object.values(branch).flatMap((node) => {
-    if (!node.data) return liftFiledEntries(node.children, createNode, menu);
+    if (!node.data) return liftFiledEntries(node.children, menu);
     if (!menu.entryIds.has(node.data.id)) return [];
-    return mapPermissionTreeNode(node, createNode, menu);
+    return mapPermissionTreeNode(node, menu);
   });
 }
 
@@ -104,6 +104,6 @@ function isHeadingOverNothing(
 }
 
 /** Label of a permission, for one registered without a title. */
-export function permissionLabel(permission: Permission): string {
+function permissionLabel(permission: Permission): string {
   return permission.title ?? UNTITLED_PERMISSION_LABEL;
 }

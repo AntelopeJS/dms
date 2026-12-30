@@ -2,9 +2,9 @@ import { HTTPResult, type RequestContext } from "@antelopejs/interface-api";
 import {
   CreateReadUrl,
   GetFileMetadata,
+  IsFileNotFoundError,
 } from "@antelopejs/interface-file-storage";
 import { assertNativeFileAccess } from "./access";
-import { isFileNotFoundError } from "./file-not-found";
 import {
   denyAttachment,
   loadAttachment,
@@ -25,7 +25,7 @@ async function readStoredFile(key: string, storage?: string) {
     );
     return { ...metadata, ...read };
   } catch (error) {
-    if (isFileNotFoundError(error))
+    if (IsFileNotFoundError(error))
       throw new HTTPResult(404, "$dms.refusals.file.not_found");
     throw error;
   }

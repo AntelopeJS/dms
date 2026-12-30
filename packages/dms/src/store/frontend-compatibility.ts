@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { coerce, maxSatisfying, satisfies, validRange } from "semver";
 import { z } from "zod";
+import { isInside } from "../utils";
 import { GetFrontendModules } from "./internal/frontend/frontend-modules";
 import { getFrontendAcknowledgement } from "./internal/frontend/frontend-ready";
 import {
@@ -145,8 +146,7 @@ function layersRefusing(
   replacedFolder: string | undefined,
 ): FrontendBreak[] {
   const isReplaced = (sourcePath: string): boolean =>
-    replacedFolder !== undefined &&
-    !path.relative(replacedFolder, sourcePath).startsWith("..");
+    replacedFolder !== undefined && isInside(replacedFolder, sourcePath);
   return GetFrontendModules()
     .filter((layer) => !isReplaced(layer.sourcePath))
     .flatMap((layer) => {

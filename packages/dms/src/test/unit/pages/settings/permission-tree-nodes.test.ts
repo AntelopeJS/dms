@@ -5,7 +5,7 @@ import type {
 } from "@antelopejs/interface-dms/permissions";
 import {
   mapPermissionTree,
-  permissionLabel,
+  type RoleEditorPermissionNode,
 } from "../../../../pages/permissions";
 
 interface LabelledNode {
@@ -15,20 +15,21 @@ interface LabelledNode {
   children?: LabelledNode[];
 }
 
+function toLabelled(nodes: RoleEditorPermissionNode[]): LabelledNode[] {
+  return nodes.map((node) => ({
+    id: node.id,
+    label: node.label,
+    icon: node.icon,
+    children: node.children && toLabelled(node.children),
+  }));
+}
+
 function mapToLabelledNodes(
   tree: Record<string, PermissionTree>,
   categoryIds?: ReadonlySet<string>,
+  entryIds?: ReadonlySet<string>,
 ): LabelledNode[] {
-  return mapPermissionTree<LabelledNode>(
-    tree,
-    (permission, children) => ({
-      id: permission.id,
-      label: permissionLabel(permission),
-      icon: permission.icon,
-      children,
-    }),
-    categoryIds,
-  );
+  return toLabelled(mapPermissionTree(tree, categoryIds, entryIds));
 }
 
 function registered(
@@ -155,13 +156,8 @@ function registerEveryMemberHoldsCases(): void {
     ]);
 
     it("lifts the menu entries filed under it that still take a grant", () => {
-      const nodes = mapPermissionTree<LabelledNode>(
+      const nodes = mapToLabelledNodes(
         settings,
-        (permission, children) => ({
-          id: permission.id,
-          label: permissionLabel(permission),
-          children,
-        }),
         new Set(["settings.user", "settings.workspace"]),
         entryIds,
       );
@@ -170,14 +166,17 @@ function registerEveryMemberHoldsCases(): void {
         {
           id: "settings.workspace",
           label: "settings.workspace",
+          icon: undefined,
           children: [
             {
               id: "settings.workspace.members",
               label: "settings.workspace.members",
+              icon: undefined,
               children: [
                 {
                   id: "settings.workspace.members.table",
                   label: "settings.workspace.members.table",
+                  icon: undefined,
                   children: undefined,
                 },
               ],
@@ -197,16 +196,7 @@ function registerEveryMemberHoldsCases(): void {
       };
 
       expect(
-        mapPermissionTree<LabelledNode>(
-          tree,
-          (permission, children) => ({
-            id: permission.id,
-            label: permissionLabel(permission),
-            children,
-          }),
-          new Set(),
-          new Set(["pages.login"]),
-        ),
+        mapToLabelledNodes(tree, new Set(), new Set(["pages.login"])),
       ).to.deep.equal([]);
     });
   });

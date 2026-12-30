@@ -1,17 +1,9 @@
-import { assert } from "@antelopejs/interface-api-util";
-import {
-  generateAccessToken,
-  generateRefreshToken,
-  sanitizeUser,
-} from "@antelopejs/interface-dms/auth";
+import { sanitizeUser } from "@antelopejs/interface-dms/auth";
 import type { SessionModel } from "@antelopejs/interface-dms/auth/db";
 import { validateSessionHandoffToken } from "../../implementations/dms-auth/services";
-import { announceSignInsEnded } from "../../realtime";
 import { authSchema } from "../../validation";
-import { assertBelongsToTenant } from "./tenant-membership";
+import { rotateSessionTokens } from "./refresh";
 import type { AuthResponse } from "./types";
-
-const HTTP_UNAUTHORIZED = 401;
 
 /**
  * Trades a session handoff token for a fresh token pair of its session. The
@@ -32,25 +24,15 @@ export async function redeemSessionHandoff(
   const { token } = body;
   const { user, tenantId, sessionId } =
     await validateSessionHandoffToken(token);
-  await assertBelongsToTenant(user, tenantId);
-  const refreshTokenData = await generateRefreshToken(
-    tenantId,
+  const response = await rotateSessionTokens(
+    sessionModel,
     user,
-    sessionId,
-  );
-  const refreshToken = await sessionModel.rotateRefreshToken(
+    tenantId,
     sessionId,
     token,
-    refreshTokenData.token,
   );
-  if (!refreshToken) announceSignInsEnded(user._id);
-  assert(refreshToken, HTTP_UNAUTHORIZED, "error.session_expired");
-  const accessTokenData = await generateAccessToken(tenantId, user, sessionId);
   return {
-    token_type: "Bearer",
-    access_token: accessTokenData.token,
-    expires_in: accessTokenData.expiresIn,
-    refresh_token: refreshToken,
+    ...response,
     user: await sanitizeUser(user),
   };
 }
