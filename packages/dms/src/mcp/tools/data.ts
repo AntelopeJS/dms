@@ -15,6 +15,7 @@ import {
   computeResult,
   loadResult,
   loadRows,
+  megabytes,
   refusalAnswer,
   rowsQuery,
   runScript,
@@ -53,12 +54,7 @@ import { defineTool, type McpTool, type McpToolResult } from "../tool";
 import { isKnownTimeZone } from "../../validation";
 
 const SESSION_KEY_SEPARATOR = "\u0000";
-const BYTES_PER_MEGABYTE = 1024 * 1024;
 const MILLISECONDS_PER_MINUTE = 60_000;
-
-function megabytes(bytes: number): number {
-  return bytes / BYTES_PER_MEGABYTE;
-}
 
 const datasetRegistry = createDatasetRegistry();
 
@@ -190,7 +186,7 @@ function datasetsOf(
   sessionId: string | undefined,
 ): SessionDatasets {
   return datasetRegistry.of(
-    [String(member.user._id), member.tenantId, sessionId ?? ""].join(
+    [member.user._id, member.tenantId, sessionId ?? ""].join(
       SESSION_KEY_SEPARATOR,
     ),
   );
@@ -263,7 +259,7 @@ const readRowsTool = defineTool({
     asMember(member, async (reader, caller) => {
       const table = await findTable(reader, args.page, args.table);
       const start = args.offset ?? 0;
-      const wanted = Math.min(args.limit ?? DATA_ROW_CAP, DATA_ROW_CAP);
+      const wanted = args.limit ?? DATA_ROW_CAP;
       const selection = inTimeZone(args, caller.user.timeZone);
       const read = await readRows(reader, table, rowsQuery(selection), {
         start,

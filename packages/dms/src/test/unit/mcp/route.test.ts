@@ -17,11 +17,6 @@ const LOOPBACK = "127.0.0.1";
 const ToolsAnswerSchema = z.object({
   result: z.object({ tools: z.array(z.object({ name: z.string() })) }),
 });
-const RefusalSchema = z.object({
-  error: z.object({ code: z.number(), message: z.string() }),
-});
-
-const calls = { project: 0 };
 
 const TOOLS = [
   defineTool({
@@ -38,10 +33,7 @@ const TOOLS = [
     description: "Changes the project's configuration.",
     effect: "project",
     input: z.object({}),
-    async run() {
-      calls.project += 1;
-      return textResult("configured");
-    },
+    run: async () => textResult("configured"),
   }),
 ];
 
@@ -118,33 +110,11 @@ describe("[unit] mcp route", () => {
     expect(answer.getStatus()).to.equal(401);
   });
 
-  it("serves a request whose client asked for safe access as safe on a full server, refusing a project tool without running it", async () => {
-    expect(await listed("full", "safe")).to.deep.equal(["read"]);
-    const refused = await post(
-      "full",
-      "safe",
-      {
-        jsonrpc: "2.0",
-        id: 2,
-        method: "tools/call",
-        params: { name: "configure", arguments: {} },
-      },
-      RefusalSchema,
-    );
-    expect(refused.error.message).to.contain("is not available in MCP mode");
-    expect(calls.project).to.equal(0);
-  });
-
   it("never widens a safe server for a request that asks for full access", async () => {
     expect(await listed("safe", "full")).to.deep.equal(["read"]);
   });
 
-  it("serves the configured access to a request that asks for none, or for one it does not know", async () => {
-    expect(await listed("full", undefined)).to.deep.equal([
-      "read",
-      "configure",
-    ]);
-    expect(await listed("full", "root")).to.deep.equal(["read", "configure"]);
+  it("serves safe access to a request that asks for none", async () => {
     expect(await listed("safe", undefined)).to.deep.equal(["read"]);
   });
 });

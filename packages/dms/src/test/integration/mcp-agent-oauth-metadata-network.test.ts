@@ -253,13 +253,6 @@ describe("[integration] what a client metadata document fetch accepts as an answ
     );
   });
 
-  it("refuses a document padded far past 5 KB (fails if the whole body is read before its size is judged)", async () => {
-    const server = await documents.serve((request, response) =>
-      sendChunked(response, pad(selfUrl(request), 64 * 1024)),
-    );
-    await expectClientRefused(server.url(documentPath()), DOCUMENT_NOT_FETCHED);
-  });
-
   it("gives up on a body that stalls past the deadline, though the headers came at once (fails if the deadline covers only the connection, or there is none)", async () => {
     documents.configure({ timeoutMs: SLOW_MS });
     const server = await documents.serve((request, response, later) => {

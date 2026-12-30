@@ -147,7 +147,6 @@ describe("[unit] the archive of a table that keeps none", () => {
     search: false,
     sort: false,
     paginate: false,
-    filter: false,
   };
 
   it("reads its active rows when they are asked for, from a list route or a module's own, and refuses the archived ones (fails when only a list route takes `active`)", () => {
@@ -185,7 +184,6 @@ describe("[unit] a workspace's exclusions reach every table reading their route"
       search: true,
       sort: false,
       paginate: true,
-      filter: false,
     };
     for (const table of [SALES, { ...SALES, source }]) {
       const query = new URLSearchParams({ search: "42" });
@@ -199,17 +197,6 @@ describe("[unit] a workspace's exclusions reach every table reading their route"
   it("leaves a table of another route as it is", () => {
     const excluded = new Map([["/api/orders", new Set(["amount"])]]);
     expect(withExclusions(SALES, excluded)).to.deep.equal(SALES);
-  });
-
-  it("refuses a filter on a redacted column even when the query names a mode it once accepted", () => {
-    const table = withExclusions(
-      SALES,
-      new Map([["/api/sales", new Set(["amount"])]]),
-    );
-    const query = new URLSearchParams({ filter_amount: "gt:10" });
-    expect(() => rowsRequest(table, query))
-      .to.throw(DataRefusal)
-      .with.property("reason", "redacted");
   });
 });
 

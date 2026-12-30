@@ -1,7 +1,7 @@
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { expect } from "chai";
 import fc from "fast-check";
-import type { JsonObject } from "./helpers/json";
+import type { JsonObject } from "../../mcp/json";
 import { MCP_TOOLS } from "../../mcp/tools";
 import { useWorkspace } from "../helpers/mockup-mcp";
 import { PAGE } from "../unit/builder/helpers/block-requests";

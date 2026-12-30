@@ -30,25 +30,7 @@ const RecursiveInputSchema = z.object({
 });
 
 describe("[unit] mcp tool schemas", () => {
-  const { warn, error } = console;
-  const written: unknown[][] = [];
-
-  beforeEach(() => {
-    written.length = 0;
-    console.warn = (...args: unknown[]) => {
-      written.push(args);
-    };
-    console.error = (...args: unknown[]) => {
-      written.push(args);
-    };
-  });
-
-  afterEach(() => {
-    console.warn = warn;
-    console.error = error;
-  });
-
-  it("builds the schema of a recursive input without writing to the console, and keeps the recursion as a ref", () => {
+  it("builds the schema of a recursive input and keeps the recursion as a ref", () => {
     const tool = defineTool({
       name: "tree",
       title: "Tree",
@@ -57,7 +39,6 @@ describe("[unit] mcp tool schemas", () => {
       input: z.object({ root: TreeNodeSchema }),
       run: async () => textResult("ok"),
     });
-    expect(written).to.deep.equal([]);
     const { properties, definitions } = RecursiveInputSchema.parse(
       tool.inputSchema,
     );

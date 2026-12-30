@@ -93,7 +93,6 @@ const UNDO_OF_KIND: Record<ActionKind, ListedAction["undo"]> = {
   custom: null,
 };
 
-/** An action as `list_actions` hands it out. */
 export function listedAction(action: CatalogueAction): ListedAction {
   const listed: ListedAction = {
     id: action.id,
@@ -106,17 +105,14 @@ export function listedAction(action: CatalogueAction): ListedAction {
   };
   if (action.rule !== undefined)
     listed.rule = JsonObjectSchema.parse(action.rule);
-  const dialog =
-    action.confirm !== undefined && !("from" in action.confirm)
-      ? action.confirm
-      : undefined;
-  if (dialog !== undefined) {
+  if (action.confirm !== undefined && !("from" in action.confirm)) {
     const confirm: JsonObject = {};
-    if (dialog.title !== undefined) confirm.title = dialog.title;
-    if (dialog.description !== undefined)
-      confirm.description = dialog.description;
-    if (dialog.impact !== undefined)
-      confirm.impact = JsonObjectSchema.array().parse(dialog.impact);
+    if (action.confirm.title !== undefined)
+      confirm.title = action.confirm.title;
+    if (action.confirm.description !== undefined)
+      confirm.description = action.confirm.description;
+    if (action.confirm.impact !== undefined)
+      confirm.impact = JsonObjectSchema.array().parse(action.confirm.impact);
     listed.confirm = confirm;
   }
   return listed;

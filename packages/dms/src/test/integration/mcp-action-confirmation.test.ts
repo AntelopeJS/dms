@@ -10,13 +10,14 @@ import {
 } from "../attachment-host/agent-tasks";
 import {
   answerRequest,
+  postExecute,
   restoreAiConfig,
   setAgentActions,
   streamedExecute,
   type StreamedMessage,
 } from "../helpers/action-tools";
-import { clientOf, MCP_ROUTE } from "../helpers/data-tools";
-import { getBaseUrl } from "../helpers/http";
+import { clientOf } from "../helpers/data-tools";
+import { archiveProposal } from "../helpers/dashboard-approval";
 import {
   actionId,
   execute,
@@ -214,25 +215,13 @@ async function expectOutcome(
   expect(events, `${outcome} events of ${recordId}`).to.have.length.above(0);
 }
 
-async function archiveProposal(w: World, label: string) {
-  const archive = await actionId(
-    w.ownerToken.token,
-    AGENT_TASKS_PAGE,
-    "archive",
-  );
-  return proposed(w.ownerToken.token, {
-    actionId: archive,
-    input: { rowIds: [idOf(w, label)] },
-  });
-}
-
 async function storesTheAnswerAsTheDashboardDoes(): Promise<void> {
   const w = await world();
   for (const [action, code] of [
     ["decline", "declined"],
     ["cancel", "cancelled"],
   ] as const) {
-    const { proposalId } = await archiveProposal(w, "T-one");
+    const { proposalId } = await archiveProposal(w, "T-one", w.ownerToken);
     await shownAndAnswered(w, proposalId, action);
     expect((await proposalWhenSettled(w, proposalId)).code).to.equal(code);
   }
@@ -240,11 +229,11 @@ async function storesTheAnswerAsTheDashboardDoes(): Promise<void> {
 
 async function recordsDeclinedExpiredAndRefusedProposals(): Promise<void> {
   const w = await world();
-  const declined = await archiveProposal(w, "T-one");
+  const declined = await archiveProposal(w, "T-one", w.ownerToken);
   await shownAndAnswered(w, declined.proposalId, "decline");
   await expectOutcome(w, declined.proposalId, idOf(w, "T-one"), "declined");
 
-  const expiring = await archiveProposal(w, "T-one");
+  const expiring = await archiveProposal(w, "T-one", w.ownerToken);
   const model = GetModel(McpActionProposalModel, w.tenant);
   const stored = await model.find(expiring.proposalId);
   if (stored !== undefined) {
@@ -262,7 +251,7 @@ async function recordsDeclinedExpiredAndRefusedProposals(): Promise<void> {
   expect(JSON.stringify(messages.at(-1))).to.include("expired");
   await expectOutcome(w, expiring.proposalId, idOf(w, "T-one"), "expired");
 
-  const refused = await archiveProposal(w, "T-one");
+  const refused = await archiveProposal(w, "T-one", w.ownerToken);
   const session = `refused-${Date.now()}`;
   await streamedExecute(
     w.ownerToken.token,
@@ -303,24 +292,13 @@ async function closeOnceAsked(
   proposalId: string,
 ): Promise<string | undefined> {
   const closing = new AbortController();
-  const response = await fetch(`${getBaseUrl()}${MCP_ROUTE}`, {
-    method: "POST",
-    signal: closing.signal,
-    headers: {
-      authorization: `Bearer ${w.ownerToken.token}`,
-      "content-type": "application/json",
-      accept: "application/json, text/event-stream",
-      "mcp-session-id": `closing-${Date.now()}`,
-      "x-antelopejs-namespace": "default",
-      ...elicitingHeaders,
-    },
-    body: JSON.stringify({
-      jsonrpc: "2.0",
-      id: 9,
-      method: "tools/call",
-      params: { name: "execute_action", arguments: { proposalId } },
-    }),
-  });
+  const response = await postExecute(
+    w.ownerToken.token,
+    `closing-${Date.now()}`,
+    proposalId,
+    elicitingHeaders,
+    closing.signal,
+  );
   const reader = response.body?.getReader();
   const decoder = new TextDecoder();
   let text = "";
@@ -336,7 +314,7 @@ async function closeOnceAsked(
 async function cancelsWhenTheRequestCloses(): Promise<void> {
   const w = await world();
   const row = idOf(w, "T-one");
-  const preview = await archiveProposal(w, "T-one");
+  const preview = await archiveProposal(w, "T-one", w.ownerToken);
   const elicitationId = await closeOnceAsked(w, preview.proposalId);
   expect(elicitationId).to.be.a("string");
   const settled = await proposalWhenSettled(w, preview.proposalId);

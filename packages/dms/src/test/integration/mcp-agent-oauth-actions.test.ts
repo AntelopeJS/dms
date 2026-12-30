@@ -29,7 +29,12 @@ import {
   refreshTokens,
   registerAgent,
 } from "../helpers/agent-oauth";
-import { clientOf, listedTools, newMember } from "../helpers/data-tools";
+import {
+  clientOf,
+  listedTools,
+  newMember,
+  type Person,
+} from "../helpers/data-tools";
 import { approveUrl, executeOnce } from "../helpers/dashboard-approval";
 
 const HTTP_OK = 200;
@@ -42,6 +47,20 @@ const ConsentSchema = z.object({
   ),
 });
 
+async function mayWriteFor(
+  person: Person,
+  requestId: string,
+  tenantId: string,
+): Promise<boolean | undefined> {
+  const shown = await clientOf(person).get(
+    `${CONSENT_ROUTE}/requests/${requestId}`,
+  );
+  expect(shown.status, JSON.stringify(shown.data)).to.equal(HTTP_OK);
+  return ConsentSchema.parse(shown.data).workspaces.find(
+    (workspace) => workspace.tenantId === tenantId,
+  )?.mayWrite;
+}
+
 async function offersWriteOnlyToActHolders(): Promise<void> {
   const w = await world();
   const withoutAct = await newMember(w.tenant, taskPermissions("archive"));
@@ -50,17 +69,8 @@ async function offersWriteOnlyToActHolders(): Promise<void> {
       scope: "read write",
     }),
   );
-  const mayWriteFor = async (person: typeof withoutAct) => {
-    const shown = await clientOf(person).get(
-      `${CONSENT_ROUTE}/requests/${requestId}`,
-    );
-    expect(shown.status, JSON.stringify(shown.data)).to.equal(HTTP_OK);
-    return ConsentSchema.parse(shown.data).workspaces.find(
-      (workspace) => workspace.tenantId === w.tenant,
-    )?.mayWrite;
-  };
-  expect(await mayWriteFor(w.archiver)).to.equal(true);
-  expect(await mayWriteFor(withoutAct)).to.equal(false);
+  expect(await mayWriteFor(w.archiver, requestId, w.tenant)).to.equal(true);
+  expect(await mayWriteFor(withoutAct, requestId, w.tenant)).to.equal(false);
   const refused = await approveAs(withoutAct, requestId, {
     tenantId: w.tenant,
     scope: "read-write",
@@ -138,15 +148,7 @@ async function offersNoWriteWhileActionsAreOff(): Promise<void> {
       scope: "read write",
     }),
   );
-  const shown = await clientOf(w.archiver).get(
-    `${CONSENT_ROUTE}/requests/${requestId}`,
-  );
-  expect(shown.status, JSON.stringify(shown.data)).to.equal(HTTP_OK);
-  expect(
-    ConsentSchema.parse(shown.data).workspaces.find(
-      (workspace) => workspace.tenantId === w.tenant,
-    )?.mayWrite,
-  ).to.equal(false);
+  expect(await mayWriteFor(w.archiver, requestId, w.tenant)).to.equal(false);
   const refused = await approveAs(w.archiver, requestId, {
     tenantId: w.tenant,
     scope: "read-write",

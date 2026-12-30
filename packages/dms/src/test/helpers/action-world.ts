@@ -1,6 +1,8 @@
+import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { expect } from "chai";
 import { z } from "zod";
+import { McpActionProposalModel } from "../../db";
 import {
   AGENT_TASKS_PAGE,
   AGENT_TASKS_ROUTE,
@@ -9,6 +11,7 @@ import {
   actionTokenOf,
   answerRequest,
   streamedExecute,
+  type StreamedMessage,
   type TestToken,
 } from "./action-tools";
 import {
@@ -236,13 +239,6 @@ export async function proposed(
   return PreviewAnswer.parse(answer.body);
 }
 
-const ExecuteAnswerSchema = z.object({
-  result: z.object({
-    content: z.array(z.object({ text: z.string() })).min(1),
-    isError: z.boolean().optional(),
-  }),
-});
-
 /**
  * Calls execute_action from a client that declares elicitation, accepts the
  * confirmation the DMS asks for, with `content` as the form's answer, and
@@ -252,6 +248,7 @@ export async function execute(
   token: string,
   proposalId: string,
   content?: { [key: string]: JsonValue },
+  onRequest?: (request: StreamedMessage) => void,
 ): Promise<ToolAnswer> {
   const sessionId = "elicit-accept";
   const { messages } = await streamedExecute(
@@ -260,6 +257,7 @@ export async function execute(
     proposalId,
     async (request) => {
       if (request.method !== "elicitation/create") return;
+      onRequest?.(request);
       const status = await answerRequest(
         token,
         sessionId,
@@ -272,9 +270,40 @@ export async function execute(
     },
     { "mcp-client-capabilities": "elicitation" },
   );
-  const { result } = ExecuteAnswerSchema.parse(messages.at(-1));
+  const { result } = ProposalCallSchema.parse(messages.at(-1));
   const text = result.content[0]?.text ?? "";
   return { isError: result.isError === true, text, body: JSON.parse(text) };
+}
+
+/** Seeds `count` already-run proposals under `rateKey` in `tenant`, to test the hourly execute limit. */
+export async function seedExecutedProposals(
+  tenant: string,
+  {
+    count,
+    idPrefix,
+    userId,
+    rateKey,
+  }: { count: number; idPrefix: string; userId: string; rateKey: string },
+): Promise<void> {
+  const model = GetModel(McpActionProposalModel, tenant);
+  const now = new Date();
+  for (let index = 0; index < count; index += 1) {
+    await model.insert({
+      _id: `${idPrefix}-${index}`,
+      revision: "r",
+      userId,
+      rateKey,
+      actionId: "x",
+      kind: "archive",
+      canonicalInput: "{}",
+      requests: [],
+      preview: {},
+      createdAt: now,
+      expiresAt: new Date(now.getTime() + HOUR_MS),
+      usedAt: now,
+      ranAt: now,
+    });
+  }
 }
 
 export function refusalCode(answer: ToolAnswer): string {

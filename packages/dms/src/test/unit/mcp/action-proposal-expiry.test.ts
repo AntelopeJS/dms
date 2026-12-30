@@ -11,6 +11,7 @@ import {
   type McpActionProposal,
   McpActionProposalModel,
 } from "../../../db";
+import { archiveProposalRow } from "../../helpers/action-proposals";
 
 const MINUTE_MS = 60 * 1000;
 const TABLE = "expiry_tasks";
@@ -28,22 +29,16 @@ function proposal(
   expiresAt: Date,
   patch: Partial<McpActionProposal> = {},
 ): Partial<McpActionProposal> {
-  return {
-    _id: id,
-    revision: "r",
+  return archiveProposalRow(id, expiresAt, {
     userId,
     tokenId: TOKEN_ID,
     client: CLIENT,
     rateKey: `token:${TOKEN_ID}`,
     actionId: ACTION_ID,
-    kind: "archive",
     canonicalInput: `{"id":"${id}"}`,
     requests: [{ method: "POST", path: "/archive", rowIds: [`${id}-row`] }],
-    preview: {},
-    createdAt: new Date(expiresAt.getTime() - 10 * MINUTE_MS),
-    expiresAt,
     ...patch,
-  };
+  });
 }
 
 async function eventsOf(

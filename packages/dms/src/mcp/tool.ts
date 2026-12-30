@@ -113,32 +113,20 @@ export interface McpTool {
 export type McpInputFields = { [argument: string]: z.ZodTypeAny };
 
 /** What a module writes to declare a tool: the arguments typed from `input`. */
-export interface McpToolSpec<Fields extends McpInputFields> {
-  name: string;
-  title: string;
-  description: string;
-  effect: McpToolEffect;
-  /**
-   * Whether an agent client loads this tool's definition upfront rather than
-   * behind its tool search, as `_meta["anthropic/alwaysLoad"]` in `tools/list`.
-   */
-  alwaysLoad?: boolean;
-  /** See {@link McpTool.designContext}. */
-  designContext?: boolean;
+export interface McpToolSpec<Fields extends McpInputFields> extends Omit<
+  McpTool,
+  "inputSchema" | "call" | "mockupArgument"
+> {
   /** See {@link McpTool.mockupArgument}. */
   mockupArgument?: keyof Fields & string;
-  /** Whether a `data` tool only reads; see {@link McpTool.readOnly}. */
-  readOnly?: boolean;
-  /** See {@link McpTool.available}. */
-  available?: (member: McpMember) => Promise<boolean>;
   input: z.ZodObject<Fields>;
-  run(
+  run: (
     args: z.infer<z.ZodObject<Fields>>,
     sessionId: string | undefined,
     client: McpClient | undefined,
     member: McpMember | undefined,
     channel?: McpChannel,
-  ): Promise<McpToolResult>;
+  ) => Promise<McpToolResult>;
 }
 
 /** A text answer; `isError` marks a failure the agent should read and act on. */
@@ -220,30 +208,22 @@ function inputSchemaOf<Fields extends McpInputFields>(
 export function defineTool<Fields extends McpInputFields>(
   spec: McpToolSpec<Fields>,
 ): McpTool {
-  const input = spec.input.strict();
-  const tool: McpTool = {
-    name: spec.name,
-    title: spec.title,
-    description: spec.description,
-    effect: spec.effect,
-    alwaysLoad: spec.alwaysLoad === true,
-    designContext: spec.designContext === true,
-    mockupArgument: spec.mockupArgument ?? "mockup",
-    readOnly: spec.readOnly === true,
-    inputSchema: inputSchemaOf(spec.input),
+  const { input: fields, run, ...described } = spec;
+  const input = fields.strict();
+  return {
+    ...described,
+    inputSchema: inputSchemaOf(fields),
     async call(args, sessionId, client, member, channel) {
       const parsed = input.safeParse(args ?? {});
       if (!parsed.success) return textResult(issuesText(parsed.error), true);
       if (
-        spec.effect !== "read" &&
-        spec.readOnly !== true &&
+        described.effect !== "read" &&
+        described.readOnly !== true &&
         containsHiddenValue.parse(parsed.data)
       ) {
         return textResult(HIDDEN_VALUE_REFUSAL, true);
       }
-      return spec.run(parsed.data, sessionId, client, member, channel);
+      return run(parsed.data, sessionId, client, member, channel);
     },
   };
-  if (spec.available !== undefined) tool.available = spec.available;
-  return tool;
 }

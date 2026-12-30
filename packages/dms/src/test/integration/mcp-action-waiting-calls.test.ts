@@ -6,6 +6,7 @@ import {
   restoreAiConfig,
   type StreamedMessage,
   streamedExecute,
+  streamResultBody,
   waitedExecute,
 } from "../helpers/action-tools";
 import {
@@ -38,29 +39,20 @@ const CallAnswer = z.looseObject({
 
 /** What the call answered, its result being the last message of its stream. */
 function answerOf(messages: StreamedMessage[]) {
-  const text = z
-    .object({ content: z.array(z.object({ text: z.string() })) })
-    .parse(messages.at(-1)?.result).content[0]?.text;
-  return CallAnswer.parse(JSON.parse(text ?? "{}"));
+  return streamResultBody(messages, CallAnswer);
 }
 
 /** Lets calls through once `count` of them have started to wait. */
 function gate(count: number) {
   let started = 0;
-  let allStarted = () => {};
-  let open = () => {};
-  const full = new Promise<void>((resolve) => {
-    allStarted = resolve;
-  });
-  const opened = new Promise<void>((resolve) => {
-    open = resolve;
-  });
+  const full = Promise.withResolvers<void>();
+  const opened = Promise.withResolvers<void>();
   const pass = async () => {
     started += 1;
-    if (started === count) allStarted();
-    await opened;
+    if (started === count) full.resolve();
+    await opened.promise;
   };
-  return { full, open, pass };
+  return { full: full.promise, open: opened.resolve, pass };
 }
 
 const neverWaits = (): Promise<void> =>

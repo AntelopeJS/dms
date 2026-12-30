@@ -74,17 +74,7 @@ export async function findTable(
 const ListAnswerSchema = z.object({
   results: z.array(DataRowSchema),
   total: z.number(),
-  offset: z.number().optional().catch(undefined),
-  limit: z.number().optional().catch(undefined),
 });
-
-/** One page of rows, as the member sees them. */
-interface DataRows {
-  rows: DataRow[];
-  total: number;
-  offset: number;
-  limit?: number;
-}
 
 function project(row: DataRow, fields: Set<string>): DataRow {
   return Object.fromEntries(
@@ -128,7 +118,7 @@ async function readTableRows(
   reader: MemberReader,
   table: DataTable,
   query: URLSearchParams,
-): Promise<DataRows> {
+): Promise<ReadRows> {
   const request = rowsRequest(table, query);
   const answer = await answeredRows(reader, table, request.pathAndQuery);
   const fields = aiReadableFields(table);
@@ -143,8 +133,6 @@ async function readTableRows(
   return {
     rows: results.map((row) => project(row, fields)),
     total: answer.total,
-    offset: slice?.offset ?? answer.offset ?? 0,
-    limit: slice?.limit ?? answer.limit,
   };
 }
 
@@ -200,12 +188,7 @@ export async function readRows(
   range: { start: number; wanted: number; bytes?: number },
 ): Promise<ReadRows> {
   if (table.source !== undefined && !table.source.paginate) {
-    const whole = await readTableRows(
-      reader,
-      table,
-      queryAt(range.start, range.wanted),
-    );
-    return { rows: whole.rows, total: whole.total };
+    return readTableRows(reader, table, queryAt(range.start, range.wanted));
   }
   const firstLimit = Math.min(DATA_PAGE_SIZE, range.wanted);
   const first = await readTableRows(

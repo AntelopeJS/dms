@@ -111,14 +111,16 @@ function eventsOf(text: string) {
   return { events, rest };
 }
 
-function postExecute(
+export function postExecute(
   bearer: string,
   sessionId: string,
   proposalId: string,
-  headers: Record<string, string>,
+  headers: Record<string, string> = {},
+  signal?: AbortSignal,
 ): Promise<Response> {
   return fetch(`${getBaseUrl()}${MCP_ROUTE}`, {
     method: "POST",
+    signal,
     headers: {
       authorization: `Bearer ${bearer}`,
       "content-type": "application/json",
@@ -134,6 +136,20 @@ function postExecute(
       params: { name: "execute_action", arguments: { proposalId } },
     }),
   });
+}
+
+const StreamResultSchema = z.object({
+  content: z.array(z.object({ text: z.string() })),
+});
+
+/** The JSON body of the tool result carried as the last message of an event stream. */
+export function streamResultBody<T>(
+  messages: StreamedMessage[],
+  schema: z.ZodType<T>,
+): T {
+  const text = StreamResultSchema.parse(messages.at(-1)?.result).content[0]
+    ?.text;
+  return schema.parse(JSON.parse(text ?? "{}"));
 }
 
 async function readStream(
@@ -158,27 +174,36 @@ async function readStream(
   return messages;
 }
 
+async function runExecute(
+  bearer: string,
+  sessionId: string,
+  proposalId: string,
+  headers: Record<string, string>,
+  onStream: (response: Response) => Promise<StreamedMessage[]>,
+): Promise<{ contentType: string; messages: StreamedMessage[] }> {
+  const response = await postExecute(bearer, sessionId, proposalId, headers);
+  const contentType = response.headers.get("content-type") ?? "";
+  const messages = contentType.startsWith("text/event-stream")
+    ? await onStream(response)
+    : [EventSchema.parse(await response.json())];
+  return { contentType, messages };
+}
+
 /**
  * Calls `execute_action` accepting an event stream, with `headers` added,
  * hands each server request the stream carries to `onRequest`, and answers
  * every message the stream carried, the result last.
  */
-export async function streamedExecute(
+export function streamedExecute(
   bearer: string,
   sessionId: string,
   proposalId: string,
   onRequest: (request: StreamedMessage) => Promise<void>,
   headers: Record<string, string> = {},
 ): Promise<{ contentType: string; messages: StreamedMessage[] }> {
-  const response = await postExecute(bearer, sessionId, proposalId, headers);
-  const contentType = response.headers.get("content-type") ?? "";
-  if (!contentType.startsWith("text/event-stream")) {
-    return {
-      contentType,
-      messages: [EventSchema.parse(await response.json())],
-    };
-  }
-  return { contentType, messages: await readStream(response, onRequest) };
+  return runExecute(bearer, sessionId, proposalId, headers, (response) =>
+    readStream(response, onRequest),
+  );
 }
 
 /**
@@ -187,25 +212,16 @@ export async function streamedExecute(
  * its stream, which is when the call has started to wait, and answers every
  * message the stream carried, the result last.
  */
-export async function waitedExecute(
+export function waitedExecute(
   bearer: string,
   sessionId: string,
   proposalId: string,
   onStreamOpen: () => Promise<void>,
 ): Promise<{ contentType: string; messages: StreamedMessage[] }> {
-  const response = await postExecute(bearer, sessionId, proposalId, {});
-  const contentType = response.headers.get("content-type") ?? "";
-  if (!contentType.startsWith("text/event-stream")) {
-    return {
-      contentType,
-      messages: [EventSchema.parse(await response.json())],
-    };
-  }
-  await onStreamOpen();
-  return {
-    contentType,
-    messages: await readStream(response, () => Promise.resolve()),
-  };
+  return runExecute(bearer, sessionId, proposalId, {}, async (response) => {
+    await onStreamOpen();
+    return readStream(response, () => Promise.resolve());
+  });
 }
 
 /** Posts a client's JSON-RPC answer to a server request, as a member. */

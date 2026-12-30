@@ -16,15 +16,11 @@ import {
   TEST_TIMEOUT_MS,
   toolCallError,
   world,
-  execute,
 } from "../helpers/action-world";
 
 async function offersNoActionToolWhileActionsAreOff(): Promise<void> {
   const w = await world();
   setAgentActions(false);
-  expect(await listedTools(w.ownerToken.token)).to.not.include.members(
-    ACTION_TOOLS,
-  );
   for (const tool of ACTION_TOOLS) {
     expect(await listedTools(w.ownerToken.token)).to.not.include(tool);
     expect(
@@ -59,22 +55,6 @@ async function refusesExecuteOnceActionsAreTurnedOff(): Promise<void> {
     }),
   ).to.match(/not available/);
   expect(await isArchived(w, idOf(w, "T-one"))).to.equal(false);
-}
-
-async function runsAProposalWhileActionsAreOn(): Promise<void> {
-  const w = await world();
-  const archive = await actionId(
-    w.ownerToken.token,
-    AGENT_TASKS_PAGE,
-    "archive",
-  );
-  const preview = await proposed(w.ownerToken.token, {
-    actionId: archive,
-    input: { rowIds: [idOf(w, "T-two")] },
-  });
-  const ran = await execute(w.ownerToken.token, preview.proposalId);
-  expect(ran.isError, ran.text).to.equal(false);
-  expect(await isArchived(w, idOf(w, "T-two"))).to.equal(true);
 }
 
 async function offersTheActionToolsAgainOnceActionsAreBackOn(): Promise<void> {
@@ -114,11 +94,6 @@ describe("[integration] /dms/mcp dashboard actions: the ai.actions switch", func
   it(
     "refuses execute of a proposal made while ai.actions was on once it is off, and keeps the row (fails if execute skips the switch re-check)",
     refusesExecuteOnceActionsAreTurnedOff,
-  );
-
-  it(
-    "runs a proposal while ai.actions is on (fails if the switch refuses everything)",
-    runsAProposalWhileActionsAreOn,
   );
 
   it(

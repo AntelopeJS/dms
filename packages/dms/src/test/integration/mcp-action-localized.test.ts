@@ -6,16 +6,10 @@ import {
   AUDITED_NOTES_LOCATION,
   AUDITED_NOTES_TABLE,
 } from "../attachment-host/audited-notes";
-import {
-  actionTokenOf,
-  answerRequest,
-  restoreAiConfig,
-  setAgentActions,
-  streamedExecute,
-} from "../helpers/action-tools";
+import { actionTokenOf } from "../helpers/action-tools";
 import {
   actionId,
-  HTTP_ACCEPTED,
+  execute,
   OutcomeAnswer,
   propose,
   proposed,
@@ -39,11 +33,6 @@ const Note = z.looseObject({
 });
 const NoteList = z.object({ results: z.array(Note) });
 const Elicitation = z.looseObject({ message: z.string() });
-const ToolResult = z.object({
-  result: z.object({
-    content: z.array(z.object({ text: z.string() })).min(1),
-  }),
-});
 const Diff = z.object({
   diff: z.array(
     z.object({
@@ -99,30 +88,11 @@ async function proposeAndRun(
 
 /** Runs a proposal from a client that accepts the confirmation, and answers the message it was asked with and the outcome. */
 async function accepted(proposalId: string) {
-  const sessionId = "elicit-localized";
   let message = "";
-  const { messages } = await streamedExecute(
-    agentToken,
-    sessionId,
-    proposalId,
-    async (request) => {
-      if (request.method !== "elicitation/create") return;
-      message = Elicitation.parse(request.params).message;
-      const status = await answerRequest(
-        agentToken,
-        sessionId,
-        String(request.id),
-        { action: "accept" },
-      );
-      expect(status).to.equal(HTTP_ACCEPTED);
-    },
-    { "mcp-client-capabilities": "elicitation" },
-  );
-  const text = ToolResult.parse(messages.at(-1)).result.content[0]?.text;
-  return {
-    message,
-    outcome: OutcomeAnswer.parse(JSON.parse(text ?? "null")),
-  };
+  const answer = await execute(agentToken, proposalId, undefined, (request) => {
+    message = Elicitation.parse(request.params).message;
+  });
+  return { message, outcome: OutcomeAnswer.parse(answer.body) };
 }
 
 async function editsOneLanguageOfALocalizedField(): Promise<void> {
@@ -239,14 +209,6 @@ describe("[integration] /dms/mcp dashboard actions on a @Localized field", funct
     const registered = await registerUser({ owner: true, name: "Owner" });
     owner = { ...registered, tenantId: DEFAULT_TENANT_ID };
     agentToken = (await actionTokenOf(owner, "read-write", CHAT_CLIENT)).token;
-  });
-
-  beforeEach(async () => {
-    setAgentActions(true);
-  });
-
-  after(async () => {
-    restoreAiConfig();
   });
 
   it(

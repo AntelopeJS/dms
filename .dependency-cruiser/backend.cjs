@@ -45,6 +45,7 @@ const faces = new Map(
       "analysis-summary",
       "bridge",
       "confirmation-gate",
+      "json",
       "log-buffer",
       "project-files",
       "protocol",

@@ -7,6 +7,7 @@ import {
   McpActionProposalModel,
   PROPOSAL_UNDO_WINDOW_MS,
 } from "../../../db";
+import { archiveProposalRow } from "../../helpers/action-proposals";
 
 const MINUTE_MS = 60 * 1000;
 const RATE_KEY = "token:proposals-unit";
@@ -19,20 +20,13 @@ function proposal(
   expiresAt: Date,
   patch: Partial<McpActionProposal> = {},
 ): Partial<McpActionProposal> {
-  return {
-    _id: id,
-    revision: "r",
+  return archiveProposalRow(id, expiresAt, {
     userId: USER_ID,
     rateKey: RATE_KEY,
     actionId: ACTION_ID,
-    kind: "archive",
     canonicalInput: INPUT,
-    requests: [],
-    preview: {},
-    createdAt: new Date(expiresAt.getTime() - 10 * MINUTE_MS),
-    expiresAt,
     ...patch,
-  };
+  });
 }
 
 async function storedIds(): Promise<string[]> {

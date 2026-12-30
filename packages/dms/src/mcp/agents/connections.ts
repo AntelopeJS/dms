@@ -16,18 +16,18 @@ const SCOPE_ITEMS = [
   { value: "read-write", label: `${TEXTS}.scope.read_write` },
 ];
 
-function dateColumn(
+export function dateColumn(
   name: string,
   order: number,
   display: DefaultDisplays.RelativeDateDisplayOptions,
-  isVisible = true,
+  { isVisible = true, size = 140 }: { isVisible?: boolean; size?: number } = {},
 ): TableViewSourceColumn {
   return {
     name,
     order,
     type: new DefaultDataTypes.DateType(),
     sortable: true,
-    size: 140,
+    size,
     isVisible,
     display: new DefaultDisplays.RelativeDateDisplay(display),
   };
@@ -67,13 +67,15 @@ const COLUMNS = {
     `${TEXTS}.column.created`,
     5,
     { style: "day", tone: "dimmed" },
-    false,
+    { isVisible: false },
   ),
   lastUsedAt: dateColumn(`${TEXTS}.column.last_used`, 6, {}),
-  expiresAt: {
-    ...dateColumn(`${TEXTS}.column.expires`, 7, { soonWithinMs: DAY_MS }),
-    size: 132,
-  },
+  expiresAt: dateColumn(
+    `${TEXTS}.column.expires`,
+    7,
+    { soonWithinMs: DAY_MS },
+    { size: 132 },
+  ),
 } satisfies Record<string, TableViewSourceColumn>;
 
 /**

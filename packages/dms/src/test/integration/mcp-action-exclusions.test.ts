@@ -1,10 +1,6 @@
 import { expect } from "chai";
 import { z } from "zod";
-import {
-  restoreAiConfig,
-  actionTokenOf,
-  setAgentActions,
-} from "../helpers/action-tools";
+import { actionTokenOf } from "../helpers/action-tools";
 import {
   actionsOf,
   execute,
@@ -110,12 +106,7 @@ describe("[integration] /dms/mcp dashboard actions never read, write or filter o
   });
 
   beforeEach(async () => {
-    setAgentActions(true);
     await hide(["city"]);
-  });
-
-  after(async () => {
-    restoreAiConfig();
   });
 
   it("offers no hidden field in an add or an edit, and no action whose rule reads one (fails if list_actions hands out the form and the rule as they are)", async () => {

@@ -45,7 +45,6 @@ export const MCP_CLIENT_ACCESS_HEADER = "mcp-client-access";
 /** A client the DMS tells apart from a coding agent's terminal session: `chat` is the dashboard's chat. */
 export const McpClientSchema = z.enum(["chat"]);
 
-/** A client {@link McpClientSchema} names. */
 export type McpClient = z.infer<typeof McpClientSchema>;
 
 const CLIENT_FLAG = "--client=";
@@ -202,14 +201,6 @@ function failure(id: FailureId, message: string): string {
   });
 }
 
-async function relay(
-  configPath: string,
-  line: string,
-  origin: RelayOrigin,
-): Promise<RelayAnswer> {
-  return post(await readConfig(configPath), line, origin);
-}
-
 function answerLine(
   id: FailureId | undefined,
   answer: RelayAnswer,
@@ -264,17 +255,19 @@ export function runBridge(
   onLines(input, (line) => {
     if (line.trim().length === 0) return;
     const id = requestIdOf(line);
-    relay(configPath, line, origin).then(
-      (answer) => write(answerLine(id, answer)),
-      (error: unknown) => {
-        if (id === undefined) return;
-        if (error instanceof NonLoopbackBackendError) {
-          write(failure(id, error.message));
-          return;
-        }
-        const reason = error instanceof Error ? error.message : String(error);
-        write(failure(id, `${BACKEND_UNREACHABLE} (${reason})`));
-      },
-    );
+    readConfig(configPath)
+      .then((config) => post(config, line, origin))
+      .then(
+        (answer) => write(answerLine(id, answer)),
+        (error: unknown) => {
+          if (id === undefined) return;
+          if (error instanceof NonLoopbackBackendError) {
+            write(failure(id, error.message));
+            return;
+          }
+          const reason = error instanceof Error ? error.message : String(error);
+          write(failure(id, `${BACKEND_UNREACHABLE} (${reason})`));
+        },
+      );
   });
 }

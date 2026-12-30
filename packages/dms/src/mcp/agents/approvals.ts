@@ -34,6 +34,7 @@ import {
   previewDialogLines,
   PreviewSchema,
 } from "../actions/preview";
+import { dateColumn } from "./connections";
 
 const TEXTS = "$page.settings.agent_approvals";
 const ICON = "i-ph-hand-pointing";
@@ -146,21 +147,6 @@ async function dashboardOrigin(ctx: RequestContext): Promise<AuditOrigin> {
   return origin;
 }
 
-function dateColumn(
-  name: string,
-  order: number,
-  display: DefaultDisplays.RelativeDateDisplayOptions,
-): TableViewSourceColumn {
-  return {
-    name,
-    order,
-    type: new DefaultDataTypes.DateType(),
-    sortable: true,
-    size: DATE_COLUMN_WIDTH,
-    display: new DefaultDisplays.RelativeDateDisplay(display),
-  };
-}
-
 const COLUMNS = {
   action: {
     name: `${TEXTS}.column.action`,
@@ -183,10 +169,18 @@ const COLUMNS = {
     sortable: true,
     size: AGENT_COLUMN_WIDTH,
   },
-  requestedAt: dateColumn(`${TEXTS}.column.requested`, 4, {}),
-  expiresAt: dateColumn(`${TEXTS}.column.expires`, 5, {
-    soonWithinMs: SOON_WITHIN_MS,
-  }),
+  requestedAt: dateColumn(
+    `${TEXTS}.column.requested`,
+    4,
+    {},
+    { size: DATE_COLUMN_WIDTH },
+  ),
+  expiresAt: dateColumn(
+    `${TEXTS}.column.expires`,
+    5,
+    { soonWithinMs: SOON_WITHIN_MS },
+    { size: DATE_COLUMN_WIDTH },
+  ),
 } satisfies Record<string, TableViewSourceColumn>;
 
 /**
@@ -343,6 +337,26 @@ export async function approvalDialog(
   return serializeConfirmDialog(dialog);
 }
 
+async function recordDecision(
+  ctx: RequestContext,
+  tenantId: string,
+  user: User,
+  proposal: McpActionProposal,
+  decision: "approved" | "declined",
+): Promise<void> {
+  recordInBackground(
+    "record a member's decision",
+    RecordAuditEvents(
+      decisionEventsOf(
+        { tenantId, user },
+        proposal,
+        decision,
+        await dashboardOrigin(ctx),
+      ),
+    ),
+  );
+}
+
 /**
  * Approves the proposal, with the text the member typed when its dialog asks
  * for one: a text that does not match is refused before anything is written.
@@ -372,17 +386,7 @@ export async function approveProposal(
     HTTP_CONFLICT,
     `${TEXTS}.error.gone`,
   );
-  recordInBackground(
-    "record a member's decision",
-    RecordAuditEvents(
-      decisionEventsOf(
-        { tenantId, user },
-        proposal,
-        "approved",
-        await dashboardOrigin(ctx),
-      ),
-    ),
-  );
+  await recordDecision(ctx, tenantId, user, proposal, "approved");
   return { approved: true };
 }
 
@@ -406,16 +410,6 @@ export async function denyProposal(
     HTTP_CONFLICT,
     `${TEXTS}.error.gone`,
   );
-  recordInBackground(
-    "record a member's decision",
-    RecordAuditEvents(
-      decisionEventsOf(
-        { tenantId, user },
-        proposal,
-        "declined",
-        await dashboardOrigin(ctx),
-      ),
-    ),
-  );
+  await recordDecision(ctx, tenantId, user, proposal, "declined");
   return { denied: true };
 }

@@ -12,10 +12,10 @@ import {
   createDesignSystem,
   designSystemNameSchema,
 } from "../../../implementations/dms-builder/engine";
-import { answerMcpMessage } from "../../../mcp/protocol";
 import { defineTool, textResult } from "../../../mcp/tool";
 import { MCP_TOOLS } from "../../../mcp/tools";
 import { READ_THE_PREVIEW } from "../../../utils/design-context";
+import { callTool } from "../../helpers/design-tools";
 import { expectOk } from "../builder/harness";
 import {
   createDesignFixture,
@@ -24,13 +24,6 @@ import {
 } from "../builder/helpers/design-harness";
 import { createMockup } from "../builder/helpers/design-systems-harness";
 import { NAME, sketch, spec, useWorkspace } from "../../helpers/mockup-mcp";
-
-const AnswerSchema = z.object({
-  result: z.object({
-    content: z.array(z.object({ text: z.string() })),
-    isError: z.boolean().optional(),
-  }),
-});
 
 const PREAMBLE = "Design context of this project.";
 const COMPOSE_THEN_LIST =
@@ -50,24 +43,8 @@ function newSession(): string {
   return `design-context-${sessions}`;
 }
 
-async function call(
-  sessionId: string | undefined,
-  name: string,
-  args: JsonValue,
-): Promise<{ texts: string[]; isError: boolean }> {
-  const reply = await answerMcpMessage(
-    { access: "safe", tools: MCP_TOOLS },
-    {
-      jsonrpc: "2.0",
-      id: 1,
-      method: "tools/call",
-      params: { name, arguments: args },
-    },
-    sessionId,
-  );
-  const { content, isError } = AnswerSchema.parse(reply).result;
-  return { texts: content.map(({ text }) => text), isError: isError === true };
-}
+const call = (sessionId: string | undefined, name: string, args: JsonValue) =>
+  callTool(name, args, { sessionId });
 
 function expectOkCall(answer: { texts: string[]; isError: boolean }): void {
   expect(answer.isError, answer.texts[0]).to.equal(false);
@@ -317,18 +294,10 @@ describe("[unit] the design context of a mockup's design system", function () {
       input: z.object({ into: z.string() }),
       run: () => Promise.resolve(textResult('{"ok":true}')),
     });
-    const reply = await answerMcpMessage(
-      { access: "safe", tools: [convert] },
-      {
-        jsonrpc: "2.0",
-        id: 1,
-        method: "tools/call",
-        params: { name: "convert_into", arguments: { into: NAME } },
-      },
-      newSession(),
-    );
-    const texts = AnswerSchema.parse(reply).result.content.map(
-      ({ text }) => text,
+    const { texts } = await callTool(
+      "convert_into",
+      { into: NAME },
+      { sessionId: newSession(), tools: [convert] },
     );
 
     expect(contextOf(texts)).to.contain("| primary | violet |");

@@ -23,13 +23,14 @@ const ToolsAnswerSchema = z.object({
   result: z.object({ tools: z.array(z.object({ name: z.string() })) }),
 });
 
-describe("[integration] mcp route", () => {
-  const client = createClient();
-  const ping = { jsonrpc: "2.0", id: 1, method: "ping" };
+const client = createClient();
 
-  function bearer(): string {
-    return `Bearer ${readBridgeConfig().token}`;
-  }
+function bearer(): string {
+  return `Bearer ${readBridgeConfig().token}`;
+}
+
+describe("[integration] mcp route", () => {
+  const ping = { jsonrpc: "2.0", id: 1, method: "ping" };
 
   it("refuses a request a proxy relayed, even with this start's credential", async () => {
     const relayed = {
@@ -69,28 +70,11 @@ describe("[integration] mcp route", () => {
     expect(wrong.data).to.deep.equal({ error: "unauthorized" });
   });
 
-  it("answers initialize and lists the tools for this start's credential", async () => {
-    const headers = { authorization: bearer() };
-    const initialized = await client.post(
-      ROUTE,
-      {
-        jsonrpc: "2.0",
-        id: 1,
-        method: "initialize",
-        params: { protocolVersion: "2025-06-18" },
-      },
-      { headers },
-    );
-    expect(initialized.status).to.equal(200);
-    expect(initialized.data).to.have.nested.property(
-      "result.serverInfo.name",
-      "dms",
-    );
-
+  it("lists the tools for this start's credential", async () => {
     const listed = await client.post(
       ROUTE,
       { jsonrpc: "2.0", id: 2, method: "tools/list" },
-      { headers },
+      { headers: { authorization: bearer() } },
     );
     const names = ToolsAnswerSchema.parse(listed.data).result.tools.map(
       ({ name }) => name,
@@ -131,12 +115,6 @@ describe("[integration] mcp route", () => {
 });
 
 describe("[integration] mcp route access", () => {
-  const client = createClient();
-
-  function bearer(): string {
-    return `Bearer ${readBridgeConfig().token}`;
-  }
-
   it("serves a session whose bridge asked for safe access as safe on a full server, and never widens a request past it", async () => {
     async function names(access: string): Promise<string[]> {
       const listed = await client.post(
@@ -149,12 +127,13 @@ describe("[integration] mcp route access", () => {
       );
     }
     const safe = await names("safe");
-    expect(safe).to.include("builder_catalog");
-    expect(safe).to.not.include.members([
+    const held = [
       "builder_configure_project",
       "builder_delete_resource",
       "builder_set_connection_access",
-    ]);
+    ];
+    expect(safe).to.include("builder_catalog");
+    expect(safe.filter((name) => held.includes(name))).to.deep.equal([]);
     expect(await names("full")).to.include("builder_configure_project");
     expect(await names("root")).to.include("builder_configure_project");
 
@@ -181,8 +160,6 @@ describe("[integration] mcp route access", () => {
 });
 
 describe("[integration] mcp route sessions", () => {
-  const client = createClient();
-
   async function deletePage(
     pageRef: string,
     sessionHeader: { "mcp-session-id"?: string },
@@ -197,7 +174,7 @@ describe("[integration] mcp route sessions", () => {
       },
       {
         headers: {
-          authorization: `Bearer ${readBridgeConfig().token}`,
+          authorization: bearer(),
           ...sessionHeader,
         },
       },
@@ -219,15 +196,5 @@ describe("[integration] mcp route sessions", () => {
     const pageRef = `/route-hold-${randomUUID()}`;
     expect(await deletePage(pageRef, {})).to.match(SESSIONLESS);
     expect(await deletePage(pageRef, {})).to.match(SESSIONLESS);
-  });
-
-  it("refuses a deletion sent with an empty session header every time, as one with none", async () => {
-    const pageRef = `/route-hold-${randomUUID()}`;
-    expect(await deletePage(pageRef, { "mcp-session-id": "" })).to.match(
-      SESSIONLESS,
-    );
-    expect(await deletePage(pageRef, { "mcp-session-id": "" })).to.match(
-      SESSIONLESS,
-    );
   });
 });

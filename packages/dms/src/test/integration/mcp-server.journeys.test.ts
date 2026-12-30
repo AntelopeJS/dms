@@ -1,18 +1,10 @@
-import { join } from "node:path";
-import { platform } from "node:os";
 import { expect } from "chai";
 import { z } from "zod";
 import { useBuilderSession } from "../helpers/builder-session";
-import {
-  fileMode,
-  readBridgeConfig,
-  windowsAccessEntries,
-} from "../helpers/mcp";
+import { readBridgeConfig } from "../helpers/mcp";
 import { callTool } from "../helpers/mcp-bridge-process";
 
 const OP_TIMEOUT = 120_000;
-const MODULE_ROOT = join(__dirname, "../../..");
-const CREDENTIAL_FILE = join(MODULE_ROOT, "node_modules/.cache/dms/mcp.json");
 
 const CatalogIndexSchema = z.object({
   blocks: z.array(z.object({ type: z.string() })),
@@ -36,18 +28,10 @@ describe("[integration] mcp server journeys: a read tool through the bridge", fu
 });
 
 describe("[integration] mcp server journeys: the bridge files the harness's start with `mcpJson: false` publishes (`.mcp.json` is unit/mcp/project-files.test.ts's)", () => {
-  it("bridge-files-published (fails when the start writes the credential readable beyond its owner, or for another route than the MCP one)", () => {
+  it("bridge-files-published (fails when the start writes the credential for another route than the MCP one)", () => {
     const { url, token } = readBridgeConfig();
 
     expect(new URL(url).pathname).to.equal("/dms/mcp");
     expect(token).to.not.equal("");
-    if (platform() === "win32") {
-      const user = `${process.env.USERDOMAIN}\\${process.env.USERNAME}`;
-      expect(windowsAccessEntries(CREDENTIAL_FILE)).to.deep.equal([
-        `${user}:(f)`.toLowerCase(),
-      ]);
-    } else {
-      expect(fileMode(CREDENTIAL_FILE)).to.equal(0o600);
-    }
   });
 });

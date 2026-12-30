@@ -18,7 +18,7 @@ import {
 export type ActionKind = "add" | "edit" | "archive" | "restore" | "custom";
 
 const DEFAULT_ROW_ID_KEY = "_id";
-const ID_SEPARATOR = "#";
+export const ID_SEPARATOR = "#";
 const CUSTOM_PREFIX = "custom:";
 
 /** The words the dashboard shows on the built-in actions, which an MCP client cannot translate from a key. */
@@ -56,7 +56,6 @@ const ConfirmDialogSchema = z.object({
         id: z.string(),
         label: z.string().optional().catch(undefined),
         required: z.boolean().optional().catch(undefined),
-        type: z.string().optional().catch(undefined),
       }),
     )
     .optional()
@@ -208,9 +207,7 @@ function isGranted(action: ServedRowAction | undefined): boolean {
 }
 
 function configOf(action: ServedRowAction | undefined) {
-  return action === undefined || action === true || action === false
-    ? undefined
-    : action;
+  return action && action !== true ? action : undefined;
 }
 
 /** Whether a dialog marks its action destructive: an `error` tone or a text to type. */
@@ -236,11 +233,7 @@ function customCallOf(action: CustomAction): CustomCall | undefined {
   if (target === undefined) return undefined;
   const method = (target.method ?? "POST").toUpperCase();
   if (isDestructiveCustom(action, method)) return undefined;
-  if (
-    action.bulk !== undefined &&
-    action.bulk !== true &&
-    action.bulk.allMatching === true
-  ) {
+  if (action.bulk && action.bulk !== true && action.bulk.allMatching) {
     return undefined;
   }
   const from =

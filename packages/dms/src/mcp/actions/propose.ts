@@ -1,4 +1,5 @@
 import { randomBytes, randomUUID } from "node:crypto";
+import { ASSISTANT_TOKEN_CLIENT } from "@antelopejs/interface-dms/ai";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { z } from "zod";
 import { type McpActionProposal, McpActionProposalModel } from "../../db";
@@ -11,8 +12,8 @@ import { type JsonObject, JsonObjectSchema } from "../json";
 import { approvesInChat, type McpMember } from "../member";
 import { requestApproval } from "./approval";
 import { canonicalJson } from "./canonical";
-import { type CatalogueAction, catalogueOf } from "./catalogue";
-import { CHAT_TOKEN_CLIENT, PROPOSAL_TTL_MS } from "./constants";
+import { type CatalogueAction, catalogueOf, ID_SEPARATOR } from "./catalogue";
+import { PROPOSAL_TTL_MS } from "./constants";
 import { refuseHiddenFields } from "./hidden";
 import {
   type Drafted,
@@ -26,7 +27,6 @@ import {
 import { ActionRefusal } from "./refusal";
 
 const PROPOSAL_ID_BYTES = 16;
-const ID_SEPARATOR = "#";
 
 /**
  * What one member token's executes are counted under: all of a member's chat
@@ -36,8 +36,8 @@ export function rateKeyOf(member: McpMember): string {
   if (member.binding.kind === "connection") {
     return `connection:${member.binding.connectionId}`;
   }
-  if (member.client === CHAT_TOKEN_CLIENT) {
-    return `${CHAT_TOKEN_CLIENT}:${String(member.user._id)}`;
+  if (member.client === ASSISTANT_TOKEN_CLIENT) {
+    return `${ASSISTANT_TOKEN_CLIENT}:${String(member.user._id)}`;
   }
   return `token:${member.tokenId ?? String(member.user._id)}`;
 }
@@ -65,7 +65,7 @@ export async function findAction(
   actionId: string,
 ): Promise<{ action: CatalogueAction; title?: string }> {
   const [path] = actionId.split(ID_SEPARATOR);
-  const { title, actions } = await pageActions(reader, path ?? "");
+  const { title, actions } = await pageActions(reader, path);
   const action = actions.find((candidate) => candidate.id === actionId);
   if (action === undefined) {
     throw new ActionRefusal(

@@ -94,26 +94,18 @@ export async function listMemberConnections(
 }
 
 /**
- * Revokes the connection when `owns` accepts it: its tokens stop working at once.
+ * Revokes one of the member's own connections: its tokens stop working at once.
  *
- * @throws HTTPResult(404) when there is no such connection, or `owns` refuses it
+ * @throws HTTPResult(404) when there is no such connection, or it belongs to another member
  */
-async function revokeIf(
+export async function revokeMemberConnection(
+  userId: string,
   connectionId: string,
-  owns: (connection: AgentConnection) => boolean,
 ): Promise<{ revoked: true }> {
   const connection = await GetModel(AgentConnectionModel).get(connectionId);
-  if (!connection || !owns(connection)) {
+  if (!connection || connection.userId !== userId) {
     throw new HTTPResult(HTTP_NOT_FOUND, CONNECTION_GONE);
   }
   await revokeAgentConnection(connectionId);
   return { revoked: true };
-}
-
-/** Revokes one of the member's own connections. */
-export function revokeMemberConnection(
-  userId: string,
-  connectionId: string,
-): Promise<{ revoked: true }> {
-  return revokeIf(connectionId, (connection) => connection.userId === userId);
 }

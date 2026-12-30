@@ -1,5 +1,5 @@
 import { getBuilderConfig, setBuilderConfig } from "../../../config";
-import type { JsonObject } from "./json";
+import type { JsonObject } from "../../../mcp/json";
 import { MCP_TOOLS } from "../../../mcp/tools";
 import { createFixture, snapshotFixture } from "../../unit/builder/harness";
 import {

@@ -74,10 +74,7 @@ function outcomeOf(reply: SandboxReply): SandboxOutcome {
 }
 
 function stop(worker: Worker): void {
-  worker.terminate().then(
-    () => undefined,
-    () => undefined,
-  );
+  void worker.terminate().catch(() => undefined);
 }
 
 interface IdleWorker {
@@ -136,7 +133,7 @@ function keepWarm(lane: Lane, worker: Worker): void {
     return;
   }
   const retire = setTimeout(() => {
-    if (lane.idle?.worker === worker) lane.idle = undefined;
+    lane.idle = undefined;
     stop(worker);
   }, COMPUTE_WORKER_IDLE_MS).unref();
   lane.idle = { worker, retire };

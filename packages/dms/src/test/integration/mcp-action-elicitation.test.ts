@@ -21,7 +21,6 @@ import {
   actionId,
   EXECUTES_PER_HOUR,
   execute,
-  HOUR_MS,
   HTTP_ACCEPTED,
   HTTP_FORBIDDEN,
   idOf,
@@ -30,6 +29,7 @@ import {
   proposed,
   RefusalAnswer,
   refusalCode,
+  seedExecutedProposals,
   taskPermissions,
   TEST_TIMEOUT_MS,
   type World,
@@ -146,26 +146,13 @@ async function refusesAnAcceptAfterTheActPermissionIsRevoked(): Promise<void> {
 
 async function leavesADeclinedProposalOutOfTheRateLimit(): Promise<void> {
   const w = await world();
-  const { token } = await archiverWithToken(w);
-  const model = GetModel(McpActionProposalModel, w.tenant);
-  const now = new Date();
-  for (let index = 0; index < EXECUTES_PER_HOUR - 1; index += 1) {
-    await model.insert({
-      _id: `ran-${token.id}-${index}`,
-      revision: "r",
-      userId: "x",
-      rateKey: `token:${token.id}`,
-      actionId: "x",
-      kind: "archive",
-      canonicalInput: "{}",
-      requests: [],
-      preview: {},
-      createdAt: now,
-      expiresAt: new Date(now.getTime() + HOUR_MS),
-      usedAt: now,
-      ranAt: now,
-    });
-  }
+  const { person, token } = await archiverWithToken(w);
+  await seedExecutedProposals(w.tenant, {
+    count: EXECUTES_PER_HOUR - 1,
+    idPrefix: `ran-${token.id}`,
+    userId: person.userId,
+    rateKey: `${CHAT_CLIENT}:${person.userId}`,
+  });
   const session = await elicitingSession(token, "declined-count");
   const archive = await actionId(token.token, AGENT_TASKS_PAGE, "archive");
   const restore = await actionId(token.token, AGENT_TASKS_PAGE, "restore");

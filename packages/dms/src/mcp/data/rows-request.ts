@@ -177,11 +177,8 @@ function showArchived(
     if (asked === null || asked === "active") return undefined;
     throw noArchive();
   }
-  const archived = ArchivedSchema.safeParse(asked ?? "active");
-  if (!archived.success) {
-    throw badRequest("bad_archived", "`archived` is `active` or `archived`.");
-  }
-  if (archived.data === "active") return "false";
+  const archived = ArchivedSchema.parse(asked ?? "active");
+  if (archived === "active") return "false";
   if (!table.archive.canView) {
     throw new DataRefusal(
       HTTP_FORBIDDEN,
@@ -243,16 +240,12 @@ function sourceRequest(
     forwardRange(query, forwarded);
     return { pathAndQuery: withQuery(source.fetchUrl, forwarded) };
   }
-  const range = RangeSchema.safeParse({
-    offset: query.get("offset") ?? undefined,
-    limit: query.get("limit") ?? undefined,
-  });
-  if (!range.success) {
-    throw badRequest("bad_range", "`offset` and `limit` are whole numbers.");
-  }
   return {
     pathAndQuery: withQuery(source.fetchUrl, forwarded),
-    slice: range.data,
+    slice: RangeSchema.parse({
+      offset: query.get("offset") ?? undefined,
+      limit: query.get("limit") ?? undefined,
+    }),
   };
 }
 
