@@ -7,16 +7,7 @@
  * @packageDocumentation
  */
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import {
-  type App,
-  computed,
-  createApp,
-  h,
-  inject,
-  nextTick,
-  provide,
-  ref,
-} from "vue";
+import { type App, computed, createApp, h, nextTick, provide, ref } from "vue";
 import {
   mapRelationBeforeState,
   sameRelationValue,
@@ -46,7 +37,6 @@ let host: HTMLDivElement;
 
 beforeEach(() => {
   vi.stubGlobal("computed", computed);
-  vi.stubGlobal("inject", inject);
   vi.stubGlobal("useI18n", () => ({
     t: (key: string) => key,
     locale: ref("en-GB"),

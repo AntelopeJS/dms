@@ -28,10 +28,10 @@ import {
 } from "../layers/dms-layout/app/entries/composables/general/useGithubStarPrompt";
 import { GITHUB_REPOSITORY_URL } from "../layers/dms-layout/app/entries/utils/github-repository";
 import { useSidePanel } from "../layers/dms-ui/app/composables/useSidePanel";
-import type { useDmsCookie } from "#dms/frontend-module";
 import { stubDmsState } from "./helpers/dms-state-stub";
 import { registerSidePanel } from "../layers/dms-ui/app/composables/useAppSidePanels";
 import { defined } from "./helpers/defined";
+import { sharedDmsCookie } from "./state-stub";
 
 const MINUTE_MS = 60 * 1000;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -143,19 +143,11 @@ beforeEach(async () => {
     () => visibility,
   );
   vi.stubGlobal("localStorage", memoryStorage);
-  vi.stubGlobal("computed", computed);
-  vi.stubGlobal("ref", ref);
   vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
   vi.stubGlobal("useCurrentUser", () => ({ user }));
   const state = new Map<string, Ref<unknown>>();
   stubDmsState(state);
-  vi.stubGlobal(
-    "useDmsCookie",
-    (key: string, options: Parameters<typeof useDmsCookie>[1]) => {
-      if (!state.has(key)) state.set(key, ref(options?.default?.()));
-      return state.get(key);
-    },
-  );
+  vi.stubGlobal("useDmsCookie", sharedDmsCookie<unknown>(state));
   vi.stubGlobal("useDmsUserSession", () => ({
     loggedIn: computed(() => !!user.value),
   }));

@@ -16,7 +16,6 @@ import {
   nextTick,
   ref,
   Suspense,
-  toValue,
   type App,
 } from "vue";
 import CascaderPath from "../layers/dms-ui/app/components/table-view/CascaderPath.vue";
@@ -106,8 +105,10 @@ async function mountCells(values: CellValue[], pageCap?: number) {
   }));
   vi.stubGlobal(
     "useDmsAsyncData",
-    async <T>(key: Parameters<typeof toValue>[0], read: () => Promise<T>) => {
-      toValue(key);
+    async <T>(
+      _key: Parameters<typeof engine.useDmsAsyncData>[0],
+      read: () => Promise<T>,
+    ) => {
       const data = ref<unknown>();
       read()
         .then((result) => (data.value = result))

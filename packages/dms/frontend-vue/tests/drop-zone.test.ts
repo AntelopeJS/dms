@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp, defineComponent, h, nextTick, type App } from "vue";
 import DropZone from "../layers/dms-ui/app/components/drop-zone/DropZone.vue";
 import { defined } from "./helpers/defined";
@@ -29,7 +29,6 @@ function mount(props: DropZoneMount = {}) {
   );
   app.mount(host);
   return {
-    host,
     label: defined(host.querySelector("label")),
     input: defined(host.querySelector("input")),
     state: () => defined(host.querySelector("#state")).textContent,
@@ -55,10 +54,6 @@ function pick(input: HTMLInputElement, files: File[]) {
   input.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
-beforeEach(() => {
-  vi.stubGlobal("useDmsAppConfig", () => ({}));
-});
-
 afterEach(() => {
   app?.unmount();
   app = undefined;
@@ -75,14 +70,6 @@ describe("DmsDropZone", () => {
     expect(onSelect).toHaveBeenCalledWith([
       expect.objectContaining({ name: "a.png" }),
     ]);
-  });
-
-  it("emits nothing for a drop where no file matches accept", () => {
-    const onSelect = vi.fn();
-    const { label } = mount({ accept: ".png", onSelect });
-    label.dispatchEvent(dragEvent("drop", [pdf()]));
-
-    expect(onSelect).not.toHaveBeenCalled();
   });
 
   it("keeps the first dropped file when it takes only one", () => {

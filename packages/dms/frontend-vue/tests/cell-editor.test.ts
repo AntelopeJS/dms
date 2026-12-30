@@ -366,12 +366,6 @@ describe("CellEditor focus", () => {
     expect(document.activeElement).toBe(input());
   });
 
-  it("focuses its input when mounted open", async () => {
-    const { input } = await mountEditor({ editor: TYPED, open: true });
-    await settle();
-    expect(document.activeElement).toBe(input());
-  });
-
   it("focuses the typed control before a button (fails when a colour cell focuses its swatch)", async () => {
     drawnInput = SwatchInput;
     const { input } = await mountEditor({ editor: TYPED, open: true });

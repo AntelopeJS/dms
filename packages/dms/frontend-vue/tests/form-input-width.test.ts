@@ -21,7 +21,6 @@ import {
   isCompactNumberInput,
   isCompactTextInput,
 } from "../layers/dms-ui/app/entries/utils/inputWidth";
-import { isNumber } from "../layers/dms-core/app/utils/type-check";
 import { defined } from "./helpers/defined";
 
 const COMPACT_CLASS = "sm:max-w-44";
@@ -73,7 +72,6 @@ beforeEach(() => {
   vi.stubGlobal("useTranslation", () => ({
     processI18n: (text: string) => text,
   }));
-  vi.stubGlobal("isNumber", isNumber);
   host = document.createElement("div");
   document.body.append(host);
 });

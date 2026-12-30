@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { isObject, isString } from "../layers/dms-core/app/utils/type-check";
+import { isObject } from "../layers/dms-core/app/utils/type-check";
 import {
   type App,
   type Component,
@@ -101,12 +101,6 @@ beforeEach(() => {
   vi.stubGlobal("ref", ref);
   vi.stubGlobal("watch", watch);
   vi.stubGlobal("useFormField", useFormField);
-  vi.stubGlobal("isString", isString);
-  vi.stubGlobal(
-    "isObject",
-    (value: Parameters<typeof isObject>[0]) =>
-      isObject(value) && value !== null,
-  );
   vi.stubGlobal("useI18n", () => ({
     t: (key: string) => key,
     locale: ref("en-GB"),

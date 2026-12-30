@@ -18,13 +18,14 @@ import {
   useFrozenNotice,
 } from "../layers/dms-ui/app/entries/composables/block-preview/useFrozenNotice";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
-import { useRealDataEngine } from "./fixtures/dataEngine";
 import { SpanPassthrough as Plain } from "./helpers/passthrough";
+import { parentIsStudio, parentIsWindow } from "./helpers/preview-frame";
 import {
-  parentIsStudio,
-  parentIsWindow,
-  stubPreviewRuntime,
-} from "./helpers/preview-frame";
+  parentWindow,
+  previewHost,
+  setUpPreview,
+  tearDownPreview,
+} from "./helpers/preview-layout-runtime";
 
 const BLOCK_TYPES: PreviewBlockTypes = {
   Probe: { componentName: "dms-probe" },
@@ -44,9 +45,6 @@ const BUILT_HOLDING = {
   children: [{ id: "mine", type: "Probe" }],
 };
 
-const parentWindow = {
-  postMessage: vi.fn<(message: PreviewOutboundMessage) => void>(),
-};
 const toastAdd = vi.fn();
 const reached = vi.fn();
 let app: App | undefined;
@@ -128,26 +126,21 @@ const ON_PROBE = { clientX: 50, clientY: 120 };
 const ON_BUILT = { clientX: 300, clientY: 250 };
 
 beforeEach(() => {
-  useRealDataEngine();
+  setUpPreview();
   frame = "page";
-  stubPreviewRuntime((name) => BLOCKS.get(name));
+  vi.stubGlobal("resolveDmsComponent", (name: string) => BLOCKS.get(name));
   vi.stubGlobal("useToast", () => ({ add: toastAdd }));
   vi.stubGlobal("useDmsRoute", () => ({ query: { frame } }));
-  parentIsStudio(parentWindow);
-  parentWindow.postMessage.mockClear();
   toastAdd.mockClear();
   reached.mockClear();
-  host = document.createElement("div");
-  document.body.append(host);
+  host = previewHost();
 });
 
 afterEach(() => {
   app?.unmount();
   app = undefined;
-  host.remove();
-  parentIsWindow();
+  tearDownPreview();
   vi.restoreAllMocks();
-  vi.unstubAllGlobals();
 });
 
 describe("a built block in the viewer's page frame", () => {

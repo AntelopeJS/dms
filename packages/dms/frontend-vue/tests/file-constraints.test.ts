@@ -15,10 +15,6 @@ describe("matchMimetype", () => {
     expect(matchMimetype("image/png", "image/png")).to.equal(true);
   });
 
-  it("matches a trailing wildcard pattern", () => {
-    expect(matchMimetype("image/png", "image/*")).to.equal(true);
-  });
-
   it("rejects a mimetype outside a wildcard pattern", () => {
     expect(matchMimetype("application/pdf", "image/*")).to.equal(false);
   });

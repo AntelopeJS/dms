@@ -12,6 +12,7 @@ import {
   mountCalendar,
   one,
   submitForm,
+  typeInto,
   useCalendarHarness,
 } from "./fixtures/calendarHarness";
 import { editSprint, POPOVER_WEEK } from "./fixtures/calendarInteractions";
@@ -121,11 +122,7 @@ describe("the resourceIds field of the details form", () => {
     const seen = route(SPRINT);
     const { el } = await mountCalendar(seen, OPTIONS);
     await editSprint(el);
-    const title = one(el, "[data-form-field=title] input");
-    if (!(title instanceof HTMLInputElement))
-      throw new Error("No title input.");
-    title.value = "Sprint kickoff";
-    title.dispatchEvent(new Event("input", { bubbles: true }));
+    await typeInto(one(el, "[data-form-field=title] input"), "Sprint kickoff");
     await submitForm(el);
     const { patch } = onlyChange(seen.lastPost);
     expect(patch).toMatchObject({ title: "Sprint kickoff" });

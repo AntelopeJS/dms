@@ -31,17 +31,21 @@ export async function provideBlockRuntime(app: vue.App, server = false) {
   return runtime;
 }
 
+export const BLOCK_CONTAINER_GLOBALS = {
+  useModal,
+  useDrawer,
+  useConfirm,
+  useExportJob,
+  useSiteLayout,
+};
+
 export async function installBlockNetwork(
   fetch: Parameters<typeof stubBlockRuntime>[0],
 ) {
   await stubBlockRuntime(fetch);
   for (const [name, value] of Object.entries(vue)) vi.stubGlobal(name, value);
   for (const [name, value] of Object.entries({
-    useModal,
-    useDrawer,
-    useConfirm,
-    useExportJob,
-    useSiteLayout,
+    ...BLOCK_CONTAINER_GLOBALS,
     Color,
     HttpMethod,
   }))

@@ -39,7 +39,6 @@ const BLOCK_TYPES: PreviewBlockTypes = {
   Probe: { componentName: "dms-probe" },
 };
 
-const parentWindow = { postMessage: vi.fn() };
 let app: App | undefined;
 let host: HTMLElement;
 let mounts = 0;
@@ -95,7 +94,7 @@ beforeEach(async () => {
   useRealDataEngine();
   stubRuntime();
   mounts = 0;
-  parentIsStudio(parentWindow);
+  parentIsStudio();
   host = document.createElement("div");
   document.body.append(host);
   const { default: BlockPreview } =

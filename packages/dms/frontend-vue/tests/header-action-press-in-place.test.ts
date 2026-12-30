@@ -60,7 +60,6 @@ beforeEach(() => {
       },
     }),
   }));
-  vi.stubGlobal("servedQuickActions", () => undefined);
   vi.stubGlobal("findPageRoute", () => ({ params: {} }));
   host = document.createElement("div");
   document.body.append(host);

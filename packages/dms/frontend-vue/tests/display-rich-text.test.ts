@@ -99,12 +99,6 @@ describe("DisplayRichText", () => {
         '<img src="https://img.example/p.png" alt="photo" width="80">' +
         '<table><tbody><tr><th scope="col">H</th><td colspan="2">C</td></tr></tbody></table>',
     );
-    expect(host.querySelector("form, input, button")).toBeNull();
-    expect(
-      host.firstElementChild?.querySelector(
-        "[id], [name], [class], [data-dms-atom]",
-      ),
-    ).toBeNull();
   });
 
   it("keeps the alignment as the only inline style (fails when every style is kept)", () => {

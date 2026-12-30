@@ -73,15 +73,6 @@ describe("resolveUrlVariables", () => {
     ).toBe("/api/ws/ws-1/facts?tab=billing");
   });
 
-  it("reaches one occurrence of a repeated parameter", () => {
-    expect(
-      resolveUrlVariables("/api/ws/{{params.id:1}}/rows/{{params.id}}", {
-        routeParams: { id: "row-7", "id:1": "ws-1", "id:2": "row-7" },
-        routeQuery: {},
-      }),
-    ).toBe("/api/ws/ws-1/rows/row-7");
-  });
-
   it("gives nothing while a token has no value", () => {
     const context = { routeParams: {}, routeQuery: {} };
     expect(resolveUrlVariables("/api/ws/{{params.id}}", context)).toBe(

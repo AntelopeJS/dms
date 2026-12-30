@@ -151,6 +151,7 @@ beforeEach(() => {
     clearGuards: vi.fn(),
   }));
   vi.stubGlobal("useDmsRoute", () => reactive({ path: "/" }));
+  vi.stubGlobal("markRaw", <T>(value: T) => value);
 });
 
 afterEach(() => {
@@ -322,7 +323,6 @@ describe("a drawer opened through useDrawer", () => {
       }),
     );
     vi.stubGlobal("useOverlay", () => ({ create }));
-    vi.stubGlobal("markRaw", <T>(value: T) => value);
     const { useDrawer } =
       await import("../layers/dms-ui/app/composables/containers/useDrawer");
     useDrawer().open({ title: "Key", component: SetupEditor, ...options });
@@ -422,7 +422,6 @@ describe("a drawer opened through useDrawer, and its caller's provides", () => {
     const { formFieldInjectionKey } =
       await import("@nuxt/ui/runtime/composables/useFormField.js");
     const opened = shallowRef<DynamicDrawerProps>();
-    vi.stubGlobal("markRaw", <T>(value: T) => value);
     vi.stubGlobal("useOverlay", () => ({
       create: (
         _component: Component,

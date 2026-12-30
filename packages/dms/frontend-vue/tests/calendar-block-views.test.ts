@@ -296,7 +296,6 @@ describe("the legend, the search and a quickFilter narrow the events", () => {
       settle,
     } = await mountCalendar(route(), { views: ["week"], search: true });
     const search = one(el, "input");
-    search.setAttribute("value", "backend");
     Object.assign(search, { value: "backend" });
     search.dispatchEvent(new Event("input", { bubbles: true }));
     await new Promise((resolve) => setTimeout(resolve, 400));

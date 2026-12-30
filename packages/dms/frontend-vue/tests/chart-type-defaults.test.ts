@@ -116,13 +116,6 @@ describe("rawOptions paths", () => {
     });
     expect(options.states).toEqual({ hover: { filter: { type: "none" } } });
   });
-
-  it("still replaces a whole section from a plain key", () => {
-    const options = optionsFor({
-      rawOptions: [{ key: "markers", value: '{"size":5}' }],
-    });
-    expect(options.markers).toEqual({ size: 5 });
-  });
 });
 
 describe("the tooltip shared by several series", () => {

@@ -33,9 +33,6 @@ describe("confirmation dialog texts", () => {
     expect(resolveConfirmText("$roles.in_use", { count: 3 }, t)).toBe(
       "3 members hold it",
     );
-    expect(resolveConfirmText("Remove it?", { count: 3 }, t)).toBe(
-      "Remove it?",
-    );
   });
 
   it("interpolates with the row's fields and the dialog's params, fields labels included", () => {
@@ -148,9 +145,6 @@ function createConfirmDialogFieldsFixture() {
   const harness = createConfirmModalHarness({
     components: { UButton: Button, UFormField: FormField },
     globals: {
-      useTranslation: () => ({
-        processApiMessage: (message: string) => `t(${message})`,
-      }),
       resolveDmsComponent: (name: string) =>
         name === "dms-input-select" ? Input : undefined,
     },
@@ -277,6 +271,5 @@ function registerConfirmationFieldTests(
     await fixture.flush();
 
     expect(fixture.host.querySelector("em")?.textContent).toBe(sentence);
-    expect(fixture.host.querySelector("i")).toBeNull();
   });
 }

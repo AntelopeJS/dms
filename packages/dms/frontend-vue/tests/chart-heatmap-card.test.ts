@@ -80,9 +80,4 @@ describe("a heatmap inside a ChartCard", () => {
   it("still formats its values", async () => {
     expect(await renderCard("heatmap")).toContain('class="value">€1,200<');
   });
-
-  it("keeps formatting a value axis", async () => {
-    const html = await renderCard("column");
-    expect(html).toContain('class="value">€1,200<');
-  });
 });

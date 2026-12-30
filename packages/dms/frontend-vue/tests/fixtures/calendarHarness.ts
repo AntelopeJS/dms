@@ -40,7 +40,7 @@ const { default: CalendarBlock } =
   await import("../../layers/dms-ui/app/components/blocks/CalendarBlock.vue");
 const { default: SaveBar } =
   await import("../../layers/dms-ui/app/components/save-bar/SaveBar.vue");
-const { formatDuration, readTimeSpan } =
+const { readTimeSpan } =
   await import("../../layers/dms-core/app/utils/formatter");
 const { defineShortcuts } =
   await import("@nuxt/ui/runtime/composables/defineShortcuts.js");
@@ -68,7 +68,6 @@ type ContainerProps = ConfirmOptions &
 export interface Overlay {
   confirms: ConfirmOptions[];
   modals: number;
-  drawers: number;
   /** Each drawer and modal opened, in order. */
   opened: OpenedContainer[];
   /** The title of each drawer and modal opened. */
@@ -124,7 +123,6 @@ const width = { current: 1200 };
 const overlay: Overlay = {
   confirms: [],
   modals: 0,
-  drawers: 0,
   opened: [],
   titles: [],
   confirmAnswer: true,
@@ -139,7 +137,6 @@ export function useCalendarHarness(): void {
     vi.setSystemTime(new Date("2026-10-26T08:00:00Z"));
     overlay.confirms.length = 0;
     overlay.modals = 0;
-    overlay.drawers = 0;
     overlay.opened.length = 0;
     overlay.titles.length = 0;
     overlay.confirmAnswer = true;
@@ -206,8 +203,7 @@ function recordingOverlay() {
           overlay.titles.push(setup.props.title ?? "");
           const kind = name.includes("Drawer") ? "drawer" : "modal";
           overlay.opened.push({ kind, props: setup.props, patches });
-          if (kind === "drawer") overlay.drawers += 1;
-          else overlay.modals += 1;
+          if (kind === "modal") overlay.modals += 1;
           if (setup.props.componentOptions?.kind !== undefined)
             return overlay.scopeAnswer;
           return closed.promise;
@@ -293,7 +289,6 @@ export async function mountCalendar(
   }));
   vi.stubGlobal("ResizeObserver", FixedWidthObserver);
   vi.stubGlobal("CSS", { escape: (v: string) => v.replace(/[^\w-]/g, "\\$&") });
-  vi.stubGlobal("formatDuration", formatDuration);
   vi.stubGlobal("readTimeSpan", readTimeSpan);
   vi.stubGlobal("markRaw", markRaw);
   vi.stubGlobal("useOverlay", recordingOverlay);
@@ -416,7 +411,7 @@ class TestPointerEvent extends MouseEvent {
   }
 }
 
-interface Point {
+export interface Point {
   x: number;
   y: number;
 }
@@ -455,20 +450,17 @@ const rectangle = (left: number, top: number, w: number, h: number) =>
     toJSON: () => ({}),
   }) satisfies DOMRect;
 
-/** The geometry of a time grid: `width` pixels wide, `hourHeight` pixels an hour, from the page's corner. */
-export function stubGridGeometry(
-  el: HTMLElement,
-  geometry = { width: 1056, hourHeight: 48 },
-): void {
-  const box = rectangle(0, 0, geometry.width, geometry.hourHeight * 24);
+const GUTTER = 56;
+const GRID = { width: 1056, hourHeight: 48 };
+
+/** The geometry of a time grid: `GRID.width` pixels wide, `GRID.hourHeight` pixels an hour, from the page's corner. */
+export function stubGridGeometry(el: HTMLElement): void {
+  const box = rectangle(0, 0, GRID.width, GRID.hourHeight * 24);
   const body = one(el, "[data-calendar-grid-body]");
   body.getBoundingClientRect = () => box;
   const scroller = body.parentElement?.parentElement;
   if (scroller) scroller.getBoundingClientRect = () => box;
 }
-
-const GUTTER = 56;
-const GRID = { width: 1056, hourHeight: 48 };
 
 /** The point of a grid of `columns` columns at `minutes` into its `index`th column (0 is the first). */
 export function gridPoint(
@@ -488,7 +480,6 @@ export function weekPoint(day: number, minutes: number): Point {
   return gridPoint(7, day, minutes);
 }
 
-/** A click on `target` at a point. */
 export async function clickAt(target: Element, point: Point): Promise<void> {
   target.dispatchEvent(
     new MouseEvent("click", {
@@ -514,7 +505,6 @@ export async function typeInto(
   await settle();
 }
 
-/** Submits the form of the open details. */
 export async function submitForm(el: ParentNode): Promise<void> {
   one(el, "[data-calendar-event-form]").dispatchEvent(
     new Event("submit", { bubbles: true, cancelable: true }),
@@ -531,7 +521,6 @@ export function toastOffering(label: string): Toast {
   return found;
 }
 
-/** Presses the button `label` of a toast. */
 export async function pressToast(toast: Toast, label: string): Promise<void> {
   const action = toast.actions?.find((candidate) => candidate.label === label);
   if (!action) throw new Error(`The toast has no ${label} button.`);
@@ -562,7 +551,6 @@ export function onePress(
 const TIMELINE_NAME_WIDTH = 200;
 const TIMELINE_TRACK_WIDTH = 1000;
 const TIMELINE_ROW_HEIGHT = 44;
-const TIMELINE_GROUP_HEIGHT = 32;
 
 /** The geometry of a timeline: the resource column, then a track 1000 pixels wide, from the page's corner. */
 export function stubTimelineGeometry(el: HTMLElement, height = 600): void {
@@ -580,21 +568,17 @@ export function stubTimelineGeometry(el: HTMLElement, height = 600): void {
 
 /**
  * The point of a timeline row, `share` of the way into the `column`th of
- * `columns` columns. `resourceRows` rows of one lane and `groupRows` group
- * headers lie above it.
+ * `columns` columns. `resourceRows` rows of one lane lie above it.
  */
 export function timelinePoint(
   columns: number,
   column: number,
   share: number,
-  rows: { resourceRows: number; groupRows?: number },
+  rows: { resourceRows: number },
 ): Point {
   return {
     x:
       TIMELINE_NAME_WIDTH + (TIMELINE_TRACK_WIDTH * (column + share)) / columns,
-    y:
-      rows.resourceRows * TIMELINE_ROW_HEIGHT +
-      (rows.groupRows ?? 0) * TIMELINE_GROUP_HEIGHT +
-      TIMELINE_ROW_HEIGHT / 2,
+    y: rows.resourceRows * TIMELINE_ROW_HEIGHT + TIMELINE_ROW_HEIGHT / 2,
   };
 }

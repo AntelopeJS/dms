@@ -1,5 +1,4 @@
 import { HttpMethod } from "../layers/dms-core/app/types/http";
-import { isString } from "../layers/dms-core/app/utils/type-check";
 import { formSubmitEvent } from "./helpers/form-submit-event";
 import {
   readOnlyFailure,
@@ -64,7 +63,6 @@ beforeEach(() => {
   vi.stubGlobal("computed", computed);
   vi.stubGlobal("ref", ref);
   vi.stubGlobal("watch", watch);
-  vi.stubGlobal("isString", isString);
   vi.stubGlobal("HttpMethod", HttpMethod);
   vi.stubGlobal("Color", {
     error: "error",

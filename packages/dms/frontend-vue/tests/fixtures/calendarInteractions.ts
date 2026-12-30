@@ -5,6 +5,7 @@ import {
   one,
   stubGridGeometry,
   weekPoint,
+  type Point,
 } from "./calendarHarness";
 
 /** Week view with event details in a popover, shared by form tests. */
@@ -25,13 +26,18 @@ export async function editSprint(el: HTMLElement): Promise<void> {
   await clickAt(one(el, "[data-calendar-details-edit]"), { x: 0, y: 0 });
 }
 
+/** Stubs the grid geometry and clicks the grid body at `point`. */
+export async function clickGridAt(
+  el: HTMLElement,
+  point: Point,
+): Promise<void> {
+  stubGridGeometry(el);
+  await clickAt(one(el, "[data-calendar-grid-body]"), point);
+}
+
 /** Stubs the week grid geometry and clicks Tuesday at 15:10 to open a new-event form. */
 export async function clickTuesdaySlot(el: HTMLElement): Promise<void> {
-  stubGridGeometry(el);
-  await clickAt(
-    one(el, "[data-calendar-grid-body]"),
-    weekPoint(1, 15 * 60 + 10),
-  );
+  await clickGridAt(el, weekPoint(1, 15 * 60 + 10));
 }
 
 /** Stubs the week grid geometry and drags `e1` from Monday 09:10 to Tuesday 11:10. */

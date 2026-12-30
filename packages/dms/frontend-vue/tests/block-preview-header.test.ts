@@ -13,11 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import PreviewPageHeader from "../layers/dms-layout/app/entries/components/layout/PreviewPageHeader";
 import PreviewTopBar from "../layers/dms-layout/app/entries/components/layout/PreviewTopBar";
 import { registerHeaderAction } from "../layers/dms-layout/app/composables/useHeaderActions";
-import {
-  previewHeader,
-  previewHeaderSelected,
-  previewNavigation,
-} from "../layers/dms-ui/app/entries/composables/block-preview/previewNavigation";
+import { previewHeaderSelected } from "../layers/dms-ui/app/entries/composables/block-preview/previewNavigation";
 import { detach } from "../layers/dms-ui/app/entries/composables/detach";
 import {
   PREVIEW_CHANNEL,
@@ -28,13 +24,13 @@ import {
   type PreviewOutboundMessage,
   type PreviewRenderMessage,
 } from "../layers/dms-ui/app/entries/utils/blockPreview";
-import { useRealDataEngine } from "./fixtures/dataEngine";
 import { stubDmsState } from "./helpers/dms-state-stub";
 import {
-  parentIsStudio,
-  parentIsWindow,
-  stubPreviewRuntime,
-} from "./helpers/preview-frame";
+  parentWindow,
+  previewHost,
+  setUpPreview,
+  tearDownPreview,
+} from "./helpers/preview-layout-runtime";
 
 const sidebarState = new Map<string, Ref<unknown>>();
 
@@ -56,9 +52,6 @@ const HEADER: PreviewHeader = {
 const confirm = vi.fn<(options: { title: string }) => Promise<boolean>>();
 const navigateDms = vi.fn<(url: string) => Promise<void>>();
 
-const parentWindow = {
-  postMessage: vi.fn<(message: PreviewOutboundMessage) => void>(),
-};
 let app: App | undefined;
 let host: HTMLElement;
 
@@ -108,7 +101,8 @@ const UBreadcrumb: FunctionalComponent<{
 UBreadcrumb.props = ["items"];
 
 function stubRuntime(): void {
-  stubPreviewRuntime((name) =>
+  vi.stubGlobal("useDmsRoute", () => ({ query: {} }));
+  vi.stubGlobal("resolveDmsComponent", (name: string) =>
     name === "DmsPreviewPageHeader"
       ? PreviewPageHeader
       : name === "dms-probe"
@@ -118,7 +112,6 @@ function stubRuntime(): void {
   stubDmsState(sidebarState);
   vi.stubGlobal("useDmsCookie", () => ref(false));
   vi.stubGlobal("useConfirm", () => ({ confirm }));
-  vi.stubGlobal("useAuthFetch", () => ({ $authFetch: vi.fn() }));
   vi.stubGlobal("useApiErrorPresenter", () => ({ presentError: vi.fn() }));
   vi.stubGlobal("navigateDms", navigateDms);
   vi.stubGlobal("useDmsAppConfig", () => ({
@@ -177,26 +170,19 @@ async function mountPreview(header?: PreviewHeader): Promise<void> {
 }
 
 beforeEach(() => {
-  useRealDataEngine();
+  setUpPreview();
   stubRuntime();
-  parentIsStudio(parentWindow);
-  parentWindow.postMessage.mockClear();
   confirm.mockReset();
   navigateDms.mockReset();
-  host = document.createElement("div");
-  document.body.append(host);
+  host = previewHost();
 });
 
 afterEach(() => {
   app?.unmount();
   app = undefined;
-  host.remove();
-  previewHeader.value = undefined;
   previewHeaderSelected.value = false;
-  previewNavigation.value = undefined;
   sidebarState.clear();
-  parentIsWindow();
-  vi.unstubAllGlobals();
+  tearDownPreview();
 });
 
 describe("the page header a mockup draws", () => {

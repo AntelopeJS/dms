@@ -48,7 +48,6 @@ const { default: BlockPreview } =
 const { default: RecursiveComponent } =
   await import("../layers/dms-ui/app/components/RecursiveComponent.vue");
 
-const parentWindow = { postMessage: vi.fn() };
 let app: App | undefined;
 let host: HTMLElement;
 
@@ -127,7 +126,7 @@ beforeEach(async () => {
   );
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   stubDmsState(new Map());
-  parentIsStudio(parentWindow);
+  parentIsStudio();
   host = document.createElement("div");
   document.body.append(host);
   app = createApp(BlockPreview, { embed: true, blockTypes: BLOCK_TYPES });

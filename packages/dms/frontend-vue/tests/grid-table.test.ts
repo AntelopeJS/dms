@@ -2,7 +2,7 @@
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { compile } from "tailwindcss";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp, defineComponent, h, type App } from "vue";
 import GridTable from "../layers/dms-ui/app/components/grid-table/GridTable.vue";
 import { defined } from "./helpers/defined";
@@ -89,10 +89,6 @@ function mount({ table = {}, row = {}, thead = false, thClass }: GridMount) {
   app.mount(host);
   return host;
 }
-
-beforeEach(() => {
-  vi.stubGlobal("useDmsAppConfig", () => ({}));
-});
 
 afterEach(() => {
   app?.unmount();

@@ -167,8 +167,7 @@ describe("moving an event on a timeline by hour", () => {
       resourceIds: ["room-a"],
     };
     const seen = route(trip);
-    const { el } = await mountCalendar(seen, timeline({ ...BY_HOUR, days: 2 }));
-    stubTimelineGeometry(el);
+    const el = await mounted(seen, timeline({ ...BY_HOUR, days: 2 }));
     await dragThrough(
       chip(el, "room-a", "trip"),
       timelinePoint(8, 1, 0.5, { resourceRows: 0 }),

@@ -17,9 +17,7 @@ import {
   inject,
   nextTick,
   onBeforeUnmount,
-  onScopeDispose,
   ref,
-  shallowReactive,
   useId,
   watch,
 } from "vue";
@@ -79,8 +77,6 @@ beforeEach(() => {
   vi.stubGlobal("inject", inject);
   vi.stubGlobal("useId", useId);
   vi.stubGlobal("onBeforeUnmount", onBeforeUnmount);
-  vi.stubGlobal("onScopeDispose", onScopeDispose);
-  vi.stubGlobal("shallowReactive", shallowReactive);
   vi.stubGlobal("CONTENT_LANGUAGE_HEADER", "x-content-language");
   stubApiData(authFetch);
   vi.stubGlobal("useUploadWithProgress", () => ({

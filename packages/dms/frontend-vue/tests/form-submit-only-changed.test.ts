@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { computed, effectScope, ref, watch, type EffectScope } from "vue";
 import { HttpMethod } from "../layers/dms-core/app/types/http";
-import { isString } from "../layers/dms-core/app/utils/type-check";
 import { formSubmitEvent } from "./helpers/form-submit-event";
 import {
   collectSubmitData,
@@ -27,7 +26,6 @@ const FIELDS = ["status", "notes", "owner"].map((id) => ({
   label: id,
   component: { componentName: "DmsInputText" },
 }));
-/** The row as it was loaded, before a colleague changed its status. */
 const LOADED_ROW = { status: "open", notes: "First call", owner: "ana" };
 
 function setupForm(
@@ -72,10 +70,8 @@ beforeEach(() => {
   vi.stubGlobal("ref", ref);
   vi.stubGlobal("watch", watch);
   vi.stubGlobal("HttpMethod", HttpMethod);
-  vi.stubGlobal("isString", isString);
   vi.stubGlobal("Color", { error: "error", success: "success", info: "info" });
   vi.stubGlobal("CONTENT_LANGUAGE_HEADER", "Content-Language");
-  vi.stubGlobal("useToast", () => ({ add: vi.fn() }));
   vi.stubGlobal("useAuthFetch", () => ({ $authFetch: authFetch }));
   vi.stubGlobal("useDataTypes", () => ({ getDataType }));
   vi.stubGlobal("useTranslation", () => ({
@@ -95,11 +91,9 @@ beforeEach(() => {
         typeof import("../layers/dms-core/app/composables/watch/useWatch").useWatch
       >
     ) => ({
-      isLoading: ref(false),
       state: ref({ ...initial }),
     }),
   );
-  vi.stubGlobal("navigateDms", vi.fn());
 });
 
 afterEach(() => {
