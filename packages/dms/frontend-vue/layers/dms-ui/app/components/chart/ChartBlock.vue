@@ -16,6 +16,7 @@ import {
   resolveBlockState,
   useBlockStateAttributes,
 } from "../../build/composables/blocks/blockDataState";
+import { useWatchSource } from "../../build/composables/blocks/useWatchSource";
 import {
   chartFrameHeight,
   useApexChart,
@@ -34,7 +35,6 @@ import {
 } from "../../composables/chart/localizeSeries";
 import {
   CHART_EVENT_NAMES,
-  isSegmentChart,
   readPointValue,
   type ChartClickPayload,
 } from "../../composables/chart/events";
@@ -129,12 +129,6 @@ const nestedContext = inject<NestedChartContext | null>(
 
 const { processI18n } = useTranslation();
 const { sendComponentEvent } = useComponentEvent(props.componentId);
-const { state: watchState } = useWatch(
-  props.watchActions || [],
-  props.componentId,
-);
-
-const watchKey = computed(() => JSON.stringify(watchState.value));
 useThemeRevision();
 
 const isCircular = computed(() => CIRCULAR_CHART_TYPES.includes(props.type));
@@ -162,16 +156,13 @@ const staticDonut = computed<DonutRecord[]>(() => {
   );
 });
 
-const isNested = computed(() => !!nestedContext);
-
 const { data, isLoading, error, refresh } = useChartFetch<ChartResponse>({
-  fetchUrl: isNested.value ? undefined : props.fetchUrl,
+  fetchUrl: nestedContext ? undefined : props.fetchUrl,
   fetchUrlMethod: props.fetchUrlMethod,
   routeParams: () => props.routeParams,
   periodScope: props.periodScope,
   realtimeTopic: props.realtimeTopic,
-  staticData: null,
-  watchSource: () => watchKey.value,
+  watchSource: useWatchSource(props),
 });
 
 const seriesFromCtx = computed<ChartSeries[]>(() => {
@@ -247,7 +238,7 @@ function emitDataClick(
   _ctx: Parameters<ApexClickHandler>[1],
   opts: { dataPointIndex: number; seriesIndex: number },
 ) {
-  const isSegment = isSegmentChart(props.type);
+  const isSegment = isCircular.value;
   const payload = isSegment
     ? buildCircularClickPayload(opts)
     : buildXyClickPayload(opts);
@@ -324,8 +315,6 @@ const apex = useApexChart(() => ({
   onDataPointClick: emitDataClick,
 }));
 
-const heightInPx = computed(() => props.height);
-
 const frameHeight = computed(() =>
   chartFrameHeight(props.height, isCircular.value),
 );
@@ -340,13 +329,8 @@ const isAwaitingData = computed(() =>
 
 const isRefreshing = computed(() => hasData.value && isAwaitingData.value);
 
-/** The first load failed; a nested chart leaves it to its card. */
 const hasError = computed(
-  () =>
-    !nestedContext &&
-    !isLoading.value &&
-    data.value === null &&
-    Boolean(error.value),
+  () => !isLoading.value && data.value === null && Boolean(error.value),
 );
 
 const notFound = computed(() =>
@@ -356,7 +340,7 @@ const notFound = computed(() =>
 const blockAttributes = useBlockStateAttributes("Chart", () =>
   resolveBlockState({
     loading: isAwaitingData.value,
-    failed: !nestedContext && Boolean(error.value),
+    failed: Boolean(error.value),
     hasContent: isCircular.value
       ? finalDonutData.value.some((record) => record.value !== 0)
       : hasDrawablePoints(finalSeries.value),
@@ -410,7 +394,7 @@ const cardUi = atomTheme("card", DMS_CARD)();
         <DmsApexChartHost
           :class="!isDrawn && 'invisible'"
           :apex-type="apex.apexType.value"
-          :height="heightInPx"
+          :height="height"
           :options="apex.options.value"
           :series="apex.series.value"
           @drawn="isDrawn = true"

@@ -37,14 +37,8 @@ interface NavCardProps {
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<NavCardProps>(), {
-  description: undefined,
   iconTone: "primary",
-  state: undefined,
   stateTone: "neutral",
-  tag: undefined,
-  badge: undefined,
-  badgeTone: undefined,
-  readout: undefined,
 });
 const attrs = useAttrs();
 

@@ -27,9 +27,6 @@ interface ChoiceCardsProps {
 const DEFAULT_COLUMNS = 2;
 
 const props = withDefaults(defineProps<ChoiceCardsProps>(), {
-  id: undefined,
-  multiple: false,
-  disabled: false,
   columns: DEFAULT_COLUMNS,
 });
 const model = defineModel<ChoiceValue | ChoiceValue[] | null | undefined>();

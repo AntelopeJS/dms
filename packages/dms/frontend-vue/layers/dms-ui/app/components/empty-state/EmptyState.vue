@@ -43,13 +43,8 @@ interface EmptyStateSlots {
 }
 
 const props = withDefaults(defineProps<EmptyStateProps>(), {
-  description: undefined,
   variant: "no-data",
-  icon: undefined,
-  tone: undefined,
-  hatched: false,
   size: "md",
-  actions: undefined,
 });
 const slots = defineSlots<EmptyStateSlots>();
 

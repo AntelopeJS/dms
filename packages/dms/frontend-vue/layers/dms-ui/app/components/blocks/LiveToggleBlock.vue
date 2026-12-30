@@ -36,8 +36,6 @@ const props = withDefaults(defineProps<LiveToggleBlockProps>(), {
   align: "right",
   showUpdatedAt: true,
   variant: "segmented",
-  size: undefined,
-  missedLabel: undefined,
 });
 
 const DIRECT = "direct";

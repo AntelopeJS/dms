@@ -69,8 +69,6 @@ const props = withDefaults(
     componentId?: string;
   }>(),
   {
-    tree: undefined,
-    blockTypes: undefined,
     embed: false,
     padding: false,
     pageId: "dms-preview",

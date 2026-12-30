@@ -26,12 +26,7 @@ interface DropZoneSlots {
   default?: (props: { dragging: boolean }) => ReturnType<Slot>;
 }
 
-const props = withDefaults(defineProps<DropZoneProps>(), {
-  accept: undefined,
-  multiple: false,
-  disabled: false,
-  class: undefined,
-});
+const props = defineProps<DropZoneProps>();
 const emit = defineEmits<{
   /** The files chosen in the picker, or dropped and matching `accept`. */
   select: [files: File[]];
@@ -66,11 +61,6 @@ const ui = computed(() =>
   dropZone({ dragging: dragging.value, disabled: props.disabled }),
 );
 
-function stopDragging() {
-  depth = 0;
-  dragging.value = false;
-}
-
 function onDragEnter() {
   if (props.disabled) return;
   depth += 1;
@@ -84,7 +74,8 @@ function onDragLeave() {
 }
 
 function onDrop(event: DragEvent) {
-  stopDragging();
+  depth = 0;
+  dragging.value = false;
   if (props.disabled) return;
   const accepted: File[] = [];
   const refused: File[] = [];

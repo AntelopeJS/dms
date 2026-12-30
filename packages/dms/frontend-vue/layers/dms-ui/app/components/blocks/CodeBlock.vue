@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import DmsBlockStatus from "../../build/components/blocks/BlockStatus.vue";
+import { useWatchSource } from "../../build/composables/blocks/useWatchSource";
 import { useChartFetch } from "../../composables/chart/useChartFetch";
 import { readFetchNotFound } from "../../build/utils/fetchNotFound";
 import { PLAIN_CODE_LANGUAGE } from "../../build/utils/codeLanguages";
-import { useWatch } from "../../../../dms-core/app/composables/watch/useWatch";
 import { useComposedText } from "../../../../dms-core/app/composables/translation/useComposedText";
 import type { DefaultComponentProps } from "../../../../dms-core/app/types/component";
 import type { BlockText } from "../../../../dms-core/app/types/composed-text";
@@ -29,28 +29,19 @@ interface CodeBlockProps extends DefaultComponentProps {
 
 const props = withDefaults(defineProps<CodeBlockProps>(), {
   code: "",
-  language: undefined,
   copy: true,
-  title: undefined,
-  maxLines: undefined,
   wrap: false,
-  fetchUrl: undefined,
-  fetchUrlMethod: undefined,
 });
 
 const SKELETON_LINE_WIDTHS = ["w-2/3", "w-1/2", "w-3/4"];
 
 const { processText } = useComposedText();
-const { state: watchState } = useWatch(
-  props.watchActions || [],
-  props.componentId,
-);
 
 const { data, isLoading, error, refresh } = useChartFetch<CodeBlockResponse>({
   fetchUrl: props.fetchUrl,
   fetchUrlMethod: props.fetchUrlMethod,
   routeParams: () => props.routeParams,
-  watchSource: () => JSON.stringify(watchState.value),
+  watchSource: useWatchSource(props),
 });
 
 const code = computed(() => data.value?.code ?? props.code);

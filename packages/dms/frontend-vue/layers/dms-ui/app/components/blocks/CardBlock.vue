@@ -30,11 +30,7 @@ interface CardBlockSlots {
 }
 
 const props = withDefaults(defineProps<CardBlockProps>(), {
-  title: undefined,
-  count: undefined,
-  description: undefined,
   actions: () => [],
-  footer: undefined,
   padded: true,
   variant: "default",
 });

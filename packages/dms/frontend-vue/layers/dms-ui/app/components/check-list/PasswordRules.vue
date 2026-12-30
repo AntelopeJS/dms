@@ -25,12 +25,10 @@ interface PasswordRulesSlots {
 const props = withDefaults(defineProps<PasswordRulesProps>(), {
   password: "",
   variant: "meter",
-  listId: undefined,
 });
 defineSlots<PasswordRulesSlots>();
 
 const METER_BAR_COUNT = 4;
-const METER_BARS = Array.from({ length: METER_BAR_COUNT }, (_, i) => i);
 
 /** Verdict per number of rules met, index = score. */
 const VERDICT_KEYS: readonly [string, ...string[]] = [
@@ -80,7 +78,6 @@ const verdictKey = computed(() => VERDICT_KEYS[score.value] ?? VERDICT_KEYS[0]);
 </script>
 
 <template>
-  <!-- v2 .pw: the sign-up rules, live as the new password is typed. -->
   <DmsCheckList
     v-if="isSummary"
     :id="props.listId"
@@ -119,13 +116,12 @@ const verdictKey = computed(() => VERDICT_KEYS[score.value] ?? VERDICT_KEYS[0]);
   </DmsCheckList>
 
   <div v-else class="grid gap-2">
-    <!-- v2 .au-strength: four 4px bars filling with the rules met. -->
     <div class="grid grid-cols-4 gap-1" aria-hidden="true">
       <span
-        v-for="bar in METER_BARS"
+        v-for="bar in METER_BAR_COUNT"
         :key="bar"
         class="rounded-pill h-1 transition-colors"
-        :class="bar < litMeterBars ? 'bg-(--dms-accent-fill)' : 'bg-accented'"
+        :class="bar <= litMeterBars ? 'bg-(--dms-accent-fill)' : 'bg-accented'"
       />
     </div>
     <!-- v2 .ob-rules: the checklist is the error message. -->

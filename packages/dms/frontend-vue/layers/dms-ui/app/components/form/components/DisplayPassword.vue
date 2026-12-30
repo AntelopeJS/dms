@@ -8,12 +8,7 @@ const { t } = useI18n();
 
 const PASSWORD_MASK = "••••••••";
 
-const isEmpty = computed(
-  () =>
-    props.modelValue === undefined ||
-    props.modelValue === null ||
-    props.modelValue === "",
-);
+const isEmpty = computed(() => !props.modelValue);
 </script>
 
 <template>

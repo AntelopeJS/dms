@@ -35,15 +35,9 @@ interface Slots {
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  icon: undefined,
   iconColor: "neutral",
-  title: undefined,
-  subtitle: undefined,
-  detail: undefined,
-  trailing: undefined,
   mono: false,
   unread: false,
-  to: undefined,
   interactive: true,
   wrap: false,
 });

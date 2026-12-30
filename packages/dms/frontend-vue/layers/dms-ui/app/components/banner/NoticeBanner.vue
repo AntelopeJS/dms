@@ -35,9 +35,6 @@ interface BannerSlots {
 }
 
 const props = withDefaults(defineProps<BannerProps>(), {
-  title: undefined,
-  description: undefined,
-  icon: undefined,
   tone: "warning",
   size: "md",
   dismissible: false,

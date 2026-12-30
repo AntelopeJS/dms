@@ -13,7 +13,6 @@ import {
   toCalendarDate,
   type CalendarDate,
 } from "@internationalized/date";
-import { reactivePick } from "@vueuse/core";
 import { useFormField } from "@nuxt/ui/composables/useFormField";
 import { useControlError } from "../../../composables/form/useControlError";
 import { toCalendarDay } from "../../../build/utils/calendarDay";
@@ -137,10 +136,9 @@ function isDateRangeValue(
 
 function convertModelValue(value: DateValue): DateValue {
   if (props.range && Array.isArray(value)) {
-    const rangeValue = { start: value[0], end: value[1] };
     return {
-      start: convertToCalendarDate(rangeValue.start),
-      end: convertToCalendarDate(rangeValue.end),
+      start: convertToCalendarDate(value[0]),
+      end: convertToCalendarDate(value[1]),
     };
   }
   if (isString(value)) {
@@ -281,7 +279,6 @@ function forwardEmit(event: EmitEvent, value: EmitValue): void {
 }
 
 const forwarded = useForwardPropsEmits(convertedProps, wrappedEmits);
-const buttonProps = reactivePick(props, "disabled");
 
 function formatDateLabel(
   value: Parameters<typeof formatDate>[0],
@@ -295,14 +292,9 @@ function formatDateLabel(
 }
 
 const label = computed(() => {
-  const value: unknown = modelValue.value;
-  if (props.range && Array.isArray(value)) {
-    return (
-      [formatDateLabel(value[0]), formatDateLabel(value[1])]
-        .filter(Boolean)
-        .join(" – ") || undefined
-    );
-  }
+  const raw: unknown = modelValue.value;
+  const value =
+    props.range && Array.isArray(raw) ? { start: raw[0], end: raw[1] } : raw;
   if (Array.isArray(value)) {
     return value.map(formatDateLabel).filter(Boolean).join(", ") || undefined;
   }
@@ -328,7 +320,7 @@ const label = computed(() => {
         label: label ? 'truncate text-highlighted' : 'truncate text-dimmed',
       }"
       v-bind="{
-        ...buttonProps,
+        disabled: props.disabled,
         'aria-invalid': invalid || undefined,
         ...ariaAttrs,
       }"

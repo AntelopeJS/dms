@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, useSlots } from "vue";
+import CanvasToolbarSeparator from "../../build/components/flow-canvas/CanvasToolbarSeparator.vue";
 import { zoomPercent, type CanvasZoomControls } from "./canvasCamera";
 import type { CanvasToolName } from "./useCanvasTool";
 import { useCanvasKeyLabels } from "./useCanvasKeyLabels";
@@ -92,11 +93,7 @@ const fitText = computed(() => props.fitLabel ?? t("dms.flow_canvas.fit"));
       </UTooltip>
     </div>
     <template v-if="hasHistory">
-      <div
-        class="bg-accented h-5 w-px"
-        role="separator"
-        aria-orientation="vertical"
-      />
+      <CanvasToolbarSeparator />
       <div class="flex items-center gap-0.5">
         <UTooltip :text="t('dms.flow_canvas.undo')" :kbds="keysOf('undo')">
           <UButton
@@ -127,18 +124,10 @@ const fitText = computed(() => props.fitLabel ?? t("dms.flow_canvas.fit"));
       </div>
     </template>
     <template v-if="slots.default">
-      <div
-        class="bg-accented h-5 w-px"
-        role="separator"
-        aria-orientation="vertical"
-      />
+      <CanvasToolbarSeparator />
       <slot />
     </template>
-    <div
-      class="bg-accented h-5 w-px"
-      role="separator"
-      aria-orientation="vertical"
-    />
+    <CanvasToolbarSeparator />
     <div
       class="flex items-center gap-0.5"
       role="group"
@@ -186,11 +175,7 @@ const fitText = computed(() => props.fitLabel ?? t("dms.flow_canvas.fit"));
         />
       </UTooltip>
     </div>
-    <div
-      class="bg-accented h-5 w-px"
-      role="separator"
-      aria-orientation="vertical"
-    />
+    <CanvasToolbarSeparator />
     <UTooltip :text="fitText" :kbds="keysOf('fit_all')">
       <UButton
         size="sm"

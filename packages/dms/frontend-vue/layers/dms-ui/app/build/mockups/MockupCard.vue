@@ -163,7 +163,7 @@ const menu = computed(() => [
       >
         {{
           t(
-            "dms.mockup.card_comments",
+            "dms.mockup.open_comments",
             { count: mockup.openComments },
             mockup.openComments,
           )

@@ -53,7 +53,7 @@ const isOpen = computed({
           data-dms-mockup-copy-prompt
           @click="prompt && copyText(prompt.prompt, true)"
         >
-          {{ isCopied(true) ? t("dms.mockup.copied") : t("dms.mockup.copy") }}
+          {{ isCopied(true) ? t("dms.button.copied") : t("dms.button.copy") }}
         </UButton>
       </div>
     </template>

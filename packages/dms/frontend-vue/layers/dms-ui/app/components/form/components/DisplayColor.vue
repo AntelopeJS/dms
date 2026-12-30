@@ -8,12 +8,7 @@ interface DisplayColorProps {
 const props = defineProps<DisplayColorProps>();
 const { t } = useI18n();
 
-const isEmpty = computed(
-  () =>
-    props.modelValue === undefined ||
-    props.modelValue === null ||
-    props.modelValue === "",
-);
+const isEmpty = computed(() => !props.modelValue);
 </script>
 
 <template>

@@ -34,8 +34,6 @@ const props = withDefaults(defineProps<Props>(), {
   variant: "default",
   interactive: false,
   selected: false,
-  title: undefined,
-  count: undefined,
 });
 
 const slots = defineSlots<Slots>();

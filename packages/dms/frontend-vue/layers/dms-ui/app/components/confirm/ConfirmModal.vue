@@ -11,6 +11,7 @@ import {
   type FunctionalComponent,
 } from "vue";
 import { DialogDescription, DialogTitle } from "reka-ui";
+import DmsFormErrorText from "../../build/components/form/FormErrorText.vue";
 import DmsModalEscHint from "../../build/components/modal/ModalEscHint.vue";
 import {
   ConfirmActionError,
@@ -95,22 +96,10 @@ interface ConfirmModalEmits {
 
 const props = withDefaults(defineProps<ConfirmModalProps>(), {
   description: "",
-  confirmLabel: undefined,
-  cancelLabel: undefined,
-  initialFocus: undefined,
   color: "primary",
-  confirmIcon: undefined,
-  blocked: false,
   icon: undefined,
   impact: () => [],
-  body: undefined,
-  confirmText: undefined,
-  confirmTextCaseInsensitive: false,
   fields: () => [],
-  component: undefined,
-  secondaryAction: undefined,
-  validate: undefined,
-  onConfirm: undefined,
 });
 
 const emit = defineEmits<ConfirmModalEmits>();
@@ -246,10 +235,7 @@ const isTypedMatch = computed(
     ),
 );
 
-let isClosed = false;
-
 function close(value: boolean) {
-  isClosed = true;
   isOpen.value = false;
   emit("close", value);
 }
@@ -259,14 +245,17 @@ const isPartialOutcome = (
 ): value is ConfirmPartialOutcome =>
   isObject(value) && value !== null && "partial" in value;
 
-function resolveConfirmationFailure(
+function showConfirmationFailure(
   error: Parameters<ApiErrorPresenter["resolveError"]>[0],
-): ApiErrorNotice | null {
+) {
   const action = error instanceof ConfirmActionError ? error : undefined;
-  return resolveError(error, {
+  const resolved = resolveError(error, {
     fallbackKey: action?.message ?? "dms.action_error.generic",
     params: action?.params,
   });
+  notice.value = resolved
+    ? { title: resolved.message, tone: resolved.severity }
+    : undefined;
 }
 
 /**
@@ -295,7 +284,6 @@ async function runConfirm(
 ) {
   isPending.value = true;
   notice.value = undefined;
-  typedError.value = undefined;
   try {
     const result = await action({ ...values.value });
     if (isPartialOutcome(result)) {
@@ -310,10 +298,7 @@ async function runConfirm(
         fallbackKey: "dms.field_errors.invalid",
       })?.message;
     } else if (!showFieldErrors(error)) {
-      const resolved = resolveConfirmationFailure(error);
-      notice.value = resolved
-        ? { title: resolved.message, tone: resolved.severity }
-        : undefined;
+      showConfirmationFailure(error);
     }
   } finally {
     isPending.value = false;
@@ -353,7 +338,7 @@ async function handleConfirm() {
     } finally {
       isValidating = false;
     }
-    if (isClosed) return;
+    if (!isOpen.value) return;
   }
   const isTypedValid = checkTypedText();
   if (!isTypedValid && isBodyValid) typedInput.value?.inputRef?.focus();
@@ -370,10 +355,7 @@ async function handleSecondary() {
   try {
     await action.run();
   } catch (error) {
-    const resolved = resolveConfirmationFailure(error);
-    notice.value = resolved
-      ? { title: resolved.message, tone: resolved.severity }
-      : undefined;
+    showConfirmationFailure(error);
   } finally {
     isSecondaryPending.value = false;
   }
@@ -463,10 +445,7 @@ function handleCancel() {
             class="w-full"
           />
           <template #error="{ error }">
-            <template v-if="error">
-              <UIcon name="i-ph-warning-circle" class="size-3.5 shrink-0" />
-              {{ error }}
-            </template>
+            <DmsFormErrorText :error="error" />
           </template>
         </UFormField>
         <DmsFormRequiredLegend v-if="hasRequiredFields" />
@@ -502,10 +481,7 @@ function handleCancel() {
             @keydown.enter="handleConfirm"
           />
           <template #error="{ error }">
-            <template v-if="error">
-              <UIcon name="i-ph-warning-circle" class="size-3.5 shrink-0" />
-              {{ error }}
-            </template>
+            <DmsFormErrorText :error="error" />
           </template>
         </UFormField>
 

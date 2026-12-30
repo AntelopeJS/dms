@@ -61,7 +61,7 @@ const { copyText, isCopied, iconOf } = useCopyFeedback<string>();
           color="neutral"
           variant="outline"
           :icon="iconOf(`install:${install.agent}`)"
-          :aria-label="`${t('dms.mockup.copy')}: ${install.label}`"
+          :aria-label="`${t('dms.button.copy')}: ${install.label}`"
           data-dms-mockup-own-agent-copy
           @click="
             copyText(install.commands.join('\n'), `install:${install.agent}`)
@@ -69,8 +69,8 @@ const { copyText, isCopied, iconOf } = useCopyFeedback<string>();
         >
           {{
             isCopied(`install:${install.agent}`)
-              ? t("dms.mockup.copied")
-              : t("dms.mockup.copy")
+              ? t("dms.button.copied")
+              : t("dms.button.copy")
           }}
         </UButton>
       </div>
@@ -108,14 +108,14 @@ const { copyText, isCopied, iconOf } = useCopyFeedback<string>();
           color="neutral"
           variant="outline"
           :icon="iconOf(`prompt:${prompt.kind}`)"
-          :aria-label="`${t('dms.mockup.copy')}: ${t(`dms.mockup.agent_prompt_${prompt.kind.replace('-', '_')}`)}`"
+          :aria-label="`${t('dms.button.copy')}: ${t(`dms.mockup.agent_prompt_${prompt.kind.replace('-', '_')}`)}`"
           data-dms-mockup-own-agent-copy
           @click="copyText(prompt.text, `prompt:${prompt.kind}`)"
         >
           {{
             isCopied(`prompt:${prompt.kind}`)
-              ? t("dms.mockup.copied")
-              : t("dms.mockup.copy")
+              ? t("dms.button.copied")
+              : t("dms.button.copy")
           }}
         </UButton>
       </div>

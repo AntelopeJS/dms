@@ -67,17 +67,8 @@ interface NavCardGridBlockProps extends DefaultComponentProps {
 
 const props = withDefaults(defineProps<NavCardGridBlockProps>(), {
   items: () => [],
-  categoryId: undefined,
   columns: 3,
-  title: undefined,
-  description: undefined,
-  fetchUrl: undefined,
-  fetchUrlMethod: undefined,
   fetchOnServer: true,
-  periodScope: undefined,
-  realtimeTopic: undefined,
-  empty: undefined,
-  skeletonCount: undefined,
 });
 
 const MAX_COLUMNS = 4;

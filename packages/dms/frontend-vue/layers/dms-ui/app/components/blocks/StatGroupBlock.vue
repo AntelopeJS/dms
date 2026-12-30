@@ -50,16 +50,7 @@ interface StatGroupBlockProps extends DefaultComponentProps {
 const props = withDefaults(defineProps<StatGroupBlockProps>(), {
   items: () => [],
   layout: "joined",
-  columns: undefined,
-  columnsFrom: undefined,
-  label: undefined,
-  fetchUrl: undefined,
-  fetchUrlMethod: undefined,
   fetchOnServer: true,
-  periodScope: undefined,
-  realtimeTopic: undefined,
-  empty: undefined,
-  skeletonCount: undefined,
 });
 
 const DEFAULT_SKELETON_COUNT = 4;

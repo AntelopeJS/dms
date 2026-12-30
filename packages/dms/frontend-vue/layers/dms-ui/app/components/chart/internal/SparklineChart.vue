@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ownValue } from "#dms-core/app/utils/own-value";
-import { computed, useId, type SVGAttributes } from "vue";
+import { computed, useId } from "vue";
 import {
   closeSparkArea,
   projectSparkPoints,
@@ -29,9 +29,7 @@ const GRADIENT_BOTTOM_OPACITY = 0;
 const FLAT_AREA_OPACITY = 0.12;
 const PERCENT = 100;
 
-type AccentStroke = Extract<SVGAttributes["stroke"], string>;
-
-const STROKE_BY_ACCENT: Record<NonNullable<Props["accent"]>, AccentStroke> = {
+const STROKE_BY_ACCENT = {
   primary: "var(--dms-sparkline)",
   secondary: "var(--ui-secondary)",
   success: "var(--ui-success)",

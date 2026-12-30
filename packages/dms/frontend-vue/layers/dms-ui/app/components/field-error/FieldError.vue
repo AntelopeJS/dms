@@ -14,9 +14,7 @@ interface FieldErrorProps {
   message?: string | null;
 }
 
-const props = withDefaults(defineProps<FieldErrorProps>(), {
-  message: undefined,
-});
+const props = defineProps<FieldErrorProps>();
 </script>
 
 <template>

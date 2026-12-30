@@ -40,14 +40,10 @@ interface EmptyStateBlockProps extends Partial<DefaultComponentProps> {
 
 const props = withDefaults(defineProps<EmptyStateBlockProps>(), {
   title: "",
-  description: undefined,
   variant: "no-data",
-  icon: undefined,
-  tone: undefined,
   hatched: false,
   size: "md",
   actions: () => [],
-  code: undefined,
   card: true,
 });
 
