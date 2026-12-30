@@ -1,49 +1,22 @@
-import { randomUUID } from "node:crypto";
-import { HTTPResult } from "@antelopejs/interface-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import {
   SessionModel,
   type User,
   UserModel,
 } from "@antelopejs/interface-dms/auth/db";
-import { assert, expect } from "chai";
+import { expect } from "chai";
 import {
   generateAccessToken,
   internal,
   isRejectedBearerToken,
 } from "../../implementations/dms-auth";
-import { signFor } from "../helpers/forged-tokens";
+import {
+  expectUnauthorized,
+  insertTokenUser,
+  signFor,
+} from "../helpers/forged-tokens";
 
 const TENANT_ID = "session-revocation-tenant";
-const HTTP_UNAUTHORIZED = 401;
-
-async function expectUnauthorized<T>(run: () => Promise<T>): Promise<void> {
-  try {
-    await run();
-  } catch (error) {
-    assert.instanceOf(error, HTTPResult);
-    expect(error.getStatus()).to.equal(HTTP_UNAUTHORIZED);
-    return;
-  }
-  expect.fail("Expected authentication to reject the token");
-}
-
-async function insertUser(): Promise<User> {
-  const model = GetModel(UserModel);
-  const [id] = await model.insert({
-    email: `${randomUUID()}@session-revocation.test`,
-    name: "Session revocation test",
-    authKey: randomUUID(),
-    isValidated: true,
-    owner: true,
-    language: "en",
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  });
-  const created = await model.get(id);
-  if (!created) throw new Error("Failed to create session-revocation user");
-  return created;
-}
 
 async function insertSession(userId: string): Promise<string> {
   const now = new Date();
@@ -70,8 +43,8 @@ describe("[unit] auth access token bound to its session", () => {
   let otherUser: User;
 
   beforeEach(async () => {
-    user = await insertUser();
-    otherUser = await insertUser();
+    user = await insertTokenUser();
+    otherUser = await insertTokenUser();
   });
 
   afterEach(async () => {

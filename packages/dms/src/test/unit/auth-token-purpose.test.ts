@@ -1,8 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { HTTPResult } from "@antelopejs/interface-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { type User, UserModel } from "@antelopejs/interface-dms/auth/db";
-import { assert, expect } from "chai";
+import { expect } from "chai";
 import { sign } from "jsonwebtoken";
 import {
   generateAccessToken,
@@ -12,41 +11,20 @@ import {
   internal,
   validateRefreshToken,
 } from "../../implementations/dms-auth";
-import { signFor } from "../helpers/forged-tokens";
+import {
+  expectUnauthorized,
+  insertTokenUser,
+  signFor,
+} from "../helpers/forged-tokens";
 import { sessionAccessToken } from "../helpers/session-token";
 
 const TENANT_ID = "purpose-test-tenant";
-const HTTP_UNAUTHORIZED = 401;
-
-async function expectUnauthorized<T>(run: () => Promise<T>): Promise<void> {
-  try {
-    await run();
-  } catch (error) {
-    assert.instanceOf(error, HTTPResult);
-    expect(error.getStatus()).to.equal(HTTP_UNAUTHORIZED);
-    return;
-  }
-  expect.fail("Expected authentication to reject the token");
-}
 
 describe("[unit] auth token purpose separation", () => {
   let user: User;
 
   before(async () => {
-    const model = GetModel(UserModel);
-    const [id] = await model.insert({
-      email: `${randomUUID()}@purpose.test`,
-      name: "Purpose test",
-      authKey: randomUUID(),
-      isValidated: true,
-      owner: true,
-      language: "en",
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    });
-    const created = await model.get(id);
-    if (!created) throw new Error("Failed to create purpose-test user");
-    user = created;
+    user = await insertTokenUser();
   });
 
   after(async () => {

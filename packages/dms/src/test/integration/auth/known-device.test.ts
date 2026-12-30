@@ -3,7 +3,6 @@ import { GetModel } from "@antelopejs/interface-database-decorators";
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import { expect } from "chai";
 import { z } from "zod";
-import { getAuthConfig } from "../../../config";
 import {
   authorizedClient,
   parseAuthBody,
@@ -12,7 +11,10 @@ import {
 } from "../../helpers/auth";
 import { resetDatabase } from "../../helpers/db";
 import { createClient } from "../../helpers/http";
-import { spendClientTries } from "../../helpers/login-tries";
+import {
+  spendClientTries,
+  trustOneProxyInSuite,
+} from "../../helpers/login-tries";
 import { parseBody } from "../../helpers/parse-body";
 
 const HTTP_OK = 200;
@@ -55,7 +57,6 @@ async function spendAccount(email: string): Promise<void> {
 describe("[integration] auth/sign-in from a device the account knows", function () {
   this.timeout(SERIES_TIMEOUT_MS);
 
-  let previousProxies: number | undefined;
   let user: RegisteredUser;
 
   const statusOf = async (password: string, deviceToken?: string) =>
@@ -73,14 +74,7 @@ describe("[integration] auth/sign-in from a device the account knows", function 
     return parseBody(DeviceAnswer, answer).device_token;
   }
 
-  before(() => {
-    previousProxies = getAuthConfig().trustedProxies;
-    getAuthConfig().trustedProxies = 1;
-  });
-
-  after(() => {
-    getAuthConfig().trustedProxies = previousProxies;
-  });
+  trustOneProxyInSuite();
 
   beforeEach(async () => {
     await resetDatabase();

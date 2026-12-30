@@ -1,5 +1,3 @@
-import { GetModel } from "@antelopejs/interface-database-decorators";
-import { type User, UserModel } from "@antelopejs/interface-dms/auth/db";
 import { expect } from "chai";
 import { sign } from "jsonwebtoken";
 import {
@@ -10,6 +8,7 @@ import { registerUser, type RegisteredUser } from "../../helpers/auth";
 import { resetDatabase } from "../../helpers/db";
 import { resign, signFor } from "../../helpers/forged-tokens";
 import { createClient } from "../../helpers/http";
+import { storedUser } from "../../helpers/two-factor";
 
 const TWO_FACTOR_ROUTES = [
   "/api/auth/verify-2fa",
@@ -35,12 +34,6 @@ function post(
 
 function attempt(route: string, token: string) {
   return post(route, { token, code: TOTP_CODE, method: "totp" });
-}
-
-async function storedUser(userId: string): Promise<User> {
-  const stored = await GetModel(UserModel).get(userId);
-  if (!stored) throw new Error(`No user ${userId}`);
-  return stored;
 }
 
 async function tenantOf(user: RegisteredUser): Promise<string> {
@@ -107,8 +100,7 @@ describe("[integration] auth/two-factor token", () => {
   }
 
   it("still takes a genuine token past the token check", async () => {
-    const stored = await GetModel(UserModel).get(user.userId);
-    if (!stored) throw new Error(`No user ${user.userId}`);
+    const stored = await storedUser(user.userId);
     const { token } = generateTwoFactorToken(await tenantOf(user), stored);
     const response = await post("/api/auth/request-2fa-email", { token });
     expect(response.status, JSON.stringify(response.data)).to.equal(

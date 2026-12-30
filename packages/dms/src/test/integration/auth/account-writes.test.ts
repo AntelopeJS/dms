@@ -29,11 +29,10 @@ import {
 import { resetDatabase } from "../../helpers/db";
 import { captureEmailsInSuite, renderedEmails } from "../../helpers/emails";
 import { createClient } from "../../helpers/http";
-import { parseBody } from "../../helpers/parse-body";
 import {
   allowNextEmailCode,
+  enableEmailTwoFactor,
   lastEmailedCode,
-  MethodEnabledBody,
   signIn,
   storedUser,
   TWO_FACTOR,
@@ -72,15 +71,7 @@ function useScene(suite: Mocha.Suite): void {
   });
 }
 
-async function enableEmailMethod(): Promise<string[]> {
-  await client.post(`${TWO_FACTOR}/enable-email`, {
-    currentPassword: user.password,
-  });
-  const confirmed = await client.post(`${TWO_FACTOR}/confirm-email`, {
-    code: await lastEmailedCode(),
-  });
-  return parseBody(MethodEnabledBody, confirmed).backupCodes ?? [];
-}
+const enableEmailMethod = () => enableEmailTwoFactor(client, user.password);
 
 async function newEmailedCode(): Promise<string> {
   await allowNextEmailCode(user.userId);

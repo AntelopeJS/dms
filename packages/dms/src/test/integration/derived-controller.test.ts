@@ -6,7 +6,7 @@ import { z } from "zod";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import { RoleModel } from "@antelopejs/interface-dms/db";
 import { findUploadToken, uploadAttachment } from "../helpers/attachments";
-import { authorizedClient, registerUser } from "../helpers/auth";
+import { authorizedClient, ownerClient, registerUser } from "../helpers/auth";
 import { resetDatabase } from "../helpers/db";
 import { parseBody } from "../helpers/parse-body";
 
@@ -42,11 +42,6 @@ const TableLayoutBody = z.object({
     }),
   }),
 });
-
-async function ownerClient(): Promise<AxiosInstance> {
-  const owner = await registerUser({ owner: true });
-  return authorizedClient(owner.accessToken);
-}
 
 async function tableOptions(client: AxiosInstance, slug: string) {
   const layout = await client.get("/dms/pagelayout", { params: { slug } });

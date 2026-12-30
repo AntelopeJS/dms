@@ -1,9 +1,7 @@
-import { ImplementInterface } from "@antelopejs/interface-core";
 import { expect } from "chai";
-import * as permissionsImpl from "../../../../implementations/dms/permissions";
 import { withRequiredPermissions } from "@antelopejs/interface-dms/internal/permission-requirements";
-import * as permissionsInterface from "@antelopejs/interface-dms/permissions";
 import { HasPermission } from "@antelopejs/interface-dms/permissions";
+import { registerPermissionsInSuite } from "../../../helpers/permission-registry";
 
 const CATEGORY = "tld-sales";
 const PAGE = `${CATEGORY}.invoices`;
@@ -34,18 +32,7 @@ const REGISTERED = [
 ];
 
 describe("[unit] interfaces/dms/permissions — table actions need the list", () => {
-  before(() => {
-    ImplementInterface(permissionsInterface, permissionsImpl);
-    for (const permission of REGISTERED) {
-      permissionsInterface.RegisterPermission(permission.id, permission);
-    }
-  });
-
-  after(() => {
-    for (const { id } of REGISTERED) {
-      permissionsInterface.UnregisterPermission(id);
-    }
-  });
+  registerPermissionsInSuite(REGISTERED);
 
   describe("HasPermission", () => {
     it("refuses an edit held with its view but without the list", async () => {

@@ -36,20 +36,17 @@ function restorer(
   };
 }
 
-/** Every column {@link writeMeanwhile} writes. */
-const EVERY_COLUMN: MeanwhileColumn[] = [
-  "name",
-  "authKey",
-  "twoFactorTotpLastStep",
-];
-
 /** Writes columns on the account as another request would. */
 export async function writeMeanwhile(userId: string): Promise<void> {
   await GetModel(UserModel).table.get(userId).update(MEANWHILE).run();
 }
 
-/** Expects `user` to hold what {@link writeMeanwhile} wrote in `columns`. */
-export function expectKept(user: User, columns = EVERY_COLUMN): void {
+/** Expects `user` to hold what {@link writeMeanwhile} wrote in `columns`, or all columns when omitted. */
+export function expectKept(user: User, columns?: MeanwhileColumn[]): void {
+  if (!columns) {
+    expect(user).to.deep.include(MEANWHILE);
+    return;
+  }
   for (const column of columns)
     expect(user[column], column).to.equal(MEANWHILE[column]);
 }

@@ -9,9 +9,8 @@ import { expect } from "chai";
 import { authorizedClient, registerUser } from "../helpers/auth";
 import { resetDatabase } from "../helpers/db";
 import { listUserInvitesByEmail, seedUserInvite } from "../helpers/fixtures";
-import { pageRoutePath } from "@antelopejs/interface-dms/page";
+import { createRole } from "../helpers/roles";
 
-const ROLES = pageRoutePath("/settings/workspace/roles");
 const ROLES_TABLE = "/api/tables/roles";
 const HTTP_OK = 200;
 const HTTP_NO_CONTENT = 204;
@@ -22,14 +21,6 @@ describe("[integration] role delete with reassignment", () => {
   let client: AxiosInstance;
   let editors: string;
   let readers: string;
-
-  async function createRole(name: string): Promise<string> {
-    const response = await client.post<{ id: string }>(`${ROLES}/create`, {
-      name,
-    });
-    expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
-    return response.data.id;
-  }
 
   const deleteRole = (roleId: string, answer?: { reassignTo: string | null }) =>
     client.delete(`${ROLES_TABLE}/delete`, {
@@ -45,8 +36,8 @@ describe("[integration] role delete with reassignment", () => {
     await resetDatabase();
     const owner = await registerUser({ owner: true });
     client = authorizedClient(owner.accessToken);
-    editors = await createRole("Editors");
-    readers = await createRole("Readers");
+    editors = await createRole(client, "Editors");
+    readers = await createRole(client, "Readers");
   });
 
   it("moves the members and invitations of a deleted role to the one picked", async () => {

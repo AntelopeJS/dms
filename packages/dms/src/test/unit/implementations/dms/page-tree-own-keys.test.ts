@@ -1,24 +1,16 @@
-import { ImplementInterface } from "@antelopejs/interface-core";
 import { expect } from "chai";
 import {
   type CategoryInfo,
   PageController,
-  internal as pageInterfaceInternal,
   pagesCategory,
 } from "@antelopejs/interface-dms/page";
-import * as permissionsInterface from "@antelopejs/interface-dms/permissions";
-import * as permissionsResolverInterface from "@antelopejs/interface-dms/permissions-resolver";
-import * as tenantAccessInterface from "@antelopejs/interface-dms/tenant-access";
 import {
-  internal as pageImplInternal,
   buildSiteLayoutPayload,
   cancelMissingCategoryCheck,
 } from "../../../../implementations/dms/page";
-import * as permissionsImpl from "../../../../implementations/dms/permissions";
-import * as permissionsResolverImpl from "../../../../implementations/dms/permissions-resolver";
-import * as tenantAccessImpl from "../../../../implementations/dms/tenant-access";
 import { captureWarnings } from "../../../helpers/logging";
 import {
+  implementPageInterfaces,
   registerTestPage,
   stubPageAccessModels,
 } from "../../../helpers/page-access";
@@ -39,12 +31,7 @@ function unregisteredCategory(id: string): CategoryInfo {
 }
 
 describe("[unit] implementations/dms/page — segments named like Object.prototype keys", () => {
-  before(() => {
-    ImplementInterface(permissionsInterface, permissionsImpl);
-    ImplementInterface(permissionsResolverInterface, permissionsResolverImpl);
-    ImplementInterface(tenantAccessInterface, tenantAccessImpl);
-    ImplementInterface(pageInterfaceInternal, pageImplInternal);
-  });
+  before(implementPageInterfaces);
 
   it("lists a page under a never-registered category named constructor", async () => {
     const captured = captureWarnings();

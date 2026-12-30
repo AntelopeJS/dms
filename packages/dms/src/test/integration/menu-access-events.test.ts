@@ -1,6 +1,6 @@
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
-import { RoleModel, TenantMemberModel } from "@antelopejs/interface-dms/db";
+import { RoleModel } from "@antelopejs/interface-dms/db";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { UserNotificationsModel } from "../../db/models";
@@ -16,6 +16,8 @@ import {
   registerUser,
 } from "../helpers/auth";
 import { resetDatabase } from "../helpers/db";
+import { memberRowId } from "../helpers/member-action-fixtures";
+import { createRole } from "../helpers/roles";
 import { pageRoutePath } from "@antelopejs/interface-dms/page";
 
 const ROLES = pageRoutePath("/settings/workspace/roles");
@@ -73,14 +75,6 @@ function expectMemberOnly(events: MenuEvents): void {
   expect(events.workspace).to.equal(0);
 }
 
-async function memberRowId(userId: string): Promise<string> {
-  const member = await GetModel(TenantMemberModel, DEFAULT_TENANT_ID).getByUser(
-    userId,
-  );
-  if (!member) throw new Error(`${userId} is no member`);
-  return member._id;
-}
-
 async function roleChangesToldTo(userId: string) {
   const notifications = await GetModel(UserNotificationsModel).getByUserId(
     userId,
@@ -92,14 +86,6 @@ async function roleChangesToldTo(userId: string) {
       roleId: params?.roleId,
       actorId: params?.actorId,
     }));
-}
-
-async function createRole(owner: AxiosInstance, name: string): Promise<string> {
-  const response = await owner.post<{ id: string }>(`${ROLES}/create`, {
-    name,
-  });
-  expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
-  return response.data.id;
 }
 
 async function seedRoleHolder() {
@@ -193,14 +179,8 @@ describe("[integration] menu events on access changes", () => {
     expect(paths.length).to.be.greaterThan(0);
     for (const path of paths) {
       const [full, alone] = await Promise.all([
-        client.get("/dms/page", {
-          params: { path },
-          validateStatus: () => true,
-        }),
-        client.get("/dms/page", {
-          params: { path, shared: "false" },
-          validateStatus: () => true,
-        }),
+        client.get("/dms/page", { params: { path } }),
+        client.get("/dms/page", { params: { path, shared: "false" } }),
       ]);
       expect(alone.status, path).to.equal(full.status);
       if (full.status !== HTTP_OK) continue;

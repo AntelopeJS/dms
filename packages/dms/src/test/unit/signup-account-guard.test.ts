@@ -1,7 +1,6 @@
 import { HTTPResult, IsHTTPResult } from "@antelopejs/interface-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { expect } from "chai";
-import { TenantMemberModel } from "@antelopejs/interface-dms/db";
 import {
   SessionModel,
   type User,
@@ -9,6 +8,7 @@ import {
 } from "@antelopejs/interface-dms/auth/db";
 import { signup } from "../../routes/authentication";
 import { seedUserInvite } from "../helpers/fixtures";
+import { addMember } from "../helpers/member-action-fixtures";
 import { SingleAccountUserModel } from "../helpers/recording-user-model";
 import { userFixture } from "../helpers/user-fixture";
 
@@ -41,17 +41,6 @@ function buildAccount(id: string, email: string, isValidated: boolean): User {
     authKey: HOLDER_AUTH_KEY,
     isValidated,
     language: "en",
-  });
-}
-
-async function joinWorkspace(userId: string): Promise<void> {
-  await GetModel(TenantMemberModel, WORKSPACE_ID).insert({
-    _id: `${WORKSPACE_ID}:${userId}`,
-    userId,
-    roleIds: [],
-    isTenantOwner: false,
-    joinedAt: new Date(),
-    invitedBy: null,
   });
 }
 
@@ -134,7 +123,7 @@ describe("[unit] auth/signup — overwriting an existing account", () => {
       false,
     );
     const heldPassword = provisioned.password;
-    await joinWorkspace(provisioned._id);
+    await addMember(WORKSPACE_ID, provisioned._id, []);
     const { token } = await seedUserInvite({
       email: provisioned.email,
       isLinkEmailed: false,
@@ -155,7 +144,7 @@ describe("[unit] auth/signup — overwriting an existing account", () => {
       "mixed-case@acme.dev",
       false,
     );
-    await joinWorkspace(provisioned._id);
+    await addMember(WORKSPACE_ID, provisioned._id, []);
     const { token } = await seedUserInvite({
       email: provisioned.email,
       isLinkEmailed: false,
@@ -249,7 +238,7 @@ describe("[unit] auth/signup — overwriting an existing account", () => {
       "probed@acme.dev",
       false,
     );
-    await joinWorkspace(provisioned._id);
+    await addMember(WORKSPACE_ID, provisioned._id, []);
 
     const attempt = await attemptSignup(provisioned, UNKNOWN_INVITE_TOKEN);
 

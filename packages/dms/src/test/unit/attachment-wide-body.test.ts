@@ -5,7 +5,13 @@ import type {
 } from "@antelopejs/interface-dms/attachments";
 import { expect } from "chai";
 import { SaveComponentFiles } from "../../attachments";
-import { untouchedRequestContext } from "../helpers/request-context";
+import {
+  attachmentSaveRequest,
+  CONTAINERS,
+  type Container,
+  type NestedNull,
+  nestedField,
+} from "../helpers/attachment-bodies";
 
 const MAX_DEPTH = 64;
 const BAD_REQUEST = 400;
@@ -13,10 +19,7 @@ const REFUSAL = {
   message: "$dms.refusals.body.too_deep",
   params: { maxDepth: 64 },
 };
-const CONTAINERS = ["array", "object"] as const;
-type Container = (typeof CONTAINERS)[number];
-type Nested = null | Nested[] | { child: Nested };
-type FieldValue = Nested[] | number[] | Record<string, number>;
+type FieldValue = NestedNull[] | number[] | Record<string, number>;
 
 const WIDTH = 200_000;
 const BODY_BYTES = 1024 * 1024;
@@ -30,17 +33,6 @@ const FILE_FIELD: AttachmentField = {
   key: "gallery",
   kind: "file",
 };
-
-/**
- * The value of a field whose deepest container sits `levels` levels down, the
- * body itself counted. It ends in `null`, which holds no reference.
- */
-function nestedField(levels: number, container: Container) {
-  let value: Nested = null;
-  for (let level = 2; level <= levels; level += 1)
-    value = container === "array" ? [value] : { child: value };
-  return value;
-}
 
 /**
  * An array of about one MiB of JSON held by a field. Each element nests so
@@ -63,13 +55,10 @@ function wideAndDeepField(
 }
 
 function saveRequest(gallery: FieldValue): AttachmentSaveRequest {
-  return {
-    context: untouchedRequestContext(),
-    componentIds: [],
+  return attachmentSaveRequest({
     fields: [FILE_FIELD],
     submitted: { gallery },
-    before: {},
-  };
+  });
 }
 
 /**

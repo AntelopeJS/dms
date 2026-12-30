@@ -95,6 +95,21 @@ export async function enableTotp(
   return { secret, code, backupCodes };
 }
 
+export async function enableEmailTwoFactor(
+  client: AxiosInstance,
+  currentPassword: string,
+): Promise<string[]> {
+  const enabled = await client.post(`${TWO_FACTOR}/enable-email`, {
+    currentPassword,
+  });
+  expect(enabled.status, JSON.stringify(enabled.data)).to.equal(HTTP_OK);
+  const confirmed = await client.post(`${TWO_FACTOR}/confirm-email`, {
+    code: await lastEmailedCode(),
+  });
+  expect(confirmed.status, JSON.stringify(confirmed.data)).to.equal(HTTP_OK);
+  return parseBody(MethodEnabledBody, confirmed).backupCodes ?? [];
+}
+
 export async function lastEmailedCode(): Promise<string> {
   const email = await lastRenderedEmail(TWO_FACTOR_EMAIL_TEMPLATE);
   const props = email?.props;

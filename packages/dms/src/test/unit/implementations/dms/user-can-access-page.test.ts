@@ -1,12 +1,6 @@
-import { GetMetadata, ImplementInterface } from "@antelopejs/interface-core";
+import { GetMetadata } from "@antelopejs/interface-core";
 import { expect } from "chai";
-import {
-  internal as pageImplInternal,
-  userCanAccessPage,
-} from "../../../../implementations/dms/page";
-import * as permissionsImpl from "../../../../implementations/dms/permissions";
-import * as permissionsResolverImpl from "../../../../implementations/dms/permissions-resolver";
-import * as tenantAccessImpl from "../../../../implementations/dms/tenant-access";
+import { userCanAccessPage } from "../../../../implementations/dms/page";
 import {
   PageController,
   PageMetadata,
@@ -15,9 +9,10 @@ import {
   RegisterModule,
 } from "@antelopejs/interface-dms/page";
 import * as permissionsInterface from "@antelopejs/interface-dms/permissions";
-import * as permissionsResolverInterface from "@antelopejs/interface-dms/permissions-resolver";
-import * as tenantAccessInterface from "@antelopejs/interface-dms/tenant-access";
-import { stubPageAccessModels } from "../../../helpers/page-access";
+import {
+  implementPageInterfaces,
+  stubPageAccessModels,
+} from "../../../helpers/page-access";
 import { userFixture } from "../../../helpers/user-fixture";
 
 const MODULE_ID = "ucap-mod";
@@ -27,10 +22,7 @@ const REGULAR_PAGE_FULL_ID = "pages.ucap-normal";
 
 describe("[unit] implementations/dms/page — userCanAccessPage module gating", () => {
   before(async () => {
-    ImplementInterface(permissionsInterface, permissionsImpl);
-    ImplementInterface(permissionsResolverInterface, permissionsResolverImpl);
-    ImplementInterface(tenantAccessInterface, tenantAccessImpl);
-    ImplementInterface(pageInterfaceInternal, pageImplInternal);
+    implementPageInterfaces();
 
     RegisterModule({
       id: MODULE_ID,

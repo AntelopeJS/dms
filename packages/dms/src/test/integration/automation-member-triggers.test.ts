@@ -1,12 +1,7 @@
-import { randomUUID } from "node:crypto";
 import { HTTPResult } from "@antelopejs/interface-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
-import {
-  RoleModel,
-  TenantMemberModel,
-  UserInviteModel,
-} from "@antelopejs/interface-dms/db";
+import { RoleModel, UserInviteModel } from "@antelopejs/interface-dms/db";
 import { InviteResolutionsModel } from "@antelopejs/interface-dms/db/internal/inviteResolutions.model";
 import {
   Hook,
@@ -32,6 +27,7 @@ import {
 } from "../helpers/auth";
 import { type ArmedTrigger, armTrigger } from "../helpers/automation-nodes";
 import { resetDatabase } from "../helpers/db";
+import { insertInvite, memberRowId } from "../helpers/member-action-fixtures";
 
 const INVITES = pageRoutePath("/settings/workspace/invites");
 const MEMBERS = pageRoutePath("/settings/workspace/members");
@@ -39,31 +35,6 @@ const MEMBERS_TABLE = "/api/tables/members";
 const HTTP_OK = 200;
 const HTTP_NO_CONTENT = 204;
 const HTTP_PAYMENT_REQUIRED = 402;
-const HOUR_MS = 3_600_000;
-
-async function insertInvite(
-  tenantId: string,
-  email: string,
-  expiresAt = new Date(Date.now() + HOUR_MS),
-): Promise<string> {
-  const [inviteId] = await GetModel(UserInviteModel, tenantId).insert({
-    email,
-    roles_ids: [],
-    language: "en",
-    token: randomUUID(),
-    asTenantOwner: false,
-    expiresAt,
-  });
-  return inviteId;
-}
-
-async function memberRowId(userId: string): Promise<string> {
-  const member = await GetModel(TenantMemberModel, DEFAULT_TENANT_ID).getByUser(
-    userId,
-  );
-  if (!member) throw new Error(`${userId} is no member`);
-  return member._id;
-}
 
 async function editRoles(
   client: AxiosInstance,

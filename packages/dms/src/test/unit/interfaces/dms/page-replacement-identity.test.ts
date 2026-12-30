@@ -2,11 +2,7 @@ import type { ControllerClass } from "@antelopejs/interface-api";
 import { GetMetadata, ImplementInterface } from "@antelopejs/interface-core";
 import { expect } from "chai";
 import { CustomComponent } from "@antelopejs/interface-dms/base/custom";
-import {
-  Component,
-  type ComponentBuilder,
-  type ComponentInfo,
-} from "@antelopejs/interface-dms/component";
+import type { ComponentBuilder } from "@antelopejs/interface-dms/component";
 import {
   GetComponentPermissionIds,
   GetPermissionId,
@@ -21,7 +17,7 @@ import * as permissionsInterface from "@antelopejs/interface-dms/permissions";
 import { GetPermission } from "@antelopejs/interface-dms/permissions";
 import { internal as pageImplInternal } from "../../../../implementations/dms/page";
 import * as permissionsImpl from "../../../../implementations/dms/permissions";
-import { settle } from "./page-extension.helpers";
+import { heldComponent, settle } from "./page-extension.helpers";
 
 const COMPONENT_KEY = "panel";
 
@@ -34,19 +30,6 @@ function definePage(id: string): ControllerClass {
 
 function panel(name: string): ComponentBuilder {
   return CustomComponent(`ReplacementPanel-${name}`).meta({ name: "Panel" });
-}
-
-interface HeldComponent {
-  component: Component;
-  release: () => void;
-}
-
-function heldComponent(): HeldComponent {
-  let release: () => void = () => undefined;
-  const info = new Promise<ComponentInfo>((resolve) => {
-    release = () => resolve({ componentName: "ReplacementHeld" });
-  });
-  return { component: new Component(info, { name: "Held" }), release };
 }
 
 async function registerPage(

@@ -1,29 +1,18 @@
-import { ImplementInterface } from "@antelopejs/interface-core";
 import { expect } from "chai";
-import {
-  buildSiteLayoutPayload,
-  internal as pageImplInternal,
-  resolvePermissionPreviewAccess,
-} from "../../../../implementations/dms/page";
-import * as permissionsImpl from "../../../../implementations/dms/permissions";
-import * as permissionsResolverImpl from "../../../../implementations/dms/permissions-resolver";
-import * as tenantAccessImpl from "../../../../implementations/dms/tenant-access";
+import { resolvePermissionPreviewAccess } from "../../../../implementations/dms/page";
 import {
   PageController,
-  internal as pageInterfaceInternal,
   pagesCategory,
   RegisterDynamicMenuProvider,
 } from "@antelopejs/interface-dms/page";
-import * as permissionsInterface from "@antelopejs/interface-dms/permissions";
-import * as permissionsResolverInterface from "@antelopejs/interface-dms/permissions-resolver";
-import * as tenantAccessInterface from "@antelopejs/interface-dms/tenant-access";
 import {
+  implementPageInterfaces,
   registerTestCategory,
   registerTestPage,
   stubPageAccessModels,
 } from "../../../helpers/page-access";
+import { pagesLevelFor } from "../../../helpers/page-layout";
 import { userFixture } from "../../../helpers/user-fixture";
-import { ownValue } from "../../../../utils/own-value";
 
 const GROUP_ID = "emg-group";
 const GROUP_FULL_ID = `pages.${GROUP_ID}`;
@@ -33,19 +22,6 @@ const DYNAMIC_GROUP_FULL_ID = `pages.${DYNAMIC_GROUP_ID}`;
 const TENANT = "emg-tenant";
 const MEMBER = userFixture({ _id: "emg-member" });
 const OWNER = userFixture({ _id: "emg-owner", owner: true });
-
-async function pagesLevelFor(permissions: string[]) {
-  const { memberModel, roleModel } = stubPageAccessModels(permissions);
-  const payload = await buildSiteLayoutPayload(
-    MEMBER,
-    memberModel,
-    roleModel,
-    TENANT,
-  );
-  return (
-    ownValue(payload.siteLayoutTree.children, pagesCategory.id)?.children ?? {}
-  );
-}
 
 async function previewHiddenEntries(permissions: string[]): Promise<string[]> {
   const { memberModel, roleModel } = stubPageAccessModels([]);
@@ -63,10 +39,7 @@ describe("[unit] implementations/dms/page — a menu group without a reachable p
   const cleanups: Array<() => void> = [];
 
   before(async () => {
-    ImplementInterface(permissionsInterface, permissionsImpl);
-    ImplementInterface(permissionsResolverInterface, permissionsResolverImpl);
-    ImplementInterface(tenantAccessInterface, tenantAccessImpl);
-    ImplementInterface(pageInterfaceInternal, pageImplInternal);
+    implementPageInterfaces();
 
     const group = registerTestCategory(GROUP_ID, {
       displayName: "Charts",
@@ -94,7 +67,10 @@ describe("[unit] implementations/dms/page — a menu group without a reachable p
   });
 
   it("is not served as reachable to a member granted only the group", async () => {
-    const pages = await pagesLevelFor([pagesCategory.fullId, GROUP_FULL_ID]);
+    const pages = await pagesLevelFor(MEMBER, TENANT, [
+      pagesCategory.fullId,
+      GROUP_FULL_ID,
+    ]);
     const group = pages[GROUP_ID];
 
     expect(group?.hasAccess).to.equal(false);
@@ -102,12 +78,15 @@ describe("[unit] implementations/dms/page — a menu group without a reachable p
   });
 
   it("keeps the name it was granted", async () => {
-    const pages = await pagesLevelFor([pagesCategory.fullId, GROUP_FULL_ID]);
+    const pages = await pagesLevelFor(MEMBER, TENANT, [
+      pagesCategory.fullId,
+      GROUP_FULL_ID,
+    ]);
     expect(pages[GROUP_ID]?.displayName).to.equal("Charts");
   });
 
   it("is served as reachable once one of its pages is", async () => {
-    const pages = await pagesLevelFor([
+    const pages = await pagesLevelFor(MEMBER, TENANT, [
       pagesCategory.fullId,
       GROUP_FULL_ID,
       PAGE_FULL_ID,
@@ -116,7 +95,7 @@ describe("[unit] implementations/dms/page — a menu group without a reachable p
   });
 
   it("is not served as reachable when its provider lists nothing for the member", async () => {
-    const pages = await pagesLevelFor([
+    const pages = await pagesLevelFor(MEMBER, TENANT, [
       pagesCategory.fullId,
       DYNAMIC_GROUP_FULL_ID,
     ]);
@@ -126,7 +105,7 @@ describe("[unit] implementations/dms/page — a menu group without a reachable p
   it("matches what the role preview locks", async () => {
     const granted = [pagesCategory.fullId, GROUP_FULL_ID];
     const [pages, hidden] = await Promise.all([
-      pagesLevelFor(granted),
+      pagesLevelFor(MEMBER, TENANT, granted),
       previewHiddenEntries(granted),
     ]);
 

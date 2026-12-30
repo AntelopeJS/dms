@@ -1,30 +1,18 @@
-import type { ControllerClass } from "@antelopejs/interface-api";
-import { GetMetadata, ImplementInterface } from "@antelopejs/interface-core";
 import { expect } from "chai";
 import {
   buildPagePayload,
-  buildSiteLayoutPayload,
-  internal as pageImplInternal,
   resolvePermissionPreviewAccess,
 } from "../../../../implementations/dms/page";
-import * as permissionsImpl from "../../../../implementations/dms/permissions";
-import * as permissionsResolverImpl from "../../../../implementations/dms/permissions-resolver";
-import * as tenantAccessImpl from "../../../../implementations/dms/tenant-access";
 import { ComponentBuilder } from "@antelopejs/interface-dms/component";
 import { withPermissionAncestors } from "@antelopejs/interface-dms/internal/permission-ids";
+import { PageController, pagesCategory } from "@antelopejs/interface-dms/page";
 import {
-  PageController,
-  PageMetadata,
-  RegisterPage,
-  internal as pageInterfaceInternal,
-  pagesCategory,
-} from "@antelopejs/interface-dms/page";
-import * as permissionsInterface from "@antelopejs/interface-dms/permissions";
-import * as permissionsResolverInterface from "@antelopejs/interface-dms/permissions-resolver";
-import * as tenantAccessInterface from "@antelopejs/interface-dms/tenant-access";
-import { stubPageAccessModels } from "../../../helpers/page-access";
+  implementPageInterfaces,
+  registerDecoratedPage,
+  stubPageAccessModels,
+} from "../../../helpers/page-access";
+import { pagesLevelFor } from "../../../helpers/page-layout";
 import { userFixture } from "../../../helpers/user-fixture";
-import { ownValue } from "../../../../utils/own-value";
 
 const TENANT = "mhb-tenant";
 const MEMBER = userFixture({ _id: "mhb-member" });
@@ -61,27 +49,6 @@ function settle(): Promise<void> {
   return new Promise((resolve) => setImmediate(resolve));
 }
 
-function registerPage(page: ControllerClass): () => void {
-  RegisterPage()(page);
-  return () => {
-    const { pageInfo } = GetMetadata(page, PageMetadata);
-    if (pageInfo) pageInterfaceInternal.RegisterPage.unregister(pageInfo);
-  };
-}
-
-async function pagesLevelFor(permissions: string[]) {
-  const { memberModel, roleModel } = stubPageAccessModels(permissions);
-  const payload = await buildSiteLayoutPayload(
-    MEMBER,
-    memberModel,
-    roleModel,
-    TENANT,
-  );
-  return (
-    ownValue(payload.siteLayoutTree.children, pagesCategory.id)?.children ?? {}
-  );
-}
-
 async function previewHiddenEntries(permissions: string[]): Promise<string[]> {
   const { memberModel, roleModel } = stubPageAccessModels([]);
   const access = await resolvePermissionPreviewAccess({
@@ -98,13 +65,13 @@ describe("[unit] implementations/dms/page — a page whose every block is hidden
   const cleanups: Array<() => void> = [];
 
   before(async () => {
-    ImplementInterface(permissionsInterface, permissionsImpl);
-    ImplementInterface(permissionsResolverInterface, permissionsResolverImpl);
-    ImplementInterface(tenantAccessInterface, tenantAccessImpl);
-    ImplementInterface(pageInterfaceInternal, pageImplInternal);
-    cleanups.push(registerPage(BlocksPage));
+    implementPageInterfaces();
+    cleanups.push(registerDecoratedPage(BlocksPage));
     await settle();
-    cleanups.push(registerPage(NestedPage), registerPage(BarePage));
+    cleanups.push(
+      registerDecoratedPage(NestedPage),
+      registerDecoratedPage(BarePage),
+    );
     await settle();
   });
 
@@ -113,20 +80,20 @@ describe("[unit] implementations/dms/page — a page whose every block is hidden
   });
 
   it("is left out of the menu, its name kept", async () => {
-    const pages = await pagesLevelFor([BLOCKS_PAGE]);
+    const pages = await pagesLevelFor(MEMBER, TENANT, [BLOCKS_PAGE]);
 
     expect(pages["mhb-blocks"]?.hasAccess).to.equal(false);
     expect(pages["mhb-blocks"]?.displayName).to.equal("Members");
   });
 
   it("stays in the menu while one block is visible", async () => {
-    const pages = await pagesLevelFor([`${BLOCKS_PAGE}.quota`]);
+    const pages = await pagesLevelFor(MEMBER, TENANT, [`${BLOCKS_PAGE}.quota`]);
 
     expect(pages["mhb-blocks"]?.hasAccess).to.equal(true);
   });
 
   it("keeps the entry of a page nested under it that the member can open", async () => {
-    const pages = await pagesLevelFor([`${NESTED_PAGE}.list`]);
+    const pages = await pagesLevelFor(MEMBER, TENANT, [`${NESTED_PAGE}.list`]);
     const page = pages["mhb-blocks"];
 
     expect(page?.hasAccess).to.equal(false);
@@ -134,7 +101,7 @@ describe("[unit] implementations/dms/page — a page whose every block is hidden
   });
 
   it("never leaves out a page that declares no block", async () => {
-    const pages = await pagesLevelFor([BARE_PAGE]);
+    const pages = await pagesLevelFor(MEMBER, TENANT, [BARE_PAGE]);
 
     expect(pages["mhb-bare"]?.hasAccess).to.equal(true);
   });

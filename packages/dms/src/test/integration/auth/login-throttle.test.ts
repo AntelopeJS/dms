@@ -6,7 +6,10 @@ import { SignInAttemptsModel } from "../../../db/models";
 import { registerUser } from "../../helpers/auth";
 import { resetDatabase } from "../../helpers/db";
 import { createClient } from "../../helpers/http";
-import { spendClientTries } from "../../helpers/login-tries";
+import {
+  spendClientTries,
+  trustOneProxyInSuite,
+} from "../../helpers/login-tries";
 import { takeLoginTry } from "../../../utils";
 
 const HTTP_OK = 200;
@@ -32,19 +35,6 @@ async function signIn(email: string, password: string, client: string) {
     { headers: { "x-forwarded-for": client } },
   );
   return response.status;
-}
-
-function trustOneProxyInSuite(): void {
-  let previousProxies: number | undefined;
-
-  before(() => {
-    previousProxies = getAuthConfig().trustedProxies;
-    getAuthConfig().trustedProxies = 1;
-  });
-
-  after(() => {
-    getAuthConfig().trustedProxies = previousProxies;
-  });
 }
 
 /** Holds the password checks that start from now on, until `release`. */

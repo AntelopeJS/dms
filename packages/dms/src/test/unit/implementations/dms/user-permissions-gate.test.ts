@@ -1,26 +1,17 @@
-import { ImplementInterface } from "@antelopejs/interface-core";
 import { expect } from "chai";
 import {
-  internal as pageImplInternal,
   filterPermissionsForBypassedSurfaces,
   resolveUserPermissions,
 } from "../../../../implementations/dms/page";
-import * as permissionsImpl from "../../../../implementations/dms/permissions";
-import * as permissionsResolverImpl from "../../../../implementations/dms/permissions-resolver";
-import * as tenantAccessImpl from "../../../../implementations/dms/tenant-access";
-import {
-  PageController,
-  internal as pageInterfaceInternal,
-  pagesCategory,
-} from "@antelopejs/interface-dms/page";
-import * as permissionsInterface from "@antelopejs/interface-dms/permissions";
-import * as permissionsResolverInterface from "@antelopejs/interface-dms/permissions-resolver";
+import { PageController, pagesCategory } from "@antelopejs/interface-dms/page";
 import * as tenantAccessInterface from "@antelopejs/interface-dms/tenant-access";
 import { withPermissionAncestors } from "@antelopejs/interface-dms/internal/permission-ids";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import {
   denyingTenantGate,
+  implementPageInterfaces,
   registerTestPage,
+  releaseTenantGate,
   stubPageAccessModels,
 } from "../../../helpers/page-access";
 import { userFixture } from "../../../helpers/user-fixture";
@@ -98,10 +89,7 @@ describe("[unit] implementations/dms/page — permissions under a tenant gate", 
   const suiteCleanups: Array<() => void> = [];
 
   before(async () => {
-    ImplementInterface(permissionsInterface, permissionsImpl);
-    ImplementInterface(permissionsResolverInterface, permissionsResolverImpl);
-    ImplementInterface(tenantAccessInterface, tenantAccessImpl);
-    ImplementInterface(pageInterfaceInternal, pageImplInternal);
+    implementPageInterfaces();
 
     suiteCleanups.push(
       await registerTestPage(
@@ -124,14 +112,7 @@ describe("[unit] implementations/dms/page — permissions under a tenant gate", 
     tenantAccessInterface.RegisterTenantAccessGate(gateInfo);
   });
 
-  after(() => {
-    tenantAccessInterface.internal.RegisterTenantAccessGate.unregister(
-      gateInfo,
-    );
-    for (const cleanup of suiteCleanups.splice(0)) {
-      cleanup();
-    }
-  });
+  after(() => releaseTenantGate(gateInfo, suiteCleanups));
 
   it("keeps the permissions of the surfaces that stay reachable", async () => {
     const granted = await resolveFor(

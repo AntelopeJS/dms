@@ -1,12 +1,6 @@
-import { GetMetadata, ImplementInterface } from "@antelopejs/interface-core";
+import { GetMetadata } from "@antelopejs/interface-core";
 import { expect } from "chai";
-import {
-  internal as pageImplInternal,
-  resolvePermissionPreviewAccess,
-} from "../../../../implementations/dms/page";
-import * as permissionsImpl from "../../../../implementations/dms/permissions";
-import * as permissionsResolverImpl from "../../../../implementations/dms/permissions-resolver";
-import * as tenantAccessImpl from "../../../../implementations/dms/tenant-access";
+import { resolvePermissionPreviewAccess } from "../../../../implementations/dms/page";
 import { ComponentBuilder } from "@antelopejs/interface-dms/component";
 import {
   PageController,
@@ -15,10 +9,10 @@ import {
   pagesCategory,
   RegisterPage,
 } from "@antelopejs/interface-dms/page";
-import * as permissionsInterface from "@antelopejs/interface-dms/permissions";
-import * as permissionsResolverInterface from "@antelopejs/interface-dms/permissions-resolver";
-import * as tenantAccessInterface from "@antelopejs/interface-dms/tenant-access";
-import { stubPageAccessModels } from "../../../helpers/page-access";
+import {
+  implementPageInterfaces,
+  stubPageAccessModels,
+} from "../../../helpers/page-access";
 import { withPermissionAncestors } from "@antelopejs/interface-dms/internal/permission-ids";
 import { userFixture } from "../../../helpers/user-fixture";
 
@@ -71,10 +65,7 @@ describe("[unit] implementations/dms/page — permission preview cost", () => {
   const cleanups: Array<() => void> = [];
 
   before(async () => {
-    ImplementInterface(permissionsInterface, permissionsImpl);
-    ImplementInterface(permissionsResolverInterface, permissionsResolverImpl);
-    ImplementInterface(tenantAccessInterface, tenantAccessImpl);
-    ImplementInterface(pageInterfaceInternal, pageImplInternal);
+    implementPageInterfaces();
     for (let index = 0; index < PAGE_COUNT; index++) {
       class CostPage extends PageController(`pv-cost-${index}`, {
         displayName: `Cost ${index}`,

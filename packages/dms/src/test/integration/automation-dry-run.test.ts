@@ -10,7 +10,6 @@ import {
 import { RegisterHtmlTemplate } from "@antelopejs/interface-dms/html-render";
 import type {
   ActionType,
-  ExecutionCtx,
   JsonObject,
 } from "@antelopejs/interface-dms-automation";
 import {
@@ -20,38 +19,26 @@ import {
   SEND_NOTIFICATION_ACTION_ID,
 } from "../../automation";
 import { UserNotificationsModel } from "../../db";
+import { stepContext } from "../helpers/automation-nodes";
 import { resetDatabase } from "../helpers/db";
 import {
   captureEmailsInSuite,
   renderedEmails,
   sentEmails,
 } from "../helpers/emails";
+import { addMember } from "../helpers/member-action-fixtures";
 
 const TEMPLATE = "automation-dry-run-test";
 const EMAIL = "dry-run@automation.test";
 const USER = "automation-dry-run-user";
 const ROLE = "automation-dry-run-role";
 
-const ctx: ExecutionCtx = {
-  procedureId: "procedure",
-  runId: "run",
-  nodeId: "node",
-  dryRun: true,
-  log: () => undefined,
-};
-
 function dryRun(id: string, input: JsonObject) {
   const action: ActionType | undefined = ACTIONS.find(
     (candidate) => candidate.id === id,
   );
   if (!action?.dryRun) throw new Error(`${id} declares no dryRun`);
-  return action.dryRun(input, ctx);
-}
-
-async function addMember(userId: string, roleIds: string[]) {
-  await GetModel(TenantMemberModel, DEFAULT_TENANT_ID)
-    .table.insert({ userId, roleIds })
-    .run();
+  return action.dryRun(input, stepContext("procedure", true));
 }
 
 describe("Automation actions in a test run", () => {
@@ -88,7 +75,7 @@ describe("Automation actions in a test run", () => {
   });
 
   it("dms.send-notification notifies nobody, and still refuses a bad input", async () => {
-    await addMember(USER, [ROLE]);
+    await addMember(DEFAULT_TENANT_ID, USER, [ROLE]);
 
     const output = await dryRun(SEND_NOTIFICATION_ACTION_ID, {
       userId: USER,
@@ -132,7 +119,7 @@ describe("Automation actions in a test run", () => {
       userId: USER,
     });
 
-    await addMember(USER, []);
+    await addMember(DEFAULT_TENANT_ID, USER, []);
     assert.deepEqual(await dryRun(INVITE_USER_ACTION_ID, { email: EMAIL }), {
       kind: "already-member",
       userId: USER,

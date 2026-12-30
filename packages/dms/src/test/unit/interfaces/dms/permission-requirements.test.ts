@@ -1,13 +1,11 @@
-import { ImplementInterface } from "@antelopejs/interface-core";
 import { expect } from "chai";
-import * as permissionsImpl from "../../../../implementations/dms/permissions";
 import { registerTableViewActions } from "@antelopejs/interface-dms/base/table-view/internal/factory-helpers";
 import { ComponentBuilder } from "@antelopejs/interface-dms/component";
 import { withRequiredPermissions } from "@antelopejs/interface-dms/internal/permission-requirements";
 import { permissionMap } from "@antelopejs/interface-dms/page/internal/registry";
 
 import "@antelopejs/interface-dms/page/registry";
-import * as permissionsInterface from "@antelopejs/interface-dms/permissions";
+import { registerPermissionsInSuite } from "../../../helpers/permission-registry";
 
 const PAGE = "prq-crm.contacts";
 const TABLE = `${PAGE}.table`;
@@ -62,18 +60,7 @@ function tableActions(capabilities: Partial<TableCapabilities> = {}) {
 }
 
 describe("[unit] interfaces/dms/internal/permission-requirements", () => {
-  before(() => {
-    ImplementInterface(permissionsInterface, permissionsImpl);
-    for (const permission of REGISTERED) {
-      permissionsInterface.RegisterPermission(permission.id, permission);
-    }
-  });
-
-  after(() => {
-    for (const { id } of REGISTERED) {
-      permissionsInterface.UnregisterPermission(id);
-    }
-  });
+  registerPermissionsInSuite(REGISTERED);
 
   it("completes a table's edit with its view and the ids it sits under", async () => {
     expect(await withRequiredPermissions([EDIT])).to.have.members([

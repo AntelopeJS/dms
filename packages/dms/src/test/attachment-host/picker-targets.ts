@@ -31,7 +31,6 @@ import {
 
 const TARGET_TABLE = "picker-targets";
 const HOST_TABLE = "picker-hosts";
-const LONER_TABLE = "picker-loners";
 
 @RegisterTable(TARGET_TABLE, CORE_SCHEMA_NAME)
 export class PickerTarget extends Table {
@@ -100,38 +99,6 @@ export class PickerHostController extends DataController(
   declare targetId: string;
 }
 
-@RegisterTable(LONER_TABLE, CORE_SCHEMA_NAME)
-export class PickerLoner extends Table {
-  @Field("string") declare title: string;
-}
-
-export class PickerLonerModel extends BasicDataModel(
-  PickerLoner,
-  LONER_TABLE,
-) {}
-
-@RegisterDataController()
-export class PickerLonerController extends DataController(
-  PickerLoner,
-  TableViewRoutes.All,
-  Controller("/api/picker/loners"),
-) {
-  @ModelReference()
-  @Model(PickerLonerModel)
-  declare model: PickerLonerModel;
-
-  @Listable()
-  @Select()
-  @Access(AccessMode.ReadOnly)
-  declare _id: string;
-
-  @Listable()
-  @Select()
-  @Column({ name: "Title", type: new DefaultDataTypes.StringType() })
-  @Access(AccessMode.ReadWrite)
-  declare title: string;
-}
-
 @RegisterPage()
 export class PickerTargetsPage extends RootPageController("picker-targets", {
   displayName: "Picker targets",
@@ -147,16 +114,6 @@ export class PickerHostsPage extends RootPageController("picker-hosts", {
   displayName: "Picker hosts",
 }) {
   static content = TableView(PickerHostController, {
-    realtime: false,
-    rowActions: { add: true },
-  });
-}
-
-@RegisterPage()
-export class PickerLonersPage extends RootPageController("picker-loners", {
-  displayName: "Picker loners",
-}) {
-  static content = TableView(PickerLonerController, {
     realtime: false,
     rowActions: { add: true },
   });

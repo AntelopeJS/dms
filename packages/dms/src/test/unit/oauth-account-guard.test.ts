@@ -1,9 +1,8 @@
-import { GetModel } from "@antelopejs/interface-database-decorators";
 import { expect } from "chai";
-import { TenantMemberModel } from "@antelopejs/interface-dms/db";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import type { OAuthPolicy, ProviderIdentity } from "../../routes/oauth";
 import { resolveOAuthUser } from "../../routes/oauth";
+import { addMember } from "../helpers/member-action-fixtures";
 import { SingleAccountUserModel } from "../helpers/recording-user-model";
 import { plainPasswordUserFixture } from "../helpers/user-fixture";
 
@@ -37,17 +36,6 @@ function buildIdentity(email: string): ProviderIdentity {
     isEmailVerified: true,
     name: "Invitee",
   };
-}
-
-async function joinWorkspace(userId: string): Promise<void> {
-  await GetModel(TenantMemberModel, WORKSPACE_ID).insert({
-    _id: `${WORKSPACE_ID}:${userId}`,
-    userId,
-    roleIds: [],
-    isTenantOwner: false,
-    joinedAt: new Date(),
-    invitedBy: null,
-  });
 }
 
 interface ResolveAttempt {
@@ -85,7 +73,7 @@ describe("[unit] auth/oauth — claiming an existing account", () => {
       "oauth-guard-provisioned",
       "provisioned@acme.dev",
     );
-    await joinWorkspace(provisioned._id);
+    await addMember(WORKSPACE_ID, provisioned._id, []);
 
     const attempt = await attemptResolve(provisioned);
 

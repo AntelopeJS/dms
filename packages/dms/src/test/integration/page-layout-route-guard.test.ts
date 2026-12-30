@@ -1,9 +1,5 @@
-import { GetModel } from "@antelopejs/interface-database-decorators";
-import type { AxiosInstance } from "axios";
 import { expect } from "chai";
-import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
-import { RoleModel } from "@antelopejs/interface-dms/db";
-import { authorizedClient, registerUser } from "../helpers/auth";
+import { authorizedClient, memberHolding, registerUser } from "../helpers/auth";
 import { resetDatabase } from "../helpers/db";
 import { pageRoutePath } from "@antelopejs/interface-dms/page";
 
@@ -15,15 +11,6 @@ const NEW_FORM_LAYOUT = pageRoutePath(PAGE, "/content/new/pagelayout");
 const HTTP_OK = 200;
 const HTTP_FORBIDDEN = 403;
 const MISSING_PERMISSION = "$dms.refusals.permissions.missing_permission";
-
-async function memberHolding(permissions: string[]): Promise<AxiosInstance> {
-  const [role] = await GetModel(RoleModel, DEFAULT_TENANT_ID).insert({
-    name: `Holds ${permissions.join(", ")}`,
-    permissions,
-  });
-  const member = await registerUser({ roles_ids: [role] });
-  return authorizedClient(member.accessToken);
-}
 
 describe("[integration] the layout route of a page and of its form pages", () => {
   beforeEach(resetDatabase);

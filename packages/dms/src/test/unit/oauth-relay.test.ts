@@ -1,20 +1,9 @@
-import { HTTPResult } from "@antelopejs/interface-api";
-import { assert, expect } from "chai";
+import { expect } from "chai";
 import { assertOAuthRelay, deriveOAuthRelaySecret } from "../../routes/oauth";
+import { expectHttpRefusal } from "../helpers/http-rejection";
 
 const HTTP_UNAUTHORIZED = 401;
-
-function expectRefusal(run: () => void): void {
-  try {
-    run();
-  } catch (error: unknown) {
-    assert.instanceOf(error, HTTPResult);
-    expect(error.getStatus()).to.equal(HTTP_UNAUTHORIZED);
-    expect(error.getBody()).to.equal("error.oauth.relay_required");
-    return;
-  }
-  expect.fail("expected the relay check to refuse");
-}
+const RELAY_REQUIRED = "error.oauth.relay_required";
 
 describe("[unit] oauth relay", () => {
   it("derives a stable secret bound to the instance", () => {
@@ -27,15 +16,27 @@ describe("[unit] oauth relay", () => {
   });
 
   it("refuses a missing header", () => {
-    expectRefusal(() => assertOAuthRelay(undefined));
+    expectHttpRefusal(
+      () => assertOAuthRelay(undefined),
+      HTTP_UNAUTHORIZED,
+      RELAY_REQUIRED,
+    );
   });
 
   it("refuses an empty header", () => {
-    expectRefusal(() => assertOAuthRelay(""));
+    expectHttpRefusal(
+      () => assertOAuthRelay(""),
+      HTTP_UNAUTHORIZED,
+      RELAY_REQUIRED,
+    );
   });
 
   it("refuses a wrong secret", () => {
-    expectRefusal(() => assertOAuthRelay("not-the-relay-secret"));
+    expectHttpRefusal(
+      () => assertOAuthRelay("not-the-relay-secret"),
+      HTTP_UNAUTHORIZED,
+      RELAY_REQUIRED,
+    );
   });
 
   it("never derives the raw instance secret", () => {

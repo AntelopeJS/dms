@@ -32,9 +32,9 @@ import {
 } from "../../helpers/provider-sign-in";
 import {
   allowNextEmailCode,
+  enableEmailTwoFactor,
   enableTotp,
   lastEmailedCode,
-  MethodEnabledBody,
   TWO_FACTOR,
   verify,
 } from "../../helpers/two-factor";
@@ -128,14 +128,7 @@ describe("[integration] auth/first sign-in of a provider account", () => {
   });
 
   it("takes a code of the second factor when the account has one", async () => {
-    await client.post(`${TWO_FACTOR}/enable-email`, {
-      currentPassword: user.password,
-    });
-    const confirmed = await client.post(`${TWO_FACTOR}/confirm-email`, {
-      code: await lastEmailedCode(),
-    });
-    const [backupCode] =
-      parseBody(MethodEnabledBody, confirmed).backupCodes ?? [];
+    const [backupCode] = await enableEmailTwoFactor(client, user.password);
 
     const { two_factor_token } = parseBody(
       ChallengeBody,

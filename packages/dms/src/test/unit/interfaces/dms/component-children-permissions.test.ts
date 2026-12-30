@@ -1,5 +1,5 @@
 import { GetMetadata, ImplementInterface } from "@antelopejs/interface-core";
-import { assert, expect } from "chai";
+import { expect } from "chai";
 import * as guardsImpl from "../../../../implementations/dms/guards";
 import * as pageImpl from "../../../../implementations/dms/page";
 import * as permissionsImpl from "../../../../implementations/dms/permissions";
@@ -23,11 +23,9 @@ import * as permissionsResolverInterface from "@antelopejs/interface-dms/permiss
 import type { TenantTokenInput } from "@antelopejs/interface-dms/auth";
 import { loadRoleEditorTree } from "../../../../pages/permissions";
 import type { RoleEditorPermissionNode } from "../../../../pages/permissions";
-import { stubPageAccessModels } from "../../../helpers/page-access";
+import { grantedTo, loadLayout } from "../../../helpers/page-layout";
 import { httpRejectionOf } from "../../../helpers/http-rejection";
-import { userFixture } from "../../../helpers/user-fixture";
 
-const TENANT = "cc-tenant";
 const PAGE_ID = "cc-children";
 const PAGE_PERMISSION = `pages.${PAGE_ID}`;
 const CARD_PERMISSION = `${PAGE_PERMISSION}.card`;
@@ -80,15 +78,7 @@ interface LayoutChild {
 
 async function layoutChildren(permissions: string[]): Promise<LayoutChild[]> {
   const slug = GetMetadata(ChildrenPage, PageMetadata).pageInfo?.fullSlug ?? "";
-  const handler = GetPageLayoutBySlug(slug);
-  assert.isDefined(handler, `no layout handler registered for ${slug}`);
-  const { memberModel, roleModel } = stubPageAccessModels(permissions);
-  const layout = await handler({
-    user: userFixture({ _id: "cc-user" }),
-    memberModel,
-    roleModel,
-    tenantId: TENANT,
-  });
+  const layout = await loadLayout(slug, grantedTo(permissions));
   return layout.components.card?.children ?? [];
 }
 
@@ -347,15 +337,7 @@ class SharedInstancePage extends PageController(SHARED_PAGE_ID, {
 async function sharedLayout(permissions: string[]) {
   const slug =
     GetMetadata(SharedInstancePage, PageMetadata).pageInfo?.fullSlug ?? "";
-  const handler = GetPageLayoutBySlug(slug);
-  assert.isDefined(handler, `no layout handler registered for ${slug}`);
-  const { memberModel, roleModel } = stubPageAccessModels(permissions);
-  return handler({
-    user: userFixture({ _id: "cc-shared-user" }),
-    memberModel,
-    roleModel,
-    tenantId: TENANT,
-  });
+  return loadLayout(slug, grantedTo(permissions));
 }
 
 describe("[unit] interfaces/dms/page — nested components under stress", () => {

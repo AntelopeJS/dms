@@ -44,6 +44,12 @@ export async function refusalOf<T>(run: () => Promise<T>): Promise<Refusal> {
   return expect.fail("Expected authentication to reject the token");
 }
 
+export async function expectUnauthorized<T>(
+  run: () => Promise<T>,
+): Promise<void> {
+  expect((await refusalOf(run)).status).to.equal(HTTP_UNAUTHORIZED);
+}
+
 /** A token carrying `claims`, signed with a key no user has. */
 export function forge(claims: JwtPayload): string {
   return sign({ tenantId: TENANT_ID, ...claims }, "forged-secret");
@@ -129,40 +135,32 @@ export async function hmacsDuring(run: () => Promise<void>): Promise<number> {
   return count;
 }
 
-/** The ids every user lookup asked for while `run` ran. */
-export async function userReadsDuring(
+async function readsDuring<R>(
+  model: { get(id: string): Promise<R> },
   run: () => Promise<void>,
 ): Promise<string[]> {
-  const model = GetModel(UserModel);
   const get = model.get.bind(model);
-  const reads: string[] = [];
-  model.get = async (...args: Parameters<UserModel["get"]>) => {
-    reads.push(String(args[0]));
-    return get(...args);
-  };
+  const ids: string[] = [];
+  Reflect.set(model, "get", async (id: string) => {
+    ids.push(String(id));
+    return get(id);
+  });
   try {
     await run();
   } finally {
     Reflect.deleteProperty(model, "get");
   }
-  return reads;
+  return ids;
+}
+
+/** The ids every user lookup asked for while `run` ran. */
+export function userReadsDuring(run: () => Promise<void>): Promise<string[]> {
+  return readsDuring(GetModel(UserModel), run);
 }
 
 /** The ids every session lookup asked for while `run` ran. */
-export async function sessionLookupsDuring(
+export function sessionLookupsDuring(
   run: () => Promise<void>,
 ): Promise<string[]> {
-  const model = GetModel(SessionModel);
-  const get = model.get.bind(model);
-  const lookups: string[] = [];
-  model.get = async (...args: Parameters<SessionModel["get"]>) => {
-    lookups.push(String(args[0]));
-    return get(...args);
-  };
-  try {
-    await run();
-  } finally {
-    Reflect.deleteProperty(model, "get");
-  }
-  return lookups;
+  return readsDuring(GetModel(SessionModel), run);
 }

@@ -1,12 +1,13 @@
-import { HTTPResult } from "@antelopejs/interface-api";
+import type { JsonValue } from "@antelopejs/interface-dms/base/types";
 import { assert, expect } from "chai";
 import { applyConfig } from "../../config";
 import { GenerateHtml } from "../../implementations/dms-html-render";
 import {
   exchangeCodeForAccessToken,
   OAUTH_PROVIDERS,
-  type ProviderIdentity,
 } from "../../routes/auth/oauth";
+import { httpRejectionOf } from "../helpers/http-rejection";
+import { stubJsonFetch as stubFetch } from "../helpers/stub-fetch";
 
 const HTTP_BAD_GATEWAY = 502;
 const HTTP_INTERNAL_ERROR = 500;
@@ -14,18 +15,8 @@ const ACCESS_TOKEN = "provider-access-token";
 
 const originalFetch = globalThis.fetch;
 
-type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
-
-function stubFailedFetch(status: number, body: Json): void {
+function stubFailedFetch(status: number, body: JsonValue): void {
   globalThis.fetch = async () => Response.json(body, { status });
-}
-
-function stubFetch(answers: Record<string, Json>): void {
-  globalThis.fetch = async (input) => {
-    const url = input instanceof Request ? input.url : String(input);
-    const match = Object.entries(answers).find(([path]) => url.includes(path));
-    return match ? Response.json(match[1]) : Response.json({}, { status: 500 });
-  };
 }
 
 const unusableAnswers: [string, typeof globalThis.fetch][] = [
@@ -37,18 +28,6 @@ const unusableAnswers: [string, typeof globalThis.fetch][] = [
   ],
   ["sends a page instead of JSON", async () => new Response("<html></html>")],
 ];
-
-async function refusalOf(
-  run: () => Promise<ProviderIdentity | string>,
-): Promise<HTTPResult> {
-  try {
-    await run();
-  } catch (error: unknown) {
-    assert.instanceOf(error, HTTPResult);
-    return error;
-  }
-  throw new Error("expected a refusal");
-}
 
 async function renderFailure(): Promise<string> {
   try {
@@ -133,21 +112,21 @@ function registerOAuthBoundaryCases(): void {
 
     it("refuses an access token that is not a string", async () => {
       stubFetch({ "/access_token": { access_token: 12345 } });
-      const refusal = await refusalOf(exchange);
+      const refusal = await httpRejectionOf(exchange());
       expect(refusal.getStatus()).to.equal(HTTP_BAD_GATEWAY);
     });
 
     for (const [name, answer] of unusableAnswers)
       it(`answers 502 when the provider ${name} (fails when the error is not caught)`, async () => {
         globalThis.fetch = answer;
-        const refusal = await refusalOf(exchange);
+        const refusal = await httpRejectionOf(exchange());
         expect(refusal.getStatus()).to.equal(HTTP_BAD_GATEWAY);
         expect(refusal.getBody()).to.equal("error.oauth.token_exchange_failed");
       });
 
     it("refuses an answer that is not an object", async () => {
       stubFetch({ "/access_token": null });
-      const refusal = await refusalOf(exchange);
+      const refusal = await httpRejectionOf(exchange());
       expect(refusal.getStatus()).to.equal(HTTP_BAD_GATEWAY);
     });
   });
@@ -159,7 +138,7 @@ function registerOAuthBoundaryCases(): void {
     for (const [name, answer] of unusableAnswers)
       it(`answers 502 when the provider ${name} (fails when the error is not caught)`, async () => {
         globalThis.fetch = answer;
-        const refusal = await refusalOf(fetchIdentity);
+        const refusal = await httpRejectionOf(fetchIdentity());
         expect(refusal.getStatus()).to.equal(HTTP_BAD_GATEWAY);
         expect(refusal.getBody()).to.equal("error.oauth.provider_unreachable");
       });
@@ -169,14 +148,14 @@ function registerOAuthBoundaryCases(): void {
         "/user/emails": [{ email: "a@acme.dev", primary: true }, null],
         "/user": { id: 1, login: "a" },
       });
-      const refusal = await refusalOf(fetchIdentity);
+      const refusal = await httpRejectionOf(fetchIdentity());
       expect(refusal.getStatus()).to.equal(HTTP_BAD_GATEWAY);
       expect(refusal.getBody()).to.equal("error.oauth.email_unavailable");
     });
 
     it("refuses a profile that is not an object", async () => {
       stubFetch({ "/user/emails": [], "/user": null });
-      const refusal = await refusalOf(fetchIdentity);
+      const refusal = await httpRejectionOf(fetchIdentity());
       expect(refusal.getStatus()).to.equal(HTTP_BAD_GATEWAY);
       expect(refusal.getBody()).to.equal("error.oauth.provider_unreachable");
     });
@@ -188,7 +167,7 @@ function registerOAuthBoundaryCases(): void {
 
     it("refuses a profile that is not an object", async () => {
       stubFetch({ "/userinfo": null });
-      const refusal = await refusalOf(fetchIdentity);
+      const refusal = await httpRejectionOf(fetchIdentity());
       expect(refusal.getStatus()).to.equal(HTTP_BAD_GATEWAY);
       expect(refusal.getBody()).to.equal("error.oauth.provider_unreachable");
     });

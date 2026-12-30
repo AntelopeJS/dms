@@ -1,4 +1,8 @@
 import { GetModel } from "@antelopejs/interface-database-decorators";
+import { validateRefreshToken } from "@antelopejs/interface-dms/auth";
+import { SessionModel } from "@antelopejs/interface-dms/auth/db";
+import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
+import { RoleModel } from "@antelopejs/interface-dms/db";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
@@ -16,6 +20,7 @@ const DEFAULT_LANG = "en";
 const WELCOME_WAIT_MS = 5 * 1000;
 const WELCOME_POLL_MS = 20;
 const WELCOME_TITLE = "$dms.notifications.messages.welcome.";
+const PAST_GRACE_MS = 60_000;
 
 /** Body of a token-issuing auth route, as the route returns it. */
 export type AuthResponse = Awaited<ReturnType<AuthController["signup"]>>;
@@ -168,4 +173,46 @@ export function authorizedClient(token: string): AxiosInstance {
   const client = createClient();
   client.defaults.headers.common.Authorization = `Bearer ${token}`;
   return client;
+}
+
+export async function ownerClient(): Promise<AxiosInstance> {
+  return authorizedClient((await registerUser({ owner: true })).accessToken);
+}
+
+export async function registerMemberHolding(
+  permissions: string[],
+): Promise<RegisteredUser> {
+  const [roleId] = await GetModel(RoleModel, DEFAULT_TENANT_ID).insert({
+    name: `Holds ${permissions.join(", ") || "nothing"}`,
+    permissions,
+  });
+  return registerUser({ roles_ids: [roleId] });
+}
+
+export async function memberHolding(
+  permissions: string[],
+): Promise<AxiosInstance> {
+  return authorizedClient(
+    (await registerMemberHolding(permissions)).accessToken,
+  );
+}
+
+export async function meStatus(accessToken: string): Promise<number> {
+  return (await authorizedClient(accessToken).get("/api/auth/me")).status;
+}
+
+export async function refreshStatus(refreshToken: string): Promise<number> {
+  const response = await createClient().post("/api/auth/refresh", {
+    token: refreshToken,
+  });
+  return response.status;
+}
+
+/** Moves the session's last rotation out of the grace window. */
+export async function endGrace(refreshToken: string): Promise<void> {
+  const { sessionId } = await validateRefreshToken(refreshToken);
+  if (!sessionId) throw new Error("The refresh token names no session");
+  await GetModel(SessionModel).update(sessionId, {
+    refreshTokenRotatedAt: new Date(Date.now() - PAST_GRACE_MS),
+  });
 }

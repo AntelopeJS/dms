@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { HTTPResult } from "@antelopejs/interface-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
@@ -21,6 +20,7 @@ import { armTrigger, runAction } from "../helpers/automation-nodes";
 import {
   addMember,
   HTTP_PAYMENT_REQUIRED,
+  insertInvite,
   insertUser,
   type MemberTenants,
   OTHER_TENANT,
@@ -32,7 +32,6 @@ import {
   withHook,
 } from "../helpers/member-action-fixtures";
 
-const HOUR_MS = 3_600_000;
 const INVITEE = "invitee@test.local";
 
 describe("[integration] automation action dms.cancel-invite", () => {
@@ -40,14 +39,7 @@ describe("[integration] automation action dms.cancel-invite", () => {
 
   beforeEach(async () => {
     await seedMemberTenants();
-    [inviteId] = await GetModel(UserInviteModel, TENANT).insert({
-      email: INVITEE,
-      roles_ids: [],
-      language: "en",
-      token: randomUUID(),
-      asTenantOwner: false,
-      expiresAt: new Date(Date.now() + HOUR_MS),
-    });
+    inviteId = await insertInvite(TENANT, INVITEE);
   });
 
   it("cancels a pending invite, firing invite-resolved only to triggers including automation writes", async () => {

@@ -5,7 +5,11 @@ import type {
 } from "@antelopejs/interface-dms/attachments";
 import { expect } from "chai";
 import { SaveComponentFiles } from "../../attachments";
-import { untouchedRequestContext } from "../helpers/request-context";
+import {
+  attachmentSaveRequest as saveRequest,
+  CONTAINERS,
+  nestedField,
+} from "../helpers/attachment-bodies";
 
 const MAX_DEPTH = 64;
 const TOO_DEEP = 10_000;
@@ -14,7 +18,6 @@ const REFUSAL = {
   message: "$dms.refusals.body.too_deep",
   params: { maxDepth: 64 },
 };
-const CONTAINERS = ["array", "object"] as const;
 
 const FILE_FIELD: AttachmentField = {
   id: "gallery",
@@ -26,28 +29,6 @@ const IMAGE_FIELD: AttachmentField = {
   key: "cover",
   kind: "image",
 };
-
-/**
- * The value of a submitted field whose body nests arrays or objects `levels`
- * deep, the body itself counted. It ends in `null`, which holds no reference.
- */
-function nestedField(levels: number, container: (typeof CONTAINERS)[number]) {
-  let value = null;
-  for (let level = 2; level <= levels; level += 1)
-    value = container === "array" ? [value] : { child: value };
-  return value;
-}
-
-function saveRequest(
-  body: Pick<AttachmentSaveRequest, "fields" | "submitted">,
-): AttachmentSaveRequest {
-  return {
-    context: untouchedRequestContext(),
-    componentIds: [],
-    ...body,
-    before: {},
-  };
-}
 
 /**
  * Saves `request` and answers the document the save callback received, or

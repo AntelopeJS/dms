@@ -1,16 +1,8 @@
 import { expect } from "chai";
 import { CodeBlock } from "@antelopejs/interface-dms/base/code-block";
-import {
-  GetBlockType,
-  ValidateBlockOptions,
-} from "@antelopejs/interface-dms/base/block-types";
+import { ValidateBlockOptions } from "@antelopejs/interface-dms/base/block-types";
+import { declaredBlockType as declared } from "../../../helpers/block-types";
 import { defined } from "../../../helpers/defined";
-
-function declared(type: string) {
-  const block = GetBlockType(type);
-  expect(block, `${type} is declared`).to.not.equal(undefined);
-  return defined(block);
-}
 
 describe("[unit] interfaces/dms-base/code block — in the catalog like the display blocks, with its options described, read-only code with a copy button by default, and its code written in place or read from a route", () => {
   it("declares the block with its component and its defaults", () => {

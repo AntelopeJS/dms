@@ -10,6 +10,7 @@ import { applyTenantOwnership } from "@antelopejs/interface-dms/tenant-ownership
 import { expect } from "chai";
 import {
   authorizedClient,
+  endGrace,
   parseAuthBody,
   registerUser,
 } from "../../helpers/auth";
@@ -19,7 +20,6 @@ import { createClient } from "../../helpers/http";
 const WORKSPACE = "switch-tenant-token";
 const HTTP_OK = 200;
 const HTTP_UNAUTHORIZED = 401;
-const PAST_GRACE_MS = 60_000;
 const SWITCHES_AT_ONCE = 5;
 
 const switchTenant = (refreshToken: string) =>
@@ -35,14 +35,6 @@ async function sessionOf(refreshToken: string) {
   if (!sessionId) throw new Error("the refresh token names no session");
   const session = await GetModel(SessionModel).get(sessionId);
   return { sessionId, session };
-}
-
-/** Moves the last exchange of the session out of the grace window. */
-async function endGrace(refreshToken: string): Promise<void> {
-  const { sessionId } = await sessionOf(refreshToken);
-  await GetModel(SessionModel).update(sessionId, {
-    refreshTokenRotatedAt: new Date(Date.now() - PAST_GRACE_MS),
-  });
 }
 
 /** Lets the membership checks of `count` switches pass together. */

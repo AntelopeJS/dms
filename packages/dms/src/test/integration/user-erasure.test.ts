@@ -23,18 +23,16 @@ import {
   registerUser,
 } from "../helpers/auth";
 import {
-  countRawDocuments,
   erasuresEnded,
   rawFieldsNaming,
   resetDatabase,
+  until,
 } from "../helpers/db";
 import { captureErrors } from "../helpers/logging";
 
 const HTTP_OK = 200;
 const ACCOUNT_DELETION = "/dms/pages/settings/user/profile/account-deletion";
 const ERASURES = "user_erasures";
-const DEADLINE_MS = 15_000;
-const POLL_MS = 50;
 /** Several looks of the harness's 250 ms poll. */
 const SETTLE_MS = 1500;
 const DAY_MS = 86_400_000;
@@ -43,19 +41,6 @@ const KEEPS_POLLER_BUSY = { userId: "deleted-first", email: "first@gone.test" };
 const CLAIMED = { userId: "deleted-second", email: "second@gone.test" };
 
 type DeletionHandler = HookHandler<Hook.USER_DELETED>;
-
-async function until(
-  what: string,
-  holds: () => Promise<boolean> | boolean,
-): Promise<void> {
-  const deadline = Date.now() + DEADLINE_MS;
-  while (!(await holds())) {
-    if (Date.now() > deadline) {
-      expect.fail(`${what}: not within ${DEADLINE_MS} ms`);
-    }
-    await sleep(POLL_MS);
-  }
-}
 
 async function withHandlers(
   handlers: DeletionHandler[],
@@ -80,8 +65,6 @@ async function eraseBadges(userId: string): Promise<void> {
     .delete()
     .run();
 }
-
-const erasuresLeft = () => countRawDocuments(ERASURES);
 
 /** Stores an erasure of a deleted account that is due now, as a stopped instance left it. */
 async function storeDueErasure(
@@ -136,10 +119,7 @@ describe("[integration] a USER_DELETED handler that fails runs again", () => {
         expect(calls).to.deep.equal({ failsTwice: 1, registeredAfter: 1 });
         expect(await badgesOf(member.userId)).to.equal(1);
 
-        await until(
-          "the erasure finished",
-          async () => (await erasuresLeft()) === 0,
-        );
+        await erasuresEnded();
         await sleep(SETTLE_MS);
       });
     } finally {
@@ -171,7 +151,7 @@ describe("[integration] a USER_DELETED handler that fails runs again", () => {
         deletedAt: new Date(),
         pendingHooks: [{ moduleId: "local", handler: "counts" }],
       });
-      await until("the row dropped", async () => (await erasuresLeft()) === 0);
+      await erasuresEnded();
       await sleep(SETTLE_MS);
     });
 
@@ -289,10 +269,7 @@ describe("[integration] a server asked to stop", () => {
         stop();
         endFirstTry();
       }
-      await until(
-        "both erased later",
-        async () => (await erasuresLeft()) === 0,
-      );
+      await erasuresEnded();
     });
 
     expect(ran.filter((userId) => userId === CLAIMED.userId)).to.have.length(1);

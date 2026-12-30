@@ -1,23 +1,12 @@
-import { ImplementInterface } from "@antelopejs/interface-core";
 import { expect } from "chai";
 import {
   buildPagePayload,
-  internal as pageImplInternal,
   buildSiteLayoutPayload,
 } from "../../../../implementations/dms/page";
-import * as permissionsImpl from "../../../../implementations/dms/permissions";
-import * as permissionsResolverImpl from "../../../../implementations/dms/permissions-resolver";
-import * as tenantAccessImpl from "../../../../implementations/dms/tenant-access";
-import {
-  PageController,
-  internal as pageInterfaceInternal,
-  pagesCategory,
-} from "@antelopejs/interface-dms/page";
-import * as permissionsInterface from "@antelopejs/interface-dms/permissions";
-import * as permissionsResolverInterface from "@antelopejs/interface-dms/permissions-resolver";
-import * as tenantAccessInterface from "@antelopejs/interface-dms/tenant-access";
+import { PageController, pagesCategory } from "@antelopejs/interface-dms/page";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import {
+  implementPageInterfaces,
   registerTestPage,
   stubPageAccessModels,
 } from "../../../helpers/page-access";
@@ -70,10 +59,7 @@ async function pageEntry(grantedPermissions: string[]) {
 const cleanups: Array<() => void> = [];
 
 async function registerSecretAndDynamicPages() {
-  ImplementInterface(permissionsInterface, permissionsImpl);
-  ImplementInterface(permissionsResolverInterface, permissionsResolverImpl);
-  ImplementInterface(tenantAccessInterface, tenantAccessImpl);
-  ImplementInterface(pageInterfaceInternal, pageImplInternal);
+  implementPageInterfaces();
 
   cleanups.push(
     await registerTestPage(

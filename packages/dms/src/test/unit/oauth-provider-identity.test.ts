@@ -1,27 +1,12 @@
 import { HTTPResult } from "@antelopejs/interface-api";
-import type { JsonValue } from "@antelopejs/interface-dms/base/types";
 import { assert, expect } from "chai";
 import { OAUTH_PROVIDERS } from "../../routes/oauth";
+import { stubJsonFetch as stubFetch } from "../helpers/stub-fetch";
 
 const HTTP_BAD_GATEWAY = 502;
 const ACCESS_TOKEN = "provider-access-token";
 
-type FetchResponses = Record<string, JsonValue>;
-
 const originalFetch = globalThis.fetch;
-
-function stubFetch(responses: FetchResponses): void {
-  globalThis.fetch = async (input) => {
-    const url = input instanceof Request ? input.url : String(input);
-    const match = Object.entries(responses).find(([path]) =>
-      url.includes(path),
-    );
-    if (!match) {
-      return Response.json({}, { status: 500 });
-    }
-    return Response.json(match[1]);
-  };
-}
 
 async function expectRefusal<T>(
   run: () => Promise<T>,

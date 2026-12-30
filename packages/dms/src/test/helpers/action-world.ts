@@ -26,6 +26,7 @@ import {
   SALES_A,
   sameUserIn,
   type ToolAnswer,
+  toolCallMessage,
 } from "./data-tools";
 import { resetDatabase } from "./db";
 
@@ -280,13 +281,10 @@ export async function propose(
 ): Promise<ToolAnswer> {
   const response = await mcpPost(
     token,
+    toolCallMessage("propose_action", args),
     {
-      jsonrpc: "2.0",
-      id: 1,
-      method: "tools/call",
-      params: { name: "propose_action", arguments: args },
+      "mcp-session-id": "proposals",
     },
-    { "mcp-session-id": "proposals" },
   );
   const { result } = ProposalCallSchema.parse(response.data);
   const text = result.content[0]?.text ?? "";
@@ -400,16 +398,9 @@ export async function toolCallError(
   name: string,
   args: { [key: string]: JsonValue },
 ) {
-  const response = await mcpPost(
-    token,
-    {
-      jsonrpc: "2.0",
-      id: 1,
-      method: "tools/call",
-      params: { name, arguments: args },
-    },
-    { "mcp-session-id": "errors" },
-  );
+  const response = await mcpPost(token, toolCallMessage(name, args), {
+    "mcp-session-id": "errors",
+  });
   return z
     .object({ error: z.object({ message: z.string() }) })
     .safeParse(response.data).data?.error.message;

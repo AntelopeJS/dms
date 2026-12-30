@@ -1,13 +1,11 @@
-import { GetModel } from "@antelopejs/interface-database-decorators";
-import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
-import { RoleModel } from "@antelopejs/interface-dms/db/models";
 import { pageRoutePath } from "@antelopejs/interface-dms/page";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
-import { authorizedClient, registerUser } from "../helpers/auth";
+import { authorizedClient, memberHolding, registerUser } from "../helpers/auth";
 import { resetDatabase } from "../helpers/db";
-import { type BodyResponse, parseBody } from "../helpers/parse-body";
+import { parseBody } from "../helpers/parse-body";
+import { createRole, storedPermissions } from "../helpers/roles";
 
 const ROLES = pageRoutePath("/settings/workspace/roles");
 const ROLES_TABLE = "/api/tables/roles";
@@ -21,28 +19,8 @@ const HTTP_NO_CONTENT = 204;
 const HTTP_BAD_REQUEST = 400;
 const HTTP_FORBIDDEN = 403;
 
-const CreatedRoleBody = z.object({ id: z.string() });
 const OverviewBody = z.object({ grantable: z.array(z.string()).nullable() });
 const SiteLayoutBody = z.object({ isOwner: z.boolean() });
-
-function createdRoleId(response: BodyResponse): string {
-  return parseBody(CreatedRoleBody, response).id;
-}
-
-async function storedPermissions(roleId: string): Promise<string[]> {
-  const role = await GetModel(RoleModel, DEFAULT_TENANT_ID).get(roleId);
-  return role?.permissions ?? [];
-}
-
-async function createRole(
-  owner: AxiosInstance,
-  name: string,
-  permissions: string[],
-): Promise<string> {
-  const created = await owner.post(`${ROLES}/create`, { name, permissions });
-  expect(created.status, JSON.stringify(created.data)).to.equal(HTTP_OK);
-  return createdRoleId(created);
-}
 
 describe("[integration] a member whose role holds *", () => {
   let owner: AxiosInstance;
@@ -51,13 +29,7 @@ describe("[integration] a member whose role holds *", () => {
   beforeEach(async () => {
     await resetDatabase();
     owner = authorizedClient((await registerUser({ owner: true })).accessToken);
-    const [roleId] = await GetModel(RoleModel, DEFAULT_TENANT_ID).insert({
-      name: "Self-granted every permission",
-      permissions: [WILDCARD],
-    });
-    member = authorizedClient(
-      (await registerUser({ roles_ids: [roleId] })).accessToken,
-    );
+    member = await memberHolding([WILDCARD]);
   });
 
   it("is refused the module store before its body is read", async () => {

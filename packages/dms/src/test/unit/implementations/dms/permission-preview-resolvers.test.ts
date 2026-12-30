@@ -1,30 +1,21 @@
-import { ImplementInterface } from "@antelopejs/interface-core";
 import { expect } from "chai";
 import {
-  internal as pageImplInternal,
   resolvePermissionPreviewAccess,
   resolvePreviewPermissions,
 } from "../../../../implementations/dms/page";
-import * as permissionsImpl from "../../../../implementations/dms/permissions";
 import * as permissionsResolverImpl from "../../../../implementations/dms/permissions-resolver";
-import * as tenantAccessImpl from "../../../../implementations/dms/tenant-access";
 import { sanitizePreviewPermissions } from "../../../../pages/permissions";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import { DefaultLayout } from "@antelopejs/interface-dms/base/layouts";
-import {
-  PageController,
-  internal as pageInterfaceInternal,
-  pagesCategory,
-} from "@antelopejs/interface-dms/page";
+import { PageController, pagesCategory } from "@antelopejs/interface-dms/page";
 import * as permissionsInterface from "@antelopejs/interface-dms/permissions";
-import * as permissionsResolverInterface from "@antelopejs/interface-dms/permissions-resolver";
 import type {
   PermissionsResolverContext,
   PermissionsResolverInfo,
 } from "@antelopejs/interface-dms/permissions-resolver";
-import * as tenantAccessInterface from "@antelopejs/interface-dms/tenant-access";
 import { withPermissionAncestors } from "@antelopejs/interface-dms/internal/permission-ids";
 import {
+  implementPageInterfaces,
   registerTestPage,
   stubPageAccessModels,
 } from "../../../helpers/page-access";
@@ -186,10 +177,7 @@ async function recordResolverCalls(
 const cleanups: Array<() => void> = [];
 
 async function registerResolverFixtures() {
-  ImplementInterface(permissionsInterface, permissionsImpl);
-  ImplementInterface(permissionsResolverInterface, permissionsResolverImpl);
-  ImplementInterface(tenantAccessInterface, tenantAccessImpl);
-  ImplementInterface(pageInterfaceInternal, pageImplInternal);
+  implementPageInterfaces();
   cleanups.push(
     await registerTestPage(
       PageController("prr-home", {

@@ -98,21 +98,26 @@ async function setUpInvite() {
   invite = row;
 }
 
+function acceptInvite() {
+  return decideInvite({
+    tenantId: TENANT,
+    invite,
+    reason: "accepted",
+    userId: USER,
+  });
+}
+
+function cancelInvite() {
+  return decideInvite({ tenantId: TENANT, invite, reason: "cancelled" });
+}
+
 describe("Invite terminal decisions (MongoDB adapter)", () => {
   beforeEach(setUpInvite);
 
   afterEach(() => unregisterExtension());
 
   it("chooses one outcome under simultaneous acceptance and cancellation", async () => {
-    const results = await Promise.allSettled([
-      decideInvite({
-        tenantId: TENANT,
-        invite,
-        reason: "accepted",
-        userId: USER,
-      }),
-      decideInvite({ tenantId: TENANT, invite, reason: "cancelled" }),
-    ]);
+    const results = await Promise.allSettled([acceptInvite(), cancelInvite()]);
     assert.equal(
       results.filter((result) => result.status === "fulfilled").length,
       1,
@@ -126,11 +131,7 @@ describe("Invite terminal decisions (MongoDB adapter)", () => {
   });
 
   it("never grants membership after a cancellation won", async () => {
-    const resolution = await decideInvite({
-      tenantId: TENANT,
-      invite,
-      reason: "cancelled",
-    });
+    const resolution = await cancelInvite();
     await completeInviteResolution(resolution);
     await assert.rejects(
       consumeInvite(GetModel(UserModel), USER, { tenantId: TENANT, invite }),
@@ -158,12 +159,7 @@ describe("Invite terminal decisions (MongoDB adapter)", () => {
   });
 
   it("preserves an accepted decision when the invite later expires", async () => {
-    const resolution = await decideInvite({
-      tenantId: TENANT,
-      invite,
-      reason: "accepted",
-      userId: USER,
-    });
+    const resolution = await acceptInvite();
     await invites.update(invite._id, { expiresAt: new Date(0) });
     await runCleanupUserInvites();
     assert.equal((await decisions.get(resolution._id))?.reason, "accepted");
@@ -201,12 +197,7 @@ describe("Invite terminal decisions (MongoDB adapter), replays and edits", () =>
   });
 
   it("preserves admin edits during a failed acceptance replay", async () => {
-    const resolution = await decideInvite({
-      tenantId: TENANT,
-      invite,
-      reason: "accepted",
-      userId: USER,
-    });
+    const resolution = await acceptInvite();
     failAccept = true;
     await assert.rejects(completeInviteResolution(resolution));
     const members = GetModel(TenantMemberModel, TENANT);
@@ -225,12 +216,7 @@ describe("Invite terminal decisions (MongoDB adapter), replays and edits", () =>
   });
 
   it("does not recreate a membership removed after its applied receipt", async () => {
-    const resolution = await decideInvite({
-      tenantId: TENANT,
-      invite,
-      reason: "accepted",
-      userId: USER,
-    });
+    const resolution = await acceptInvite();
     failAccept = true;
     await assert.rejects(completeInviteResolution(resolution));
     const members = GetModel(TenantMemberModel, TENANT);
@@ -244,12 +230,7 @@ describe("Invite terminal decisions (MongoDB adapter), replays and edits", () =>
   });
 
   it("leaves an ambiguous membership attempt unresolved instead of guessing it never ran", async () => {
-    const resolution = await decideInvite({
-      tenantId: TENANT,
-      invite,
-      reason: "accepted",
-      userId: USER,
-    });
+    const resolution = await acceptInvite();
     assert.equal(
       await decisions.advanceMembership(resolution, "applying"),
       true,
@@ -329,11 +310,7 @@ describe("Invite terminal decisions (MongoDB adapter), uncertain decisions", () 
   });
 
   it("retains work while a snapshot's extension is unavailable", async () => {
-    const resolution = await decideInvite({
-      tenantId: TENANT,
-      invite,
-      reason: "cancelled",
-    });
+    const resolution = await cancelInvite();
     unregisterExtension();
     await assert.rejects(
       completeInviteResolution(resolution),
@@ -376,12 +353,7 @@ describe("Invite terminal decisions (MongoDB adapter), extensions and members", 
       joinedAt: new Date(),
       invitedBy: null,
     });
-    const resolution = await decideInvite({
-      tenantId: TENANT,
-      invite,
-      reason: "accepted",
-      userId: USER,
-    });
+    const resolution = await acceptInvite();
     await completeInviteResolution(resolution);
     const member = await members.get("existing-member");
     assert.deepEqual(member?.roleIds, ["existing-role"]);
@@ -390,12 +362,7 @@ describe("Invite terminal decisions (MongoDB adapter), extensions and members", 
   });
 
   it("concurrent acceptance attempts insert one membership and replay the same delivery", async () => {
-    const resolution = await decideInvite({
-      tenantId: TENANT,
-      invite,
-      reason: "accepted",
-      userId: USER,
-    });
+    const resolution = await acceptInvite();
     await Promise.allSettled([
       completeInviteResolution(resolution),
       completeInviteResolution(resolution),
@@ -416,12 +383,7 @@ describe("Invite terminal decisions (MongoDB adapter), extensions and members", 
     };
     listenersFor("dms.member-added").add(listener);
     try {
-      const resolution = await decideInvite({
-        tenantId: TENANT,
-        invite,
-        reason: "accepted",
-        userId: USER,
-      });
+      const resolution = await acceptInvite();
       failAccept = true;
       await assert.rejects(completeInviteResolution(resolution));
       failAccept = false;

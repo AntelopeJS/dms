@@ -21,10 +21,7 @@ import { expect } from "chai";
 import * as pageImpl from "../../../../implementations/dms/page";
 import * as permissionsImpl from "../../../../implementations/dms/permissions";
 import * as permissionsResolverImpl from "../../../../implementations/dms/permissions-resolver";
-import {
-  loadRoleEditorTree,
-  type RoleEditorPermissionNode,
-} from "../../../../pages/permissions";
+import { loadRoleEditorTree } from "../../../../pages/permissions";
 import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
 import { Calendar } from "@antelopejs/interface-dms/base/calendar";
 import { Matrix } from "@antelopejs/interface-dms/base/matrix";
@@ -47,6 +44,7 @@ import {
 import * as permissionsInterface from "@antelopejs/interface-dms/permissions";
 import * as permissionsResolverInterface from "@antelopejs/interface-dms/permissions-resolver";
 import { derivedController } from "../../../helpers/derived-controller";
+import { findRoleEditorNode } from "../../../helpers/grant-fixtures";
 
 const PAGE_PERMISSION = "pages.embedded-block-declared";
 const TABLE = "embedded-block-declared-rows";
@@ -262,18 +260,6 @@ for (const editable of BLOCKS) {
   }
 }
 
-function findNode(
-  nodes: RoleEditorPermissionNode[],
-  id: string,
-): RoleEditorPermissionNode | undefined {
-  for (const node of nodes) {
-    if (node.id === id) return node;
-    const found = findNode(node.children ?? [], id);
-    if (found) return found;
-  }
-  return undefined;
-}
-
 describe("[unit] interfaces/dms-base — blocks a table view declares", () => {
   before(async () => {
     ImplementInterface(permissionsInterface, permissionsImpl);
@@ -292,16 +278,19 @@ describe("[unit] interfaces/dms-base — blocks a table view declares", () => {
     it(`lists the edit of ${drawn.name} draws under the table, where its editAction resolves (fails when the table view does not declare that block)`, async () => {
       const permission = `${PAGE_PERMISSION}.${drawn.host}.edit`;
 
-      expect(findNode(await loadRoleEditorTree(), permission)?.label).to.equal(
-        drawn.label,
-      );
+      expect(
+        findRoleEditorNode(await loadRoleEditorTree(), permission)?.label,
+      ).to.equal(drawn.label);
       expect(drawn.block.editAction.permissionId).to.equal(permission);
     });
   }
 
   it("gives no position to the card of a table without a cards or kanban display, which nothing draws (fails when the card is claimed whatever the displays)", async () => {
     expect(
-      findNode(await loadRoleEditorTree(), `${PAGE_PERMISSION}.uncarded.edit`),
+      findRoleEditorNode(
+        await loadRoleEditorTree(),
+        `${PAGE_PERMISSION}.uncarded.edit`,
+      ),
     ).to.equal(undefined);
     expect(undrawnCardCalendar.editAction.permissionId).to.equal(undefined);
   });

@@ -17,7 +17,6 @@ import { TenantModel } from "@antelopejs/interface-dms/db";
 import { ExecuteHooks, Hook } from "@antelopejs/interface-dms/hooks";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { expect } from "chai";
-import { MongoClient } from "mongodb";
 import { assertAuditConfig, type Config, getConfig } from "../../../config";
 import {
   AuditEventModel,
@@ -26,6 +25,7 @@ import {
 } from "../../../db";
 import { eraseFromAuditTrails, exportAuditTrail } from "../../../hooks";
 import { ObservedNoteView } from "../../attachment-host/observed-notes-stream";
+import { getClient } from "../../helpers/db";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const TABLE = "audit-events-unit";
@@ -453,19 +453,8 @@ describe("[unit] audit events — filters", () => {
 });
 
 describe("[unit] audit events — indexes", () => {
-  let client: MongoClient;
-
-  before(async () => {
-    const url = process.env.TEST_MONGO_URL;
-    if (!url) throw new Error("TEST_MONGO_URL is not set");
-    client = await MongoClient.connect(url);
-  });
-
-  after(async () => {
-    await client.close();
-  });
-
   async function plansOf(read: () => Promise<void>): Promise<string[]> {
+    const client = await getClient();
     const { databases } = await client.db().admin().listDatabases();
     const names = databases.map(({ name }) => name);
     const setLevel = (level: number) =>

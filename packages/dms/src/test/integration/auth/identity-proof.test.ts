@@ -14,11 +14,10 @@ import {
   updateUserByEmail,
 } from "../../helpers/fixtures";
 import { createClient } from "../../helpers/http";
-import { parseBody } from "../../helpers/parse-body";
 import {
   allowNextEmailCode,
+  enableEmailTwoFactor,
   lastEmailedCode,
-  MethodEnabledBody,
   storedUser,
   TWO_FACTOR,
 } from "../../helpers/two-factor";
@@ -137,11 +136,7 @@ describe("[integration] auth/changes to a second factor", () => {
   beforeEach(async () => {
     await setScene();
     newEmail = `moved-${user.userId}@test.local`.toLowerCase();
-    expectOk(await withPassword(`${TWO_FACTOR}/enable-email`));
-    const confirmed = await post(`${TWO_FACTOR}/confirm-email`, {
-      code: await lastEmailedCode(),
-    });
-    backupCodes = parseBody(MethodEnabledBody, confirmed).backupCodes ?? [];
+    backupCodes = await enableEmailTwoFactor(client, user.password);
   });
 
   it("moves the address that receives the codes only with a code", async () => {

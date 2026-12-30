@@ -16,6 +16,7 @@ import {
   emailOutage,
   sentEmails,
 } from "../../helpers/emails";
+import { storedUser } from "../../helpers/two-factor";
 
 const ROUTE = "/api/auth/request-email-verification";
 const VERIFY_ROUTE = "/api/auth/verify-email";
@@ -29,12 +30,6 @@ const TRIES_PER_WINDOW = 10;
 const WINDOW_MS = 15 * 60 * 1000;
 const TOO_MANY_TRIES = "error.too_many_email_validation_attempts";
 const WRONG_CODE = "------";
-
-async function storedUser(userId: string) {
-  const user = await GetModel(UserModel).get(userId);
-  assert.exists(user);
-  return user;
-}
 
 async function ageCode(userId: string, byMs: number): Promise<string> {
   const stored = await storedUser(userId);

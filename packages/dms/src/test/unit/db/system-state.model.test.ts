@@ -1,7 +1,8 @@
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import { assert, expect } from "chai";
+import { expect } from "chai";
 import { SystemStateModel } from "../../../db";
 import type { SystemState } from "../../../db/tables";
+import { ensureSystemState } from "../../helpers/fixtures";
 
 const OTHER_ROW_ID = "system-state-model-other-row";
 const FIXTURE_ROW_ID = "system-state-model-fixture";
@@ -12,17 +13,7 @@ describe("[unit] system state model — updateConfig addresses one row", () => {
 
   before(async () => {
     model = GetModel(SystemStateModel);
-    if (!(await model.getConfig())) {
-      await model.insert({
-        _id: FIXTURE_ROW_ID,
-        has_onboarded: false,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      });
-    }
-    const config = await model.getConfig();
-    assert.isDefined(config, "the fixture row");
-    current = config;
+    current = await ensureSystemState(model, FIXTURE_ROW_ID);
     await model.table
       .insert({
         _id: OTHER_ROW_ID,

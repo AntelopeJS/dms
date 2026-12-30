@@ -11,7 +11,11 @@ import {
   uploadAttachment,
   parseTableLayout,
 } from "../../helpers/attachments";
-import { authorizedClient, registerUser } from "../../helpers/auth";
+import {
+  authorizedClient,
+  ownerClient,
+  registerUser,
+} from "../../helpers/auth";
 import { resetDatabase } from "../../helpers/db";
 
 const CONTENT = Buffer.from("shared-controller file");
@@ -30,11 +34,6 @@ const RELATION_INPUT = `${LOCATION}/form/relation`;
 interface TableClaims {
   pageId: string;
   componentId: string;
-}
-
-async function ownerClient(): Promise<AxiosInstance> {
-  const owner = await registerUser({ owner: true });
-  return authorizedClient(owner.accessToken);
 }
 
 async function stageFrom(client: AxiosInstance, slug: string): Promise<string> {

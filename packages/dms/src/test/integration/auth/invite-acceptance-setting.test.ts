@@ -15,7 +15,11 @@ import {
   registerUser,
 } from "../../helpers/auth";
 import { resetDatabase } from "../../helpers/db";
-import { captureEmailsInSuite, lastRenderedEmail } from "../../helpers/emails";
+import {
+  captureEmailsInSuite,
+  emailedToken,
+  tokenOf,
+} from "../../helpers/emails";
 import {
   findUserByEmail,
   listUserInvitesByEmail,
@@ -31,16 +35,7 @@ const NEWCOMER = "newcomer@test.local";
 const TOTP_SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";
 const LOGIN_REQUIRED = "error.invite_login_required";
 
-const InviteEmailProps = z.object({ signupLink: z.string() });
 const ChallengeBody = z.object({ two_factor_token: z.string() });
-
-const tokenOf = (link: string): string =>
-  new URL(link, "http://dms.test").searchParams.get("token") ?? "";
-
-async function emailedToken(): Promise<string> {
-  const email = await lastRenderedEmail("EmailAdminInvite");
-  return tokenOf(InviteEmailProps.parse(email?.props).signupLink);
-}
 
 const post = (path: string, body: Record<string, string>) =>
   createClient().post(`/api/auth/${path}`, body);

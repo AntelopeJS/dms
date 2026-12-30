@@ -12,8 +12,10 @@ import { validateSessionHandoffToken } from "../../../implementations/dms-auth/s
 import {
   authorizedClient,
   loginUser,
+  meStatus,
   parseAuthBody,
   redeemSessionHandoff,
+  refreshStatus,
   type RegisteredUser,
   registerUser,
 } from "../../helpers/auth";
@@ -49,17 +51,6 @@ const SessionsRevokedBody = z.object({
 interface TokenPair {
   accessToken: string;
   refreshToken: string;
-}
-
-async function meStatus(accessToken: string): Promise<number> {
-  return (await authorizedClient(accessToken).get("/api/auth/me")).status;
-}
-
-async function refreshStatus(refreshToken: string): Promise<number> {
-  const response = await createClient().post("/api/auth/refresh", {
-    token: refreshToken,
-  });
-  return response.status;
 }
 
 describe("[integration] auth/auth key rotation", () => {

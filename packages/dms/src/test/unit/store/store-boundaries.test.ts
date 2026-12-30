@@ -15,6 +15,7 @@ import {
   AddFrontendModule,
   frontendModuleVersions,
 } from "../../../store/frontend";
+import { recordNpm, type RecordingNpm } from "../../helpers/recording-npm";
 
 const INTERFACE = "@acme/interface-jobs";
 const INTERFACE_PACKAGE = "@antelopejs/interface-dms";
@@ -224,37 +225,15 @@ const NPM_ANSWERS = new Map<string, Json>([
 
 const MINUTE_MS = 60_000;
 
-/** A stand-in for the `npm` the store runs, answering from a table of `npm view` answers. */
-const NPM_STAND_IN = `#!/usr/bin/env node
-const { readFileSync } = require("node:fs");
-const answers = JSON.parse(readFileSync(process.env.NPM_STAND_IN_ANSWERS, "utf8"));
-const spec = process.argv[3];
-if (Object.hasOwn(answers, spec)) process.stdout.write(JSON.stringify(answers[spec]));
-else process.exit(1);
-`;
-
-/** The `npm.cmd` that cmd.exe finds on Windows, running the stand-in beside it with this Node. */
-const NPM_CMD_SHIM = `@"${process.execPath}" "%~dp0npm" %*\r\n`;
-
 describe("[unit] store/boundaries — interfaces registry", () => {
   const originalFetch = globalThis.fetch;
-  const originalPath = process.env.PATH;
+  let npm: RecordingNpm;
   let project: string;
 
   before(async () => {
     project = await mkdtemp(path.join(tmpdir(), "dms-store-registry-"));
-    const binFolder = path.join(project, "bin");
-    await mkdir(binFolder);
-    await writeFile(path.join(binFolder, "npm"), NPM_STAND_IN, {
-      mode: 0o755,
-    });
-    await writeFile(path.join(binFolder, "npm.cmd"), NPM_CMD_SHIM);
-    await writeFile(
-      path.join(project, "answers.json"),
-      JSON.stringify(Object.fromEntries(NPM_ANSWERS)),
-    );
-    process.env.NPM_STAND_IN_ANSWERS = path.join(project, "answers.json");
-    process.env.PATH = `${binFolder}${path.delimiter}${originalPath}`;
+    npm = await recordNpm();
+    await npm.answer(Object.fromEntries(NPM_ANSWERS), 0);
     globalThis.fetch = async (input) => {
       const url = input instanceof Request ? input.url : String(input);
       const file = url.slice(REGISTRY_URL.length);
@@ -266,8 +245,7 @@ describe("[unit] store/boundaries — interfaces registry", () => {
   });
   after(async () => {
     globalThis.fetch = originalFetch;
-    process.env.PATH = originalPath;
-    delete process.env.NPM_STAND_IN_ANSWERS;
+    await npm.restore();
     await rm(project, { recursive: true, force: true });
   });
 
@@ -330,12 +308,12 @@ describe("[unit] store/boundaries — interfaces registry", () => {
     const late = "@acme/interface-late";
     const { now } = Date;
     expect(await missingOf(late)).to.deep.equal([]);
-    await writeFile(
-      path.join(project, "answers.json"),
-      JSON.stringify({
+    await npm.answer(
+      {
         ...Object.fromEntries(NPM_ANSWERS),
         [`${late}@^1.0.0`]: { standalone: false },
-      }),
+      },
+      0,
     );
     Date.now = () => now() + 6 * MINUTE_MS;
     try {

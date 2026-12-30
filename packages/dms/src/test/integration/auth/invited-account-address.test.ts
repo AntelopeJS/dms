@@ -24,8 +24,9 @@ import {
 import { resetDatabase } from "../../helpers/db";
 import {
   captureEmailsInSuite,
-  lastRenderedEmail,
+  emailedToken,
   renderedEmails,
+  tokenOf,
 } from "../../helpers/emails";
 import {
   findUserByEmail,
@@ -51,21 +52,12 @@ const InviteBody = z.object({
   results: z.tuple([z.object({ outcome: z.string() })]),
 });
 const LinkBody = z.object({ url: z.string() });
-const InviteEmailProps = z.object({ signupLink: z.string() });
 
 interface Scene {
   /** The owner of the inviting workspace, who owns the platform too. */
   company: AxiosInstance;
   /** Holds an account, and a workspace of its own. */
   holder: RegisteredUser;
-}
-
-const tokenOf = (link: string): string =>
-  new URL(link, "http://dms.test").searchParams.get("token") ?? "";
-
-async function emailedToken(): Promise<string> {
-  const email = await lastRenderedEmail("EmailAdminInvite");
-  return tokenOf(InviteEmailProps.parse(email?.props).signupLink);
 }
 
 function expectOk(answer: AxiosResponse): void {

@@ -1,5 +1,5 @@
 import { Controller } from "@antelopejs/interface-api";
-import { GetMetadata, ImplementInterface } from "@antelopejs/interface-core";
+import { GetMetadata } from "@antelopejs/interface-core";
 import {
   DataController,
   RegisterDataController,
@@ -17,19 +17,13 @@ import {
   Table,
 } from "@antelopejs/interface-database-decorators";
 import { assert, expect } from "chai";
-import * as pageImpl from "../../../../implementations/dms/page";
-import * as permissionsImpl from "../../../../implementations/dms/permissions";
-import * as realtimeImpl from "../../../../implementations/dms/realtime";
 import { CORE_SCHEMA_NAME } from "@antelopejs/interface-dms/constants";
-import * as pageInterface from "@antelopejs/interface-dms/page";
 import {
   GetPageLayoutBySlug,
   PageMetadata,
   RegisterPage,
   RootPageController,
 } from "@antelopejs/interface-dms/page";
-import * as permissionsInterface from "@antelopejs/interface-dms/permissions";
-import * as realtimeInterface from "@antelopejs/interface-dms/realtime";
 import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
 import { Grid, GridRow } from "@antelopejs/interface-dms/base/grid";
 import {
@@ -39,14 +33,11 @@ import {
 } from "@antelopejs/interface-dms/base/table-view";
 import type { TableViewOptionsSerialized } from "@antelopejs/interface-dms/base/table-view/options";
 import { derivedController } from "../../../helpers/derived-controller";
+import { installFormPageHooks } from "../../../helpers/form-page-harness";
 
 const TABLE = "form-page-url-documents";
 const LOCATION = "/api/form-page-urls";
 const BUILDER_URL = "/modules/automation/builder?selected=:id";
-
-function settle(): Promise<void> {
-  return new Promise((resolve) => setImmediate(resolve));
-}
 
 @RegisterTable(TABLE, CORE_SCHEMA_NAME)
 class Document extends Table {
@@ -416,19 +407,7 @@ function registerPermissionAndConflictCases(): void {
 }
 
 describe("[unit] interfaces/dms-base — serialized form page URLs", () => {
-  before(async () => {
-    ImplementInterface(permissionsInterface, permissionsImpl);
-    ImplementInterface(realtimeInterface, realtimeImpl);
-    ImplementInterface(pageInterface, pageImpl);
-    await settle();
-  });
-
-  after(() => {
-    for (const page of pages) {
-      const { pageInfo } = GetMetadata(page, PageMetadata);
-      if (pageInfo) pageInterface.internal.RegisterPage.unregister(pageInfo);
-    }
-  });
+  installFormPageHooks(pages);
 
   registerSlugCases();
   registerPermissionAndConflictCases();
