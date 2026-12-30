@@ -3,7 +3,8 @@ import { vi } from "vitest";
 import { engine, mountInBrowser, type ApiAnswer } from "./api-data-runtime";
 import { tableViewRuntime, settleTable } from "./table-view-runtime";
 import { UButton, UIcon, UInput } from "./mockup-ui-stubs";
-import { ULink } from "./mockup-ui-stand-ins";
+import { UFormField, ULink } from "./mockup-ui-stand-ins";
+import { standInInput } from "./inline-edit-inputs";
 import type { ConfirmOptions } from "../../layers/dms-ui/app/composables/confirm/types";
 import type { JsonValue } from "../../layers/dms-core/app/types/json";
 import type { ComponentOptionsData } from "../../layers/dms-core/app/types/component";
@@ -107,9 +108,6 @@ export interface MatrixProps {
   tabs?: TableViewTab[];
 }
 
-/** What the save route answers, as the fetch hands it to the grid. */
-export type SaveAnswer = ApiAnswer;
-
 /** A request the fake route received. */
 export interface Request {
   url: string;
@@ -123,42 +121,6 @@ export interface ToastCall {
   actions?: { label: string; onClick: () => void }[];
 }
 
-/** An `<input>` standing for a DMS input: it emits its text, or its number for a number input. */
-const TextInput = vue.defineComponent({
-  props: { modelValue: { type: [String, Number], default: "" } },
-  emits: ["update:modelValue"],
-  setup(props, { emit }) {
-    return () =>
-      vue.h("input", {
-        value: props.modelValue,
-        onInput: (event: Event) =>
-          event.target instanceof HTMLInputElement &&
-          emit("update:modelValue", event.target.value),
-      });
-  },
-});
-
-const NumberInput = vue.defineComponent({
-  props: { modelValue: { type: [String, Number], default: "" } },
-  emits: ["update:modelValue"],
-  setup(props, { emit }) {
-    return () =>
-      vue.h("input", {
-        value: props.modelValue,
-        onInput: (event: Event) =>
-          event.target instanceof HTMLInputElement &&
-          emit("update:modelValue", Number(event.target.value)),
-      });
-  },
-});
-
-const FormField = vue.defineComponent({
-  props: { label: { type: String, default: "" } },
-  setup(props, { slots }) {
-    return () => vue.h("div", [vue.h("label", props.label), slots.default?.()]);
-  },
-});
-
 /** The route a Matrix reads and saves through, and what the grid asked of it. */
 export interface FakeRoute {
   requests: Request[];
@@ -169,7 +131,7 @@ export interface FakeRoute {
   /** What the save route answers; each answer may be a promise. */
   onSave: (
     request: NonNullable<Request["body"]>,
-  ) => SaveAnswer | Promise<SaveAnswer>;
+  ) => ApiAnswer | Promise<ApiAnswer>;
   /** The queries sent to the list route. */
   listQueries: () => Record<string, JsonValue>[];
 }
@@ -250,7 +212,7 @@ export async function matrixRuntime(
     },
   );
   vi.stubGlobal("resolveDmsComponent", (name: string) =>
-    name === "dms-input-number" ? NumberInput : TextInput,
+    standInInput(name === "dms-input-number" ? name : "dms-input-text"),
   );
   Element.prototype.scrollIntoView = () => undefined;
   return outputs;
@@ -309,7 +271,7 @@ export async function mountMatrix(overrides: MatrixProps = {}) {
           .component("ULink", ULink)
           .component("UIcon", UIcon)
           .component("UInput", UInput)
-          .component("UFormField", FormField)
+          .component("UFormField", UFormField)
           .component("DmsTableView", TableView)
           .component("DmsSaveBar", SaveBar);
         registrations.push(register(engine.useDmsApp()));

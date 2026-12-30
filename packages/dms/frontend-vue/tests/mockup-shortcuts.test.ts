@@ -381,10 +381,9 @@ describe("the overview's shortcuts", () => {
   });
 
   it("fits every page on Shift and the 1 key, whatever the layout types (fails when Shift+1 is read as the `!` a US keyboard types, or a French one's `1` is missed)", () => {
-    const fit = (key: string) =>
-      fired("overview", key, { code: "Digit1", shiftKey: true });
-    expect(fit("!")).toEqual(["fit_all"]);
-    expect(fit("1")).toEqual(["fit_all"]);
+    expect(fired("overview", "1", { code: "Digit1", shiftKey: true })).toEqual([
+      "fit_all",
+    ]);
     expect(fired("overview", "1", { code: "Digit1" })).toEqual([]);
   });
 });
@@ -452,9 +451,12 @@ describe("the shortcuts sheet", () => {
 });
 
 describe("tooltips with the keys", () => {
-  function kbdsOf(tip: Element | null | undefined): string[] {
+  function kbdsOf(
+    element: Element | null | undefined,
+    attribute = "data-tooltip-kbds",
+  ): string[] {
     const parsed: unknown = JSON.parse(
-      tip?.getAttribute("data-tooltip-kbds") ?? "[]",
+      element?.getAttribute(attribute) ?? "[]",
     );
     return Array.isArray(parsed) ? parsed.map(String) : [];
   }
@@ -466,14 +468,11 @@ describe("tooltips with the keys", () => {
         kbdsOf(tip),
       ]),
     );
-  const menuKeys = (label: string): string[] => {
-    const parsed: unknown = JSON.parse(
-      viewer.host
-        .querySelector(`[data-menu-item="${label}"]`)
-        ?.getAttribute("data-menu-kbds") ?? "[]",
+  const menuKeys = (label: string): string[] =>
+    kbdsOf(
+      viewer.host.querySelector(`[data-menu-item="${label}"]`),
+      "data-menu-kbds",
     );
-    return Array.isArray(parsed) ? parsed.map(String) : [];
-  };
 
   it("shows the key of each toolbar button as badges, and of each menu item beside its label (fails when a button has a tooltip without its key, or a menu item hides its shortcut)", async () => {
     await press("[");

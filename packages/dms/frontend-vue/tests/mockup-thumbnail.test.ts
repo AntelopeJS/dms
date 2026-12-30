@@ -11,6 +11,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import ui from "../layers/dms-ui/app/entries/i18n/locales/ui-en-GB.json";
 import type { CardImageState } from "../layers/dms-ui/app/entries/utils/mockupCardImage";
 import type { SketchScheme } from "../layers/dms-ui/app/entries/utils/sketch";
+import { MOCKUP_UI_STUBS } from "./helpers/mockup-ui-stubs";
 
 const { default: MockupThumbnail } =
   await import("../layers/dms-ui/app/entries/mockups/MockupThumbnail");
@@ -50,15 +51,7 @@ async function mountThumbnail(props: ThumbnailProps): Promise<HTMLElement> {
     defineComponent({ setup: () => () => h(MockupThumbnail, props) }),
   );
   app.component("UIcon", defineComponent({ setup: () => () => h("span") }));
-  app.component(
-    "UBadge",
-    defineComponent({
-      setup:
-        (_, { slots, attrs }) =>
-        () =>
-          h("span", attrs, slots.default?.()),
-    }),
-  );
+  app.component("UBadge", MOCKUP_UI_STUBS.UBadge);
   app.mount(host);
   await nextTick();
   return host;

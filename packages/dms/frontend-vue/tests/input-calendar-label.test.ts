@@ -15,8 +15,6 @@ import {
   watch,
   type App,
 } from "vue";
-import { useFormField } from "@nuxt/ui/composables/useFormField";
-import { isObject, isString } from "../layers/dms-core/app/utils/type-check";
 
 let app: App | undefined;
 let calendarLabel: unknown;
@@ -34,12 +32,6 @@ beforeEach(() => {
   vi.stubGlobal("computed", computed);
   vi.stubGlobal("ref", ref);
   vi.stubGlobal("watch", watch);
-  vi.stubGlobal("useFormField", useFormField);
-  vi.stubGlobal("isString", isString);
-  vi.stubGlobal(
-    "isObject",
-    <Value>(value: Value) => isObject(value) && value !== null,
-  );
   vi.stubGlobal("useI18n", () => ({
     t: (key: string) => key,
     locale: ref("fr-FR"),

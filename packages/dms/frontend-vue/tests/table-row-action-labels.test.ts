@@ -10,13 +10,14 @@
  * @packageDocumentation
  */
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { computed, nextTick, type VNode } from "vue";
+import { computed, type VNode } from "vue";
 import { useTableColumns } from "../layers/dms-ui/app/entries/composables/table/useTableColumns";
 import type { CustomRowAction } from "../layers/dms-ui/app/types/row-action";
 import { TABLE_STYLE_SLOTS } from "./fixtures/tableStyleSlots";
 import { defined } from "./helpers/defined";
 import {
   actionsCellOf,
+  openMenuItems,
   renderCell,
   stubTableColumns,
   unmountCells,
@@ -137,13 +138,7 @@ it("fills a custom action's label from the row, inline and in the menu", async (
   const host = renderCell(cell);
   const inline = host.querySelector('[aria-label="Translate Français"]');
   expect(inline?.textContent).toBe("Translate Français");
-  const menu = defined(host.querySelector('[aria-haspopup="menu"]'));
-  menu.dispatchEvent(
-    new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
-  );
-  await nextTick();
-  await new Promise((resolve) => setTimeout(resolve));
-  const items = [...document.querySelectorAll('[role="menuitem"]')];
+  const items = await openMenuItems(host);
   expect(items.map((item) => item.textContent?.trim())).toEqual([
     expect.stringContaining('dms_lang.languages.remove({"_id":"fr"'),
     "Keep {unknown} as written",
@@ -152,15 +147,7 @@ it("fills a custom action's label from the row, inline and in the menu", async (
 
 const LOCKED = { field: "code", notEquals: "fr" } as const;
 
-async function openMenu(cell: VNode) {
-  const host = renderCell(cell);
-  defined(host.querySelector('[aria-haspopup="menu"]')).dispatchEvent(
-    new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
-  );
-  await nextTick();
-  await new Promise((resolve) => setTimeout(resolve));
-  return [...document.querySelectorAll('[role="menuitem"]')];
-}
+const openMenu = (cell: VNode) => openMenuItems(renderCell(cell));
 
 it("keeps a rule-blocked action in the menu, disabled, with its reason filled from the row", async () => {
   const items = await openMenu(

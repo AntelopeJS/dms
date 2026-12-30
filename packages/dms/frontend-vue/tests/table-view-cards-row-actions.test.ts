@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import "./helpers/table-runtime";
 import {
-  computed,
   createApp,
   defineComponent,
   h,
@@ -105,15 +104,10 @@ describe("the row actions of the cards display", () => {
   ];
 
   beforeEach(() => {
-    vi.stubGlobal("computed", computed);
-    vi.stubGlobal("h", h);
     vi.stubGlobal("useI18n", () => ({
       locale: ref("en"),
       t: (t: string) => t,
     }));
-    vi.stubGlobal("resolveDmsComponent", (name: string) =>
-      name === "TicketCard" ? TicketCard : undefined,
-    );
   });
 
   afterEach(() => {

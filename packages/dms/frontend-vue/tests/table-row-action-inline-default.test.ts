@@ -8,13 +8,14 @@
  * @packageDocumentation
  */
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { computed, nextTick } from "vue";
+import { computed } from "vue";
 import { useTableColumns } from "../layers/dms-ui/app/entries/composables/table/useTableColumns";
 import type { CustomRowAction } from "../layers/dms-ui/app/types/row-action";
 import { TABLE_STYLE_SLOTS } from "./fixtures/tableStyleSlots";
 import { defined } from "./helpers/defined";
 import {
   actionsCellOf,
+  openMenuItems,
   renderCell,
   stubTableColumns,
   unmountCells,
@@ -74,14 +75,7 @@ function rowIcons(host: HTMLElement): (string | null)[] {
 
 /** The labels of the entries the ⋯ menu lists once opened; none without a ⋯ button. */
 async function menuEntries(host: HTMLElement): Promise<string[]> {
-  const trigger = host.querySelector('[aria-haspopup="menu"]');
-  if (trigger === null) return [];
-  trigger.dispatchEvent(
-    new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
-  );
-  await nextTick();
-  await new Promise((resolve) => setTimeout(resolve));
-  return [...document.querySelectorAll('[role="menuitem"]')].map(
+  return (await openMenuItems(host)).map(
     (item) => item.textContent?.trim() ?? "",
   );
 }

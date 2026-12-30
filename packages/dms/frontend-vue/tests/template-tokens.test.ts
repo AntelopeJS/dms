@@ -52,7 +52,6 @@ beforeEach(() => {
   route.query = { store: "north", period: "7d" };
   api.mockReset().mockResolvedValue(undefined);
   runJob.mockReset().mockResolvedValue(undefined);
-  vi.stubGlobal("useToast", () => ({ add: vi.fn() }));
   vi.stubGlobal("useTranslation", () => ({
     processI18n: (text: string) => text,
     processApiMessage: (text: string) => text,
@@ -62,9 +61,7 @@ beforeEach(() => {
   vi.stubGlobal("useDrawer", () => ({ open: vi.fn() }));
   vi.stubGlobal("useExportJob", () => ({ runJob }));
   vi.stubGlobal("useConfirm", () => ({ confirm: vi.fn(async () => true) }));
-  vi.stubGlobal("useAuthFetch", () => ({
-    $authFetch: Object.assign(vi.fn(), { raw: vi.fn() }),
-  }));
+  vi.stubGlobal("useAuthFetch", () => ({ $authFetch: vi.fn() }));
   vi.stubGlobal("interpolateUrl", interpolateUrl);
   vi.stubGlobal("HttpMethod", HttpMethod);
   vi.stubGlobal("useDmsRoute", () => route);

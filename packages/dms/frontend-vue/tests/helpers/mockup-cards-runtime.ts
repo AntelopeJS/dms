@@ -8,7 +8,6 @@ import {
   reactive,
   type App,
   type Component,
-  type FunctionalComponent,
   type Ref,
 } from "vue";
 import { renderToString } from "vue/server-renderer";
@@ -130,31 +129,6 @@ const UBadge = defineComponent({
       h("span", { ...attrs, "data-color": props.color }, slots.default?.()),
 });
 
-/** Draws what `UDropdownMenu` would, flat: every item of every group a button. */
-const UDropdownMenu: FunctionalComponent<{ items?: MenuItem[][] }> = (
-  props,
-  { slots },
-) =>
-  h("div", [
-    slots.default?.(),
-    h(
-      "ul",
-      (props.items ?? []).flat().map((item) =>
-        h("li", [
-          h(
-            "button",
-            {
-              type: "button",
-              "data-menu-item": item.label,
-              onClick: item.onSelect,
-            },
-            item.label,
-          ),
-        ]),
-      ),
-    ),
-  ]);
-
 /** Draws a modal's body and footer while it is open. */
 const UModal = defineComponent({
   props: { open: Boolean, title: String },
@@ -211,29 +185,6 @@ const UFormField = defineComponent({
       h("div", [slots.default?.(), props.error ? h("p", props.error) : null]),
 });
 
-/** Draws a checkbox as a native one that reports what it was set to. */
-const UCheckbox = defineComponent({
-  inheritAttrs: false,
-  props: { modelValue: Boolean, label: String },
-  emits: ["update:modelValue"],
-  setup:
-    (props, { emit, attrs }) =>
-    () =>
-      h("label", [
-        h("input", {
-          ...attrs,
-          type: "checkbox",
-          checked: props.modelValue,
-          onChange: (event: Event) => {
-            if (event.target instanceof HTMLInputElement) {
-              emit("update:modelValue", event.target.checked);
-            }
-          },
-        }),
-        props.label,
-      ]),
-});
-
 /** Draws a radio group as one button per item. */
 const URadioGroup = defineComponent({
   inheritAttrs: false,
@@ -260,11 +211,6 @@ const URadioGroup = defineComponent({
         ),
       ),
 });
-
-interface MenuItem {
-  label: string;
-  onSelect: () => void;
-}
 
 let app: App | undefined;
 let host: HTMLElement | undefined;
@@ -324,9 +270,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  app?.unmount();
-  host?.remove();
-  app = undefined;
+  unmountCards();
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
@@ -365,20 +309,19 @@ async function mountApp(
   return host;
 }
 
-function withComponents(target: App, options: CardsOptions): App {
-  const app = target;
+function withComponents(app: App, options: CardsOptions): App {
   if (options.assistant) app.provide(ASSISTANT_ACTIONS_KEY, options.assistant);
   if (options.signIn) app.provide(ASSISTANT_SIGN_IN_KEY, options.signIn);
   app.component("UTextarea", MOCKUP_UI_STUBS.UTextarea);
   app.component("USelect", MOCKUP_UI_STUBS.USelect);
-  app.component("UCheckbox", UCheckbox);
+  app.component("UCheckbox", MOCKUP_UI_STUBS.UCheckbox);
   app.component("URadioGroup", URadioGroup);
   app.component("DmsLink", DmsLink);
   app.component("UBadge", UBadge);
   app.component("DmsCardPanel", DmsCardPanel);
   app.component("DmsStatusPill", DmsStatusPill);
   app.component("UButton", UButton);
-  app.component("UDropdownMenu", UDropdownMenu);
+  app.component("UDropdownMenu", MOCKUP_UI_STUBS.UDropdownMenu);
   app.component("UModal", UModal);
   app.component("UInput", UInput);
   app.component("UFormField", UFormField);

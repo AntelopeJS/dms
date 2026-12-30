@@ -11,6 +11,12 @@ import {
   mountTargets,
 } from "./table-view-bulk-drawer-runtime";
 
+const acceptingConfirm = () =>
+  vi.fn(async (options: Pick<ConfirmOptions, "onConfirm">) => {
+    await options.onConfirm?.({});
+    return true;
+  });
+
 describe("a bulk action run on one row", () => {
   const bulkApi = (url: string): CustomRowAction => ({
     label: "Re-run",
@@ -50,12 +56,7 @@ describe("a bulk action run on one row", () => {
   });
 
   it("counts one row in its confirmation and its success toast", async () => {
-    const confirm = vi.fn(
-      async (options: Pick<ConfirmOptions, "onConfirm">) => {
-        await options.onConfirm?.({});
-        return true;
-      },
-    );
+    const confirm = acceptingConfirm();
     vi.stubGlobal("useConfirm", () => ({ confirm }));
     const targets = mountTargets();
     targets.handleCustomRowAction(
@@ -153,12 +154,7 @@ it("calls an api bulk action with the selection, its toast counting the rows", a
 });
 
 it("counts the rows a bulk route says it changed, not the selection", async () => {
-  vi.stubGlobal("useConfirm", () => ({
-    confirm: vi.fn(async (options: Pick<ConfirmOptions, "onConfirm">) => {
-      await options.onConfirm?.({});
-      return true;
-    }),
-  }));
+  vi.stubGlobal("useConfirm", () => ({ confirm: acceptingConfirm() }));
   const targets = mountTargets();
   const action: CustomRowAction = {
     label: "Resolve",

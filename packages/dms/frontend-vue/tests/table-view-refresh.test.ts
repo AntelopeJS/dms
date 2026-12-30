@@ -2,7 +2,8 @@
 /**
  * A table view reads its rows again when they moved without a write through its
  * own routes: on each event of its `realtimeTopic`, and each time the page asks
- * its blocks to refresh (refreshPageBlocks).
+ * its blocks to refresh (refreshPageBlocks), which waits for every block on the
+ * page to finish reading.
  *
  * @packageDocumentation
  */
@@ -21,8 +22,11 @@ const { useRefreshTriggers } =
 const UPLOADS_TOPIC = "media:uploads";
 const mounted: Array<{ unmount: () => void }> = [];
 
-function mountBlock(topic: string | string[] | undefined) {
-  const onRefresh = vi.fn();
+function mountBlock(
+  topic: string | string[] | undefined,
+  read?: () => Promise<void>,
+) {
+  const onRefresh = read ? vi.fn(read) : vi.fn();
   const Block = defineComponent({
     setup() {
       useRefreshTriggers(topic, onRefresh);
@@ -64,4 +68,37 @@ it("refreshes on each event of any of its topics, not on a snapshot", async () =
   mounted.length = 0;
   await publishTableEvent(UPLOADS_TOPIC);
   expect(block.onRefresh).toHaveBeenCalledTimes(2);
+});
+
+it("reaches the table and a KPI of the same page on a page refresh, and waits for both", async () => {
+  let finishTable = () => {};
+  let finishKpi = () => {};
+  const table = mountBlock(
+    undefined,
+    () =>
+      new Promise<void>((resolve) => {
+        finishTable = resolve;
+      }),
+  );
+  const kpi = mountBlock(
+    undefined,
+    () =>
+      new Promise<void>((resolve) => {
+        finishKpi = resolve;
+      }),
+  );
+  let settled = false;
+  const refreshed = refreshPageBlocks().then(() => {
+    settled = true;
+  });
+  expect(table.onRefresh).toHaveBeenCalledTimes(1);
+  expect(kpi.onRefresh).toHaveBeenCalledTimes(1);
+  await Promise.resolve();
+  expect(settled).toBe(false);
+  finishTable();
+  await Promise.resolve();
+  expect(settled).toBe(false);
+  finishKpi();
+  await refreshed;
+  expect(settled).toBe(true);
 });

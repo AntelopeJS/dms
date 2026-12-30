@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import * as vue from "vue";
 import { refreshPageBlocks } from "../layers/dms-ui/app/utils/blockRefresh";
+import type { ApiAnswer } from "./helpers/api-data-runtime";
 import {
   cellAt,
   fakeRoute,
@@ -15,7 +16,6 @@ import {
   words,
   type FakeRoute,
   type Outputs,
-  type SaveAnswer,
   type ToastCall,
 } from "./helpers/matrix-runtime";
 import { buttonLabelled, saveBarOf } from "./helpers/matrix-assertions";
@@ -52,6 +52,13 @@ const change = (
   value,
   previous,
 });
+
+/** Moves focus off the edited cell so the blur timer commits or cancels. */
+async function leave(host: HTMLElement) {
+  cellAt(host, "r3", "name").focus();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  await settle();
+}
 
 beforeEach(async () => {
   window.history.replaceState(null, "", "/");
@@ -138,10 +145,7 @@ describe("an immediate edit", () => {
     input.focus();
     input.value = "660";
     input.dispatchEvent(new Event("input", { bubbles: true }));
-    const elsewhere = cellAt(host, "r3", "name");
-    elsewhere.focus();
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    await settle();
+    await leave(host);
     expect(route.saves()[0]?.changes).toEqual([change("price", 660, 649)]);
     expect(document.activeElement).toBe(cellAt(host, "r3", "name"));
   });
@@ -189,12 +193,6 @@ describe("an edit open while another user's value arrives", () => {
     return { host, input };
   }
 
-  async function leave(host: HTMLElement) {
-    cellAt(host, "r3", "name").focus();
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    await settle();
-  }
-
   it("saves nothing when the user typed nothing (fails when the untouched value is written over the new one)", async () => {
     const { host } = await openPriceThenListed(705);
     await leave(host);
@@ -213,7 +211,7 @@ describe("an edit open while another user's value arrives", () => {
 
 describe("an edit made while the last one of its cell saves", () => {
   it("writes the first value back over the one being saved (fails when the cell keeps a value the user undid)", async () => {
-    const first = deferred<SaveAnswer>();
+    const first = deferred<ApiAnswer>();
     route.onSave = () => (route.saves().length === 1 ? first.promise : {});
     const host = await mount();
     await typeInto(host, "r1", "price", "700");

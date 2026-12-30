@@ -59,7 +59,6 @@ beforeEach(() => {
   opened.length = 0;
   useRealDataEngine();
   received.length = 0;
-  vi.stubGlobal("useToast", () => ({ add: vi.fn() }));
   vi.stubGlobal("useTranslation", () => ({
     processI18n: (text: string) => text,
     processApiMessage: (text: string) => text,
@@ -82,7 +81,6 @@ beforeEach(() => {
   vi.stubGlobal("useAuthFetch", () => ({ $authFetch: vi.fn() }));
   vi.stubGlobal("useDmsRoute", () => ({ path: "/sites/s1", query: {} }));
   vi.stubGlobal("findPageRoute", () => ({ params: { id: "s1" } }));
-  vi.stubGlobal("markRaw", <T>(value: T) => value);
   vi.stubGlobal("ref", ref);
   vi.stubGlobal("computed", computed);
   vi.stubGlobal("provide", provide);

@@ -8,22 +8,12 @@
  */
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import * as vue from "vue";
-import { defu } from "defu";
-import { createI18n } from "vue-i18n";
 import FormField from "@nuxt/ui/components/FormField.vue";
 import Input from "@nuxt/ui/components/Input.vue";
 import SelectMenu from "@nuxt/ui/components/SelectMenu.vue";
-import coreEn from "../layers/dms-core/app/entries/i18n/locales/core-en-GB.json";
-import coreFr from "../layers/dms-core/app/entries/i18n/locales/core-fr-FR.json";
-import uiEn from "../layers/dms-ui/app/entries/i18n/locales/ui-en-GB.json";
-import uiFr from "../layers/dms-ui/app/entries/i18n/locales/ui-fr-FR.json";
+import { createControlI18n } from "./helpers/control-input-harness";
 
-const i18n = createI18n({
-  legacy: false,
-  locale: "en-GB",
-  fallbackLocale: "en-GB",
-  messages: { "en-GB": defu(uiEn, coreEn), "fr-FR": defu(uiFr, coreFr) },
-});
+const i18n = createControlI18n();
 
 let app: vue.App | undefined;
 let host: HTMLDivElement;

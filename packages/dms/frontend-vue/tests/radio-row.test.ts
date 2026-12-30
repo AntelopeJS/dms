@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp, defineComponent, h, nextTick, ref, type App } from "vue";
 import RadioRow from "../layers/dms-ui/app/components/radio-row/RadioRow.vue";
 import { defined } from "./helpers/defined";
@@ -54,10 +54,6 @@ async function settle() {
   await new Promise((resolve) => setTimeout(resolve));
   await nextTick();
 }
-
-beforeEach(() => {
-  vi.stubGlobal("useDmsAppConfig", () => ({}));
-});
 
 afterEach(() => {
   app?.unmount();

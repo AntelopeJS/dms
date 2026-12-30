@@ -38,7 +38,6 @@ interface HarnessOptions {
   views: TableViewViewsConfig;
   query?: Record<string, string>;
   preferences?: Partial<TablePreferenceValues>;
-  userId?: string;
   viewName?: string;
   /** Arrived through a link naming what the table lists. */
   isLinked?: boolean;
@@ -64,7 +63,7 @@ export function createTableViewViewsFixture() {
     const tablePreferences = createRestorablePreferences(preferences, restores);
     const linked = linkedPreferences(tablePreferences, options.isLinked);
     vi.stubGlobal("useDmsUserSession", () => ({
-      user: ref({ _id: options.userId ?? "u1" }),
+      user: ref({ _id: "u1" }),
     }));
     vi.stubGlobal("useDmsRoute", () => ({ query: options.query ?? {} }));
     vi.stubGlobal("useConfirm", () => ({

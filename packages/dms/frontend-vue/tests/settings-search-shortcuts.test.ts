@@ -110,7 +110,6 @@ describe("settings search shortcuts on the Shortcuts page", () => {
     editor.tabIndex = 0;
     document.body.appendChild(editor);
     editor.focus();
-    Object.defineProperty(editor, "contentEditable", { value: "true" });
     await nextTick();
     expect(press("/", { ctrlKey: true }, editor).defaultPrevented).toBe(false);
     expect(press("/", {}, editor).defaultPrevented).toBe(false);

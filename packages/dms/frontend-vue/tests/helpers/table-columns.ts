@@ -3,6 +3,7 @@ import {
   createApp,
   h,
   isVNode,
+  nextTick,
   ref,
   shallowRef,
   watch,
@@ -107,6 +108,18 @@ export function renderCell(cell: VNode | null): HTMLElement {
   app.mount(host);
   mounted.push(app);
   return host;
+}
+
+/** Opens the ⋯ actions menu inside `host` and returns its rendered menu items. */
+export async function openMenuItems(host: HTMLElement): Promise<Element[]> {
+  const trigger = host.querySelector('[aria-haspopup="menu"]');
+  if (trigger === null) return [];
+  trigger.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+  );
+  await nextTick();
+  await new Promise((resolve) => setTimeout(resolve));
+  return [...document.querySelectorAll('[role="menuitem"]')];
 }
 
 /** Unmounts every cell rendered with {@link renderCell} and clears the document body. */

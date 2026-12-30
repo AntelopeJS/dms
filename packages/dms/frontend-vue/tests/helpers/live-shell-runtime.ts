@@ -144,7 +144,6 @@ export function liveShellRuntime() {
       if (!initialized) {
         disposeRuntime = await installShellRuntime();
         createFakeBrowser().openTab().activate();
-        vi.stubGlobal("fetch", globalThis.fetch);
         installRealtimeFetch(server);
         scope.run(() => useUserRealtime());
         initialized = true;

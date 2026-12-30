@@ -183,12 +183,6 @@ export const drawnEdges = () =>
     edge.querySelector("[data-dms-mockup-database-edge-label]")?.textContent,
   ]);
 
-/** The handles a table's node draws. */
-export const handlesOf = (table: string) =>
-  all(`.vue-flow__node[data-id="${table}"] [data-handleid]`).map(
-    (handle) => handle.dataset.handleid,
-  );
-
 /** The tables the Data view lists, by name. */
 export const listedTables = () =>
   all("[data-dms-mockup-database-table]").map(

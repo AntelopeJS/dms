@@ -5,10 +5,10 @@
  *
  * @packageDocumentation
  */
-import { createSSRApp, defineComponent, h, ref } from "vue";
+import { createSSRApp, h, ref } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { chartRuntime } from "./helpers/charts-runtime";
+import { chartRuntime, registerCardSlots } from "./helpers/charts-runtime";
 import { engine } from "./helpers/api-data-runtime";
 import ChartCard from "../layers/dms-ui/app/components/chart/ChartCard.vue";
 import KeyValueListBlock from "../layers/dms-ui/app/components/blocks/KeyValueListBlock.vue";
@@ -17,7 +17,6 @@ import TopListCard from "../layers/dms-ui/app/components/top-list/TopListCard.vu
 import { useDefaultCurrency } from "../layers/dms-core/app/composables/useDefaultCurrency";
 import { useRegionalFormat } from "../layers/dms-core/app/composables/user/useRegionalFormat";
 import { formatPrice } from "../layers/dms-core/app/utils/formatter";
-import { Passthrough as Slot } from "./helpers/passthrough";
 
 const AMOUNT = 123400;
 const LOCALE = "en-US";
@@ -27,20 +26,6 @@ function configureProject(currency: string | undefined) {
     dms: { baseURL: "https://api.test", currency },
   };
 }
-
-const Row = defineComponent({
-  props: { formattedValue: { type: null } },
-  setup: (props) => () => h("span", props.formattedValue),
-});
-const SLOT_COMPONENTS = [
-  "DmsCardPanel",
-  "DmsClientOnly",
-  "UIcon",
-  "USkeleton",
-  "DmsTrendBadge",
-  "DmsSparklineChart",
-  "UBadge",
-];
 
 /** The text a render shows: a KPI card writes the unit and the figure in two spans. */
 function textOf(html: string): string {
@@ -55,10 +40,6 @@ async function renderCard(
   card: typeof ChartCard | typeof KpiCard | typeof TopListCard,
   { currencyCode }: CardOptions,
 ) {
-  vi.stubGlobal("useI18n", () => ({
-    locale: ref(LOCALE),
-    t: (key: string) => key,
-  }));
   const app = createSSRApp({
     render: () =>
       h(card, {
@@ -70,8 +51,7 @@ async function renderCard(
         fetchUrl: "/spend",
       }),
   });
-  for (const name of SLOT_COMPONENTS) app.component(name, Slot);
-  app.component("DmsTopListRow", Row);
+  registerCardSlots(app);
   await chartRuntime(app, {
     value: AMOUNT,
     items: [{ id: "spend", title: "Spend", value: AMOUNT }],
@@ -81,10 +61,6 @@ async function renderCard(
 }
 
 async function renderKeyValueList(currency: string | undefined) {
-  vi.stubGlobal("useI18n", () => ({
-    locale: ref(LOCALE),
-    t: (key: string) => key,
-  }));
   const app = createSSRApp({
     render: () =>
       h(KeyValueListBlock, {
@@ -94,12 +70,18 @@ async function renderKeyValueList(currency: string | undefined) {
         items: [{ label: "Total", value: AMOUNT, type: "money" }],
       }),
   });
-  for (const name of SLOT_COMPONENTS) app.component(name, Slot);
+  registerCardSlots(app);
   await chartRuntime(app, null);
   return textOf(await renderToString(app));
 }
 
-beforeEach(() => configureProject(undefined));
+beforeEach(() => {
+  configureProject(undefined);
+  vi.stubGlobal("useI18n", () => ({
+    locale: ref(LOCALE),
+    t: (key: string) => key,
+  }));
+});
 afterEach(() => {
   vi.unstubAllGlobals();
   configureProject(undefined);
@@ -161,13 +143,6 @@ describe("a KeyValueList with no currency", () => {
 });
 
 describe("a price written without a currency", () => {
-  beforeEach(() => {
-    vi.stubGlobal("useI18n", () => ({
-      locale: ref(LOCALE),
-      t: (key: string) => key,
-    }));
-  });
-
   it("takes the project's currency from useRegionalFormat", () => {
     configureProject("USD");
     expect(useRegionalFormat().formatPrice(1200)).toBe("$12.00");

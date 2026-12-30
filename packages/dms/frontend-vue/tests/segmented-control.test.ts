@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp, defineComponent, h, type App } from "vue";
 import SegmentedControl from "../layers/dms-ui/app/components/segmented/SegmentedControl.vue";
 import { defined } from "./helpers/defined";
@@ -45,10 +45,6 @@ function mount(
   app.mount(host);
   return [...host.querySelectorAll<HTMLButtonElement>("button[role=radio]")];
 }
-
-beforeEach(() => {
-  vi.stubGlobal("useDmsAppConfig", () => ({}));
-});
 
 afterEach(() => {
   app?.unmount();

@@ -1,5 +1,4 @@
 import {
-  computed,
   createApp,
   defineComponent,
   h,
@@ -28,6 +27,7 @@ import type { CustomRowAction } from "../layers/dms-ui/app/types/row-action";
 import { defined } from "./helpers/defined";
 import { stubDesktop } from "./helpers/desktop-media";
 import { LabelledButton } from "./helpers/labelled-button";
+import { installRuntime as installRowDrawerRuntime } from "./row-drawer-runtime";
 
 const PANEL_COMPONENT = "RunPanel";
 const ROW_PANEL_COMPONENT = "DmsRowSidePanel";
@@ -91,45 +91,21 @@ const RunPanel = defineComponent({
 });
 
 function installRuntime(): void {
-  const runtime = {
-    useDmsRoute: () => ({ path: "/", query: {} }),
-    findPageRoute: () => undefined,
-    computed,
+  installRowDrawerRuntime();
+  const overrides = {
     onBeforeUnmount,
     onMounted,
     provide,
-    ref,
     toRef,
     watch,
-    markRaw: <T>(value: T) => value,
     useDmsCookie,
     useDmsState,
-    Color: { success: "success" },
-    HttpMethod: { post: "POST" },
-    interpolateUrl: (url: string) => url,
     resolveDmsComponent: (name: string) =>
       name === PANEL_COMPONENT ? RunPanel : undefined,
-    useI18n: () => ({
-      locale: ref("fr-FR"),
-      t: (key: string, params?: { index?: number; total?: number }) =>
-        params ? `${key}(${params.index}/${params.total})` : key,
-    }),
-    useTranslation: () => ({
-      processI18n: (
-        value: string,
-        params?: { index?: number; total?: number },
-      ) => (params ? `${value}(${params.index}/${params.total})` : value),
-      processApiMessage: (value: string) => value,
-    }),
     useDmsUserSession: () => ({ loggedIn: ref(true) }),
-    useToast: () => ({ add: vi.fn() }),
-    useModal: () => ({ open: vi.fn() }),
     useDrawer: () => ({ open: vi.fn() }),
-    useExportJob: () => ({ runJob: vi.fn() }),
-    useConfirm: () => ({ confirm: vi.fn(async () => true) }),
-    useAuthFetch: () => ({ $authFetch: vi.fn() }),
   };
-  Object.entries(runtime).forEach(([name, value]) =>
+  Object.entries(overrides).forEach(([name, value]) =>
     vi.stubGlobal(name, value),
   );
   stubDesktop();
