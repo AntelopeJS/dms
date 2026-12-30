@@ -1,50 +1,22 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
+import { settleTable, tableViewRuntime } from "./helpers/table-view-runtime";
 import {
-  mountTableView,
-  settleTable,
-  tableViewRuntime,
-} from "./helpers/table-view-runtime";
-import { engine } from "./helpers/api-data-runtime";
-import {
-  arrivalConfig,
-  PAGING_DISPLAY_NAME,
-  PagingDisplay,
-  type MountConfig,
-} from "./table-view-paging-display";
+  arrive,
+  click,
+  clickText,
+  listing,
+  mount,
+  queries,
+  requests,
+  unmount,
+  useTableViewHarness,
+} from "./helpers/table-view-harness";
+import { arrivalConfig, type MountConfig } from "./table-view-paging-display";
 import { refreshPageBlocks } from "../layers/dms-ui/app/utils/blockRefresh";
-import { usePreferences } from "../layers/dms-core/app/composables/user/usePreferences";
 import { readOnlyFailure } from "./helpers/read-only-refusal";
-import type { TableCountQuery } from "../layers/dms-ui/app/entries/composables/table-view/useTableRows";
 
-const apps: Array<{ unmount: () => void }> = [];
-const requests: string[] = [];
-const queries: Array<TableCountQuery["query"]> = [];
-let total = 0;
-
-async function mount(config: MountConfig = {}, prepare?: () => void) {
-  const result = await mountTableView(config, prepare);
-  apps.push(result.app);
-  return result.container;
-}
-
-function click(host: HTMLElement, selector: string) {
-  const button = host.querySelector(selector);
-  if (!(button instanceof HTMLElement)) throw new Error(`Missing ${selector}`);
-  button.click();
-}
-
-function clickText(host: HTMLElement, label: string) {
-  const button = [...host.querySelectorAll("button")].find(
-    (element) => element.textContent?.trim() === label,
-  );
-  if (!button) throw new Error(`Missing ${label}`);
-  button.click();
-}
-
-function unmount() {
-  apps.pop()?.unmount();
-}
+useTableViewHarness();
 
 async function saveSort(id: string) {
   const host = await mount({
@@ -74,31 +46,6 @@ async function saveSort(id: string) {
   unmount();
   queries.length = 0;
 }
-
-beforeEach(async () => {
-  document.cookie = "dms-preferences=; path=/; max-age=0";
-  localStorage.clear();
-  window.history.replaceState(null, "", "/");
-  requests.length = 0;
-  queries.length = 0;
-  total = 0;
-  await tableViewRuntime(
-    async (url: string, options?: { query?: TableCountQuery["query"] }) => {
-      requests.push(url);
-      if (url.endsWith("/list")) queries.push(options?.query ?? {});
-      return { results: [], total, offset: 0, limit: 10 };
-    },
-  );
-  vi.stubGlobal("resolveDmsComponent", (name: string) =>
-    name === PAGING_DISPLAY_NAME ? PagingDisplay : undefined,
-  );
-  usePreferences().removePreference("tables");
-});
-
-afterEach(() => {
-  apps.splice(0).forEach((app) => app.unmount());
-  vi.unstubAllGlobals();
-});
 
 it.each([24, 250])(
   "draws a bounded first page of skeleton rows for size %i",
@@ -296,7 +243,7 @@ it("reapplies sorting capability when switching away from a display and back", a
 });
 
 async function saveArrival(display = "table") {
-  total = 100;
+  listing.total = 100;
   const host = await mount(arrivalConfig);
   await settleTable();
   clickText(host, "Kept view");
@@ -317,15 +264,6 @@ async function saveArrival(display = "table") {
   ).toBe("Kept view");
   unmount();
   queries.length = 0;
-}
-
-function arrive(query: Record<string, string>) {
-  Object.assign(engine.useDmsRoute(), { path: "/orders", query });
-  window.history.replaceState(
-    null,
-    "",
-    `/orders?${new URLSearchParams(query)}`,
-  );
 }
 
 it.each([true, false])(

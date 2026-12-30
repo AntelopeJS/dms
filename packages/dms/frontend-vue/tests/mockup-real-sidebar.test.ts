@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { createApp, h, type App } from "vue";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createApp, h } from "vue";
+import { describe, expect, it, vi } from "vitest";
 import MockupSidebarMenu from "../layers/dms-layout/app/entries/components/layout/MockupSidebarMenu";
 import { mockupMenu } from "../layers/dms-layout/app/entries/components/layout/mockupMenu";
 import { PREVIEW_CHANNEL } from "../layers/dms-ui/app/entries/utils/blockPreview";
@@ -9,24 +9,10 @@ import {
   posted,
   registerMenu,
   shopNavigation,
-  stubMenuRuntime,
+  useSidebarHost,
 } from "./helpers/mockup-sidebar";
 
-let app: App | undefined;
-let host: HTMLDivElement;
-
-beforeEach(() => {
-  stubMenuRuntime();
-  host = document.createElement("div");
-  document.body.append(host);
-});
-
-afterEach(() => {
-  app?.unmount();
-  app = undefined;
-  host.remove();
-  vi.unstubAllGlobals();
-});
+const sidebar = useSidebarHost();
 
 describe("the mockup's menu", () => {
   it("lists the default section's pages under its Pages header and each category as a label over its pages, leaving out an empty one, the active page marked (fails when a section loses its header or an empty one shows)", () => {
@@ -110,7 +96,7 @@ describe("the mockup's menu", () => {
 });
 
 async function mountMenu(editable: boolean): Promise<void> {
-  app = createApp({
+  const app = createApp({
     render: () =>
       h(MockupSidebarMenu, {
         navigation: shopNavigation(editable),
@@ -119,11 +105,12 @@ async function mountMenu(editable: boolean): Promise<void> {
       }),
   });
   registerMenu(app);
-  app.mount(host);
+  app.mount(sidebar.host);
+  sidebar.setApp(app);
   await flush();
 }
 
-const find = (selector: string) => host.querySelector<HTMLElement>(selector);
+const find = (selector: string) => sidebar.find(selector);
 
 function titleOf(category: string): HTMLElement {
   const title = find(`[data-dms-preview-section="${category}"]`);
@@ -145,7 +132,7 @@ describe("the sidebar's menu around a mockup", () => {
   it("draws the mockup's pages alone, under the real menu's Pages header, which pick the page (fails when an app entry shows or a mockup page does not act)", async () => {
     await mountMenu(false);
 
-    const rows = [...host.querySelectorAll("button")];
+    const rows = [...sidebar.host.querySelectorAll("button")];
     expect(rows.map((row) => row.textContent?.trim())).toEqual([
       "Home",
       "Orders",
@@ -171,11 +158,11 @@ describe("the sidebar's menu around a mockup", () => {
     );
     await flush();
 
-    expect(host.querySelector("input")).toBeNull();
+    expect(sidebar.host.querySelector("input")).toBeNull();
     expect(find("[data-dms-preview-section-menu]")).toBeNull();
     expect(find("[data-dms-preview-section-new]")).toBeNull();
     expect(find("[data-dms-preview-section-add-page]")).toBeNull();
-    expect(host.querySelector('[draggable="true"]')).toBeNull();
+    expect(sidebar.host.querySelector('[draggable="true"]')).toBeNull();
   });
 
   it("while editing, renames a section on a double-click, deletes one from its menu and adds one, each handed to the embedding page (fails when the real sidebar edits nothing)", async () => {
@@ -300,9 +287,9 @@ describe("adding a page from the sidebar around a mockup", () => {
       },
     ]);
     expect(
-      [...host.querySelectorAll("[data-dms-preview-section-empty]")].map(
-        (row) => row.textContent?.trim(),
-      ),
+      [
+        ...sidebar.host.querySelectorAll("[data-dms-preview-section-empty]"),
+      ].map((row) => row.textContent?.trim()),
     ).toEqual(["dms.mockup.section_empty"]);
   });
 });

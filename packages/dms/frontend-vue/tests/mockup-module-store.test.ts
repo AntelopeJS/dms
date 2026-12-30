@@ -10,7 +10,6 @@ import {
 } from "../layers/dms-ui/app/entries/composables/block-preview/storeModuleInstaller";
 import type {
   PreviewNavigation,
-  PreviewOutboundMessage,
   PreviewRenderMessage,
   PreviewStoreModule,
 } from "../layers/dms-ui/app/entries/utils/blockPreview";
@@ -29,10 +28,11 @@ import {
 } from "./helpers/mockup-runtime";
 import { customModule } from "./helpers/mockup-module-fixtures";
 import { registerStoreComponents } from "./helpers/mockup-module-store-ui";
-
-const parentWindow = {
-  postMessage: vi.fn<(message: PreviewOutboundMessage) => void>(),
-};
+import {
+  parentIsStudio,
+  parentIsWindow,
+  parentWindow,
+} from "./helpers/preview-frame";
 
 const FLEET: PreviewStoreModule = {
   id: "fleet",
@@ -101,10 +101,7 @@ beforeEach(() => {
     processI18n: (text: string) =>
       text === "$modules.store.catalog.saas.title" ? "SaaS" : text,
   }));
-  Object.defineProperty(window, "parent", {
-    value: parentWindow,
-    configurable: true,
-  });
+  parentIsStudio();
   parentWindow.postMessage.mockClear();
   host = document.createElement("div");
   document.body.append(host);
@@ -114,6 +111,7 @@ afterEach(() => {
   app?.unmount();
   app = undefined;
   host.remove();
+  parentIsWindow();
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });

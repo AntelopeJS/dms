@@ -1,7 +1,5 @@
 // @vitest-environment jsdom
-import type { DropdownMenuItem } from "@nuxt/ui";
-import { defineComponent, h, type App } from "vue";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { SETTINGS_ROOT_PAGE_ID } from "../layers/dms-ui/app/entries/utils/mockupSettings";
 import { useSidebarState } from "../layers/dms-layout/app/entries/components/layout/sidebarState";
 import { FOLD_RAIL_WIDTH, mountFoldedRail } from "./helpers/side-rail";
@@ -9,7 +7,7 @@ import {
   flush,
   posted,
   shopNavigation,
-  stubMenuRuntime,
+  useSidebarHost,
 } from "./helpers/mockup-sidebar";
 import {
   mountSidebar as mountSidebarIn,
@@ -18,24 +16,13 @@ import {
   stubSidebarRuntime,
 } from "./helpers/mockup-sidebar-mount";
 
-let app: App | undefined;
-let host: HTMLDivElement;
-
-beforeEach(() => {
-  stubMenuRuntime();
-  host = document.createElement("div");
-  document.body.append(host);
-});
+const sidebar = useSidebarHost();
 
 afterEach(() => {
-  app?.unmount();
-  app = undefined;
-  host.remove();
   document.documentElement.removeAttribute("style");
-  vi.unstubAllGlobals();
 });
 
-const find = (selector: string) => host.querySelector<HTMLElement>(selector);
+const find = (selector: string) => sidebar.find(selector);
 
 const railWidth = () =>
   document.documentElement.style.getPropertyValue("--dms-side-rail-width");
@@ -49,7 +36,7 @@ async function settleHead(): Promise<void> {
 async function mountSidebar(
   props: Parameters<typeof mountSidebarIn>[1],
 ): Promise<void> {
-  app = await mountSidebarIn(host, props);
+  sidebar.setApp(await mountSidebarIn(sidebar.host, props));
 }
 
 /** A page `id` of the app's own menu at `/<id>`, as the site layout serves it. */
@@ -91,11 +78,11 @@ describe("the dashboard's sidebar around a mockup", () => {
     await mountSidebar({ navigation: shopNavigation(false) });
 
     expect(find("[data-widget]")).not.toBeNull();
-    expect(host.querySelector("img")).not.toBeNull();
-    expect(host.textContent).not.toContain("Live orders");
-    expect(host.textContent).not.toContain("Dashboard home");
+    expect(sidebar.host.querySelector("img")).not.toBeNull();
+    expect(sidebar.host.textContent).not.toContain("Live orders");
+    expect(sidebar.host.textContent).not.toContain("Dashboard home");
     expect(
-      reachable(host).map((element) => element.textContent?.trim()),
+      reachable(sidebar.host).map((element) => element.textContent?.trim()),
     ).toEqual([
       "Home",
       "Orders",
@@ -140,7 +127,7 @@ describe("the dashboard's sidebar around a mockup", () => {
     const { readApiData } = stubSidebarRuntime();
     await mountSidebar({});
 
-    expect(host.querySelector("[inert]")).toBeNull();
+    expect(sidebar.host.querySelector("[inert]")).toBeNull();
     expect(find("[data-widget]")?.closest("[inert]")).toBeNull();
     expect(find("[data-search]")).not.toBeNull();
     expect(readApiData).toHaveBeenCalled();
@@ -161,8 +148,8 @@ describe("the dashboard's sidebar around a mockup", () => {
     expect(find("button.fixed")).toBeNull();
     expect(find("aside")?.className).not.toContain("fixed");
     expect(find("[data-search]")).not.toBeNull();
-    expect(host.querySelector("[inert]")).toBeNull();
-    expect(host.textContent).not.toContain("Live orders");
+    expect(sidebar.host.querySelector("[inert]")).toBeNull();
+    expect(sidebar.host.textContent).not.toContain("Live orders");
   });
 
   it("folds and unfolds the dashboard's own sidebar as before (fails when the lock leaks into the dashboard)", async () => {
@@ -209,29 +196,6 @@ describe("the dashboard's sidebar around a mockup", () => {
   });
 });
 
-/** Nuxt UI's menu with its items drawn in place, open: each a button, disabled as the item says. */
-const UDropdownMenu = defineComponent(
-  (props: { items: DropdownMenuItem[][] }, { slots, attrs }) =>
-    () =>
-      h("div", attrs, [
-        slots.default?.(),
-        ...props.items.flat().map((item) =>
-          h(
-            "button",
-            {
-              type: "button",
-              "data-menu-item": item.label,
-              "data-to": item.to,
-              disabled: item.disabled === true,
-              onClick: () => item.onSelect?.(new Event("select")),
-            },
-            item.label,
-          ),
-        ),
-      ]),
-  { inheritAttrs: false, props: { items: Array } },
-);
-
 const ACCOUNT_ENTRIES = [
   {
     labelKey: "menu.profile",
@@ -256,12 +220,13 @@ describe("the account menu of the dashboard's sidebar around a mockup", () => {
     vi.stubGlobal("ACCOUNT_MENU_ENTRIES", ACCOUNT_ENTRIES);
     await mountSidebar({
       ...(navigation && { navigation: shopNavigation(false) }),
-      extraComponents: { UDropdownMenu },
     });
   }
 
   const item = (label: string) =>
-    host.querySelector<HTMLButtonElement>(`[data-menu-item="${label}"]`);
+    sidebar.host.querySelector<HTMLButtonElement>(
+      `[data-menu-item="${label}"]`,
+    );
 
   it("lets only the Settings entry and the language act, Settings asking the viewer to open the real settings root, and draws every other entry, the theme included, disabled (fails when Settings is inert, another entry acts, the theme can be picked in the frame, or Settings opens a page of the dashboard instead)", async () => {
     await mountMenu(true);
@@ -275,7 +240,7 @@ describe("the account menu of the dashboard's sidebar around a mockup", () => {
       ].map((label) => item(label)?.disabled),
     ).toEqual([true, true, true]);
     expect(
-      [...host.querySelectorAll<HTMLButtonElement>("[data-menu-item]")]
+      [...sidebar.host.querySelectorAll<HTMLButtonElement>("[data-menu-item]")]
         .filter((entry) => !entry.disabled)
         .map((entry) => entry.textContent),
     ).toEqual(["menu.section.settings", "page.settings.overview.language"]);
@@ -291,7 +256,7 @@ describe("the account menu of the dashboard's sidebar around a mockup", () => {
   it("acts in full in the dashboard: Settings goes to /settings, and nothing is disabled or posted to a viewer (fails when the dashboard's own menu goes inert)", async () => {
     await mountMenu(false);
 
-    expect(host.querySelector("[data-menu-item][disabled]")).toBeNull();
+    expect(sidebar.host.querySelector("[data-menu-item][disabled]")).toBeNull();
     expect(item("menu.section.settings")?.dataset.to).toBe("/settings");
     item("menu.section.settings")?.click();
 
@@ -307,7 +272,7 @@ describe("the dashboard's sidebar while its menu loads", () => {
       find("[data-dms-persistent-sidebar]")?.getAttribute("aria-busy"),
     ).toBe("true");
 
-    app?.unmount();
+    sidebar.unmount();
     stubSidebarRuntime();
     await mountSidebar({ navigation: shopNavigation(false) });
     expect(

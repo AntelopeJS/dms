@@ -40,3 +40,16 @@ export function missingModule(
     ...fields,
   };
 }
+
+/** Standard custom Fleet module fixture shared across tenancy tests. */
+export const FLEET = customModule({
+  id: "fleet",
+  title: "Fleet",
+  icon: "i-ph-truck",
+});
+
+/** Standard two-tenant fixture shared across tenancy tests. */
+export const TENANTS = [
+  { id: "acme", name: "Acme Logistics", plan: "Pro" },
+  { id: "nordic", name: "Nordic Freight" },
+];

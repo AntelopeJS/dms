@@ -14,6 +14,7 @@ import {
   type MountedViewer,
 } from "./helpers/mockup-runtime";
 import {
+  LAYOUT,
   mountOverviewViewer,
   overviewDriver,
   overviewPages,
@@ -52,9 +53,6 @@ afterEach(() => {
 
 const LIGHT_SRC = "data:image/webp;base64,AAAA";
 const DARK_SRC = "data:image/webp;base64,BBBB";
-const LAYOUT = [
-  { path: "block-0", rect: { x: 0, y: 100, width: 400, height: 200 } },
-];
 
 /** Pages that name no theme, so the dashboard's own scheme draws them. */
 const PAGES: MockupPageState[] = overviewPages(3).map((page) => ({

@@ -1,9 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
-import type {
-  CalendarField,
-  CalendarSaveResponse,
-} from "../layers/dms-ui/app/types/calendar.generated";
+import type { CalendarSaveResponse } from "../layers/dms-ui/app/types/calendar.generated";
 import { setRegionalPreferencesSource } from "../layers/dms-core/app/utils/regional";
 import { CATEGORIES, CRITIQUE, SPRINT } from "./fixtures/calendarData";
 import { CalendarRoute, onlyChange } from "./fixtures/calendarRoute";
@@ -13,6 +10,8 @@ import {
   chipsOf,
   clickAt,
   dragThrough,
+  fieldInput as inputOf,
+  fieldValue as shownIn,
   mountCalendar,
   one,
   stubGridGeometry,
@@ -21,43 +20,18 @@ import {
   useCalendarHarness,
   weekPoint,
 } from "./fixtures/calendarHarness";
+import {
+  clickTuesdaySlot,
+  dragSprint,
+  editSprint,
+  POPOVER_WEEK as OPTIONS,
+  withFields,
+} from "./fixtures/calendarInteractions";
 
 useCalendarHarness();
 
-const OPTIONS = {
-  views: ["week" as const],
-  editing: { details: { container: "popover" as const } },
-};
-
-const withFields = (fields: CalendarField[]) => ({
-  ...OPTIONS,
-  editing: { ...OPTIONS.editing, fields },
-});
-
-const inputOf = (el: HTMLElement, field: string, nth = 0): HTMLElement => {
-  const input = all(one(el, `[data-form-field=${field}]`), "input")[nth];
-  if (!input) throw new Error(`The ${field} field has no input ${nth}.`);
-  return input;
-};
-
-async function editSprint(el: HTMLElement): Promise<void> {
-  await clickAt(one(el, "[data-calendar-occurrence=e1]"), { x: 0, y: 0 });
-  await clickAt(one(el, "[data-calendar-details-edit]"), { x: 0, y: 0 });
-}
-
-const shownIn = (el: HTMLElement, field: string, nth = 0): string => {
-  const input = inputOf(el, field, nth);
-  if (!(input instanceof HTMLInputElement))
-    throw new Error(`The ${field} field draws no input.`);
-  return input.value;
-};
-
 async function createKickoff(el: HTMLElement): Promise<void> {
-  stubGridGeometry(el);
-  await clickAt(
-    one(el, "[data-calendar-grid-body]"),
-    weekPoint(1, 15 * 60 + 10),
-  );
+  await clickTuesdaySlot(el);
   await typeInto(inputOf(el, "title"), "Kickoff");
   await typeInto(inputOf(el, "start", 1), "10:30");
   await submitForm(el);
@@ -69,11 +43,7 @@ describe("a click on an empty slot", () => {
       new CalendarRoute({ events: [], categories: CATEGORIES }),
       OPTIONS,
     );
-    stubGridGeometry(el);
-    await clickAt(
-      one(el, "[data-calendar-grid-body]"),
-      weekPoint(1, 15 * 60 + 10),
-    );
+    await clickTuesdaySlot(el);
     expect(shownIn(el, "start", 0)).toBe("2026-10-27");
     expect(shownIn(el, "start", 1)).toBe("15:00");
     expect(shownIn(el, "end", 1)).toBe("16:00");
@@ -101,11 +71,7 @@ describe("a click on an empty slot", () => {
   it("refuses an empty title under the title field and posts nothing; fails on a form that sends it", async () => {
     const seen = new CalendarRoute({ events: [], categories: CATEGORIES });
     const { el } = await mountCalendar(seen, OPTIONS);
-    stubGridGeometry(el);
-    await clickAt(
-      one(el, "[data-calendar-grid-body]"),
-      weekPoint(1, 15 * 60 + 10),
-    );
+    await clickTuesdaySlot(el);
     await submitForm(el);
     expect(one(el, "[data-field-error=title]").textContent).toBe(
       "dms.calendar.form.required",
@@ -242,12 +208,7 @@ describe("an edit that the route refuses with a field", () => {
       errors: [{ index: 0, message: "That title is taken", field: "title" }],
     });
     const { el, settle, toasts } = await mountCalendar(seen, OPTIONS);
-    stubGridGeometry(el);
-    await dragThrough(
-      one(el, "[data-calendar-occurrence=e1]"),
-      weekPoint(0, 9 * 60 + 10),
-      weekPoint(1, 11 * 60 + 10),
-    );
+    await dragSprint(el);
     await editSprint(el);
     await typeInto(inputOf(el, "title"), "Sprint kickoff");
     await submitForm(el);
@@ -268,12 +229,7 @@ describe("an edit that the route refuses with a field", () => {
     });
     seen.willAnswer(dragAnswer.promise);
     const { el, settle, toasts } = await mountCalendar(seen, OPTIONS);
-    stubGridGeometry(el);
-    await dragThrough(
-      one(el, "[data-calendar-occurrence=e1]"),
-      weekPoint(0, 9 * 60 + 10),
-      weekPoint(1, 11 * 60 + 10),
-    );
+    await dragSprint(el);
     await clickAt(one(el, "[data-calendar-occurrence=e2]"), { x: 0, y: 0 });
     await clickAt(one(el, "[data-calendar-details-edit]"), { x: 0, y: 0 });
     dragAnswer.resolve({
@@ -338,11 +294,7 @@ describe("an edit from a text to another that a browser reads as the same date",
 });
 
 async function fillDueDay(el: HTMLElement): Promise<void> {
-  stubGridGeometry(el);
-  await clickAt(
-    one(el, "[data-calendar-grid-body]"),
-    weekPoint(1, 15 * 60 + 10),
-  );
+  await clickTuesdaySlot(el);
   await typeInto(inputOf(el, "title"), "Report");
   await typeInto(inputOf(el, "due", 0), "2026-10-30");
 }
@@ -388,11 +340,7 @@ describe("a datetime field of the form", () => {
         dueField(true),
       ]),
     );
-    stubGridGeometry(el);
-    await clickAt(
-      one(el, "[data-calendar-grid-body]"),
-      weekPoint(1, 15 * 60 + 10),
-    );
+    await clickTuesdaySlot(el);
     await typeInto(inputOf(el, "title"), "Report");
     await submitForm(el);
     expect(one(el, "[data-field-error=due]").textContent).toBe(
@@ -432,11 +380,7 @@ describe("a datetime field of the form", () => {
         dueField(false),
       ]),
     );
-    stubGridGeometry(el);
-    await clickAt(
-      one(el, "[data-calendar-grid-body]"),
-      weekPoint(1, 15 * 60 + 10),
-    );
+    await clickTuesdaySlot(el);
     await typeInto(inputOf(el, "title"), "Report");
     await submitForm(el);
     expect(all(el, "[data-field-error]")).toHaveLength(0);
@@ -463,11 +407,7 @@ describe("a datetime field of the form", () => {
 
 async function openOnTuesday(seen: CalendarRoute): Promise<HTMLElement> {
   const { el } = await mountCalendar(seen, OPTIONS);
-  stubGridGeometry(el);
-  await clickAt(
-    one(el, "[data-calendar-grid-body]"),
-    weekPoint(1, 15 * 60 + 10),
-  );
+  await clickTuesdaySlot(el);
   return el;
 }
 

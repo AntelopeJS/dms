@@ -245,15 +245,7 @@ describe("the start screen in the editor chrome", () => {
       find("[data-dms-design-chip-panel]")?.closest("[data-dms-chrome]"),
     ).not.toBeNull();
 
-    find(
-      '[data-dms-mockup-mode-switch] [aria-label="dms.mockup.mode_design"]',
-    )?.click();
-    await settle();
-    find("[data-dms-design-menu-open]")?.click();
-    await settle();
-    const inspectorList = findAll("[data-dms-design-starts]").find(
-      (list) => list.closest("[data-dms-design-inspector]") !== null,
-    );
+    const inspectorList = await openInspectorStarts();
     expect(inspectorList?.closest("[data-dms-chrome]")).not.toBeNull();
 
     inspectorList
@@ -288,14 +280,14 @@ describe("a starting point the server refuses", () => {
   );
 });
 
+const HARBOR = {
+  roles: { secondary: "rose" },
+  brand: { name: "Harbor" },
+  components: { nav: { "*": { active: "outline" } } },
+};
+
 describe("a starting point", () => {
-  beforeEach(() =>
-    mount({
-      roles: { secondary: "rose" },
-      brand: { name: "Harbor" },
-      components: { nav: { "*": { active: "outline" } } },
-    }),
-  );
+  beforeEach(() => mount(HARBOR));
 
   it("previews the DMS default by its name, then writes the answered document in one entry: roles and style gone, brand kept (fails when the client builds the document itself and keeps the components, or sends the preset's patches)", async () => {
     await pickFromInspector("dms-default");
@@ -412,13 +404,7 @@ describe("a starting point", () => {
 });
 
 describe("the specimen of the start screen", () => {
-  beforeEach(() =>
-    mount({
-      roles: { secondary: "rose" },
-      brand: { name: "Harbor" },
-      components: { nav: { "*": { active: "outline" } } },
-    }),
-  );
+  beforeEach(() => mount(HARBOR));
 
   it("draws the shell of the real components in each side's board, under the atom rules of the side shown: the after answer's on After, the written design's on Before (fails when the board has no style region, the shell's card is not one the atom rules select, or the rules stay on the design now while After shows)", async () => {
     await pickFromInspector("preset-pastel");

@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MOCKUP_WRITE_DELAY_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupSpec";
 import { MOCKUP_LOCK_RENEW_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupLocks";
-import type { MockupBlockType } from "../layers/dms-ui/app/entries/utils/mockupCatalog";
 import type { MockupSpecDocument } from "../layers/dms-ui/app/entries/utils/mockupSpec";
+import { KPI_BLOCK_TYPE as KPI } from "./helpers/mockup-block-fixtures";
 import {
   flush,
   mockupPage,
@@ -14,16 +13,6 @@ import {
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
-
-const KPI: MockupBlockType = {
-  type: "KpiCard",
-  componentName: "dms-kpi-card",
-  meta: { name: "KPI card", group: "visualization" },
-  config: {
-    title: { type: "string", ui: { label: "Title", group: "content" } },
-  },
-  defaults: {},
-};
 
 const FIRST = "/pages/0/tree/0";
 
@@ -108,6 +97,16 @@ async function settled(): Promise<void> {
   );
 }
 
+/** Asserts the lock stays held while the edit is pending, then frees once `title` is written. */
+async function freedOnceWritten(title = "Turnover"): Promise<number> {
+  expect(freed()).toHaveLength(0);
+
+  await settled();
+  expect(freed()).toHaveLength(1);
+  expect(runtime.file.spec.pages[0]?.tree[0]?.options?.title).toBe(title);
+  return freed().length;
+}
+
 beforeEach(async () => {
   runtime = stubMockupRuntime({ spec: spec(), blocks: [KPI] });
   viewer = await mountViewer();
@@ -140,13 +139,7 @@ describe("the lock of the selected block", () => {
     await type("Turnover");
 
     await press("Escape");
-    expect(freed()).toHaveLength(0);
-
-    await settled();
-    expect(freed()).toHaveLength(1);
-    expect(runtime.file.spec.pages[0]?.tree[0]?.options?.title).toBe(
-      "Turnover",
-    );
+    expect(await freedOnceWritten()).toBe(1);
   });
 
   it("is taken again when the stream reopens, the backend having freed it with the stream (fails when a reconnect leaves the block unlocked)", async () => {
@@ -277,13 +270,6 @@ describe("the edit under a lock while another viewer writes", () => {
   const titles = () =>
     runtime.file.spec.pages[0]?.tree.map((node) => node.options?.title);
 
-  async function landed(): Promise<void> {
-    await new Promise((resolve) =>
-      setTimeout(resolve, MOCKUP_WRITE_DELAY_MS * 3 + 100),
-    );
-    await flush();
-  }
-
   it("is kept when another viewer inserted a block above the held one and took it, the lock having been renewed meanwhile (fails when a renewal moves the lock to the block now at the old pointer, which the other viewer holds, and the typing is dropped)", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     await pick("block-0");
@@ -300,7 +286,7 @@ describe("the edit under a lock while another viewer writes", () => {
     runtime.rivals.add("b-new00001");
     vi.setSystemTime(Date.now() + MOCKUP_LOCK_RENEW_MS + 1);
     await type("Tur");
-    await landed();
+    await waitWritten(3);
 
     expect(titles()).toEqual(["New", "Tur", "Orders"]);
     expect(runtime.toasts).toEqual([]);
@@ -318,7 +304,7 @@ describe("the edit under a lock while another viewer writes", () => {
       const [first] = theirs.pages[0]?.tree ?? [];
       if (first?.options) first.options.title = "Sales";
     });
-    await landed();
+    await waitWritten(3);
 
     expect(titles()).toEqual(["Sales", "Mine"]);
   });
@@ -386,13 +372,7 @@ describe("deselecting the block, which is how its holder lets go of the lock", (
 
     await escapeIn(field);
     expect(selected()).toBe(false);
-    expect(freed()).toHaveLength(0);
-
-    await settled();
-    expect(freed()).toHaveLength(1);
-    expect(runtime.file.spec.pages[0]?.tree[0]?.options?.title).toBe(
-      "Turnover",
-    );
+    await freedOnceWritten();
   });
 
   it("is not done by an Escape pressed in a field outside the inspector (fails when every field hands its Escape to the viewer)", async () => {
@@ -423,13 +403,7 @@ describe("deselecting the block, which is how its holder lets go of the lock", (
 
     await click("[data-dms-mockup-canvas]");
     expect(selected()).toBe(false);
-    expect(freed()).toHaveLength(0);
-
-    await settled();
-    expect(freed()).toHaveLength(1);
-    expect(runtime.file.spec.pages[0]?.tree[0]?.options?.title).toBe(
-      "Turnover",
-    );
+    await freedOnceWritten();
   });
 
   it("is not done by a click on the canvas toolbar, which acts on the block (fails when the canvas takes every click inside it, the toolbar's included)", async () => {
@@ -447,13 +421,7 @@ describe("deselecting the block, which is how its holder lets go of the lock", (
 
     await viewer.say({ type: "select-page" });
     expect(selected()).toBe(false);
-    expect(freed()).toHaveLength(0);
-
-    await settled();
-    expect(freed()).toHaveLength(1);
-    expect(runtime.file.spec.pages[0]?.tree[0]?.options?.title).toBe(
-      "Turnover",
-    );
+    await freedOnceWritten();
   });
 });
 

@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MOCKUP_WIDTHS } from "../layers/dms-ui/app/entries/utils/mockup";
 import type { MockupSpecDocument } from "../layers/dms-ui/app/entries/utils/mockupSpec";
-import type { MockupBlockType } from "../layers/dms-ui/app/entries/utils/mockupCatalog";
+import { KPI_BLOCK_TYPE as KPI_TYPE } from "./helpers/mockup-block-fixtures";
 import {
   flush,
   mockupPage,
@@ -11,16 +11,6 @@ import {
   stubMockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
-
-const KPI_TYPE: MockupBlockType = {
-  type: "KpiCard",
-  componentName: "dms-kpi-card",
-  meta: { name: "KPI card", group: "visualization" },
-  config: {
-    title: { type: "string", ui: { label: "Title", group: "content" } },
-  },
-  defaults: {},
-};
 
 const SPEC: MockupSpecDocument = {
   version: 1,

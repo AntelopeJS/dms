@@ -29,6 +29,7 @@ import {
   unmountActionTargets,
 } from "./helpers/action-targets";
 import { defined } from "./helpers/defined";
+import { LabelledButton } from "./helpers/labelled-button";
 
 const PANEL_COMPONENT = "OrderPanel";
 
@@ -201,21 +202,7 @@ afterEach(() => {
 const mountHeader = (props: InstanceType<typeof RowHeader>["$props"]) => {
   const host = document.createElement("div");
   app = createApp({ render: () => h(RowHeader, props) });
-  app.component(
-    "UButton",
-    defineComponent({
-      props: { disabled: Boolean },
-      emits: ["click"],
-      setup:
-        (buttonProps, { emit, attrs }) =>
-        () =>
-          h("button", {
-            ...attrs,
-            disabled: buttonProps.disabled,
-            onClick: () => emit("click"),
-          }),
-    }),
-  );
+  app.component("UButton", LabelledButton);
   app.mount(host);
   return host;
 };

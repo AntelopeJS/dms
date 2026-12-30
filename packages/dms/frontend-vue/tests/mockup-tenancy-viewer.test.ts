@@ -22,9 +22,10 @@ import {
   type MountedViewer,
 } from "./helpers/mockup-runtime";
 import {
-  customModule,
+  FLEET,
   installedModule,
   missingModule,
+  TENANTS,
 } from "./helpers/mockup-module-fixtures";
 
 const FIXTURES = "/api/mockup/demo/pages/orders/fixtures/orders";
@@ -45,16 +46,6 @@ const SAAS: MockupModule = installedModule({
   package: "@antelopejs/dms-saas",
   tenancy: true,
 });
-const FLEET: MockupModule = customModule({
-  id: "fleet",
-  title: "Fleet",
-  icon: "i-ph-truck",
-});
-
-const TENANTS = [
-  { id: "acme", name: "Acme Logistics", plan: "Pro" },
-  { id: "nordic", name: "Nordic Freight" },
-];
 
 const ORDER_ENTITY = {
   name: "orders",

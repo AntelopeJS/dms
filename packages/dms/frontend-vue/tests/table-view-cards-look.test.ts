@@ -20,13 +20,6 @@ const column = (
 ) => tableViewColumn(accessorKey, { display }, typeId);
 
 const formatter = (typeId: string) => ({
-  default: (
-    value: Parameters<DataTypeFormatter>[0],
-    _locale: string,
-    options: Parameters<DataTypeFormatter>[2],
-    row?: Parameters<DataTypeFormatter>[3],
-  ) =>
-    `${typeId}(${String(value)}|${JSON.stringify(options ?? {})}|${String(row?._id)})`,
   empty: (
     _value: Parameters<DataTypeFormatter>[0],
     _locale: string,

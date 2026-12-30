@@ -1,47 +1,14 @@
 import { describe, expect, it } from "vitest";
-import {
-  isPreviewNavigation,
-  type PreviewNavigation,
-} from "../layers/dms-ui/app/entries/utils/blockPreview";
+import { isPreviewNavigation } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import { parseMockupState } from "../layers/dms-ui/app/entries/utils/mockup";
 import { mockupNavigation } from "../layers/dms-ui/app/entries/utils/mockupFrame";
-
-function navigationOf(extra: Partial<PreviewNavigation>): PreviewNavigation {
-  return { sections: [], ...extra };
-}
-
-const INBOX = {
-  id: "inbox",
-  icon: "i-ph-tray",
-  label: "Inbox",
-  page: "inbox-page",
-  badge: 3,
-};
-
-const HELP = {
-  id: "help",
-  icon: "i-ph-question",
-  label: "Help",
-  popover: { html: "<p>Help sketch</p>", height: 120 },
-};
-
-const SYNC = {
-  id: "sync",
-  icon: "i-ph-arrows-clockwise",
-  label: "Sync status",
-  html: "<p>Sync card</p>",
-  height: 120,
-  badge: "dot" as const,
-};
-
-const NOTES = {
-  id: "notes",
-  icon: "i-ph-note",
-  label: "Notes",
-  html: "<p>Notes card</p>",
-  height: 120,
-  popover: { html: "<p>Notes popover</p>", height: 200 },
-};
+import {
+  HELP,
+  INBOX,
+  navigationOf,
+  NOTES,
+  SYNC,
+} from "./helpers/mockup-chrome-fixtures";
 
 describe("what a mockup's state carries into the frame", () => {
   const MINIMAL = { name: "shop", revision: 1, pages: [], issues: [] };

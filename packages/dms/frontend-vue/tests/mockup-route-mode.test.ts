@@ -13,6 +13,7 @@ import {
 } from "../layers/dms-ui/app/entries/utils/mockupModes";
 import { buildCanvasCards } from "../layers/dms-ui/app/entries/utils/designComposition";
 import { CANVAS_BLOCKS } from "./helpers/component-blocks";
+import { freshDmsState } from "./state-stub";
 
 const CARDS = buildCanvasCards(CANVAS_BLOCKS, []);
 
@@ -163,9 +164,7 @@ describe("the Design system Focus in the URL", () => {
   });
 
   it("leaves Focus when Pages lands on an atom's card (fails when Tune opens behind Focus)", () => {
-    vi.stubGlobal("useDmsState", <T>(_key: string, init: () => T) =>
-      ref(init()),
-    );
+    vi.stubGlobal("useDmsState", freshDmsState);
     const mode = ref<MockupMode>("pages");
     const focus = ref<string | undefined>("block:TableView");
     const canvas = useComponentsCanvas({
@@ -204,9 +203,7 @@ describe("the component selected in the URL", () => {
   });
 
   it("selects what the URL names when the canvas is made, and writes each selection back (fails when a reload loses the selected variant)", () => {
-    vi.stubGlobal("useDmsState", <T>(_key: string, init: () => T) =>
-      ref(init()),
-    );
+    vi.stubGlobal("useDmsState", freshDmsState);
     const mode = ref<MockupMode>("design");
     const component = ref<string | undefined>("buttons/button:neutral-ghost");
     const canvas = useComponentsCanvas({

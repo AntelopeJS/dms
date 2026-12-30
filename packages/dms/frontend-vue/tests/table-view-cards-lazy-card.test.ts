@@ -7,7 +7,6 @@
  *
  * @packageDocumentation
  */
-import type { isObject } from "../layers/dms-core/app/utils/type-check";
 import "./helpers/table-runtime";
 import {
   computed,
@@ -15,11 +14,11 @@ import {
   defineAsyncComponent,
   h,
   nextTick,
-  reactive,
   ref,
   type App,
 } from "vue";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { TableViewDisplayContext } from "../layers/dms-ui/app/composables/table-view/types/display";
 import CardsDisplay from "../layers/dms-ui/app/entries/components/table-view/CardsDisplay";
 import { displayContext } from "./fixtures/displayContext";
 import { defined } from "./helpers/defined";
@@ -40,22 +39,16 @@ const RecordSiteCard = {
     h(lazyRecord, { rowId: props.rowId }),
 };
 
-type PlainRow = typeof isObject extends (value: unknown) => value is infer Row
-  ? Row
-  : never;
-
 let app: App | undefined;
 let container: HTMLElement;
 
 function mount() {
-  const context = reactive(
-    displayContext<PlainRow>({
-      items: [{ _id: "s0" }, { _id: "s1" }],
-      labelKey: "name",
-      options: { card: { component: { componentName: "SiteCard" } } },
-      pagination: { pageSize: 3, total: 2 },
-    }),
-  );
+  const context = displayContext<TableViewDisplayContext["items"][number]>({
+    items: [{ _id: "s0" }, { _id: "s1" }],
+    labelKey: "name",
+    options: { card: { component: { componentName: "SiteCard" } } },
+    pagination: { pageSize: 3, total: 2 },
+  });
   app = createApp({ render: () => h(CardsDisplay, { context }) });
   app.component("USkeleton", {
     render: () => h("span", { "data-test": "skeleton" }),

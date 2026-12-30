@@ -31,6 +31,7 @@ import type {
 import {
   parsePreviewMessage,
   PREVIEW_CHANNEL,
+  type PreviewBlockRect,
   type PreviewInboundMessage,
   type PreviewOutboundMessage,
   type PreviewRenderMessage,
@@ -429,10 +430,10 @@ export async function flush(): Promise<void> {
   await nextTick();
 }
 
-/** Waits past the debounced spec write delay and flushes pending microtasks. */
-export async function written(): Promise<void> {
+/** Waits past `count` debounced spec write delays and flushes pending microtasks. */
+export async function written(count = 1): Promise<void> {
   await new Promise((resolve) =>
-    setTimeout(resolve, MOCKUP_WRITE_DELAY_MS + 50),
+    setTimeout(resolve, MOCKUP_WRITE_DELAY_MS * count + (count > 1 ? 100 : 50)),
   );
   await flush();
 }
@@ -542,4 +543,33 @@ export function rendered(
   posted: PreviewInboundMessage[],
 ): PreviewRenderMessage[] {
   return posted.filter((message) => message.type === "render");
+}
+
+/** A pointer event at a point of the screen; the frame is drawn unscaled at the screen's origin. */
+export function pointer(type: string, x: number, y: number): MouseEvent {
+  return new MouseEvent(type, { clientX: x, clientY: y, bubbles: true });
+}
+
+/** Clicks a pin without dragging it, opening or toggling its card. */
+export async function pressPin(host: HTMLElement, id: string): Promise<void> {
+  host
+    .querySelector<HTMLElement>(`[data-dms-mockup-pin="${id}"]`)
+    ?.dispatchEvent(pointer("pointerdown", 5, 5));
+  window.dispatchEvent(pointer("pointerup", 5, 5));
+  await flush();
+}
+
+/** Mounts the viewer for pin tests at 600 px height with `state`, `blocks`, and `notes`. */
+export async function mountPinViewer(
+  state: MockupState,
+  blocks: PreviewBlockRect[],
+  notes: MockupAnnotation[] = [],
+): Promise<{ runtime: MockupRuntime; viewer: MountedViewer }> {
+  const runtime = stubMockupRuntime({ notes });
+  const viewer = await mountViewer();
+  await viewer.publish("state", state);
+  await viewer.say({ type: "ready" });
+  await viewer.say({ type: "resize", height: 600 });
+  await viewer.say({ type: "layout", blocks });
+  return { runtime, viewer };
 }

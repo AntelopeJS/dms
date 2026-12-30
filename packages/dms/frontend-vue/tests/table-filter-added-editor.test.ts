@@ -86,7 +86,6 @@ async function mount(): Promise<HTMLElement> {
     h("button", attrs, slots.default?.());
   app.component("UButton", button);
   app.component("UIcon", passthrough("i"));
-  app.component("Suspense", passthrough("div"));
   const container = document.createElement("div");
   app.mount(container);
   await flush();

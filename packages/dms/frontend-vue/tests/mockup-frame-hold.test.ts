@@ -11,19 +11,7 @@ import {
 } from "vue";
 import { useMockupFrameSize } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupFrameSize";
 import { fillingHeight } from "../layers/dms-ui/app/entries/utils/mockupFrame";
-
-type SizeCallback = (entries: unknown[]) => void;
-
-let resize: SizeCallback | undefined;
-
-class FakeResizeObserver {
-  constructor(callback: SizeCallback) {
-    resize = callback;
-  }
-  observe(): void {}
-  unobserve(): void {}
-  disconnect(): void {}
-}
+import { resizeAll, stubObservers } from "./helpers/fake-observers";
 
 let app: App | undefined;
 
@@ -35,7 +23,7 @@ afterEach(() => {
 
 describe("the page frame while a side panel is resized", () => {
   it("keeps the height that fills the canvas while a drag holds it, and takes the new one once it ends (fails when every step of a drag lays the page out again, or the height stays stale after it)", async () => {
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    stubObservers();
     const isHeld = ref(false);
     let size: ReturnType<typeof useMockupFrameSize> | undefined;
     app = createApp(
@@ -55,7 +43,7 @@ describe("the page frame while a side panel is resized", () => {
     app.mount(document.createElement("div"));
     await nextTick();
     const canvasAt = async (width: number) => {
-      resize?.([{ contentRect: { width, height: 700 } }]);
+      resizeAll(width, 700);
       await nextTick();
     };
 

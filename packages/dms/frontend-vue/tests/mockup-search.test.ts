@@ -2,7 +2,6 @@
 import { describe, expect, it } from "vitest";
 import { buildCanvasCards } from "../layers/dms-ui/app/entries/utils/designComposition";
 import type { MockupAnnotation } from "../layers/dms-ui/app/entries/utils/mockupAnnotations";
-import type { MockupBlockType } from "../layers/dms-ui/app/entries/utils/mockupCatalog";
 import {
   isRecentTarget,
   MOCKUP_SEARCH_RECENT_LIMIT,
@@ -17,14 +16,7 @@ import {
 import type { MockupSpecDocument } from "../layers/dms-ui/app/entries/utils/mockupSpec";
 import { matchShortcuts } from "../layers/dms-ui/app/entries/utils/mockupShortcuts";
 import { defined } from "./helpers/defined";
-
-const KPI: MockupBlockType = {
-  type: "KpiCard",
-  componentName: "dms-kpi-card",
-  meta: { name: "KPI card", level: "molecule" },
-  config: {},
-  defaults: {},
-};
+import { KPI_MOLECULE_BLOCK_TYPE as KPI } from "./helpers/mockup-block-fixtures";
 
 const SPEC: MockupSpecDocument = {
   pages: [

@@ -144,6 +144,9 @@ function stubRuntime(): void {
   vi.stubGlobal("useUniqueLocales", () => ({ uniqueLocales: ref([]) }));
   vi.stubGlobal("useFooterLinks", () => ({ links: ref([]) }));
   vi.stubGlobal("useDmsAppConfig", () => ({ branding: {} }));
+  vi.stubGlobal("useColorModePreference", () => ref("light"));
+  vi.stubGlobal("useForcedColorMode", () => ref(undefined));
+  vi.stubGlobal("useForcedColorModeReason", () => ref(undefined));
 }
 
 export function install(target: App): void {

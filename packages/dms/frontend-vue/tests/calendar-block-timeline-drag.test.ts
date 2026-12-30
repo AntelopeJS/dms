@@ -13,12 +13,14 @@ import {
   all,
   clickAt,
   dragThrough,
+  fieldValue,
   mountCalendar,
   one,
   stubTimelineGeometry,
   timelinePoint,
   useCalendarHarness,
 } from "./fixtures/calendarHarness";
+import { pressedOption } from "./fixtures/calendarInteractions";
 
 useCalendarHarness();
 
@@ -122,7 +124,7 @@ describe("moving an event on a timeline by hour", () => {
     });
   });
 
-  it("draws the ghost in the row it would drop on, and the event moves there before the answer: fails on a ghost left in the origin row", async () => {
+  it("moves the event to the target row before the answer arrives (fails when the chip stays in the origin row until the save resolves)", async () => {
     const held = Promise.withResolvers<Record<string, never>>();
     const seen = route(standup);
     seen.willAnswer(held.promise);
@@ -301,15 +303,8 @@ describe("moving an event on a timeline by day", () => {
 });
 
 describe("creating on a timeline", () => {
-  const formValue = (el: HTMLElement, field: string, nth: number) => {
-    const input = all(one(el, `[data-form-field=${field}]`), "input")[nth];
-    if (!(input instanceof HTMLInputElement))
-      throw new Error(`The ${field} field has no input ${nth}.`);
-    return input.value;
-  };
   const picked = (el: HTMLElement, resource: string) =>
-    one(el, `[data-form-field=resourceIds] [data-option=${resource}]`)
-      .ariaPressed;
+    pressedOption(el, "resourceIds", resource);
 
   it("opens the form on the hour clicked, snapped down to the step, for the row's resource: fails on a form without the resource or at the raw time", async () => {
     const el = await mounted(route(), timeline(BY_HOUR));
@@ -317,9 +312,9 @@ describe("creating on a timeline", () => {
       one(el, "[data-calendar-timeline-body]"),
       hourPoint(9, 40, 1),
     );
-    expect(formValue(el, "start", 0)).toBe("2026-10-26");
-    expect(formValue(el, "start", 1)).toBe("09:30");
-    expect(formValue(el, "end", 1)).toBe("10:30");
+    expect(fieldValue(el, "start", 0)).toBe("2026-10-26");
+    expect(fieldValue(el, "start", 1)).toBe("09:30");
+    expect(fieldValue(el, "end", 1)).toBe("10:30");
     expect(picked(el, "room-b")).toBe("true");
     expect(picked(el, "room-a")).toBe("false");
   });
@@ -333,8 +328,8 @@ describe("creating on a timeline", () => {
       one(el, "[data-calendar-timeline-body]"),
       timelinePoint(2, 1, 0.3, { resourceRows: 0 }),
     );
-    expect(formValue(el, "start", 1)).toBe("10:00");
-    expect(formValue(el, "end", 1)).toBe("12:00");
+    expect(fieldValue(el, "start", 1)).toBe("10:00");
+    expect(fieldValue(el, "end", 1)).toBe("12:00");
   });
 
   it("opens the form of an all-day event on the day clicked of a timeline by day: fails on a day that gives a timed event", async () => {
@@ -343,7 +338,7 @@ describe("creating on a timeline", () => {
       one(el, "[data-calendar-timeline-body]"),
       timelinePoint(2, 1, 0.5, { resourceRows: 0 }),
     );
-    expect(formValue(el, "start", 0)).toBe("2026-10-27");
+    expect(fieldValue(el, "start", 0)).toBe("2026-10-27");
     expect(all(one(el, "[data-form-field=start]"), "input")).toHaveLength(1);
   });
 
@@ -372,8 +367,8 @@ describe("creating on a timeline", () => {
       timelinePoint(2, 0, 0.2, { resourceRows: 1 }),
       timelinePoint(2, 1, 0.8, { resourceRows: 1 }),
     );
-    expect(formValue(el, "start", 1)).toBe("08:00");
-    expect(formValue(el, "end", 1)).toBe("12:00");
+    expect(fieldValue(el, "start", 1)).toBe("08:00");
+    expect(fieldValue(el, "end", 1)).toBe("12:00");
     expect(picked(el, "room-b")).toBe("true");
   });
 });

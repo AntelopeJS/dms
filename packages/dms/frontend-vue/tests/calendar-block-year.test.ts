@@ -8,6 +8,7 @@ import {
   buttonLabelled,
   clickAt,
   dragThrough,
+  fieldValue,
   mountCalendar,
   one,
   onePress,
@@ -59,12 +60,6 @@ const coloured = (el: HTMLElement): string[] =>
   all(el, "button[data-calendar-day]")
     .filter((button) => button.className.includes("bg-(--calendar-bar)"))
     .map((button) => button.dataset.calendarDay ?? "");
-
-const valueOf = (input: HTMLElement): string => {
-  if (!(input instanceof HTMLInputElement))
-    throw new Error("The field draws no input.");
-  return input.value;
-};
 
 const periodOf = (el: HTMLElement) =>
   one(
@@ -330,10 +325,8 @@ describe("a drag over the planner", () => {
       at("2026-11-10"),
     );
     expect(all(el, "[data-calendar-event-form]")).toHaveLength(1);
-    expect(valueOf(one(el, "[data-form-field=start] input"))).toBe(
-      "2026-11-03",
-    );
-    expect(valueOf(one(el, "[data-form-field=end] input"))).toBe("2026-11-10");
+    expect(fieldValue(el, "start")).toBe("2026-11-03");
+    expect(fieldValue(el, "end")).toBe("2026-11-10");
   });
 
   it("draws the days of a kept move as not saved yet in a staged calendar, and posts nothing; fails on a planner that draws a kept edit as saved", async () => {

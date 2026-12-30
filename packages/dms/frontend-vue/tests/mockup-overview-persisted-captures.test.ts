@@ -14,6 +14,7 @@ import {
   type MountedViewer,
 } from "./helpers/mockup-runtime";
 import {
+  LAYOUT,
   mountOverviewViewer,
   overviewDriver,
   overviewPages,
@@ -51,9 +52,6 @@ afterEach(() => {
 });
 
 const SRC = "data:image/webp;base64,AAAA";
-const LAYOUT = [
-  { path: "block-0", rect: { x: 0, y: 100, width: 400, height: 200 } },
-];
 const PAGES = overviewPages(3);
 
 /** What the server holds of `page` drawn as the viewer draws it now. */
@@ -107,7 +105,7 @@ describe("the Overview of a mockup whose captures the server holds", () => {
     expect(runtime.pageCaptures.uploads).toEqual([]);
   });
 
-  it("lays a page out at the height it was captured at, and gives its pins its blocks, before any frame reported them (fails when the seeded height or blocks are dropped)", async () => {
+  it("lays a page out at the height it was captured at, before any frame reported it (fails when the seeded height is dropped)", async () => {
     await openBoard({
       stored: {
         p1: held(defined(PAGES[0]), { height: 1700 }),

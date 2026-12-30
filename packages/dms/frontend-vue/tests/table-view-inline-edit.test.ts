@@ -202,32 +202,31 @@ describe("a cell edited by click", () => {
 });
 
 describe("the click on an editable cell and on the rest of the row", () => {
-  const openRowOn = async (host: HTMLElement, cell: Element | undefined) => {
+  const openRowOn = async (cell: Element | undefined) => {
     const target = defined(cell);
     target.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
     target.dispatchEvent(
       new MouseEvent("dblclick", { bubbles: true, detail: 2 }),
     );
     await settleTable();
-    return host;
   };
 
   it("opens the row on a double-click outside the editable cells, and not on an editable one (fails when the cell lets the click reach the row)", async () => {
     const host = await mount();
-    await openRowOn(host, display(host, "p1", "price"));
+    await openRowOn(display(host, "p1", "price"));
     expect(backend.openedRows).toHaveLength(0);
     expect(inputOf(host, "p1", "price")).toBeDefined();
-    await openRowOn(host, plainCell(host, "p1", "Title"));
+    await openRowOn(plainCell(host, "p1", "Title"));
     expect(backend.openedRows).toHaveLength(1);
   });
 
   it("opens no row with rowClick none, whichever cell is clicked (fails when none still opens the row outside the editable cells)", async () => {
     const host = await mount({ rowClick: "none" });
-    await openRowOn(host, plainCell(host, "p1", "Title"));
-    await openRowOn(host, plainCell(host, "p2", "Furniture"));
+    await openRowOn(plainCell(host, "p1", "Title"));
+    await openRowOn(plainCell(host, "p2", "Furniture"));
     expect(backend.openedRows).toHaveLength(0);
     expect(host.querySelector("tr[data-row-id]")).not.toBeNull();
-    await openRowOn(host, display(host, "p1", "price"));
+    await openRowOn(display(host, "p1", "price"));
     expect(backend.openedRows).toHaveLength(0);
     expect(inputOf(host, "p1", "price")).toBeDefined();
   });

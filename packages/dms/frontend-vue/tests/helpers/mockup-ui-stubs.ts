@@ -173,6 +173,7 @@ interface MenuItem extends Partial<
   type?: string;
   checked?: boolean;
   disabled?: boolean;
+  to?: string;
   kbds?: string[];
   onSelect?: () => void;
   onUpdateChecked?: (checked: boolean) => void;
@@ -224,6 +225,7 @@ export const UDropdownMenu: FunctionalComponent<{
               "aria-checked":
                 item.type === "checkbox" ? !!item.checked : undefined,
               disabled: item.disabled,
+              "data-to": item.to,
               "data-menu-item": item.label,
               "data-menu-icon": item.icon,
               "data-menu-description": item.description,

@@ -268,3 +268,12 @@ export async function openCell(
   await vi.waitFor(() => expect(document.activeElement).toBe(input));
   return input;
 }
+
+/** Resolves the held `get` answers in the order given, settling after each. */
+export async function release(order: number[]): Promise<void> {
+  const held = defined(backend.heldReads);
+  for (const index of order) {
+    defined(held[index])();
+    await settleTable();
+  }
+}

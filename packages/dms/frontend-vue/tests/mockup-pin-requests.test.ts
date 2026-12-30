@@ -7,8 +7,9 @@ import {
   flush,
   mockupPage,
   mockupState,
-  mountViewer,
-  stubMockupRuntime,
+  mountPinViewer,
+  pointer,
+  pressPin,
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
@@ -29,17 +30,10 @@ let runtime: MockupRuntime;
 let viewer: MountedViewer;
 
 beforeEach(async () => {
-  runtime = stubMockupRuntime({
-    notes: [
-      annotation({ id: "a1" }),
-      annotation({ id: "a2", path: "/pages/0/tree/1" }),
-    ],
-  });
-  viewer = await mountViewer();
-  await viewer.publish("state", STATE);
-  await viewer.say({ type: "ready" });
-  await viewer.say({ type: "resize", height: 600 });
-  await viewer.say({ type: "layout", blocks: LAYOUT });
+  ({ runtime, viewer } = await mountPinViewer(STATE, LAYOUT, [
+    annotation({ id: "a1" }),
+    annotation({ id: "a2", path: "/pages/0/tree/1" }),
+  ]));
 });
 
 afterEach(() => {
@@ -68,11 +62,6 @@ function hold(method: string) {
     await flush();
     await flush();
   };
-}
-
-/** A pointer event at a point of the screen; the frame is drawn unscaled at the screen's origin. */
-function pointer(type: string, x: number, y: number): MouseEvent {
-  return new MouseEvent(type, { clientX: x, clientY: y, bubbles: true });
 }
 
 async function click(selector: string): Promise<void> {
@@ -126,13 +115,7 @@ describe("a pin's card while its request fails or waits", () => {
   const STATUS = "[data-dms-mockup-pin-status]";
   const card = (id: string) => `[data-dms-mockup-pin-card="${id}"]`;
 
-  async function open(id: string): Promise<void> {
-    find(`[data-dms-mockup-pin="${id}"]`)?.dispatchEvent(
-      pointer("pointerdown", 5, 5),
-    );
-    window.dispatchEvent(pointer("pointerup", 5, 5));
-    await flush();
-  }
+  const open = (id: string) => pressPin(viewer.host, id);
 
   it.each([
     ["resolve", STATUS],

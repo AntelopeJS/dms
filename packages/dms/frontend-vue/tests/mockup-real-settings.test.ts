@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseStatePatch } from "../layers/dms-ui/app/entries/utils/mockupStatePatch";
 import {
   parseMockupState,
-  type MockupMenuNode,
   type MockupPageState,
   type MockupSettings,
 } from "../layers/dms-ui/app/entries/utils/mockup";
@@ -11,6 +10,7 @@ import {
   SETTINGS_ROOT_PAGE_ID,
   settingsPageStates,
 } from "../layers/dms-ui/app/entries/utils/mockupSettings";
+import { menuNode as node } from "./helpers/mockup-menu-node";
 import {
   mockupPage,
   mockupState,
@@ -21,26 +21,6 @@ import {
 } from "./helpers/mockup-runtime";
 
 const SPEC_PAGE_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
-
-function node(
-  fullId: string,
-  displayName: string,
-  extra: { icon?: string; page?: boolean } = {},
-  children: MockupMenuNode[] = [],
-): MockupMenuNode {
-  const id = fullId.split(".").at(-1) ?? fullId;
-  const fullSlug = `/${fullId.replaceAll(".", "/")}`;
-  return {
-    id,
-    fullId,
-    fullSlug,
-    displayName,
-    ...(extra.icon !== undefined && { icon: extra.icon }),
-    ...(extra.page && { layoutUrl: fullSlug }),
-    children: Object.fromEntries(children.map((child) => [child.id, child])),
-    childrenOrders: children.map((child) => child.id),
-  };
-}
 
 const BILLING_API = "/dms/pages/settings/workspace/billing";
 
@@ -225,7 +205,7 @@ describe("the viewer on a page of the real settings", () => {
     expect(render?.navigation?.active).toBeUndefined();
   });
 
-  it("opens the settings overview under its own id, and keeps the document of the frame the same from page to page (fails when the root cannot be opened, or opening a real page reloads the frame)", async () => {
+  it("opens the settings overview under its own id without naming the page in the frame URL (fails when the root cannot be opened, or the frame URL encodes the page id)", async () => {
     await open(SETTINGS_ROOT_PAGE_ID);
 
     expect(rendered(viewer.posted).at(-1)?.header?.title).toBe(

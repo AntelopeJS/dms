@@ -248,10 +248,7 @@ describe("the resources section of the sidebar", () => {
 describe("resourcesAtOnce", () => {
   const sidebar = { sections: ["resources" as const] };
   const FOUR = [...ROOMS, { id: "room-d", label: "Room D" }];
-  const shown = (el: HTMLElement) =>
-    all(el, "[data-calendar-resource-header]").map(
-      (cell) => cell.dataset.calendarResourceHeader,
-    );
+  const shown = (el: HTMLElement) => headers(el).map((cell) => cell.id);
   const pick = async (
     mounted: { el: HTMLElement; settle: () => Promise<void> },
     id: string,
@@ -358,10 +355,7 @@ describe("the resources picked one at a time", () => {
     const group = one(el, "[data-calendar-resources] [role=radiogroup]");
     const room = (id: string) =>
       one(el, `[data-calendar-resource-toggle=${id}]`);
-    const columns = () =>
-      all(el, "[data-calendar-resource-header]").map(
-        (cell) => cell.dataset.calendarResourceHeader,
-      );
+    const columns = () => headers(el).map((cell) => cell.id);
     const title = one(el, "[data-calendar-time-grid]").ariaLabel;
     expect(group.getAttribute("aria-label")).toBe(
       "dms.calendar.sidebar.resources",

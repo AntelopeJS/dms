@@ -22,6 +22,7 @@ import {
   useCalendarHarness,
   weekPoint,
 } from "./fixtures/calendarHarness";
+import { dragSprint } from "./fixtures/calendarInteractions";
 
 useCalendarHarness();
 
@@ -38,15 +39,6 @@ const ORIGINAL = {
   end: "2026-10-26T10:00:00+01:00",
   allDay: false,
 };
-
-async function dragSprint(el: HTMLElement): Promise<void> {
-  stubGridGeometry(el);
-  await dragThrough(
-    one(el, "[data-calendar-occurrence=e1]"),
-    weekPoint(0, 9 * 60 + 10),
-    weekPoint(1, 11 * 60 + 10),
-  );
-}
 
 describe("a drag", () => {
   it("posts one move with its patch, what it replaces and the revision the user saw; fails on a drag that posts nothing, two changes or no previous", async () => {
@@ -415,14 +407,9 @@ describe("a calendar for a role without the edit grant", () => {
       views: ["week"],
       source: { saveUrl: undefined },
     });
-    stubGridGeometry(el);
     expect(all(el, "[data-calendar-resize]")).toHaveLength(0);
     expect(all(el, "[data-calendar-create]")).toHaveLength(0);
-    await dragThrough(
-      one(el, "[data-calendar-occurrence=e1]"),
-      weekPoint(0, 9 * 60 + 10),
-      weekPoint(1, 11 * 60 + 10),
-    );
+    await dragSprint(el);
     one(el, "[data-calendar-grid-body]").dispatchEvent(
       new MouseEvent("click", { bubbles: true, clientX: 270, clientY: 730 }),
     );

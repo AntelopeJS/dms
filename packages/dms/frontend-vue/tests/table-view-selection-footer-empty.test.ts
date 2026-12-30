@@ -16,23 +16,7 @@ import TableRowSelection from "../layers/dms-ui/app/entries/components/table/Row
 import TableEmpty from "../layers/dms-ui/app/entries/components/table/TableEmpty";
 import TablePagination from "../layers/dms-ui/app/entries/components/table/TablePagination";
 import { defined } from "./helpers/defined";
-
-const ButtonStub = defineComponent({
-  props: { label: String, ariaLabel: String, to: String },
-  emits: ["click"],
-  setup:
-    (props, { emit, slots }) =>
-    () =>
-      h(
-        "button",
-        {
-          "aria-label": props.ariaLabel,
-          "data-to": props.to,
-          onClick: () => emit("click"),
-        },
-        [props.label, slots.default?.()],
-      ),
-});
+import { LabelledButton } from "./helpers/labelled-button";
 
 const FormFieldStub = defineComponent({
   props: { label: String },
@@ -78,7 +62,7 @@ function mount(
   });
   app = createApp(Host);
   for (const [name, stub] of Object.entries({
-    UButton: ButtonStub,
+    UButton: LabelledButton,
     UCheckbox: defineComponent({ render: () => h("input") }),
     UFormField: FormFieldStub,
     UIcon: defineComponent({ render: () => h("i") }),
@@ -207,6 +191,13 @@ describe("selection bar", () => {
 });
 
 describe("empty body", () => {
+  const searched = () => ({
+    isFiltered: computed(() => true),
+    clearableFilters: computed(() => ({ search: true, filters: false })),
+    globalFilterState: ref("zzz"),
+    resetFilters: vi.fn(),
+  });
+
   it("words a filtered table in the module's terms, the clear action first", () => {
     const { container } = mount(
       TableEmpty,
@@ -219,12 +210,7 @@ describe("empty body", () => {
           },
         },
       },
-      {
-        isFiltered: computed(() => true),
-        clearableFilters: computed(() => ({ search: true, filters: false })),
-        globalFilterState: ref("zzz"),
-        resetFilters: vi.fn(),
-      },
+      searched(),
     );
     expect(container.querySelector('[role="status"] > p')?.textContent).toBe(
       'runs.none_for{"search":"zzz"}',
@@ -254,12 +240,7 @@ describe("empty body", () => {
           },
         },
       },
-      {
-        isFiltered: computed(() => true),
-        clearableFilters: computed(() => ({ search: true, filters: false })),
-        globalFilterState: ref("zzz"),
-        resetFilters: vi.fn(),
-      },
+      searched(),
     );
     expect(container.querySelector('[role="status"] > p')?.textContent).toBe(
       "No run matches “zzz”",
@@ -301,19 +282,23 @@ describe("empty body", () => {
 });
 
 describe("footer figures", () => {
+  const firstPageOf = (rowCount: number, pageSize = 10) => ({
+    rowCount,
+    firstPageLoading: false,
+    paginationState: ref({ pageIndex: 0, pageSize }),
+    chrome: computed(() => ({ pageSize: true })),
+    table: {
+      getCanPreviousPage: () => false,
+      getCanNextPage: () => true,
+    },
+  });
+
   it("draws the summaries after the count and the legend's colored values", () => {
     const { container } = mount(
       TablePagination,
       {},
       {
-        rowCount: 32,
-        firstPageLoading: false,
-        paginationState: ref({ pageIndex: 0, pageSize: 10 }),
-        chrome: computed(() => ({ pageSize: true })),
-        table: {
-          getCanPreviousPage: () => false,
-          getCanNextPage: () => true,
-        },
+        ...firstPageOf(32),
         footer: {
           summaries: [
             { id: "0", label: "Output", value: "354 MB" },
@@ -343,14 +328,7 @@ describe("footer figures", () => {
       TablePagination,
       {},
       {
-        rowCount: 38,
-        firstPageLoading: false,
-        paginationState: ref({ pageIndex: 0, pageSize: 25 }),
-        chrome: computed(() => ({ pageSize: true })),
-        table: {
-          getCanPreviousPage: () => false,
-          getCanNextPage: () => true,
-        },
+        ...firstPageOf(38, 25),
         footer: {
           countLabel: "$invoices.count",
           hint: "Hint",
@@ -390,14 +368,7 @@ describe("footer figures", () => {
       TablePagination,
       {},
       {
-        rowCount: 28,
-        firstPageLoading: false,
-        paginationState: ref({ pageIndex: 0, pageSize: 10 }),
-        chrome: computed(() => ({ pageSize: true })),
-        table: {
-          getCanPreviousPage: () => false,
-          getCanNextPage: () => true,
-        },
+        ...firstPageOf(28),
         accumulation: {
           mode: "loadMore",
           shown: 20,

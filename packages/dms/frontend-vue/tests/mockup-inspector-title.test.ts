@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { MockupBlockType } from "../layers/dms-ui/app/entries/utils/mockupCatalog";
 import type { MockupSpecDocument } from "../layers/dms-ui/app/entries/utils/mockupSpec";
+import { KPI_BLOCK_TYPE as KPI } from "./helpers/mockup-block-fixtures";
 import {
   flush,
   mockupPage,
@@ -10,16 +10,6 @@ import {
   stubMockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
-
-const KPI: MockupBlockType = {
-  type: "KpiCard",
-  componentName: "dms-kpi-card",
-  meta: { name: "KPI card", group: "visualization" },
-  config: {
-    title: { type: "string", ui: { label: "Title", group: "content" } },
-  },
-  defaults: {},
-};
 
 const SPEC: MockupSpecDocument = {
   version: 1,

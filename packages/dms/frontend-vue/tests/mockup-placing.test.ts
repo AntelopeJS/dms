@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { MockupBlockType } from "../layers/dms-ui/app/entries/utils/mockupCatalog";
+import { KPI_BLOCK_TYPE as KPI } from "./helpers/mockup-block-fixtures";
 import {
   ORDER_DESK_RECTS as RECTS,
   ORDER_DESK_STATE as STATE,
@@ -9,21 +9,12 @@ import {
 import {
   flush,
   mountViewer,
+  pointer,
   stubMockupRuntime,
   written as saved,
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
-
-const KPI: MockupBlockType = {
-  type: "KpiCard",
-  componentName: "dms-kpi-card",
-  meta: { name: "KPI card", group: "visualization" },
-  config: {
-    title: { type: "string", ui: { label: "Title", group: "content" } },
-  },
-  defaults: {},
-};
 
 const CATALOG_ITEM = "[data-dms-mockup-block-type=KpiCard]";
 const CAPTURE = "[data-dms-mockup-place-capture]";
@@ -38,10 +29,6 @@ const ids = () => runtime.file.spec.pages[0]?.tree.map((node) => node.id);
 async function click(selector: string): Promise<void> {
   find(selector)?.click();
   await flush();
-}
-
-function pointer(type: string, x: number, y: number): MouseEvent {
-  return new MouseEvent(type, { clientX: x, clientY: y, bubbles: true });
 }
 
 async function moveTo(x: number, y: number): Promise<void> {

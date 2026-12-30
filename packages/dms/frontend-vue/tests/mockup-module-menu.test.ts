@@ -96,6 +96,16 @@ function navigationOf(
   });
 }
 
+/** Parses a preview `render` message whose navigation carries `navigation`. */
+function renderWith(navigation: Record<string, JsonValue>) {
+  return parsePreviewMessage({
+    channel: PREVIEW_CHANNEL,
+    type: "render",
+    tree: [],
+    navigation: { sections: [], ...navigation },
+  });
+}
+
 describe("the preview's navigation of a mockup with modules", () => {
   it("lists only the app's pages and the pages that extend an app page under the sections, and never a module page (fails when a module page stays in the app's menu or an extended app page is lost)", () => {
     const navigation = navigationOf("home");
@@ -191,13 +201,6 @@ describe("the preview's navigation of a mockup with modules", () => {
   });
 
   it("accepts a module, the installed modules and the store flag in a render and refuses a malformed one (fails when the guard skips them)", () => {
-    const render = (navigation: Record<string, JsonValue>) =>
-      parsePreviewMessage({
-        channel: PREVIEW_CHANNEL,
-        type: "render",
-        tree: [],
-        navigation: { sections: [], ...navigation },
-      });
     const module = {
       id: "fleet",
       title: "Fleet",
@@ -213,28 +216,23 @@ describe("the preview's navigation of a mockup with modules", () => {
       settings: [],
     };
 
-    expect(render({ module, modules: [card], store: true })).toEqual(
+    expect(renderWith({ module, modules: [card], store: true })).toEqual(
       expect.objectContaining({ type: "render" }),
     );
-    expect(render({ module: "fleet" })).toBeUndefined();
+    expect(renderWith({ module: "fleet" })).toBeUndefined();
     expect(
-      render({ module: { ...module, items: [{ id: "x" }] } }),
+      renderWith({ module: { ...module, items: [{ id: "x" }] } }),
     ).toBeUndefined();
-    expect(render({ module: { ...module, icon: 3 } })).toBeUndefined();
-    expect(render({ modules: [{ ...card, pages: "all" }] })).toBeUndefined();
-    expect(render({ store: false })).toBeUndefined();
+    expect(renderWith({ module: { ...module, icon: 3 } })).toBeUndefined();
+    expect(
+      renderWith({ modules: [{ ...card, pages: "all" }] }),
+    ).toBeUndefined();
+    expect(renderWith({ store: false })).toBeUndefined();
   });
 });
 
 describe("the module store's cards", () => {
   it("refuses a card whose installed flag, command or settings are malformed (fails when the guard reads a card as it did before a module could be missing)", () => {
-    const render = (card: Record<string, JsonValue>) =>
-      parsePreviewMessage({
-        channel: PREVIEW_CHANNEL,
-        type: "render",
-        tree: [],
-        navigation: { sections: [], modules: [card] },
-      });
     const card = {
       id: "fleet",
       title: "Fleet",
@@ -244,10 +242,16 @@ describe("the module store's cards", () => {
       settings: [],
     };
 
-    expect(render(card)).toEqual(expect.objectContaining({ type: "render" }));
-    expect(render({ ...card, installed: "yes" })).toBeUndefined();
-    expect(render({ ...card, command: 3 })).toBeUndefined();
-    expect(render({ ...card, settings: [{ icon: "i-ph-x" }] })).toBeUndefined();
+    expect(renderWith({ modules: [card] })).toEqual(
+      expect.objectContaining({ type: "render" }),
+    );
+    expect(
+      renderWith({ modules: [{ ...card, installed: "yes" }] }),
+    ).toBeUndefined();
+    expect(renderWith({ modules: [{ ...card, command: 3 }] })).toBeUndefined();
+    expect(
+      renderWith({ modules: [{ ...card, settings: [{ icon: "i-ph-x" }] }] }),
+    ).toBeUndefined();
   });
 });
 
@@ -264,23 +268,17 @@ describe("the module store's pages", () => {
 
   it("refuses a render whose store page carries no owner-only flag (fails when the guard reads a page as a bare sidebar entry)", () => {
     const render = (page: Record<string, JsonValue>) =>
-      parsePreviewMessage({
-        channel: PREVIEW_CHANNEL,
-        type: "render",
-        tree: [],
-        navigation: {
-          sections: [],
-          modules: [
-            {
-              id: "fleet",
-              title: "Fleet",
-              icon: "i-ph-truck",
-              installed: true,
-              pages: [page],
-              settings: [],
-            },
-          ],
-        },
+      renderWith({
+        modules: [
+          {
+            id: "fleet",
+            title: "Fleet",
+            icon: "i-ph-truck",
+            installed: true,
+            pages: [page],
+            settings: [],
+          },
+        ],
       });
 
     expect(

@@ -1,82 +1,22 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { App, Component } from "vue";
+import { expect, it, vi } from "vitest";
+import type { Component } from "vue";
 import { defineShortcuts } from "@nuxt/ui/runtime/composables/defineShortcuts.js";
+import { settleTable } from "./helpers/table-view-runtime";
 import {
-  mountTableView,
-  settleTable,
-  tableViewRuntime,
-} from "./helpers/table-view-runtime";
-import { engine } from "./helpers/api-data-runtime";
-import {
-  arrivalConfig,
-  PAGING_DISPLAY_NAME,
-  PagingDisplay,
-  type MountConfig,
-} from "./table-view-paging-display";
-import { usePreferences } from "../layers/dms-core/app/composables/user/usePreferences";
+  arrive,
+  click,
+  clickText,
+  listing,
+  mount,
+  queries,
+  unmount,
+  useTableViewHarness,
+} from "./helpers/table-view-harness";
+import { arrivalConfig, type MountConfig } from "./table-view-paging-display";
 import { UInput } from "./helpers/mockup-ui-stubs";
-import type { TableCountQuery } from "../layers/dms-ui/app/entries/composables/table-view/useTableRows";
 
-const apps: Array<{ unmount: () => void }> = [];
-const queries: Array<TableCountQuery["query"]> = [];
-let total = 0;
-
-async function mount(config: MountConfig = {}, prepare?: (app: App) => void) {
-  const result = await mountTableView(config, prepare);
-  apps.push(result.app);
-  return result.container;
-}
-
-function click(host: HTMLElement, selector: string) {
-  const button = host.querySelector(selector);
-  if (!(button instanceof HTMLElement)) throw new Error(`Missing ${selector}`);
-  button.click();
-}
-
-function clickText(host: HTMLElement, label: string) {
-  const button = [...host.querySelectorAll("button")].find(
-    (element) => element.textContent?.trim() === label,
-  );
-  if (!button) throw new Error(`Missing ${label}`);
-  button.click();
-}
-
-function unmount() {
-  apps.pop()?.unmount();
-}
-
-function arrive(query: Record<string, string>) {
-  Object.assign(engine.useDmsRoute(), { path: "/orders", query });
-  window.history.replaceState(
-    null,
-    "",
-    `/orders?${new URLSearchParams(query)}`,
-  );
-}
-
-beforeEach(async () => {
-  document.cookie = "dms-preferences=; path=/; max-age=0";
-  localStorage.clear();
-  window.history.replaceState(null, "", "/");
-  queries.length = 0;
-  total = 0;
-  await tableViewRuntime(
-    async (url: string, options?: { query?: TableCountQuery["query"] }) => {
-      if (url.endsWith("/list")) queries.push(options?.query ?? {});
-      return { results: [], total, offset: 0, limit: 10 };
-    },
-  );
-  vi.stubGlobal("resolveDmsComponent", (name: string) =>
-    name === PAGING_DISPLAY_NAME ? PagingDisplay : undefined,
-  );
-  usePreferences().removePreference("tables");
-});
-
-afterEach(() => {
-  apps.splice(0).forEach((app) => app.unmount());
-  vi.unstubAllGlobals();
-});
+useTableViewHarness();
 
 const searchableConfig: MountConfig = {
   ...arrivalConfig,
@@ -92,7 +32,7 @@ const searchableConfig: MountConfig = {
 };
 
 async function mountOnFourthPage(config: MountConfig) {
-  total = 100;
+  listing.total = 100;
   const host = await mount(config, (app) => {
     app.component("UInput", UInput);
   });

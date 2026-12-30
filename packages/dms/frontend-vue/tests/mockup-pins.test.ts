@@ -10,14 +10,16 @@ import {
   flush,
   mockupPage,
   mockupState,
+  mountPinViewer,
   mountViewer,
+  pointer,
+  pressPin,
   stubMockupRuntime,
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
 
 const ANNOTATIONS_URL = "/api/mockup/demo/annotations";
-const FRAME_HEIGHT = 600;
 const STATE = mockupState({
   pages: [
     mockupPage({
@@ -39,12 +41,7 @@ let runtime: MockupRuntime;
 let viewer: MountedViewer;
 
 async function mount(notes: MockupAnnotation[] = []): Promise<void> {
-  runtime = stubMockupRuntime({ notes });
-  viewer = await mountViewer();
-  await viewer.publish("state", STATE);
-  await viewer.say({ type: "ready" });
-  await viewer.say({ type: "resize", height: FRAME_HEIGHT });
-  await viewer.say({ type: "layout", blocks: LAYOUT });
+  ({ runtime, viewer } = await mountPinViewer(STATE, LAYOUT, notes));
 }
 
 afterEach(() => {
@@ -57,11 +54,6 @@ const find = (selector: string) =>
   viewer.host.querySelector<HTMLElement>(selector);
 const writes = () =>
   runtime.authFetch.mock.calls.filter(([, init]) => init?.method);
-
-/** A pointer event at a point of the screen; the frame is drawn unscaled at the screen's origin. */
-function pointer(type: string, x: number, y: number): MouseEvent {
-  return new MouseEvent(type, { clientX: x, clientY: y, bubbles: true });
-}
 
 function press(key: string): Promise<void> {
   window.dispatchEvent(new KeyboardEvent("keydown", { key }));
@@ -384,13 +376,7 @@ describe("a pin's card", () => {
 
   beforeEach(() => mount([NOTE]));
 
-  async function open(): Promise<void> {
-    find('[data-dms-mockup-pin="a1"]')?.dispatchEvent(
-      pointer("pointerdown", 5, 5),
-    );
-    window.dispatchEvent(pointer("pointerup", 5, 5));
-    await flush();
-  }
+  const open = () => pressPin(viewer.host, "a1");
 
   it("opens on a click, and edits the note's text with a PATCH (fails when the click starts a drag)", async () => {
     await open();
@@ -445,13 +431,7 @@ describe("pressing elsewhere while a card is open", () => {
       `[data-dms-mockup-pin-card="${id}"] textarea`,
     );
 
-  async function clickPin(id: string): Promise<void> {
-    find(`[data-dms-mockup-pin="${id}"]`)?.dispatchEvent(
-      pointer("pointerdown", 5, 5),
-    );
-    window.dispatchEvent(pointer("pointerup", 5, 5));
-    await flush();
-  }
+  const clickPin = (id: string) => pressPin(viewer.host, id);
 
   async function pressOn(target: Element | null, button = 0): Promise<void> {
     target?.dispatchEvent(

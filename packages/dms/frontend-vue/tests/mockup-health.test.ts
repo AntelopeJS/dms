@@ -59,7 +59,6 @@ const WHITE_ON_PRIMARY_LIGHT = {
 async function mount(
   design = fakeDesign(),
   issues: MockupState["issues"] = [],
-  query?: Record<string, string>,
 ): Promise<void> {
   const spec = mockupSpec();
   vi.stubGlobal(
@@ -75,7 +74,6 @@ async function mount(
   runtime = stubMockupRuntime({
     design,
     spec: { ...spec, pages: [...spec.pages, CUSTOMERS] },
-    ...(query && { query }),
   });
   viewer = await mountViewer();
   await viewer.publish(
@@ -181,14 +179,13 @@ describe("the Health menu entry and panel", () => {
   });
 
   it.each([
-    ["the Diagram with a page open", undefined, "view_pages", "pages"],
-    ["the Diagram's Overview", undefined, "view_pages", "pages"],
-    ["the Database", undefined, "view_database", "pages"],
-    ["the Design system", undefined, "mode_design", "design"],
+    ["the Diagram's Overview", "view_pages", "pages"],
+    ["the Database", "view_database", "pages"],
+    ["the Design system", "mode_design", "design"],
   ] as const)(
     "floats over the canvas of %s, next to its inspector (fails when a tab keeps Health out of its canvas, or in a drawer)",
-    async (_name, query, tab, view) => {
-      await mount(fakeDesign(), [], query);
+    async (_name, tab, view) => {
+      await mount(fakeDesign(), []);
       await openTab(tab);
 
       await openHealth();

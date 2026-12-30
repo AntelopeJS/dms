@@ -22,6 +22,7 @@ import {
   submitForm,
   type MountedCalendar,
 } from "./fixtures/calendarHarness";
+import { dragSprint } from "./fixtures/calendarInteractions";
 import { refreshPageBlocks } from "../layers/dms-ui/app/utils/blockRefresh";
 import type { CalendarEvent } from "../layers/dms-ui/app/types/calendar.generated";
 import { hasUnsavedChanges } from "../layers/dms-ui/app/entries/composables/unsaved-changes/registry";
@@ -57,9 +58,6 @@ const CRITIQUE_MOVED = {
   end: "2026-10-29T17:00:00+01:00",
   allDay: false,
 };
-
-const dragSprint = (el: HTMLElement): Promise<void> =>
-  dragChip(el, "[data-calendar-occurrence=e1]", [0, 550], [1, 670]);
 
 async function renameSprint(el: HTMLElement): Promise<void> {
   await clickAt(one(el, "[data-calendar-occurrence=e1]"), { x: 0, y: 0 });

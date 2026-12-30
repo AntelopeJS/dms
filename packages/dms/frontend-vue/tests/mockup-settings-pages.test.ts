@@ -20,6 +20,7 @@ import {
 } from "../layers/dms-ui/app/entries/utils/mockupModuleNavigation";
 import { overviewSections } from "../layers/dms-ui/app/entries/utils/mockupOverviewSections";
 import { settingsMenuWith } from "../layers/dms-ui/app/entries/utils/mockupSettings";
+import { menuNode } from "./helpers/mockup-menu-node";
 import { installedModule } from "./helpers/mockup-module-fixtures";
 
 const SAAS: MockupModule = installedModule({
@@ -184,29 +185,11 @@ describe("where the viewer lists a settings page", () => {
   });
 });
 
-/** An entry of the real dashboard's menu: a page when it has a `layoutUrl`, else a category over `children`. */
-function menuNode(
-  fullId: string,
-  displayName: string,
-  extra: { icon?: string; page?: boolean } = {},
-  children: MockupMenuNode[] = [],
-): MockupMenuNode {
-  const id = fullId.split(".").at(-1) ?? fullId;
-  const fullSlug = `/${fullId.replaceAll(".", "/")}`;
-  return {
-    id,
-    fullId,
-    fullSlug,
-    displayName,
-    ...(extra.icon !== undefined && { icon: extra.icon }),
-    ...(extra.page && { layoutUrl: fullSlug }),
-    children: Object.fromEntries(children.map((child) => [child.id, child])),
-    childrenOrders: children.map((child) => child.id),
-  };
-}
-
 const settingsPage = (fullId: string, title: string, icon: string) =>
   menuNode(fullId, title, { icon, page: true });
+
+const labels = (groups: ReturnType<typeof settingsNavigation>) =>
+  groups.map((group) => [group.label, group.items.map((item) => item.id)]);
 
 /** The settings of the real dashboard with dms-saas installed: the account's pages, the workspace's, and one page under the root. */
 const REAL_SETTINGS: MockupSettings = {
@@ -229,9 +212,6 @@ const REAL_SETTINGS: MockupSettings = {
 };
 
 describe("the settings navigation beside a page in the settings layout", () => {
-  const labels = (groups: ReturnType<typeof settingsNavigation>) =>
-    groups.map((group) => [group.label, group.items.map((item) => item.id)]);
-
   it("has a group for each category of the real settings, in the menu's order, then the pages under the root with the spec's own after them, in the spec's order, each extension in the place of the entry it extends (fails when a module's groups come back, the categories are flattened, or the spec's pages lead)", () => {
     const groups = settingsNavigation(REAL_SETTINGS, PAGES);
 
@@ -313,8 +293,6 @@ describe("the settings navigation, a page that names its section", () => {
       ? { kind: "settings" as const, section }
       : { kind: "settings" as const },
   });
-  const entries = (groups: ReturnType<typeof settingsNavigation>) =>
-    groups.map((group) => [group.label, group.items.map((item) => item.id)]);
 
   it("files a workspace page in the Workspace group after the real workspace pages, an account page in the Account group after the real account pages, and `true` under the root (fails when every settings page lands under the root)", () => {
     const groups = settingsNavigation(REAL_SETTINGS, [
@@ -323,7 +301,7 @@ describe("the settings navigation, a page that names its section", () => {
       mine("loose"),
     ]);
 
-    expect(entries(groups)).toEqual([
+    expect(labels(groups)).toEqual([
       [
         "$page.settings.shell.account",
         ["settings.user.profile", "settings.user.notifications", "mine"],
@@ -378,7 +356,7 @@ describe("the settings navigation, a page that names its section", () => {
       mine("mine", "account"),
     ]);
 
-    expect(entries(groups)).toEqual([
+    expect(labels(groups)).toEqual([
       ["$page.settings.shell.account", ["mine"]],
       ["$page.settings.shell.workspace", ["team"]],
       ["$page.settings.title", ["loose"]],
@@ -409,7 +387,7 @@ describe("the settings navigation, a page that names its section", () => {
       mine("team", "workspace"),
     ]);
 
-    expect(entries(groups)).toEqual([
+    expect(labels(groups)).toEqual([
       [
         "$page.settings.shell.account",
         ["settings.user.profile", "settings.user.notifications"],

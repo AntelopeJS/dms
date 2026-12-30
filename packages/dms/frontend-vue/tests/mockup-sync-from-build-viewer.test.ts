@@ -2,7 +2,7 @@
 import { createApp } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import type { MockupBuiltRelation } from "../layers/dms-ui/app/entries/utils/mockupBuilt";
+import { copyOf } from "./helpers/built-relation";
 import {
   flush,
   mockupPage,
@@ -22,24 +22,8 @@ const sentSchema = z.object({
   viewer: z.string().uuid(),
 });
 
-/** How a page stands against the built page it copies, in sync by default. */
-function copyOf(
-  overrides: Partial<MockupBuiltRelation> = {},
-): MockupBuiltRelation {
-  return {
-    kind: "copy",
-    ref: "/",
-    recorded: "v1",
-    current: "v1",
-    builtChanged: false,
-    editedLocally: false,
-    localBlocks: [],
-    ...overrides,
-  };
-}
-
 /** Antony's Home: copied from the built page, extended in the mockup, its built file unchanged. */
-const EXTENDED_HOME = copyOf({
+const EXTENDED_HOME = copyOf("/", {
   editedLocally: true,
   localBlocks: [
     {
@@ -53,7 +37,7 @@ const EXTENDED_HOME = copyOf({
 
 const pages = () => [
   mockupPage({ id: "home", title: "Home", built: EXTENDED_HOME }),
-  mockupPage({ id: "stock", title: "Stock", built: copyOf({ ref: "/stock" }) }),
+  mockupPage({ id: "stock", title: "Stock", built: copyOf("/stock") }),
   mockupPage({ id: "notes", title: "Notes" }),
   mockupPage({
     id: "orders-plus",
@@ -74,13 +58,12 @@ const pages = () => [
   mockupPage({
     id: "moved",
     title: "Moved",
-    built: copyOf({ ref: "/moved", current: "v2", builtChanged: true }),
+    built: copyOf("/moved", { current: "v2", builtChanged: true }),
   }),
   mockupPage({
     id: "gone",
     title: "Gone",
-    built: copyOf({
-      ref: "/gone",
+    built: copyOf("/gone", {
       unreadable: {
         reason: "builder_off",
         message: "the builder is off, so the built page cannot be read",

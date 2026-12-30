@@ -24,14 +24,6 @@ const onRejection = (event: PromiseRejectionEvent) => {
   event.preventDefault();
 };
 
-function deferred() {
-  let resolve!: () => void;
-  const promise = new Promise<void>((res) => {
-    resolve = res;
-  });
-  return { promise, resolve };
-}
-
 function asyncBlock(setups: { count: number }, wait: () => Promise<void>) {
   return defineComponent({
     name: "AsyncBlock",
@@ -120,14 +112,14 @@ it("renders the slot alone when it is not persistent and has no state", async ()
 
 it("survives veil changes on the old page while the next page loads", async () => {
   const setups = { count: 0 };
-  const pending: Array<ReturnType<typeof deferred>> = [];
+  const pending: Array<PromiseWithResolvers<undefined>> = [];
   const Block = asyncBlock(setups, () => {
     if (setups.count === 1) return Promise.resolve();
-    const next = deferred();
+    const next = Promise.withResolvers<undefined>();
     pending.push(next);
     return next.promise;
   });
-  const nextPage = deferred();
+  const nextPage = Promise.withResolvers<undefined>();
   const NextPage = defineComponent({
     async setup() {
       await nextPage.promise;
@@ -165,9 +157,9 @@ it("survives veil changes on the old page while the next page loads", async () =
   await flush();
   state.value = "limited";
   await flush();
-  for (const entry of pending) entry.resolve();
+  for (const entry of pending) entry.resolve(undefined);
   await flush();
-  nextPage.resolve();
+  nextPage.resolve(undefined);
   await vi.waitFor(() => expect(host.querySelector(".next")).not.toBeNull());
   await flush();
 

@@ -11,6 +11,7 @@ import {
 } from "../layers/dms-ui/app/entries/composables/table-view/utils/views";
 import { pinnedStatus, DEFAULTS } from "./helpers/table-view-views-fixtures";
 import { defined } from "./helpers/defined";
+import { LabelledButton } from "./helpers/labelled-button";
 describe("table view states", () => {
   registerViewSnapshotTests();
   registerViewDefaultFilterTests();
@@ -39,24 +40,7 @@ function useStripHarness() {
           onDelete: (id: string) => emitted.push(["delete", id]),
         }),
     });
-    app.component(
-      "UButton",
-      defineComponent({
-        props: { label: String, ariaLabel: String },
-        emits: ["click"],
-        setup:
-          (buttonProps, { emit, slots }) =>
-          () =>
-            h(
-              "button",
-              {
-                "aria-label": buttonProps.ariaLabel,
-                onClick: () => emit("click"),
-              },
-              slots.default?.() ?? buttonProps.label,
-            ),
-      }),
-    );
+    app.component("UButton", LabelledButton);
     app.component("UIcon", defineComponent({ setup: () => () => h("i") }));
     app.component(
       "USkeleton",

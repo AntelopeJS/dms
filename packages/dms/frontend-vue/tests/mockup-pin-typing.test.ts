@@ -7,8 +7,8 @@ import {
   flush,
   mockupPage,
   mockupState,
-  mountViewer,
-  stubMockupRuntime,
+  mountPinViewer,
+  pressPin,
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
@@ -34,12 +34,7 @@ afterEach(() => {
 });
 
 async function mount(notes: MockupAnnotation[]): Promise<void> {
-  runtime = stubMockupRuntime({ notes });
-  viewer = await mountViewer();
-  await viewer.publish("state", STATE);
-  await viewer.say({ type: "ready" });
-  await viewer.say({ type: "resize", height: 600 });
-  await viewer.say({ type: "layout", blocks: LAYOUT });
+  ({ runtime, viewer } = await mountPinViewer(STATE, LAYOUT, notes));
 }
 
 const find = (selector: string) =>
@@ -48,8 +43,6 @@ const field = (card: string) =>
   viewer.host.querySelector<HTMLTextAreaElement>(
     `[data-dms-mockup-pin-card="${card}"] textarea`,
   );
-const pointer = (type: string, x: number, y: number) =>
-  new MouseEvent(type, { clientX: x, clientY: y, bubbles: true });
 
 async function type(card: string, text: string): Promise<void> {
   const input = defined(field(card));
@@ -63,13 +56,7 @@ async function click(selector: string): Promise<void> {
   await flush();
 }
 
-async function clickPin(id: string): Promise<void> {
-  find(`[data-dms-mockup-pin="${id}"]`)?.dispatchEvent(
-    pointer("pointerdown", 5, 5),
-  );
-  window.dispatchEvent(pointer("pointerup", 5, 5));
-  await flush();
-}
+const clickPin = (id: string) => pressPin(viewer.host, id);
 
 /** Holds the answer to the first request of `method` until the function it returns is called. */
 function hold(method: string, answer: MockupAnnotation): () => Promise<void> {

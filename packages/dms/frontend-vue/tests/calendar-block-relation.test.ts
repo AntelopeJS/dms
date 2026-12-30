@@ -10,15 +10,18 @@ import type { CalendarField } from "../layers/dms-ui/app/types/calendar.generate
 import {
   all,
   clickAt,
+  fieldInput,
   mountCalendar,
   one,
-  stubGridGeometry,
   submitForm,
   typeInto,
   useCalendarHarness,
-  weekPoint,
-  fieldInput,
 } from "./fixtures/calendarHarness";
+import {
+  clickTuesdaySlot,
+  editSprint as openForm,
+  withFields,
+} from "./fixtures/calendarInteractions";
 
 useCalendarHarness();
 
@@ -33,13 +36,8 @@ const GUEST: CalendarField = {
   },
 };
 
-const options = (guest: CalendarField = GUEST) => ({
-  views: ["week" as const],
-  editing: {
-    details: { container: "popover" as const },
-    fields: [{ id: "title" }, { id: "start" }, { id: "end" }, guest],
-  },
-});
+const options = (guest: CalendarField = GUEST) =>
+  withFields([{ id: "title" }, { id: "start" }, { id: "end" }, guest]);
 
 const ADA = { id: "g1", name: "Ada Lovelace" };
 const withGuest = { ...SPRINT, data: { guestId: "g1" } };
@@ -51,17 +49,8 @@ function route(...events: Array<typeof SPRINT>): CalendarRoute {
 }
 
 async function newBooking(el: HTMLElement): Promise<void> {
-  stubGridGeometry(el);
-  await clickAt(
-    one(el, "[data-calendar-grid-body]"),
-    weekPoint(1, 15 * 60 + 10),
-  );
+  await clickTuesdaySlot(el);
   await typeInto(fieldInput(el, "title"), "Visit");
-}
-
-async function openForm(el: HTMLElement): Promise<void> {
-  await clickAt(one(el, "[data-calendar-occurrence=e1]"), { x: 0, y: 0 });
-  await clickAt(one(el, "[data-calendar-details-edit]"), { x: 0, y: 0 });
 }
 
 const picker = (el: HTMLElement) =>
