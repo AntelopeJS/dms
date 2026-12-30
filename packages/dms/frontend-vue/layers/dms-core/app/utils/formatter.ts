@@ -382,21 +382,18 @@ export function formatPercentage(
   });
 }
 
-const TIME_SPAN_UNITS: Record<
-  NonNullable<ReturnType<typeof UNIT_SPAN_PART.exec>>[number],
-  keyof typeof TIME_UNITS
-> = {
-  y: "y",
-  M: "M",
-  mo: "M",
-  w: "w",
-  d: "d",
-  h: "h",
-  min: "m",
-  m: "m",
-  s: "s",
-  ms: "ms",
-};
+const TIME_SPAN_UNITS = new Map<string, keyof typeof TIME_UNITS>([
+  ["y", "y"],
+  ["M", "M"],
+  ["mo", "M"],
+  ["w", "w"],
+  ["d", "d"],
+  ["h", "h"],
+  ["min", "m"],
+  ["m", "m"],
+  ["s", "s"],
+  ["ms", "ms"],
+]);
 
 const CLOCK_SPAN = /^(\d+):([0-5]\d)(?::([0-5]\d))?$/;
 
@@ -427,7 +424,7 @@ function readUnitSpan(text: string): number | undefined {
   if (!UNIT_SPAN.test(text)) return undefined;
   let total = 0;
   for (const [, amount, unit] of text.matchAll(UNIT_SPAN_PART)) {
-    const timeUnit = unit && TIME_SPAN_UNITS[unit];
+    const timeUnit = unit ? TIME_SPAN_UNITS.get(unit) : undefined;
     if (amount === undefined || !timeUnit) return undefined;
     const value = Number.parseFloat(amount.replace(",", "."));
     total += value * TIME_UNITS[timeUnit];

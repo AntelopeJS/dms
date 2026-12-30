@@ -31,7 +31,6 @@ const countdown = computed(() => {
 </script>
 
 <template>
-  <!-- v2 .au-alt: "Didn't get it?" with the countdown until a new code. -->
   <p class="text-muted text-md mt-5 text-center" aria-live="polite">
     {{ $t("page.auth.code.not_received") }}
     <span v-if="props.cooldown > 0" class="text-dimmed">

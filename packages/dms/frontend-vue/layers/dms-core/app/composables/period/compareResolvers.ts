@@ -61,7 +61,6 @@ function shiftMonths(date: Date, months: number): Date {
   return clock.instant({ ...wall, month, day: Math.min(wall.day, lastDay) });
 }
 
-/** Whether `date` is the midnight opening a calendar month. */
 function isMonthStart(date: Date): boolean {
   return isLocalMidnight(date) && readerClock().wall(date).day === 1;
 }

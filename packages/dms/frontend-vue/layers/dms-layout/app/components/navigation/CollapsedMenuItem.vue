@@ -149,10 +149,6 @@ const TOOLTIP_OPEN_DELAY = 50;
 const paddingLeft = computed(() => {
   return props.level > 0 ? `${props.level * MENU_INDENT_PX}px` : undefined;
 });
-
-const chevronClass = (isOpen: boolean) => {
-  return theme({ isOpen }).chevron();
-};
 </script>
 
 <template>
@@ -256,7 +252,10 @@ const chevronClass = (isOpen: boolean) => {
               :class="ui.groupLock()"
             />
           </span>
-          <UIcon name="i-ph-caret-down-light" :class="chevronClass(open)" />
+          <UIcon
+            name="i-ph-caret-down-light"
+            :class="theme({ isOpen: open }).chevron()"
+          />
         </DmsRowButton>
       </template>
 

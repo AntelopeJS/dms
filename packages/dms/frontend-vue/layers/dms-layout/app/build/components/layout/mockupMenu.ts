@@ -83,36 +83,19 @@ function headerItem(
   };
 }
 
-/** A mockup page's row, which picks the page. */
-function pageItem(
-  id: string,
-  item: PreviewNavigationItem,
-  isActive: boolean,
-  select: (id: string) => void,
-): NavigationMenuItem {
-  return {
-    id,
-    label: item.label,
-    icon: item.icon ?? DEFAULT_PAGE_ICON,
-    active: isActive,
-    slot: MOCKUP_PAGE_SLOT,
-    "aria-label": item.label,
-    "aria-current": isActive ? "page" : undefined,
-    "data-dms-preview-page": item.id,
-    onSelect: () => select(item.id),
-  };
-}
-
 /**
- * A read-only page's row, of a module: it picks the page like
- * a spec page's, but is no entry, so it is never dragged or edited.
+ * A mockup page's row, which picks the page. Passing `id` marks it as an
+ * editable spec entry; omitting `id` produces a read-only module row that is
+ * never dragged or edited.
  */
-function readOnlyPageItem(
+function pageItem(
   item: PreviewNavigationItem,
   isActive: boolean,
   select: (id: string) => void,
+  id?: string,
 ): NavigationMenuItem {
   return {
+    ...(id !== undefined && { id, slot: MOCKUP_PAGE_SLOT }),
     label: item.label,
     icon: item.icon ?? DEFAULT_PAGE_ICON,
     active: isActive,
@@ -195,7 +178,7 @@ export function mockupMenu(
         isLast: at === section.items.length - 1,
       });
       group.push(
-        pageItem(pageId, item, item.id === navigation.active, options.select),
+        pageItem(item, item.id === navigation.active, options.select, pageId),
       );
     });
     (isFooter ? footer : groups).push(group);
@@ -203,7 +186,7 @@ export function mockupMenu(
   if (navigation.module) {
     const rows = (items: readonly PreviewNavigationItem[]) =>
       items.map((item) =>
-        readOnlyPageItem(item, item.id === navigation.active, options.select),
+        pageItem(item, item.id === navigation.active, options.select),
       );
     const { sections } = navigation.module;
     return {

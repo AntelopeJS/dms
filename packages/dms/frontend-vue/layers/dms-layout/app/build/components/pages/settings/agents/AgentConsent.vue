@@ -17,7 +17,6 @@ interface ConsentRequest {
   clientName: string;
   clientIdHost?: string;
   redirectHost: string;
-  requestedScope: AgentScope;
   workspaces: ConsentWorkspace[];
 }
 
@@ -51,7 +50,6 @@ function isConsentRequest(value: unknown): value is ConsentRequest {
     isString(value.clientName) &&
     (value.clientIdHost === undefined || isString(value.clientIdHost)) &&
     isString(value.redirectHost) &&
-    isScope(value.requestedScope) &&
     Array.isArray(value.workspaces) &&
     value.workspaces.every(isWorkspace)
   );

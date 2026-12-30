@@ -39,7 +39,6 @@ export type AvatarUploadResult =
 export function useProfileAvatar(options: () => AvatarFieldOptions) {
   const { $authFetch } = useAuthFetch();
   const { uploadWithProgress } = useUploadWithProgress();
-  const progress = ref(0);
 
   const isAccepted = (file: File): boolean => {
     const mimetypes = options().constraints?.allowedMimetypes;
@@ -57,7 +56,6 @@ export function useProfileAvatar(options: () => AvatarFieldOptions) {
     const prepared = await prepare(file);
     const maxSize = options().constraints?.maxSize;
     if (maxSize && prepared.size > maxSize) return { rejection: "size" };
-    progress.value = 0;
     const presign = await $authFetch<PresignResponse>(PRESIGN_URL, {
       method: "POST",
       body: {
@@ -67,11 +65,9 @@ export function useProfileAvatar(options: () => AvatarFieldOptions) {
         uploadToken: options().uploadToken,
       },
     });
-    await uploadWithProgress(presign, prepared, (value) => {
-      progress.value = value;
-    });
+    await uploadWithProgress(presign, prepared, () => undefined);
     return { key: presign.resourceKey };
   }
 
-  return { progress, upload };
+  return { upload };
 }

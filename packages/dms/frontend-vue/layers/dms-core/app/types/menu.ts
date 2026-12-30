@@ -1,5 +1,6 @@
 import type { NavigationMenuItem } from "@nuxt/ui";
 import type { ValidationRouteContext } from "../utils/query-validation";
+import type { Tone } from "./tone";
 
 /** Semantic look of a menu entry, mirroring `MenuItemVariant` in the backend. */
 export type MenuItemVariant = "default" | "accent";
@@ -12,14 +13,7 @@ export type MenuItemStatus = "success" | "warning" | "error" | "neutral";
  * `navBadges` entry carries it next to `badge` (`{ badge, tone? }`); neutral
  * when absent.
  */
-export type MenuItemBadgeTone =
-  | "neutral"
-  | "primary"
-  | "secondary"
-  | "success"
-  | "warning"
-  | "error"
-  | "info";
+export type MenuItemBadgeTone = Tone;
 
 /** Query parameters carried by a menu entry's link. */
 export type MenuItemQuery = Record<string, string>;

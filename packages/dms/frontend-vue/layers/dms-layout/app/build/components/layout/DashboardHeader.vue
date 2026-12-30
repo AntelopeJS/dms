@@ -29,13 +29,7 @@ const BUILDER_FALLBACK_ICON = "i-ph-hammer-light";
 const RECORD_CRUMB_LABEL_CLASS = "first-letter:normal-case";
 
 const RECORD_CRUMB_UI: NonNullable<BreadcrumbItem["ui"]> = {
-  item: undefined,
-  link: undefined,
-  linkLeadingIcon: undefined,
-  linkLeadingAvatar: undefined,
   linkLabel: RECORD_CRUMB_LABEL_CLASS,
-  separator: undefined,
-  separatorIcon: undefined,
 };
 /** v2: every icon-only toolbar button names itself in a tooltip below it. */
 const TOOLTIP_CONTENT = { side: "bottom", sideOffset: 6 } as const;

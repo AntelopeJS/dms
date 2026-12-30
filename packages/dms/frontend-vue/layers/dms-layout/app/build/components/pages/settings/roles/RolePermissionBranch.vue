@@ -30,10 +30,9 @@ function isExpanded(node: RolePermissionNode): boolean {
        eight levels of 24px left the deepest rows no room). -->
   <template v-for="node in props.nodes" :key="node.id">
     <div
-      v-if="hasChildren(node)"
       role="treeitem"
       :aria-level="props.level"
-      :aria-expanded="isExpanded(node)"
+      :aria-expanded="hasChildren(node) ? isExpanded(node) : undefined"
     >
       <RolePermissionLeaf
         :node="node"
@@ -44,17 +43,26 @@ function isExpanded(node: RolePermissionNode): boolean {
         :disabled="props.context.isDisabled(node)"
         :disabled-hint="props.context.disabledHint"
         :count="
-          countSelected(props.context.index, node.id, props.context.selection)
+          hasChildren(node)
+            ? countSelected(
+                props.context.index,
+                node.id,
+                props.context.selection,
+              )
+            : undefined
         "
         :expanded="isExpanded(node)"
-        :controls="childrenElementId(node.id)"
-        :hidden-warnings="props.context.warningsBelowOf(node)"
-        expandable
+        :controls="hasChildren(node) ? childrenElementId(node.id) : undefined"
+        :hidden-warnings="
+          hasChildren(node) ? props.context.warningsBelowOf(node) : undefined
+        "
+        :expandable="hasChildren(node)"
+        :gutter="!hasChildren(node)"
         @toggle="(checked) => props.context.toggle(node.id, checked)"
         @toggle-expanded="props.context.toggleExpanded(node.id)"
       />
       <div
-        v-if="isExpanded(node)"
+        v-if="hasChildren(node) && isExpanded(node)"
         :id="childrenElementId(node.id)"
         role="group"
         class="border-default border-s-thin ms-4.25 ps-1.5 @max-md/editor:ms-2.25 @max-md/editor:ps-0.5"
@@ -65,19 +73,6 @@ function isExpanded(node: RolePermissionNode): boolean {
           :context="props.context"
         />
       </div>
-    </div>
-    <div v-else role="treeitem" :aria-level="props.level">
-      <RolePermissionLeaf
-        :node="node"
-        :state="props.context.stateOf(node)"
-        :change="props.context.changeOf(node.id)"
-        :requires="props.context.requiresOf(node)"
-        :auto-added-hint="props.context.autoAddedHintOf(node.id)"
-        :disabled="props.context.isDisabled(node)"
-        :disabled-hint="props.context.disabledHint"
-        gutter
-        @toggle="(checked) => props.context.toggle(node.id, checked)"
-      />
     </div>
   </template>
 </template>

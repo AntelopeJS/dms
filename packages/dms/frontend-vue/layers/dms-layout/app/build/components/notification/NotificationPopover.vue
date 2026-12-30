@@ -206,8 +206,6 @@ const goToNotifications = () => {
           <NotificationCard
             v-for="notification in notifications"
             :key="notification._id"
-            :clickable="true"
-            mode="borderless"
             @click="handleNotificationClick(notification)"
           >
             <template #icon>

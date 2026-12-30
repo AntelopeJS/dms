@@ -58,9 +58,7 @@ export function usePageRealtime(
   const user: UserRealtimeApi = useUserRealtime();
   const resolvedPageId = computed(() => toValue(pageId) || undefined);
 
-  if (import.meta.env.SSR) {
-    user.setPage(resolvedPageId.value ?? null).catch(() => {});
-  } else {
+  if (!import.meta.env.SSR) {
     const claim: PageClaim = { pageId: undefined };
     watch(
       resolvedPageId,

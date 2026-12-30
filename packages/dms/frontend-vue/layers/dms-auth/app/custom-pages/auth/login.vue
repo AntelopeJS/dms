@@ -66,14 +66,6 @@ async function handleTwoFactorRedirect(response: TwoFactorRequiredResponse) {
   });
 }
 
-async function handleTenantAssignmentRedirect(
-  response: TenantAssignmentRequiredResponse,
-) {
-  await navigateDms(
-    noWorkspaceRoute({ token: response.tenant_assignment_token }),
-  );
-}
-
 async function onSubmit() {
   const redirectUrl = sanitizeRedirectPath(route.query.redirect);
 
@@ -93,7 +85,9 @@ async function onSubmit() {
 
     if (isTenantAssignmentRequired(response)) {
       await dmsApp.runWithContext(() =>
-        handleTenantAssignmentRedirect(response),
+        navigateDms(
+          noWorkspaceRoute({ token: response.tenant_assignment_token }),
+        ),
       );
       return;
     }

@@ -5,6 +5,7 @@ import {
   ref,
   type ComputedRef,
 } from "vue";
+import { readStorage, writeStorage } from "../../utils/browser-storage";
 import { GITHUB_REPOSITORY_URL } from "../../utils/github-repository";
 
 const STORAGE_PREFIX = "dms-github-star-prompt:";
@@ -28,27 +29,6 @@ export const GITHUB_STAR_PROMPT_TICK_MS = 30 * 1000;
 
 const DISMISSED = "1";
 const VISIBLE = "visible";
-
-function readStorage(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Stores `value` under `key`. Answers `false` when the storage refuses it:
- * the prompt's state then lasts for this page only.
- */
-function writeStorage(key: string, value: string): boolean {
-  try {
-    localStorage.setItem(key, value);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 function readCount(key: string): number {
   const value = Number(readStorage(key));

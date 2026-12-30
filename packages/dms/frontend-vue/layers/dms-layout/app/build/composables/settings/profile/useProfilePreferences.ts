@@ -134,16 +134,20 @@ export function useProfilePreferences() {
   const { preferences: accessibility } = useAccessibilityPreferences();
   const prefersDark = usePreferredDark();
 
-  const appearanceSummary = computed(() => {
-    if (colorMode.value === "system" && !isMounted.value) return undefined;
-    return buildAppearanceSummary(t, {
+  const appearanceText = (systemDark: boolean) =>
+    buildAppearanceSummary(t, {
       theme: colorMode.value,
-      systemDark: prefersDark.value,
+      systemDark,
       scale: scale.value,
       accessibility: accessibility.value,
       locale: locale.value,
     });
-  });
+
+  const appearanceSummary = computed(() =>
+    colorMode.value === "system" && !isMounted.value
+      ? undefined
+      : appearanceText(prefersDark.value),
+  );
 
   const placeholders = computed(() => {
     const { preferences } = regional;
@@ -161,13 +165,7 @@ export function useProfilePreferences() {
         locale: locale.value,
       }),
       notifications: buildNotificationsSummary(t, SAMPLE_UNREAD, SAMPLE_TALLY),
-      appearance: buildAppearanceSummary(t, {
-        theme: colorMode.value,
-        systemDark: false,
-        scale: scale.value,
-        accessibility: accessibility.value,
-        locale: locale.value,
-      }),
+      appearance: appearanceText(false),
     };
   });
 

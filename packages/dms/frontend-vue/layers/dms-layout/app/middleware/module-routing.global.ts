@@ -53,11 +53,6 @@ function isDrawnInBrowser(
   return typeof window !== "undefined" && from?.path === to.path;
 }
 
-function ensureSiteLayoutLoaded(siteLayout: ReturnType<typeof useSiteLayout>) {
-  if (siteLayout.siteLayout.value) return undefined;
-  return siteLayout.loadSiteLayout();
-}
-
 export default defineDmsMiddleware(async (to, from) => {
   const moduleRoute = parseModuleRoute(to.path);
   if (!moduleRoute) return;
@@ -65,8 +60,7 @@ export default defineDmsMiddleware(async (to, from) => {
   const { moduleId, slug } = moduleRoute;
 
   const siteLayout = useSiteLayout();
-  const pendingLoad = ensureSiteLayoutLoaded(siteLayout);
-  if (pendingLoad) await pendingLoad;
+  if (!siteLayout.siteLayout.value) await siteLayout.loadSiteLayout();
 
   const redirectToHomepage = () => {
     const homepage = useHomepage();

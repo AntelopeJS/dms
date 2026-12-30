@@ -8,8 +8,6 @@ interface SpacerProps {
 }
 
 const props = withDefaults(defineProps<SpacerProps>(), {
-  minSize: undefined,
-  maxSize: undefined,
   grow: 1,
 });
 </script>
@@ -45,11 +43,4 @@ const props = withDefaults(defineProps<SpacerProps>(), {
 .dms-hstack > .dms-spacer:first-child {
   margin-inline-end: calc(-1 * var(--dms-stack-gap, 0px));
 }
-
-/* In a grid, a spacer holds a cell to line the next ones up with the columns.
-   Once the grid has fewer tracks than its widest row (a phone keeps one),
-   there is no column to line up with: the empty cell would only take a row of
-   its own, and a second gap, so it hides. That rule is a container query each
-   Grid / GridRow emits for its own column count (gridResponsiveStyles), so
-   the server render already lays the grid out as the browser will. */
 </style>

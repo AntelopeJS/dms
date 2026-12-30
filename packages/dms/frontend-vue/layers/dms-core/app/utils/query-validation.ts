@@ -2,11 +2,7 @@ export function validateRequiredQueryParams(
   requiredParams: string[] | undefined,
   queryParams: ValidationRouteContext["query"],
 ): boolean {
-  if (!requiredParams || requiredParams.length === 0) {
-    return true;
-  }
-
-  return requiredParams.every((param) => {
+  return (requiredParams ?? []).every((param) => {
     const value = queryParams[param];
     return value !== undefined && value !== null && value !== "";
   });

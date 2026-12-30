@@ -11,7 +11,10 @@ import {
   type App,
 } from "vue";
 import { router } from "@inertiajs/vue3";
-import { usePasswordStrength } from "../layers/dms-ui/app/composables/usePasswordStrength";
+import {
+  passwordSchema,
+  usePasswordStrength,
+} from "../layers/dms-ui/app/composables/usePasswordStrength";
 import { browserRuntime, stubApiData } from "./helpers/api-data-runtime";
 import {
   installAuthSettingsRuntime,
@@ -187,6 +190,7 @@ beforeEach(() => {
   vi.stubGlobal("useTranslation", () => ({
     processApiMessage: (message: string) => message,
   }));
+  vi.stubGlobal("passwordSchema", passwordSchema);
   vi.stubGlobal("usePasswordStrength", usePasswordStrength);
   authFetch.mockReset();
   addToast.mockReset();

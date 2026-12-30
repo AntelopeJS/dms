@@ -1,4 +1,5 @@
 import type { I18nTranslate } from "../composables/translation/useTranslation";
+import type { Tone } from "./tone";
 
 /** One dependent a confirmed action affects, listed in its dialog. */
 export interface ConfirmDialogImpact {
@@ -23,14 +24,7 @@ export interface ConfirmDialogField {
 }
 
 /** Colors of a confirmation dialog's confirm button and header well. */
-export type ConfirmDialogColor =
-  | "primary"
-  | "secondary"
-  | "success"
-  | "error"
-  | "warning"
-  | "info"
-  | "neutral";
+export type ConfirmDialogColor = Tone;
 
 /**
  * A file a dialog's secondary action downloads (backend

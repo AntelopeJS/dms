@@ -1,3 +1,8 @@
+import {
+  compareByOrder,
+  upsertOrderedEntry,
+} from "#dms-core/app/entries/utils/orderedRegistry";
+
 export interface AuthLink {
   id: string;
   page: string;
@@ -8,21 +13,8 @@ export interface AuthLink {
 
 const links = ref<AuthLink[]>([]);
 
-function compareByOrder(a: AuthLink, b: AuthLink): number {
-  return a.order - b.order;
-}
-
 export function registerAuthLink(link: AuthLink): void {
-  const existingIndex = links.value.findIndex((entry) => entry.id === link.id);
-
-  if (existingIndex === -1) {
-    links.value = [...links.value, link];
-    return;
-  }
-
-  const next = [...links.value];
-  next[existingIndex] = link;
-  links.value = next;
+  links.value = upsertOrderedEntry(links.value, link);
 }
 
 export function useAuthLinks(page: string) {

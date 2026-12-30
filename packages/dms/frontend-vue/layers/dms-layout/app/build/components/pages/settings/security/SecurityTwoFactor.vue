@@ -148,13 +148,6 @@ const removeDescription = computed(() => {
     : t("page.settings.security.two_factor.remove_turns_off");
 });
 
-function fail(
-  error: Parameters<typeof errorMessage>[0],
-  fallbackKey: string,
-): void {
-  presentError(error, { fallbackKey });
-}
-
 function showCodes(
   backupCodes: string[] | undefined,
   regenerated = false,
@@ -208,7 +201,7 @@ async function run(
     if (refusal?.matches(error)) {
       refusal.error.value = errorMessage(error, refusal.messageKey);
     } else {
-      fail(error, fallbackKey);
+      presentError(error, { fallbackKey });
     }
   } finally {
     isProcessing.value = false;
@@ -376,7 +369,9 @@ async function markSaved(): Promise<void> {
     });
     await refresh();
   } catch (error) {
-    fail(error, "page.settings.security.backup.save_error");
+    presentError(error, {
+      fallbackKey: "page.settings.security.backup.save_error",
+    });
   }
 }
 </script>

@@ -62,7 +62,6 @@
       "title": "Utiliser un code de secours",
       "description": "Entrez l'un de vos codes de récupération pour vous connecter.",
       "code": "Code de secours",
-      "error_title": "Erreur de vérification",
       "code_help": "Chaque code de secours ne fonctionne qu'une seule fois."
     },
     "forgot": {
@@ -82,8 +81,6 @@
       "title": "Validation de l'e-mail",
       "description": "Pour confirmer votre adresse e-mail, saisissez le code à 6 caractères que nous vous avons envoyé.",
       "error_title": "Erreur de validation",
-      "request_validation_in": "Demander une nouvelle validation dans {time} secondes",
-      "request_validation": "Demander une nouvelle validation",
       "request_sended": "Demande de validation envoyée",
       "request_sended_description": "Un nouveau code de validation vous a été envoyé par e-mail.",
       "submit": "Confirmer mon e-mail"
@@ -111,68 +108,32 @@
     "settings": {
       "sessions": {
         "title": "Sessions",
-        "description": "Visualisez et gérez toutes les sessions actives de votre compte.",
-        "disconnect_all": "Fermer toutes les sessions",
-        "disconnect": "Déconnexion",
         "empty": "Aucune session active",
-        "current": "Session actuelle",
         "revoked": "Session déconnectée",
         "revoke_error": "Impossible de déconnecter la session",
         "revoke_all_error": "Impossible de déconnecter toutes les sessions",
-        "device_desktop": "Ordinateur",
-        "device_mobile": "Smartphone",
-        "device_tablet": "Tablette",
-        "sessions_on_device": "{count} Sessions sur {device}",
-        "session_number": "Session #{number}",
-        "date_time": "Date et heure",
-        "location": "Localisation",
-        "unknown_location": "Inconnue",
-        "operating_system": "Système d'exploitation",
-        "browser_label": "Application",
-        "ip_address": "Adresse IP",
-        "just_now": "à l'instant",
-        "minutes_ago": "il y a {count} minutes",
-        "hours_ago": "il y a {count} heures",
-        "days_ago": "il y a {count} jours"
+        "unknown_location": "Inconnue"
       },
       "two_factor": {
         "title": "Authentification à deux facteurs",
         "description": "Ajoutez une couche de sécurité supplémentaire à votre compte en exigeant un code de vérification à chaque connexion.",
-        "enabled": "Activé",
-        "disabled": "Désactivé",
         "enable_success": "Authentification à deux facteurs activée",
         "disable_success": "Authentification à deux facteurs désactivée",
         "disable_error": "Impossible de désactiver l'authentification à deux facteurs",
         "setup_error": "Impossible de configurer l'authentification à deux facteurs",
         "invalid_code": "Code de vérification invalide",
-        "enter_code": "Code de vérification",
-        "confirm_disable": "Désactiver",
         "send_code": "Envoyer le code par e-mail",
         "email_code_sent": "Code de vérification envoyé par e-mail",
         "email_code_error": "Impossible d'envoyer le code de vérification",
         "totp_title": "Application d'authentification",
-        "totp_description": "Utilisez une application comme Google Authenticator ou Authy pour générer des codes de vérification.",
         "totp_enable": "Configurer l'authentification",
-        "totp_disable": "Désactiver l'authentification",
         "email_title": "Vérification par e-mail",
-        "email_description": "Recevez un code de vérification par e-mail à chaque connexion.",
         "email_enable": "Activer la vérification par e-mail",
-        "email_disable": "Désactiver la vérification par e-mail",
         "setup_qr_description": "Scannez le QR code avec votre application d'authentification, puis entrez le code à 6 chiffres pour vérifier.",
         "setup_secret_label": "Ou entrez ce secret manuellement :",
-        "setup_verify_code": "Code de vérification",
-        "backup_title": "Codes de récupération",
-        "backup_section_title": "Codes de récupération",
-        "backup_description": "Générez des codes de secours à usage unique en cas de perte d'accès à vos méthodes de vérification.",
         "backup_warning": "Conservez ces codes dans un endroit sûr. Chaque code ne peut être utilisé qu'une seule fois et ils ne seront plus affichés.",
         "backup_regenerate": "Régénérer les codes",
-        "backup_regenerated": "Codes de récupération régénérés",
         "backup_regenerate_error": "Impossible de régénérer vos codes de récupération",
-        "backup_dismiss": "J'ai sauvegardé mes codes",
-        "add_method": "Ajouter une méthode d'authentification",
-        "remove": "Supprimer",
-        "confirm_disable_title": "Désactiver l'authentification à deux facteurs",
-        "confirm_disable_description": "Entrez votre code de vérification actuel pour confirmer la désactivation de cette méthode.",
         "regenerate_description": "Entrez un code de vérification pour générer de nouveaux codes de secours. Vos codes existants seront invalidés."
       },
       "profile": {
@@ -189,7 +150,6 @@
         "name": "Nom complet",
         "name_description": "Utilisez le nom sous lequel vos collègues vous connaissent.",
         "name_was": "Avant : « {name} ».",
-        "name_required": "Saisissez votre nom complet.",
         "email": "E-mail",
         "email_description": "Sert à vous connecter et à recevoir les notifications.",
         "email_readonly": "E-mail (lecture seule)",
@@ -277,7 +237,6 @@
       },
       "description": {
         "profile": "Comment les autres membres vous voient, et ce que le tableau de bord conserve à votre sujet.",
-        "sessions": "Consultez et gérez vos sessions actives sur tous vos appareils",
         "security": "Mot de passe, e-mail de connexion, authentification à deux facteurs et appareils connectés à votre compte."
       },
       "security": {
@@ -458,14 +417,8 @@
         },
         "errors": {
           "invalid_current_password": "Votre mot de passe actuel est incorrect.",
-          "password_not_set": "Votre compte n'a pas encore de mot de passe. Définissez-en un d'abord.",
           "email_unchanged": "C'est déjà votre e-mail de connexion.",
-          "email_already_used": "Cette adresse e-mail est déjà utilisée par un autre compte.",
-          "invalid_2fa_code": "Ce code de vérification est invalide ou a expiré.",
-          "rate_limited": "Patientez une minute avant de demander un autre code.",
-          "email_change_too_many_attempts": "Trop de codes erronés. Demandez-en un nouveau.",
-          "no_backup_codes": "Vous n'avez aucun code de secours.",
-          "session_not_found": "Cette session n'existe plus."
+          "email_already_used": "Cette adresse e-mail est déjà utilisée par un autre compte."
         }
       }
     }

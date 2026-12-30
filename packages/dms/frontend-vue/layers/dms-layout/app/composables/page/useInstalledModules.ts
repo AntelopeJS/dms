@@ -23,10 +23,6 @@ const registeredModules = (modulesListing: ModulesListing) =>
  * The installed modules, as the Modules page lists them: the modules that
  * register pages, with the store's details, and the installed store modules
  * that register none, such as the Builder.
- *
- * @param modulesListing The registered modules
- * @param moduleStore The module store
- * @param moduleStore.listing The store's listing of modules
  */
 export const useInstalledModules = (
   modulesListing: ModulesListing,

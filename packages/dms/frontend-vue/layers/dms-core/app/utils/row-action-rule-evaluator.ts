@@ -27,10 +27,7 @@ export const evaluateRowActionRule: RuleEvaluator = (rule, row) => {
       if (Object.hasOwn(ruleObj, operator)) {
         const ruleValue = ruleObj[operator];
         if (!def.isArray) return def.compare(fieldValue, ruleValue);
-        const ruleValues: unknown[] | undefined = Array.isArray(ruleValue)
-          ? ruleValue
-          : undefined;
-        return ruleValues !== undefined && def.compare(fieldValue, ruleValues);
+        return Array.isArray(ruleValue) && def.compare(fieldValue, ruleValue);
       }
     }
   }

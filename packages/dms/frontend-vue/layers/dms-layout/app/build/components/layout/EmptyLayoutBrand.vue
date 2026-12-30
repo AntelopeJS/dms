@@ -8,11 +8,9 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   hideBrand: false,
-  toggleDisabledReason: undefined,
 });
 
 const emit = defineEmits<{
-  /** The theme toggle was clicked. */
   toggleColorMode: [];
 }>();
 

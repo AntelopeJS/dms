@@ -2,11 +2,7 @@
   "common": {
     "status": {
       "online": "Online",
-      "offline": "Offline",
-      "restart": {
-        "title": "Restarting...",
-        "description": "Please wait while we restart your application. This operation may take a few seconds"
-      }
+      "offline": "Offline"
     },
     "time": {
       "just_now": "Just now",

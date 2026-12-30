@@ -18,6 +18,7 @@ import {
 } from "./crossTab";
 import { isRecord } from "./record";
 import { isJsonValue } from "./json";
+import { createRandomId } from "./randomId";
 
 const HELLO_EVENT = "hello";
 const SESSION_EVENT = "session";
@@ -125,7 +126,6 @@ export interface SharedRealtimeConnectionOptions extends StreamRecovery {
    * holds the stream: a `navigate_to_page` call moves that tab alone.
    */
   onLeaderFrame: (data: Parameters<SseEventHandler>[1]) => void;
-  environment?: CrossTabEnvironment;
 }
 
 export interface SharedRealtimeConnection {
@@ -281,7 +281,7 @@ interface LeaderContext {
   tabId: string;
 }
 
-const closeSession = (
+export const closeSession = (
   url: string,
   connectionId: string,
   sessionId: string,
@@ -385,10 +385,6 @@ const lead = ({ options, environment, bus, tabId }: LeaderContext) => {
   };
 };
 
-const createTabId = (): string =>
-  globalThis.crypto?.randomUUID?.() ??
-  `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-
 /**
  * The realtime connection one browser shares between its tabs: the elected tab
  * holds `GET /api/realtime/connection` and relays it, each tab opens its own
@@ -402,8 +398,8 @@ const createTabId = (): string =>
 export function joinSharedRealtimeConnection(
   options: SharedRealtimeConnectionOptions,
 ): SharedRealtimeConnection {
-  const environment = options.environment ?? browserCrossTabEnvironment();
-  const tabId = createTabId();
+  const environment = browserCrossTabEnvironment();
+  const tabId = createRandomId();
   const bus = openTabBus(options.name, environment);
 
   const tabLock = holdLock(tabLockName(options.name, tabId), environment);

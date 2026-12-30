@@ -84,12 +84,9 @@ export function resolveOptionalI18nKey(
     return undefined;
   }
 
+  const marked = readTranslationKey(key);
   const resolved = resolveI18nKey(translate, key, params);
-  const isUntranslatedKey =
-    key.startsWith(TRANSLATION_KEY_PREFIX) &&
-    resolved === key.slice(TRANSLATION_KEY_PREFIX.length);
-
-  return isUntranslatedKey ? undefined : resolved;
+  return marked.isKey && resolved === marked.key ? undefined : resolved;
 }
 
 type ComposerTranslate = ReturnType<typeof useI18n>["t"];
@@ -131,5 +128,4 @@ export const getAppTranslation = () => {
   return { ...translationOf(t), t };
 };
 
-/** What {@link getAppTranslation} returns. */
 export type AppTranslation = ReturnType<typeof getAppTranslation>;

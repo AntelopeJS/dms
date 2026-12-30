@@ -53,11 +53,9 @@ export type FieldRule<
   >;
 }[keyof T];
 
-export type AnyFieldRule<
-  T extends NonNullable<Parameters<DataTypeFormatter>[3]> = NonNullable<
-    Parameters<DataTypeFormatter>[3]
-  >,
-> = {
+type RowRecord = NonNullable<Parameters<DataTypeFormatter>[3]>;
+
+export type AnyFieldRule<T extends RowRecord = RowRecord> = {
   [Op in FieldOperatorKey]: FieldRule<T, Op>;
 }[FieldOperatorKey];
 

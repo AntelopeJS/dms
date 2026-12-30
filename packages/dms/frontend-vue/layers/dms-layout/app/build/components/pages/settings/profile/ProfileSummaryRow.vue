@@ -46,8 +46,6 @@ defineSlots<{
   /** The summary, after the lead. */
   default?: () => VNode[];
 }>();
-
-const { t } = useI18n();
 </script>
 
 <template>
@@ -59,7 +57,6 @@ const { t } = useI18n();
   >
     <USkeleton
       v-if="props.loading"
-      :aria-label="t('dms.a11y.loading')"
       aria-hidden="true"
       class="size-8 shrink-0 rounded-md"
     />
@@ -76,7 +73,6 @@ const { t } = useI18n();
       <!-- Transparent text on a 12px bar per line it wraps to. -->
       <USkeleton
         v-if="props.loading"
-        :aria-label="t('dms.a11y.loading')"
         as="span"
         aria-hidden="true"
         class="bg-transparent bg-(image:--dms-skeleton-image) box-decoration-clone bg-size-[100%_12px] bg-center bg-no-repeat text-transparent select-none"

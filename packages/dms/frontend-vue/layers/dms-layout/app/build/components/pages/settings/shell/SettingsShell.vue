@@ -22,8 +22,6 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   nav: "live",
   fillHeight: false,
-  groups: undefined,
-  active: undefined,
 });
 
 const GRID_CLASS =

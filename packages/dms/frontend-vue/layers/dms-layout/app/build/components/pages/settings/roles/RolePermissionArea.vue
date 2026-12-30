@@ -16,12 +16,10 @@ interface RolePermissionAreaProps {
   isExpanded: boolean;
   disabled: boolean;
   /** Warnings of the selected permissions a closed area hides. */
-  hiddenWarnings?: string[];
+  hiddenWarnings: string[];
 }
 
-const props = withDefaults(defineProps<RolePermissionAreaProps>(), {
-  hiddenWarnings: () => [],
-});
+const props = defineProps<RolePermissionAreaProps>();
 const emit = defineEmits<{
   toggle: [checked: boolean];
   "toggle-expanded": [];

@@ -88,7 +88,6 @@ function sweepAttempts(now: number) {
     if (now - window.startedAt >= RATE_WINDOW_MS) attempts.delete(key);
   while (attempts.size >= MAX_RATE_LIMIT_CLIENTS) {
     const [oldest] = attempts.keys();
-    if (oldest === undefined) return;
     attempts.delete(oldest);
   }
 }
@@ -188,11 +187,10 @@ function sameState(
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-function validCallback(flow: OAuthFlow | undefined, query: URLSearchParams) {
+function validCallback(flow: OAuthFlow, query: URLSearchParams) {
   const code = query.get("code");
   const state = query.get("state");
   return Boolean(
-    flow &&
     flow.expiresAt >= Date.now() &&
     isString(code) &&
     code.length <= MAX_CALLBACK_PARAMETER_LENGTH &&

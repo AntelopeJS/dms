@@ -288,9 +288,7 @@ export const useNotifications = () => {
     notifications,
     listGeneration,
     hasMore,
-    setReadState,
     removeFromLists,
-    emitRead,
     emitCount,
     fetchBellCounts,
     readBellCounts,
@@ -325,10 +323,7 @@ export const useNotifications = () => {
       `${API_BASE}/mark-read/${notificationId}`,
       { method: "PUT" },
     );
-    setReadState([notificationId], true);
-    unreadPreview.value = unreadPreview.value.filter((n) => !n.isRead);
-    await takeWriteCounts(counts);
-    emitRead([notificationId]);
+    await handleRemoteRead([notificationId], counts);
   };
 
   const markAsUnread = async (notificationId: string) => {
@@ -336,9 +331,7 @@ export const useNotifications = () => {
       `${API_BASE}/mark-unread/${notificationId}`,
       { method: "PUT" },
     );
-    setReadState([notificationId], false);
-    await takeWriteCounts(counts);
-    emitCount();
+    await handleRemoteUnread([notificationId], counts);
   };
 
   const deleteNotification = async (notificationId: string) => {

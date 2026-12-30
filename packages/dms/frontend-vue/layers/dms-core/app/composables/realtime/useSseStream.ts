@@ -1,5 +1,5 @@
 import { HTTP_UNAUTHORIZED } from "../../utils/http-status";
-import { isObject } from "../../utils/type-check";
+import { isRecord } from "../../build/utils/record";
 import { isJsonValue } from "../../build/utils/json";
 import type { JsonValue } from "../../types/json";
 
@@ -33,7 +33,6 @@ export interface SseStreamHandle {
   close(): void;
 }
 
-/** The server refused the stream request. */
 export class SseRequestError extends Error {
   constructor(
     readonly status: number,
@@ -175,18 +174,9 @@ async function connect(
   await readStream(response.body.getReader(), options, signal);
 }
 
-/** A stream error that carries HTTP 401. */
-interface UnauthorizedStreamError {
-  status: typeof HTTP_UNAUTHORIZED;
-}
-
 /** Whether a stream error carries HTTP 401 and may need session recovery. */
-export function isUnauthorizedStreamError(
-  error: unknown,
-): error is UnauthorizedStreamError {
-  return (
-    isObject(error) && error !== null && error.status === HTTP_UNAUTHORIZED
-  );
+export function isUnauthorizedStreamError(error: unknown): boolean {
+  return isRecord(error) && error.status === HTTP_UNAUTHORIZED;
 }
 
 /** Opens one SSE request. EOF is not business completion; no retry is implicit. */

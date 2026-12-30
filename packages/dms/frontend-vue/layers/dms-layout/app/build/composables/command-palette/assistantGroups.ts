@@ -1,11 +1,5 @@
 import type { CommandPaletteGroup, CommandPaletteItem } from "@nuxt/ui";
 
-/** @internal */
-export const ASSISTANT_ASK_GROUP_ID = "dms-assistant-ask";
-/** @internal */
-export const ASSISTANT_PROMPT_GROUP_ID = "dms-assistant-prompt";
-/** @internal */
-export const ASSISTANT_SUGGESTIONS_GROUP_ID = "dms-assistant-suggestions";
 /**
  * The hint shown on the item that Tab also reaches.
  * @internal
@@ -90,7 +84,7 @@ export function appendAssistantAskGroup(
     options.onAsk(query),
   );
   const askGroup: CommandPaletteGroup = {
-    id: ASSISTANT_ASK_GROUP_ID,
+    id: "dms-assistant-ask",
     label: options.label,
     ignoreFilter: true,
     items: [{ ...item, kbds: [ASSISTANT_MODE_KEY] }],
@@ -110,7 +104,7 @@ function promptGroup(
   );
   return [
     {
-      id: ASSISTANT_PROMPT_GROUP_ID,
+      id: "dms-assistant-prompt",
       label: options.promptLabel,
       ignoreFilter: true,
       items: [item],
@@ -125,7 +119,7 @@ function suggestionsGroup(
 
   return [
     {
-      id: ASSISTANT_SUGGESTIONS_GROUP_ID,
+      id: "dms-assistant-suggestions",
       label: options.suggestionsLabel,
       ignoreFilter: true,
       items: options.suggestions.map((suggestion) =>

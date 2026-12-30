@@ -25,15 +25,6 @@ const emit = defineEmits<{
   confirm: [];
 }>();
 
-const CONFIRM_COLORS: Record<
-  SecurityDialogTone,
-  "primary" | "error" | "warning"
-> = {
-  primary: "primary",
-  error: "error",
-  warning: "warning",
-};
-
 const isOpen = defineModel<boolean>("open", { default: false });
 const { t } = useI18n();
 </script>
@@ -67,7 +58,7 @@ const { t } = useI18n();
           @click="isOpen = false"
         />
         <UButton
-          :color="CONFIRM_COLORS[props.tone]"
+          :color="props.tone"
           :loading="props.loading"
           :label="props.confirmLabel"
           @click="emit('confirm')"

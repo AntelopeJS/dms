@@ -11,14 +11,11 @@ import {
   useSecurityOverview,
 } from "../../../../composables/settings/security/useSecurityOverview";
 
-const METHODS_LABEL_KEYS: Record<
-  ReturnType<SecurityOverview["twoFactor"]["methods"]["join"]>,
-  string
-> = {
-  "email,totp": "page.settings.security.status.methods_both",
-  totp: "page.settings.security.status.methods_totp",
-  email: "page.settings.security.status.methods_email",
-};
+const METHODS_LABEL_KEYS = new Map<string, string>([
+  ["email,totp", "page.settings.security.status.methods_both"],
+  ["totp", "page.settings.security.status.methods_totp"],
+  ["email", "page.settings.security.status.methods_email"],
+]);
 const SKELETON_COUNT = 4;
 
 const { t } = useI18n();
@@ -38,7 +35,8 @@ function twoFactorItem(data: SecurityOverview): StatGroupItem {
     eyebrow: t("page.settings.security.status.two_factor"),
     value: t(isOn ? "page.settings.security.on" : "page.settings.security.off"),
     detail: t(
-      METHODS_LABEL_KEYS[methods] ?? "page.settings.security.status.not_set_up",
+      METHODS_LABEL_KEYS.get(methods) ??
+        "page.settings.security.status.not_set_up",
     ),
     detailTone: isOn ? undefined : "warning",
   };
@@ -162,7 +160,6 @@ const cardUi = atomTheme("card", DMS_CARD)();
 </script>
 
 <template>
-  <!-- v2 .cs-status: one card split in four links, each jumping to its block. -->
   <div
     v-if="hasLoadError"
     :class="cardUi.root({ class: 'mb-7' })"

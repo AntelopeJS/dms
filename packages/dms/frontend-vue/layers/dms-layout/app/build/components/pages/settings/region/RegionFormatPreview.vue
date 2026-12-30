@@ -40,11 +40,9 @@ const samples = computed<FormatSample[]>(() => {
     },
     {
       labelKey: "page.settings.region.format_number",
-      value: String(
-        formatNumber(PREVIEW_NUMBER, tag, {
-          minimumFractionDigits: PREVIEW_FRACTION_DIGITS,
-        }),
-      ),
+      value: formatNumber(PREVIEW_NUMBER, tag, {
+        minimumFractionDigits: PREVIEW_FRACTION_DIGITS,
+      }),
     },
   ];
 });

@@ -40,8 +40,6 @@ const WIDTH_CLASSES: Record<StageCardWidth, string> = {
 </script>
 
 <template>
-  <!-- v2 .au-card: the elevated card, alone on the stage, with the stage's
-       16px radius. -->
   <DmsCardPanel
     :as="props.as"
     variant="elevated"

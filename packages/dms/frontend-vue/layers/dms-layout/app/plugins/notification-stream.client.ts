@@ -29,6 +29,15 @@ export default defineDmsPlugin(() => {
   } = useNotifications();
   const realtime = useUserRealtime();
 
+  const onIdList =
+    (apply: typeof handleRemoteRead): Handler =>
+    async (payload) => {
+      const ids = payload?.ids;
+      if (isIdList(ids)) {
+        await apply(ids, feedCountsOf(payload?.counts));
+      }
+    };
+
   const handlers = new Map<RealtimeEvent["type"], Handler>([
     [
       NOTIFICATION_NEW_TYPE,
@@ -39,24 +48,8 @@ export default defineDmsPlugin(() => {
         }
       },
     ],
-    [
-      NOTIFICATION_READ_TYPE,
-      async (payload) => {
-        const ids = payload?.ids;
-        if (isIdList(ids)) {
-          await handleRemoteRead(ids, feedCountsOf(payload?.counts));
-        }
-      },
-    ],
-    [
-      NOTIFICATION_UNREAD_TYPE,
-      async (payload) => {
-        const ids = payload?.ids;
-        if (isIdList(ids)) {
-          await handleRemoteUnread(ids, feedCountsOf(payload?.counts));
-        }
-      },
-    ],
+    [NOTIFICATION_READ_TYPE, onIdList(handleRemoteRead)],
+    [NOTIFICATION_UNREAD_TYPE, onIdList(handleRemoteUnread)],
     [
       NOTIFICATION_ALL_READ_TYPE,
       async (payload) => {

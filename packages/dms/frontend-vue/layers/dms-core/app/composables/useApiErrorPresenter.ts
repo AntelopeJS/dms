@@ -165,21 +165,17 @@ export function useApiErrorPresenter(): ApiErrorPresenter {
         return label === null ? [] : [{ label, onClick: action.onSelect }];
       }),
     };
-    if (identity) presented.value.set(identity, replacement ?? null);
-    try {
-      const isReplacing =
-        replacement !== undefined &&
-        toast.toasts.value.some(
-          ({ id, open }) => id === replacement && open !== false,
-        );
-      if (isReplacing) toast.update(replacement, payload);
-      else {
-        const added = toast.add(payload);
-        if (identity) presented.value.set(identity, added.id);
-      }
-    } catch (error) {
-      if (identity) presented.value.delete(identity);
-      throw error;
+    const isReplacing =
+      replacement !== undefined &&
+      toast.toasts.value.some(
+        ({ id, open }) => id === replacement && open !== false,
+      );
+    if (isReplacing) {
+      toast.update(replacement, payload);
+      if (identity) presented.value.set(identity, replacement);
+    } else {
+      const added = toast.add(payload);
+      if (identity) presented.value.set(identity, added.id);
     }
   }
 

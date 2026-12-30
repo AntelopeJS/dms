@@ -13,7 +13,7 @@ import type {
 } from "#dms-ui/app/entries/utils/blockPreview";
 import { previewFrameOf } from "#dms-ui/app/entries/utils/blockPreview";
 import PageHeader from "./PageHeader.vue";
-import { headerButtonProps } from "./headerButton";
+import { HEADER_ACTIONS_CLASS, headerButtonProps } from "./headerButton";
 
 /**
  * The page header a mockup draws above its blocks: the dashboard's own
@@ -30,8 +30,6 @@ const DEFAULT_ICON = "i-ph-file";
 const headerClass = computed(() =>
   previewFrameOf(previewPageLayout.value).settings ? "pb-5" : "pb-6",
 );
-const ACTIONS_CLASS =
-  "flex w-full flex-wrap items-center gap-2 md:ms-auto md:w-auto";
 
 const marker = computed(() => ({
   [PREVIEW_HEADER_ATTRIBUTE]: "",
@@ -67,7 +65,7 @@ const actions = computed(() =>
     :description="header.description"
   >
     <template #actions>
-      <div v-if="actions.length" :class="ACTIONS_CLASS">
+      <div v-if="actions.length" :class="HEADER_ACTIONS_CLASS">
         <UButton
           v-for="(button, index) in actions"
           :key="index"

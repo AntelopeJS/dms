@@ -23,7 +23,6 @@ interface PageHeaderProps {
   icon?: string;
 
   class?: ClassNameValue;
-  ui?: Partial<typeof theme.slots>;
 }
 
 const props = defineProps<PageHeaderProps>();
@@ -33,31 +32,17 @@ const { processI18n } = useTranslation();
 </script>
 
 <template>
-  <section :class="themeStyles.root({ class: [props.class, props.ui?.root] })">
-    <div
-      v-if="props.icon"
-      :class="themeStyles.badge({ class: props.ui?.badge })"
-    >
-      <UIcon
-        :name="props.icon"
-        :class="themeStyles.icon({ class: props.ui?.icon })"
-        size="1.1875rem"
-      />
+  <section :class="themeStyles.root({ class: props.class })">
+    <div v-if="props.icon" :class="themeStyles.badge()">
+      <UIcon :name="props.icon" :class="themeStyles.icon()" size="1.1875rem" />
     </div>
 
-    <div :class="themeStyles.content({ class: props.ui?.content })">
-      <h1 :class="themeStyles.title({ class: props.ui?.title })">
-        <slot name="title">
-          {{ processI18n(props.title) }}
-        </slot>
+    <div :class="themeStyles.content()">
+      <h1 :class="themeStyles.title()">
+        {{ processI18n(props.title) }}
       </h1>
-      <p
-        v-if="props.description"
-        :class="themeStyles.description({ class: props.ui?.description })"
-      >
-        <slot name="description">
-          {{ processI18n(props.description) }}
-        </slot>
+      <p v-if="props.description" :class="themeStyles.description()">
+        {{ processI18n(props.description) }}
       </p>
     </div>
 

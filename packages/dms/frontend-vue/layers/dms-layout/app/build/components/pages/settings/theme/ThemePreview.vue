@@ -43,7 +43,6 @@ const variant = computed(
     class="flex gap-2 overflow-hidden p-2.5"
     :style="{ background: variant.frame }"
   >
-    <!-- Sidebar -->
     <div
       class="flex w-[36%] flex-col gap-1.5 rounded-md p-2"
       :style="{ background: variant.side.side }"
@@ -64,7 +63,6 @@ const variant = computed(
       <div class="bg-primary h-1.5 w-1/2 rounded-xs" />
     </div>
 
-    <!-- Main -->
     <div
       class="flex flex-1 flex-col gap-1.75 rounded-md p-2"
       :style="{ background: variant.main.bg }"

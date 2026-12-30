@@ -93,7 +93,6 @@
   "notification": {
     "dropdown": {
       "title": "Notifications",
-      "no_unread": "Aucune notification non lue",
       "no_notifications": "Aucune notification",
       "view_all": "Voir toutes les notifications"
     }
@@ -198,7 +197,6 @@
         "retry": "Réessayer",
         "inbox_title": "Boîte de réception",
         "inbox_description": "Consultez les notifications récentes de votre compte pour rester informé.",
-        "filter_label": "Filtrer les notifications",
         "tab_all": "Toutes",
         "tab_unread": "Non lues",
         "mark_all_read": "Tout marquer comme lu",
@@ -215,33 +213,11 @@
         "delete_one_description": "Elle quitte définitivement votre boîte de réception. Cette action est irréversible.",
         "empty_title": "Vous êtes à jour",
         "empty_description": "Les nouvelles notifications arrivent ici. Choisissez ce que vous recevez dans les préférences ci-dessus.",
-        "loading_more": "Chargement des notifications plus anciennes · {count} de plus",
-        "load_more": "Charger les notifications plus anciennes · {count} de plus",
-        "mark_all_read_toast": "{count} notification marquée comme lue | {count} notifications marquées comme lues",
-        "undo": "Annuler",
         "delete_all_title": "Supprimer {count} notification ? | Supprimer les {count} notifications ?",
         "delete_all_description": "Votre boîte de réception sera vidée. Cette action est irréversible. Vos préférences ne changent pas.",
-        "delete_all_description_unread": "Votre boîte de réception sera vidée, y compris {count} notification non lue. Cette action est irréversible. Vos préférences ne changent pas. | Votre boîte de réception sera vidée, y compris {count} notifications non lues. Cette action est irréversible. Vos préférences ne changent pas.",
         "delete_all_confirm": "Supprimer {count} notification | Supprimer {count} notifications",
         "cancel": "Annuler",
-        "unread_badge": "{count} notification non lue | {count} notifications non lues",
-        "search_placeholder": "Rechercher dans les notifications",
-        "search_clear": "Effacer la recherche",
-        "category_label": "Filtrer par catégorie",
-        "category_all": "Toutes les catégories",
         "status_label": "État de lecture",
-        "tab_read": "Lues",
-        "result_count": "{count} notification | {count} notifications",
-        "result_matching": "{count} résultat | {count} résultats",
-        "clear_filters": "Effacer les filtres",
-        "mark_matching_read": "Marquer {count} comme lue | Marquer {count} comme lues",
-        "delete_matching": "Supprimer {count}…",
-        "delete_matching_title": "Supprimer {count} notification correspondante ? | Supprimer les {count} notifications correspondantes ?",
-        "delete_matching_description": "Seules les notifications qui correspondent à votre recherche et à vos filtres sont supprimées ; les autres restent. Cette action est irréversible.",
-        "no_match_title": "Aucune notification ne correspond à ces filtres",
-        "no_match_title_query": "Aucune notification ne correspond à « {query} »",
-        "no_match_description": "La recherche porte sur les titres, les descriptions et les noms. Essayez un autre mot ou une autre catégorie, ou effacez les filtres.",
-        "search_short": "Rechercher…",
         "mark_all_read_done": "Toutes les notifications sont marquées comme lues",
         "delete_all_done": "Votre boîte de réception est vide"
       },
@@ -263,14 +239,10 @@
           "roles_hint_none": "Aucun rôle : il garde seulement ce que tout membre peut faire."
         },
         "column": {
-          "name": "Nom et prénom",
           "email": "Email",
           "roles": "Rôles",
           "tenant_owner": "Propriétaire",
           "joined_at": "Arrivée",
-          "created_at": "Date de création",
-          "updated_at": "Date de modification",
-          "connected": "Connecté",
           "member": "Membre",
           "last_active": "Dernière activité",
           "two_factor": "Deux facteurs"
@@ -284,14 +256,7 @@
           "roles": "Rôles attribués à l'utilisateur",
           "tenant_owner": "L'utilisateur a un accès complet",
           "joined_at": "Date à laquelle l'utilisateur a rejoint",
-          "created_at": "Date de création du compte utilisateur",
-          "updated_at": "Dernière modification",
-          "connected": "Statut de connexion de l'utilisateur",
           "last_active": "Dernière utilisation du tableau de bord par le membre"
-        },
-        "status": {
-          "online": "En ligne",
-          "offline": "Hors ligne"
         },
         "invite": {
           "button": "Inviter des membres",
@@ -303,12 +268,8 @@
           "already_member": "Déjà membre de cet espace",
           "too_many_emails": "Trop d’e-mails d’invitation au cours de la dernière heure. Réessayez plus tard.",
           "field": {
-            "email": "Adresse e-mail",
-            "firstname": "Prénom",
-            "lastname": "Nom",
             "name_description": "Facultatif. Ils pourront le modifier en rejoignant l’espace.",
             "roles": "Rôles",
-            "roles_description": "Rôles à attribuer à l'utilisateur invité",
             "language": "Langue de l’invitation",
             "tenant_owner": "Rendre propriétaire de l’espace",
             "tenant_owner_description": "Les propriétaires ont toutes les permissions, y compris la facturation, les rôles et le retrait de membres. Les rôles ci-dessus sont ignorés. Un espace peut avoir plusieurs propriétaires.",
@@ -318,15 +279,12 @@
             "name": "Nom"
           },
           "placeholder": {
-            "email": "utilisateur{'@'}exemple.com",
             "firstname": "Prénom",
             "lastname": "Nom",
-            "roles": "Sélectionner un ou plusieurs rôles",
             "emails": "Ajoutez des adresses, séparées par une virgule",
             "name": "Nicolas Petit"
           },
           "roles_required": "Au moins un rôle est requis lorsque l'utilisateur n'est pas propriétaire",
-          "header_button": "Inviter des membres",
           "partial_title": "Invitations envoyées : {sent}",
           "partial_description": "{count} adresse ignorée : déjà membre ou refusée. | {count} adresses ignorées : déjà membres ou refusées.",
           "roles_owner_hint": "Les propriétaires ont toutes les permissions : les rôles sont ignorés.",
@@ -425,8 +383,6 @@
           "owner": "Propriétaire",
           "language": "Langue",
           "status": "Statut",
-          "created_at": "Envoyée le",
-          "expires_at": "Expire le",
           "sent": "Envoyée",
           "expires": "Expire"
         },
@@ -444,10 +400,6 @@
           "resend_email_failed": "Invitation renouvelée, mais l'e-mail n'a pas pu être envoyé. Réessayez une fois l'envoi des e-mails rétabli.",
           "resend_confirm_title": "Renvoyer l’invitation à {email} ?",
           "resend_confirm_description": "Un nouveau lien est envoyé et le précédent cesse de fonctionner.",
-          "cancel": "Annuler l'invitation",
-          "cancel_success": "Invitation annulée avec succès",
-          "cancel_confirm_title": "Annuler l'invitation",
-          "cancel_confirm_description": "Êtes-vous sûr de vouloir annuler cette invitation ? Le lien d'invitation ne fonctionnera plus.",
           "copy_link": "Copier le lien",
           "copy_link_success": "Nouveau lien d’invitation copié. Les liens précédents ne fonctionnent plus",
           "edit": "Modifier l’invitation",
