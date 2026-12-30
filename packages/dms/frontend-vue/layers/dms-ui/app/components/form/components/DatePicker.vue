@@ -1,18 +1,13 @@
 <script setup lang="ts" generic="R extends boolean, M extends boolean">
 import { formatDate } from "#dms-core/app/utils/formatter";
-import { isObject, isString } from "#dms-core/app/utils/type-check";
+import type { isObject } from "#dms-core/app/utils/type-check";
 import { useUserRegionalPreferences } from "#dms-core/app/composables/user/useUserRegionalPreferences";
 import type {
   CalendarProps,
   CalendarSlots,
 } from "@nuxt/ui/components/Calendar.vue";
 import { useForwardPropsEmits } from "reka-ui";
-import {
-  parseDate,
-  fromDate,
-  toCalendarDate,
-  type CalendarDate,
-} from "@internationalized/date";
+import type { CalendarDate } from "@internationalized/date";
 import { useFormField } from "@nuxt/ui/composables/useFormField";
 import { useControlError } from "../../../composables/form/useControlError";
 import { toCalendarDay } from "../../../build/utils/calendarDay";
@@ -21,6 +16,15 @@ import {
   FIELD_TRIGGER_INVALID_CLASS,
   FIELD_TRIGGER_UI,
 } from "../../../build/utils/fieldTrigger";
+import {
+  type CalendarDateValue,
+  type EmittedCalendarValue,
+  convertCalendarModelValue,
+  convertToCalendarDate,
+  forwardCalendarModelValue,
+  isDateRangeValue,
+  toBoundDate,
+} from "./calendarValue";
 
 export interface DatePickerProps<
   R extends boolean,
@@ -44,39 +48,9 @@ export interface DatePickerProps<
   color?: CalendarProps<R, M>["color"] | "error";
 }
 
-interface StrictDateRange {
-  start: CalendarDate | undefined;
-  end: CalendarDate | undefined;
-}
-
-interface StringDateRange {
-  start: string | undefined;
-  end: string | undefined;
-}
-
-interface NativeDateRange {
-  start: Date | undefined;
-  end: Date | undefined;
-}
-
-type DateValue =
-  | CalendarDate
-  | StrictDateRange
-  | string
-  | (string | Date | CalendarDate)[]
-  | null
-  | undefined;
-
 const props = defineProps<DatePickerProps<R, M>>();
 const emits = defineEmits<{
-  "update:modelValue": [
-    value:
-      | string
-      | { start: string | undefined; end: string | undefined }
-      | string[]
-      | null
-      | undefined,
-  ];
+  "update:modelValue": [value: EmittedCalendarValue];
   "update:placeholder": [date: CalendarDate];
   "update:startValue": [date: CalendarDate | undefined];
 }>();
@@ -94,63 +68,14 @@ const DATE_LABEL_FORMAT: Intl.DateTimeFormatOptions = {
 
 const modelValue = defineModel<string | undefined | null>();
 
-function convertIsoStringToCalendarDate(value: string): CalendarDate {
-  const [date = value] = value.split("T");
-  return parseDate(date);
-}
-
-function convertToCalendarDate(
-  value: string | Date | CalendarDate,
-): CalendarDate;
-function convertToCalendarDate(
-  value: string | Date | CalendarDate | undefined,
-): CalendarDate | undefined;
-function convertToCalendarDate(
-  value: string | Date | CalendarDate | undefined,
-): CalendarDate | undefined {
-  if (isString(value)) {
-    return convertIsoStringToCalendarDate(value);
-  }
-  if (value instanceof Date) {
-    return toCalendarDate(fromDate(value, "UTC"));
-  }
-  return value;
-}
-
-function convertDateRangeValue(
-  rangeValue: StringDateRange | StrictDateRange | NativeDateRange,
-): StrictDateRange {
-  return {
-    start: convertToCalendarDate(rangeValue.start),
-    end: convertToCalendarDate(rangeValue.end),
-  };
-}
-
-function isDateRangeValue(
-  value: Parameters<typeof isObject>[0],
-): value is StringDateRange | StrictDateRange | NativeDateRange {
-  return (
-    isObject(value) && value !== null && "start" in value && "end" in value
-  );
-}
-
-function convertModelValue(value: DateValue): DateValue {
+function convertModelValue(value: CalendarDateValue): CalendarDateValue {
   if (props.range && Array.isArray(value)) {
     return {
       start: convertToCalendarDate(value[0]),
       end: convertToCalendarDate(value[1]),
     };
   }
-  if (isString(value)) {
-    return convertIsoStringToCalendarDate(value);
-  }
-  if (isDateRangeValue(value)) {
-    return convertDateRangeValue(value);
-  }
-  if (Array.isArray(value)) {
-    return value.map((entry) => convertToCalendarDate(entry));
-  }
-  return value;
+  return convertCalendarModelValue(value);
 }
 
 const {
@@ -179,7 +104,7 @@ function trackRangePick(value: Parameters<typeof forwardEmit>[1]): void {
 }
 
 /** Ends the pick under way once the form puts another value back (Discard). */
-function dropStalePick(value: DateValue): void {
+function dropStalePick(value: CalendarDateValue): void {
   const range = convertModelValue(value);
   if (isDateRangeValue(range) && range.start && !range.end) return;
   isHalfPicked = false;
@@ -205,10 +130,6 @@ function onPickerToggle(open: boolean): void {
   if (open) return;
   if (props.range && isHalfPicked) report(RANGE_INCOMPLETE);
   emitFormBlur();
-}
-
-function toBoundDate(value: string | undefined): CalendarDate | undefined {
-  return value ? convertIsoStringToCalendarDate(value) : undefined;
 }
 
 const convertedProps = computed(() => {
@@ -244,30 +165,11 @@ const wrappedEmits = (event: EmitEvent, value: EmitValue) => {
   }
 };
 
-function forwardModelValue(value: EmitValue): void {
-  if (value === null || value === undefined || isString(value)) {
-    emits("update:modelValue", value);
-  } else if (Array.isArray(value)) {
-    const isoStrings = value.map((date) => date.toString());
-    emits("update:modelValue", isoStrings);
-  } else if (
-    isObject(value) &&
-    "year" in value &&
-    "month" in value &&
-    "day" in value
-  ) {
-    const isoString = value.toString();
-    emits("update:modelValue", isoString);
-  } else if (isObject(value) && "start" in value && "end" in value) {
-    const startIso = value.start?.toString();
-    const endIso = value.end?.toString();
-    emits("update:modelValue", { start: startIso, end: endIso });
-  }
-}
-
 function forwardEmit(event: EmitEvent, value: EmitValue): void {
   if (event === "update:modelValue") {
-    forwardModelValue(value);
+    forwardCalendarModelValue(value, (next) =>
+      emits("update:modelValue", next),
+    );
     return;
   }
   const day = toCalendarDay(value);

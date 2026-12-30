@@ -5,7 +5,10 @@ import DmsBlockActions, {
   type BlockAction,
 } from "../../build/components/blocks/BlockActions.vue";
 import DmsRowSkeleton from "../../build/components/skeleton/RowSkeleton.vue";
-import { useBlockItems } from "../../build/composables/blocks/useBlockItems";
+import {
+  type BlockItemsSourceProps,
+  useBlockItemsFromProps,
+} from "../blocks/blockItemsProps";
 import { formatRelativeTime } from "#dms-core/app/utils/formatter";
 import {
   type ActivityFeedDay,
@@ -21,7 +24,8 @@ import DmsBlockStatus, {
   type BlockEmptyText,
 } from "../../build/components/blocks/BlockStatus.vue";
 
-interface ActivityFeedProps extends Partial<DefaultComponentProps> {
+interface ActivityFeedProps
+  extends Partial<DefaultComponentProps>, BlockItemsSourceProps {
   /** Eyebrow title of the card head ("Activity"). */
   title?: string;
   /** Count chip beside the title; a `count` the source answers wins. */
@@ -30,15 +34,6 @@ interface ActivityFeedProps extends Partial<DefaultComponentProps> {
   badge?: BlockText;
   /** Entries shown when no data source is set. */
   items?: ActivityFeedItem[];
-  /** Endpoint answering `{ items }`, newest first. */
-  fetchUrl?: string;
-  fetchUrlMethod?: string;
-  /** Off, a server render leaves `fetchUrl` to the browser. */
-  fetchOnServer?: boolean;
-  /** Id of the PeriodSelector the data follows. */
-  periodScope?: string;
-  /** Topics whose events make the block read `fetchUrl` again. */
-  realtimeTopic?: string | string[];
   /**
    * Files the entries under day separators ("Today · Sep 29") with their
    * time; off, each entry shows how long ago it happened.
@@ -101,17 +96,7 @@ const {
   notFound,
   refresh,
   itemAttrs,
-} = useBlockItems<ActivityFeedItem>({
-  items: () => props.items,
-  fetchUrl: props.fetchUrl,
-  fetchUrlMethod: props.fetchUrlMethod,
-  fetchOnServer: props.fetchOnServer,
-  periodScope: props.periodScope,
-  realtimeTopic: props.realtimeTopic,
-  routeParams: () => props.routeParams,
-  watchActions: props.watchActions,
-  componentId: props.componentId,
-});
+} = useBlockItemsFromProps<ActivityFeedItem>(props);
 
 const listIndexes = computed(
   () => new Map(list.value.map((item, index) => [item, index])),
@@ -313,20 +298,11 @@ const wrapperProps = computed(() =>
         :not-found="notFound"
       />
 
-      <DmsEmptyState
+      <DmsBlockStatus
         v-else-if="!entries.length"
-        icon="i-ph-tray"
-        size="sm"
-        :title="
-          props.empty
-            ? processI18n(props.empty.title)
-            : t('dms.activity_feed.empty_title')
-        "
-        :description="
-          props.empty?.description
-            ? processI18n(props.empty.description)
-            : undefined
-        "
+        state="empty"
+        :card="false"
+        :empty="props.empty ?? { title: t('dms.activity_feed.empty_title') }"
       />
 
       <div v-else class="py-1">

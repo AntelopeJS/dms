@@ -165,21 +165,25 @@ const cardUi = atomTheme("card", DMS_CARD)();
 <template>
   <component
     :is="rootTag"
-    v-if="isJoined"
     :role="rootRole"
-    :class="cardUi.root({ class: '@container overflow-hidden' })"
-    v-bind="atomMarker({ card: 'default' })"
+    :class="
+      isJoined
+        ? cardUi.root({ class: '@container overflow-hidden' })
+        : '@container'
+    "
+    v-bind="isJoined ? atomMarker({ card: 'default' }) : {}"
     :aria-label="props.label"
     :aria-busy="props.loading || undefined"
   >
-    <div class="-ms-px -mt-px grid" :class="columnClass">
+    <div :class="[isJoined ? '-ms-px -mt-px grid' : 'grid gap-3', columnClass]">
       <template v-if="showPlaceholders">
         <DmsStatCell
           v-for="index in props.skeletonCount"
           :key="index"
-          size="sm"
+          :size="isJoined ? 'sm' : undefined"
           placeholder
-          :class="JOINED_HAIRLINES"
+          :stack="!isJoined"
+          :class="isJoined && JOINED_HAIRLINES"
         />
       </template>
       <template v-else>
@@ -192,46 +196,11 @@ const cardUi = atomTheme("card", DMS_CARD)();
           :detail="item.detail"
           :detail-tone="item.detailTone"
           :to="pageLink(item.to)"
-          size="sm"
+          :size="isJoined ? 'sm' : undefined"
           :tone="wellTone(item)"
           :loading="props.loading"
-          :class="JOINED_HAIRLINES"
-          v-bind="props.itemAttrs?.(index)"
-        />
-      </template>
-    </div>
-  </component>
-
-  <component
-    :is="rootTag"
-    v-else
-    class="@container"
-    :role="rootRole"
-    :aria-label="props.label"
-    :aria-busy="props.loading || undefined"
-  >
-    <div class="grid gap-3" :class="columnClass">
-      <template v-if="showPlaceholders">
-        <DmsStatCell
-          v-for="index in props.skeletonCount"
-          :key="index"
-          placeholder
-          stack
-        />
-      </template>
-      <template v-else>
-        <DmsStatCell
-          v-for="(item, index) in props.items"
-          :key="keyOf(item, index)"
-          :eyebrow="item.eyebrow"
-          :value="item.value"
-          :icon="item.icon"
-          :detail="item.detail"
-          :detail-tone="item.detailTone"
-          :to="pageLink(item.to)"
-          :tone="wellTone(item)"
-          :loading="props.loading"
-          stack
+          :stack="!isJoined"
+          :class="isJoined && JOINED_HAIRLINES"
           v-bind="props.itemAttrs?.(index)"
         />
       </template>

@@ -10,7 +10,7 @@ import { useWatchSource } from "../../build/composables/blocks/useWatchSource";
 import DmsBlockStatus from "../../build/components/blocks/BlockStatus.vue";
 
 import { useDefaultCurrency } from "#dms-core/app/composables/useDefaultCurrency";
-import { currencyCodeOf, type MoneyUnit } from "#dms-core/app/utils/money";
+import { currencyCodeOf } from "#dms-core/app/utils/money";
 import { useChartFetch } from "../../composables/chart/useChartFetch";
 import {
   ABSENT_VALUE_TEXT,
@@ -24,30 +24,18 @@ import {
   NESTED_CHART_INJECT_KEY,
   type ChartCardResponse,
   type ChartSeries,
+  type FigureCardProps,
   type NestedChartContext,
-  type ValueFormat,
-  type ValuePrecision,
 } from "../../composables/chart/types";
-import type { DefaultComponentProps } from "../../../../dms-core/app/types/component";
 import {
   drawableSeries,
   responseSeries,
 } from "../../build/composables/chart/groupPoints";
 
-interface Props extends DefaultComponentProps {
+interface Props extends FigureCardProps {
   title: string;
   description?: string;
   icon?: string;
-  fetchUrl?: string;
-  fetchUrlMethod?: string;
-  periodScope?: string;
-  realtimeTopic?: string | string[];
-  valueFormat?: ValueFormat;
-  /** ISO 4217 code of an amount; defaults to the project's currency. */
-  currencyCode?: string;
-  /** How an amount is stored with `valueFormat: "currency"`: minor units unless `"major"`. */
-  unit?: MoneyUnit;
-  valuePrecision?: ValuePrecision;
   showDelta?: boolean;
   /** A rising value is the bad outcome: the delta's colours swap. */
   invert?: boolean;

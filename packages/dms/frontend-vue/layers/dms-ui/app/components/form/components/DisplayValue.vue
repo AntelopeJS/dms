@@ -73,7 +73,6 @@ const isNumeric = computed(() => NUMERIC_TYPE_IDS.has(props.type ?? ""));
     :is="dedicatedComponent"
     v-else-if="dedicatedComponent"
     :model-value="modelValue"
-    v-bind="$attrs"
   />
 
   <div

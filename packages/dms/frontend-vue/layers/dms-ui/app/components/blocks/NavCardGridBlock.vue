@@ -13,7 +13,10 @@ import DmsPermissionVeil from "../../build/components/permission/PermissionVeil.
 import DmsBlockStatus, {
   type BlockEmptyText,
 } from "../../build/components/blocks/BlockStatus.vue";
-import { useBlockItems } from "../../build/composables/blocks/useBlockItems";
+import {
+  type BlockItemsSourceProps,
+  useBlockItemsFromProps,
+} from "./blockItemsProps";
 import type { IconWellTone } from "../icon-well/IconWell.vue";
 import type { Tone } from "#dms-core/app/types/tone";
 import { useComposedText } from "../../../../dms-core/app/composables/translation/useComposedText";
@@ -36,7 +39,8 @@ interface NavCardGridItem {
   badgeTone?: Tone;
 }
 
-interface NavCardGridBlockProps extends DefaultComponentProps {
+interface NavCardGridBlockProps
+  extends DefaultComponentProps, BlockItemsSourceProps {
   items?: NavCardGridItem[];
   /**
    * Full id of a category: a card per page of it the viewer can open, with
@@ -48,14 +52,6 @@ interface NavCardGridBlockProps extends DefaultComponentProps {
   /** Section title above the grid. */
   title?: string;
   description?: string;
-  fetchUrl?: string;
-  fetchUrlMethod?: string;
-  /** Off, a server render leaves `fetchUrl` to the browser. */
-  fetchOnServer?: boolean;
-  /** Id of the PeriodSelector the data follows. */
-  periodScope?: string;
-  /** Topics whose events make the block read `fetchUrl` again. */
-  realtimeTopic?: string | string[];
   /** Shown when there is nothing to list. */
   empty?: BlockEmptyText;
   /**
@@ -89,17 +85,7 @@ const {
   notFound,
   refresh,
   itemAttrs,
-} = useBlockItems<NavCardGridItem>({
-  items: () => props.items,
-  fetchUrl: props.fetchUrl,
-  fetchUrlMethod: props.fetchUrlMethod,
-  fetchOnServer: props.fetchOnServer,
-  periodScope: props.periodScope,
-  realtimeTopic: props.realtimeTopic,
-  routeParams: () => props.routeParams,
-  watchActions: props.watchActions,
-  componentId: props.componentId,
-});
+} = useBlockItemsFromProps<NavCardGridItem>(props);
 
 const columnCount = computed(() =>
   Math.min(MAX_COLUMNS, Math.max(1, Math.round(props.columns))),

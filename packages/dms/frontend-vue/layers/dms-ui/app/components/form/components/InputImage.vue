@@ -6,8 +6,9 @@ import { FORM_FIELD_LOADING_KEY } from "../../../composables/form/types/field-lo
 import type { PresignResponse } from "../../../composables/form/useUploadWithProgress";
 import { useKeyboardPlatform } from "../../../composables/global/keyboardPlatform";
 import {
+  checkFileConstraints,
+  type FileConstraintViolation,
   type FileFieldConstraints,
-  matchMimetype,
 } from "../../../utils/fileConstraints";
 import {
   type ImageResizeBounds,
@@ -162,21 +163,12 @@ const emitValue = () => {
   emitFormChange();
 };
 
-const isAcceptedFile = (file: File): boolean => {
-  if (!file.type.startsWith("image/")) return false;
-  const mimetypes = props.constraints?.allowedMimetypes;
-  if (!mimetypes?.length) return true;
-  return mimetypes.some((pattern) => matchMimetype(file.type, pattern));
-};
-
-const isWithinSizeLimit = (file: File): boolean => {
-  const maxSize = props.constraints?.maxSize;
-  return !maxSize || file.size <= maxSize;
-};
-
-/** With resize bounds, the cap applies to the output rather than the picked file. */
-const isAdmissibleSize = (file: File): boolean =>
-  !!props.resize || isWithinSizeLimit(file);
+const imageViolation = (
+  file: File,
+  constraints: ImageConstraints | undefined,
+): FileConstraintViolation | null =>
+  checkFileConstraints(file, constraints) ??
+  (file.type.startsWith("image/") ? null : "mimetype");
 
 const prepareUploadFile = (file: File): Promise<File> =>
   props.resize
@@ -195,7 +187,7 @@ const runUpload = async (item: GalleryItem) => {
 
   try {
     const uploadFile = await prepareUploadFile(item.file);
-    if (!isWithinSizeLimit(uploadFile)) {
+    if (checkFileConstraints(uploadFile, props.constraints) === "size") {
       notifyRejected(uploadFile, "size");
       item.status = "error";
       return;
@@ -257,12 +249,14 @@ const addFiles = (files: FileList | File[] | null) => {
   if (props.disabled || !files?.length) return;
   rejections.value = [];
 
+  const pickConstraints = props.resize
+    ? { ...props.constraints, maxSize: undefined }
+    : props.constraints;
   const accepted: File[] = [];
   for (const file of Array.from(files)) {
-    if (!isAdmissibleSize(file)) {
-      notifyRejected(file, "size");
-    } else if (!isAcceptedFile(file)) {
-      notifyRejected(file, "mimetype");
+    const violation = imageViolation(file, pickConstraints);
+    if (violation) {
+      notifyRejected(file, violation);
     } else {
       accepted.push(file);
     }
