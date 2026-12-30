@@ -6,23 +6,12 @@ import {
   importFigma,
   resolveDesign,
 } from "../dist/index.js";
-import { designOf, fixtureFiles, issuesOf } from "./helpers/designs.mjs";
+import { cssAt, designOf, fixtureFiles, issuesOf } from "./helpers/designs.mjs";
+import { plugin } from "./helpers/import-sources.mjs";
 
 const HARBOR = fixtureFiles("imports/figma-native/harbor");
 const LANTERN = fixtureFiles("imports/figma-native/lantern");
 const REST = fixtureFiles("imports/figma-api-2024");
-
-/**
- * @param {Record<string, string>} files
- * @param {"light" | "dark"} theme
- * @param {"normal" | "increased"} contrast
- * @param {string} path
- */
-const cssAt = (files, theme, contrast, path) => {
-  const design = designOf(files);
-  assert.ok(design !== undefined);
-  return resolveDesign([design], { theme, contrast }).get(path)?.css;
-};
 
 /**
  * @param {Record<string, Record<string, string>>} modes
@@ -59,10 +48,10 @@ await test("a native export's Light, Dark and high-contrast modes become the DMS
 
 await test("each mode's value reaches its input once applied, high contrast included, through the resolver's two independent axes; an apply that gives dark the light high-contrast value fails it", () => {
   const files = applyImport(importFigma(HARBOR));
-  assert.equal(cssAt(files, "light", "normal", "ui.text"), "#1b2830");
-  assert.equal(cssAt(files, "dark", "normal", "ui.text"), "#e3ecf1");
-  assert.equal(cssAt(files, "light", "increased", "ui.text"), "#000000");
-  assert.equal(cssAt(files, "dark", "increased", "ui.text"), "#ffffff");
+  assert.equal(cssAt(files, "light", "ui.text"), "#1b2830");
+  assert.equal(cssAt(files, "dark", "ui.text"), "#e3ecf1");
+  assert.equal(cssAt(files, "light", "ui.text", "increased"), "#000000");
+  assert.equal(cssAt(files, "dark", "ui.text", "increased"), "#ffffff");
 });
 
 await test("names outside a known table get a scored guess, a family and a level near 0.7, a family alone lower, and no two rows take one variable; an import that maps Ink/Soft to ui.text or gives a guess full confidence fails it", () => {
@@ -107,7 +96,7 @@ await test("a string variable and an IC mode name read as Figma writes them: the
   ]);
   const files = applyImport(proposal);
   assert.equal(
-    cssAt(files, "light", "increased", "ui.text-muted"),
+    cssAt(files, "light", "ui.text-muted", "increased"),
     "rgb(58 62 72 / 0.8)",
   );
 });
@@ -132,11 +121,7 @@ await test("an alias follows its target across groups and modes, and an alias to
 });
 
 await test('a plugin\'s single-file export applies under every input, its color strings and numbers read with a note, and values of the wrong type are left out; an import that forces it into light or keeps "Inter" as a length fails it', () => {
-  const harbor = importFigma(
-    fixtureFiles("imports/figma-plugin").filter(
-      (file) => file.name === "harbor.json",
-    ),
-  );
+  const harbor = importFigma(plugin("harbor.json"));
   assert.ok(
     harbor.rows.every((row) => Object.keys(row.values).join() === "base"),
   );
@@ -175,7 +160,7 @@ await test("REST API files name their collection and mode: a collection without 
     row: "color/gray/900",
   });
   const files = applyImport(proposal);
-  assert.equal(cssAt(files, "dark", "normal", "ui.border"), "#eedeff");
+  assert.equal(cssAt(files, "dark", "ui.border"), "#eedeff");
 });
 
 await test("Material 3 names map through its table: primary, secondary and error become roles, surfaces and text the DMS variables, at full confidence; an import that scores them as guesses fails it", () => {
@@ -258,12 +243,7 @@ await test("a blank name in a list of font families is left out of the stack, an
       },
     ]);
   assert.equal(
-    cssAt(
-      applyImport(importFamilies(["Inter", " "])),
-      "light",
-      "normal",
-      "font.sans",
-    ),
+    cssAt(applyImport(importFamilies(["Inter", " "])), "light", "font.sans"),
     '"Inter", sans-serif',
   );
   const blank = importFamilies([""]);

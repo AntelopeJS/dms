@@ -1,36 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  compileDesign,
-  dmsDefaultDesign,
-  floatingSurfaceTexts,
-  SETTING_CHOICES,
-} from "../dist/index.js";
+import { floatingSurfaceTexts, SETTING_CHOICES } from "../dist/index.js";
 import { wcagContrast } from "./helpers/contrast.mjs";
-import { blockOf, issuesOf, srgb, tokensDesign } from "./helpers/designs.mjs";
-
-const dms = dmsDefaultDesign();
-
-/**
- * @param {Record<string, unknown>} [components]
- * @param {object} [base]
- */
-const compiledWith = (components = {}, base = {}) =>
-  compileDesign(
-    [...dms.sources, tokensDesign({ base, theme: { components } })],
-    dms,
-  );
+import {
+  blockOf,
+  compiledWith,
+  cssValues,
+  issuesOf,
+  srgb,
+  valueSets,
+} from "./helpers/designs.mjs";
 
 const compiled = compiledWith();
-
-/** @param {import("../dist/index.js").CompiledDesign} result */
-const valueSets = ({ resolved, increasedContrast }) =>
-  /** @type {const} */ ([
-    ["light", resolved.light],
-    ["dark", resolved.dark],
-    ["light at increased contrast", increasedContrast.light],
-    ["dark at increased contrast", increasedContrast.dark],
-  ]);
 
 const mixed = (/** @type {string} */ colour, /** @type {number} */ share) =>
   `color-mix(in srgb, ${colour} ${share}%, transparent)`;
@@ -80,16 +61,6 @@ const SURFACE_VARIABLES = [
   ...Object.keys(TRANSLUCENCY.opaque),
   "--dms-surface-backdrop",
 ];
-
-/**
- * @param {import("../dist/index.js").CompiledDesign} result
- * @param {string} selector
- * @param {readonly string[]} names
- */
-const cssValues = ({ css }, selector, names) => {
-  const block = blockOf(css, selector);
-  return names.map((name) => block.get(name));
-};
 
 await test("each translucency writes its eight formulas, the same text in light and dark, as the table says; a card that keeps another share, a popover that keeps the card's, a header that keeps the card's, a sidebar mixed over the page colour or a value that writes only some of the variables fails it", () => {
   const names = Object.keys(TRANSLUCENCY.opaque);

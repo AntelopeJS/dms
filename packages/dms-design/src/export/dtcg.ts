@@ -1,6 +1,6 @@
 import { DesignError } from "../design-error";
 import { THEME_FILE } from "../envelope";
-import { type DesignFiles, RESOLVER_FILE } from "../import/apply";
+import { type DesignFiles, jsonText, RESOLVER_FILE } from "../import/apply";
 import { parseFile } from "../import/dtcg-tree";
 import { isJsonList } from "../import/json-values";
 import { refuseLongSource } from "../import/proposal";
@@ -20,10 +20,6 @@ import { compact } from "../token-json";
 export const EXPORT_EXTENSION = "com.antelopejs.dms";
 
 const FILES = "com.antelopejs.dms.files";
-
-function jsonText(value: JsonValue): string {
-  return `${JSON.stringify(value, null, 2)}\n`;
-}
 
 function objectAt(value: JsonObject, key: string): JsonObject {
   const child = property(value, key);

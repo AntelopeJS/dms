@@ -8,19 +8,9 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { RuleTester } from "eslint";
 import dms, { variablesDeclaredIn } from "../src/index.mjs";
-import { VUE_OPTIONS, fails, passes } from "./helpers.mjs";
+import { css, fails, passes, unknown, vue } from "./helpers.mjs";
 
-/**
- * @param {string} name
- * @returns {string} The message of an unknown variable.
- */
-const unknown = (name) =>
-  `'${name}' is no variable of the design: use a token such as --ui-primary, or add it to design/.`;
-
-const vue = new RuleTester({ languageOptions: VUE_OPTIONS });
-const css = new RuleTester({ plugins: { dms }, language: "dms/css" });
 const rule = dms.rules["no-unknown-variable"];
 
 vue.run("no-unknown-variable in a template", rule, {

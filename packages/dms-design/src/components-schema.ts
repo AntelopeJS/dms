@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ROLES } from "./axes";
+import { isRole, ROLES } from "./axes";
 import {
   type AtomSettingKey,
   atomOf,
@@ -26,8 +26,6 @@ function settingValues(
   if (isChoiceKey(key)) return SETTING_CHOICES[key];
   return SETTING_STEPS[key];
 }
-
-const isRole = (name: string): boolean => ROLES.some((role) => role === name);
 
 function isScopeOf(atom: ComponentAtom, scope: string): boolean {
   if (scope === EVERY_INSTANCE) return true;

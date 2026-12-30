@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { DESIGN_VARIABLES } from "./design-variables.mjs";
+import { DESIGN_VARIABLES, isNames } from "./design-variables.mjs";
+import { isRecord } from "./exemptions.mjs";
 
 const DECLARED =
   /(?<![\w-])(--[\w-]+)['"]?\s*:|['"`](--[\w-]+)['"`]|@property\s+(--[\w-]+)/g;
@@ -14,37 +15,13 @@ const matchers = new WeakMap();
 const declaredByFile = new WeakMap();
 
 /**
- * @param {unknown} value
- * @returns {value is string} Whether `value` is a string.
- */
-function isString(value) {
-  return typeof value === "string";
-}
-
-/**
- * @param {unknown} value
- * @returns {value is Record<string, unknown>} Whether `value` is an object.
- */
-function isRecord(value) {
-  return typeof value === "object" && value !== null;
-}
-
-/**
- * @param {unknown} value
- * @returns {value is string[]} Whether `value` is a list of strings.
- */
-function isStringList(value) {
-  return Array.isArray(value) && value.every(isString);
-}
-
-/**
  * @param {unknown} settings The shared settings of a lint run.
  * @returns {readonly string[]} The names `settings.dms.variables` lists.
  */
 export function variableSettings(settings) {
   const dms = isRecord(settings) ? settings.dms : undefined;
   const variables = isRecord(dms) ? dms.variables : undefined;
-  return isStringList(variables) ? variables : [];
+  return isNames(variables) ? variables : [];
 }
 
 /**

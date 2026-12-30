@@ -1,9 +1,5 @@
-import { RuleTester } from "eslint";
 import dms from "../src/index.mjs";
-import { TEXT, TYPE, VUE_OPTIONS } from "./helpers.mjs";
-
-const vue = new RuleTester({ languageOptions: VUE_OPTIONS });
-const css = new RuleTester({ plugins: { dms }, language: "dms/css" });
+import { TEXT, TYPE, css, vue } from "./helpers.mjs";
 
 const WEIGHT_VARIABLE = "var(--font-weight-semibold)";
 const OFF_SCALE = `font: ${WEIGHT_VARIABLE} 9.5px/1.5 Inter`;
@@ -82,9 +78,7 @@ for (const { context, filename, wrap } of CONTEXTS) {
         {
           name: "a variable weight and a variable size, with a line height on the scale",
           filename,
-          code: wrap(
-            `font: ${WEIGHT_VARIABLE} var(--text-sm)/var(--leading-normal) Inter`,
-          ),
+          code: wrap(BOTH_VARIABLES),
         },
       ],
       invalid: [

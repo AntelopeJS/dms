@@ -72,6 +72,31 @@ export const CONTEXT_FALLBACKS: Readonly<
   "dark-increased": ["dark-increased", "dark", "base"],
 };
 
+export const SEED_CONTEXTS: readonly ImportContext[] = [
+  "light",
+  "dark",
+  "light-increased",
+  "dark-increased",
+];
+
+export function literalIn(
+  rows: ReadonlyMap<string, ImportRow>,
+  id: string,
+  context: ImportContext,
+  hops = 0,
+): TypedValue | undefined {
+  const row = rows.get(id);
+  if (row === undefined || hops > MAX_DEPTH) return undefined;
+  for (const fallback of CONTEXT_FALLBACKS[context]) {
+    const value = row.values[fallback];
+    if (value === undefined) continue;
+    return value.kind === "literal"
+      ? value.value
+      : literalIn(rows, value.row, context, hops + 1);
+  }
+  return undefined;
+}
+
 export function reaches(
   values: Readonly<Partial<Record<ImportContext, ImportValue>>>,
   context: ImportContext,

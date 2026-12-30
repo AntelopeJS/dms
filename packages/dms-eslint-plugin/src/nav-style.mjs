@@ -37,8 +37,7 @@ const ACTIVE_VARIABLES =
  * @returns {boolean} Whether the file draws the navigation menu or the sidebar: it sits under `components/navigation/` or its name holds `Sidebar`.
  */
 export function isNavigationFile(filename) {
-  const name = filename.split(/[\\/]/).pop() ?? filename;
-  return NAVIGATION_FILE.test(filename) || SIDEBAR_FILE.test(name);
+  return NAVIGATION_FILE.test(filename) || isSidebarFile(filename);
 }
 
 /**

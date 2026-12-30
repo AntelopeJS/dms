@@ -5,8 +5,8 @@ import {
   type JsonValue,
   property,
 } from "../json";
-import { LITERAL_SCHEMAS, type TokenType } from "../token-values";
-import { Collector, type Placement } from "./collect";
+import { LITERAL_SCHEMAS } from "../token-values";
+import { Collector } from "./collect";
 import { FALLBACK_NOTE, parseFamilies, withGenericFamily } from "./css-text";
 import { type FoundToken, parseFile, walkTokens } from "./dtcg-tree";
 import {
@@ -22,7 +22,7 @@ import {
   type ImportProposal,
   refuseLongSource,
 } from "./proposal";
-import { paletteStep, Placer, recognize } from "./targets";
+import { Placer, recognize } from "./targets";
 
 /** A file an import reads: its name, a path that may hold folders, and its text. */
 export interface ImportFile {
@@ -285,15 +285,9 @@ export function importFigma(files: readonly ImportFile[]): ImportProposal {
     }
   }
   const placer = new Placer(recognize(owners.keys()));
-  const place = (id: string, type: TokenType): Placement => {
-    const known = placer.known(id, id);
-    if (known !== undefined) return known;
-    const step = type === "color" ? paletteStep(id.split("/")) : undefined;
-    return step === undefined
-      ? placer.guess(id, id, type)
-      : placer.palette(step);
-  };
-  const { rows, leftovers } = collector.rows(place);
+  const { rows, leftovers } = collector.rows((id, type) =>
+    placer.place(id, type, "/"),
+  );
   return {
     format: "figma",
     vocabulary: placer.vocabulary,

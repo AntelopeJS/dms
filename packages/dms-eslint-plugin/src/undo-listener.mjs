@@ -22,7 +22,7 @@ const TOKEN = /\S+/g;
  * @param {TemplateAttribute | TemplateDirective} attribute
  * @returns {string | undefined} The name a static attribute or a `:name` binding sets, or undefined for a dynamic argument.
  */
-function attributeName(attribute) {
+export function attributeName(attribute) {
   if (!attribute.directive) return attribute.key.name;
   const { name, argument } = attribute.key;
   if (name.name !== "bind" || argument?.type !== "VIdentifier")

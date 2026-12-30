@@ -1,3 +1,5 @@
+import { isNode } from "./class-flow.mjs";
+import { isString } from "./exemptions.mjs";
 import { wrapsExpression } from "./style-expressions.mjs";
 
 /**
@@ -23,27 +25,6 @@ const FUNCTIONS = new Set([
   "ArrowFunctionExpression",
 ]);
 const SKIPPED_KEYS = new Set(["parent", "loc", "range", "tokens", "comments"]);
-
-/**
- * @param {unknown} value
- * @returns {value is string} Whether `value` is a string.
- */
-function isString(value) {
-  return typeof value === "string";
-}
-
-/**
- * @param {unknown} value
- * @returns {value is { type: string }} Whether `value` is a syntax tree node.
- */
-function isNode(value) {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    "type" in value &&
-    isString(value.type)
-  );
-}
 
 /**
  * @param {object} node

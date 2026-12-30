@@ -1,4 +1,5 @@
 import { parseCssColor } from "../css-color";
+import { splitTopLevel } from "../css-split";
 import type {
   CubicBezierValue,
   DimensionValue,
@@ -9,31 +10,6 @@ import type {
 const NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/iu;
 const LENGTH = /^([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)(px|rem)?$/iu;
 const DURATION = /^([+-]?(?:\d+(?:\.\d*)?|\.\d+))(ms|s)$/iu;
-
-function splitTopLevel(text: string, separator: RegExp): string[] {
-  const parts: string[] = [];
-  let depth = 0;
-  let quote = "";
-  let current = "";
-  for (const character of text) {
-    if (quote !== "") {
-      if (character === quote) quote = "";
-    } else if (character === '"' || character === "'") {
-      quote = character;
-    } else if (character === "(") {
-      depth++;
-    } else if (character === ")") {
-      depth--;
-    } else if (depth === 0 && separator.test(character)) {
-      if (current.trim() !== "") parts.push(current.trim());
-      current = "";
-      continue;
-    }
-    current += character;
-  }
-  if (current.trim() !== "") parts.push(current.trim());
-  return parts;
-}
 
 function finite(number: string): number | undefined {
   const value = Number(number);

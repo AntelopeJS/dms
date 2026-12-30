@@ -3,7 +3,13 @@ import test from "node:test";
 import { compileDesign, dmsDefaultDesign } from "../dist/index.js";
 import { contextValues } from "./helpers/cascade.mjs";
 import { wcagContrast } from "./helpers/contrast.mjs";
-import { blockOf, issuesOf, srgb, tokensDesign } from "./helpers/designs.mjs";
+import {
+  blockOf,
+  issuesOf,
+  palette,
+  srgb,
+  tokensDesign,
+} from "./helpers/designs.mjs";
 
 const STEPS = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
 
@@ -172,9 +178,7 @@ await test("the DMS default keeps its inks where they read, and takes black on t
 
 await test("when neither end of the role's palette reads on its fill, the ink is black or white, whichever reads better, always at 4.5:1 or more; a compiler that keeps the best palette ink below AA fails it", () => {
   const dms = dmsDefaultDesign();
-  const grey = Object.fromEntries(
-    STEPS.map((step) => [step, { $type: "color", $value: srgb("#777777") }]),
-  );
+  const grey = palette(() => "#777777");
   const { css, resolved } = compileDesign([...dms.sources, brand(grey)], dms);
   assert.equal(contextValues(css, "--dms-accent-on-fill").light, "#000000");
   assert.ok(

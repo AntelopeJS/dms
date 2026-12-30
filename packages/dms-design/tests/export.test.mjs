@@ -3,7 +3,6 @@ import test from "node:test";
 import {
   applyImport,
   compileDesign,
-  dmsDefaultDesign,
   EXPORT_EXTENSION,
   exportDtcg,
   importDtcg,
@@ -17,6 +16,8 @@ import {
   fixtureFolder,
   fixtureReader,
   issuesOf,
+  maisonOcre,
+  overDefault,
 } from "./helpers/designs.mjs";
 import { IMPORT_SOURCES } from "./helpers/import-sources.mjs";
 
@@ -110,21 +111,9 @@ await test("a design system without theme.json has nothing to export, a broken o
   assert.equal(issues[0]?.file, "missing.json");
 });
 
-/** @param {import("../dist/index.js").DesignSource[]} project */
-const compiledOverDefault = (project) => {
-  const dms = dmsDefaultDesign();
-  return compileDesign([...dms.sources, ...project], dms);
-};
-
-const maisonOcre = () => {
-  const design = readDesign(fixtureFolder("maison-ocre"));
-  assert.ok(design !== undefined);
-  return design;
-};
-
 await test("DESIGN.md names the brand, quotes the vision and gives each role's palette, the project's over the DMS default's; a DESIGN.md that drops the vision or a role fails it", () => {
   const design = maisonOcre();
-  const markdown = renderDesignMarkdown(compiledOverDefault([design]));
+  const markdown = renderDesignMarkdown(overDefault(design));
   assert.ok(markdown.startsWith("# Maison Ocre\n"));
   assert.ok(markdown.includes(`${design.vision?.trim()}\n`));
   assert.ok(markdown.includes("| primary | terracotta |"));
@@ -132,7 +121,7 @@ await test("DESIGN.md names the brand, quotes the vision and gives each role's p
 });
 
 await test("DESIGN.md lists every public variable of the compiled design system and no other, without values; a DESIGN.md that shows an internal variable or a hex fails it", () => {
-  const compiled = compiledOverDefault([maisonOcre()]);
+  const compiled = overDefault(maisonOcre());
   const markdown = renderDesignMarkdown(compiled);
   const named = new Set(markdown.match(/--[a-z][\w-]*/gu));
   assert.deepEqual(
@@ -156,7 +145,7 @@ await test("DESIGN.md stays within a size its inputs bound: the vision at its 2,
     }),
   );
   assert.ok(design !== undefined);
-  const compiled = compiledOverDefault([design]);
+  const compiled = overDefault(design);
   const names = compiled.publicVariables.reduce(
     (total, variable) => total + variable.name.length + 4,
     0,
@@ -169,7 +158,7 @@ await test("DESIGN.md stays within a size its inputs bound: the vision at its 2,
 });
 
 await test("DESIGN.md puts the sections its caller adds after the public variables and before its closing line, in their order; a DESIGN.md that drops a section or closes before it fails it", () => {
-  const markdown = renderDesignMarkdown(compiledOverDefault([maisonOcre()]), [
+  const markdown = renderDesignMarkdown(overDefault(maisonOcre()), [
     "## First added",
     "## Second added",
   ]);

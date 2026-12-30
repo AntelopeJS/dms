@@ -3,15 +3,14 @@ import type { ColorValue } from "../color";
 import { isKeywordFamily } from "../css-values";
 import { toOklch } from "../oklch";
 import { generatePalette, type PaletteStep } from "../palette";
-import type { TypedValue } from "../token-values";
 import {
-  CONTEXT_FALLBACKS,
   IMPORT_CONTEXTS,
   type ImportContext,
   type ImportProposal,
   type ImportRow,
   type LeftoverKind,
-  MAX_DEPTH,
+  literalIn,
+  SEED_CONTEXTS,
 } from "./proposal";
 
 /** What would look wrong once a proposal is applied. */
@@ -49,13 +48,6 @@ export interface ImportSummary {
   readonly leftovers: Readonly<Record<LeftoverKind, number>>;
 }
 
-const SEED_CONTEXTS: readonly ImportContext[] = [
-  "light",
-  "dark",
-  "light-increased",
-  "dark-increased",
-];
-
 class Rows {
   readonly #rows: ReadonlyMap<string, ImportRow>;
 
@@ -63,31 +55,14 @@ class Rows {
     this.#rows = new Map(rows.map((row) => [row.id, row]));
   }
 
-  literal(
-    id: string,
-    context: ImportContext,
-    hops = 0,
-  ): TypedValue | undefined {
-    const row = this.#rows.get(id);
-    if (row === undefined || hops > MAX_DEPTH) return undefined;
-    for (const fallback of CONTEXT_FALLBACKS[context]) {
-      const value = row.values[fallback];
-      if (value === undefined) continue;
-      return value.kind === "alias"
-        ? this.literal(value.row, context, hops + 1)
-        : value.value;
-    }
-    return undefined;
-  }
-
   color(id: string, context: ImportContext): ColorValue | undefined {
-    const value = this.literal(id, context);
+    const value = literalIn(this.#rows, id, context);
     return value?.type === "color" ? value.value : undefined;
   }
 
   asksForFont(id: string): boolean {
     return IMPORT_CONTEXTS.some((context) => {
-      const value = this.literal(id, context);
+      const value = literalIn(this.#rows, id, context);
       return (
         value?.type === "fontFamily" &&
         value.value.slice(0, 1).some((family) => !isKeywordFamily(family))

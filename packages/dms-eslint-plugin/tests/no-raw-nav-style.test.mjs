@@ -1,6 +1,5 @@
-import { RuleTester } from "eslint";
 import dms from "../src/index.mjs";
-import { typescript, vue } from "./helpers.mjs";
+import { css, typescript, vue } from "./helpers.mjs";
 import {
   active,
   background,
@@ -11,7 +10,6 @@ import {
 } from "./helpers/nav-style.mjs";
 
 const rule = dms.rules["no-raw-nav-style"];
-const css = new RuleTester({ plugins: { dms }, language: "dms/css" });
 
 const ACTIVE_STATE_VARIANTS = [
   "aria-[current=page]:bg-elevated",

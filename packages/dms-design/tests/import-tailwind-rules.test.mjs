@@ -1,24 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { applyImport, importTailwind, resolveDesign } from "../dist/index.js";
-import { designOf } from "./helpers/designs.mjs";
-
-/**
- * @param {Record<string, string>} files
- * @param {"light" | "dark"} theme
- * @param {string} path
- */
-const cssAt = (files, theme, path) => {
-  const design = designOf(files);
-  assert.ok(design !== undefined);
-  return resolveDesign([design], { theme, contrast: "normal" }).get(path)?.css;
-};
-
-/** @param {string} css */
-const placedFrom = (css) => {
-  const proposal = importTailwind(css);
-  return { proposal, files: applyImport(proposal) };
-};
+import { cssAt, placedFrom } from "./helpers/designs.mjs";
 
 await test("the last declaration of a variable wins, a reference or a value; an import that links the references after the values gives #111111 for both and fails it", () => {
   const a = "--color-a-500: #111111;";

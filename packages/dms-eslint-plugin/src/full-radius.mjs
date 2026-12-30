@@ -1,6 +1,6 @@
 import { kebabProperty } from "./properties.mjs";
 import { measureRadius } from "./scales.mjs";
-import { IMPORTANT, declarationSubject } from "./subjects.mjs";
+import { IMPORTANT, declarationSubject, stepOf } from "./subjects.mjs";
 import { splitTopLevel } from "./values.mjs";
 
 /**
@@ -51,13 +51,7 @@ export function fullRadiusClassDebt(
 export function fullRadiusDeclarationDebts(property, value) {
   if (!RADIUS_PROPERTY.test(kebabProperty(property))) return [];
   const subject = declarationSubject(property, value);
-  const fix = {
-    root: "rounded",
-    name: "full",
-    detail: "",
-    modifier: "",
-    negative: false,
-  };
+  const fix = stepOf("rounded", "full");
   return splitTopLevel(value.replace(IMPORTANT, ""), " ").flatMap(
     ({ text, index }) =>
       isFullRadius(text)

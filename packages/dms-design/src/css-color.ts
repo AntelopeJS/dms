@@ -163,43 +163,43 @@ function readComponents(
   return [first, second, third];
 }
 
+const COLOR_FULL_PERCENT: ValueAtFullPercent = [1, 1, 1];
+
 function functionColor(name: string, body: string): ColorValue | undefined {
-  if (name === "color") {
-    const written = modernArguments(body);
-    const [profile = "", ...rest] = written?.components ?? [];
-    const space = COLOR_PROFILES.get(profile.toLowerCase());
-    if (space === undefined) return undefined;
-    const components = readComponents(rest, [1, 1, 1], undefined);
-    const alpha = parseAlpha(written?.alpha);
-    return components === undefined || alpha === undefined
-      ? undefined
-      : checked({ colorSpace: space, components }, alpha);
-  }
   const syntax = FUNCTIONS.get(name);
-  if (syntax === undefined) return undefined;
-  const written = body.includes(",")
-    ? legacyArguments(syntax.space, body)
-    : modernArguments(body);
+  if (syntax === undefined && name !== "color") return undefined;
+  const written =
+    syntax !== undefined && body.includes(",")
+      ? legacyArguments(syntax.space, body)
+      : modernArguments(body);
   if (written === undefined) return undefined;
-  const parts = written.components;
-  const components = readComponents(parts, syntax.fullPercent, syntax.hue);
+  const [profile = "", ...colorParts] = written.components;
+  const space = syntax
+    ? syntax.space
+    : COLOR_PROFILES.get(profile.toLowerCase());
+  if (space === undefined) return undefined;
+  const parts = syntax ? written.components : colorParts;
+  const components = readComponents(
+    parts,
+    syntax ? syntax.fullPercent : COLOR_FULL_PERCENT,
+    syntax?.hue,
+  );
   const alpha = parseAlpha(written.alpha);
   if (components === undefined || alpha === undefined) return undefined;
-  if (syntax.space === "srgb") {
-    const percentages = parts.map((part) => part.endsWith("%"));
-    const channels = components.map((component, index) =>
-      component === "none"
-        ? 0
-        : percentages[index] === true
-          ? component
-          : component / 255,
-    );
-    const [red = 0, green = 0, blue = 0] = channels.map((channel) =>
-      Math.min(1, Math.max(0, channel)),
-    );
-    return srgbColor([red, green, blue], alpha);
+  if (syntax?.space === "srgb") {
+    const channel = (index: 0 | 1 | 2) => {
+      const component = components[index];
+      const value =
+        component === "none"
+          ? 0
+          : parts[index]?.endsWith("%")
+            ? component
+            : component / 255;
+      return Math.min(1, Math.max(0, value));
+    };
+    return srgbColor([channel(0), channel(1), channel(2)], alpha);
   }
-  return checked({ colorSpace: syntax.space, components }, alpha);
+  return checked({ colorSpace: space, components }, alpha);
 }
 
 function checked(color: ColorValue, alpha: number): ColorValue | undefined {

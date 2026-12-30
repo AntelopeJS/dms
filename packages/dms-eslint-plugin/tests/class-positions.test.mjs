@@ -1,14 +1,10 @@
 import dms from "../src/index.mjs";
-import { typescript, vue } from "./helpers.mjs";
+import { BORDER_REASON, MONO, typescript, vue } from "./helpers.mjs";
 
 const border = dms.rules["no-raw-border-width"];
 const SLOT = "§";
-const BORDER_REASON =
-  "border widths come from --border-width-thin and --border-width-thick";
 const AVATARS =
   "rounded-full is for avatars; any other shape takes the pill radius of the design";
-const MONO =
-  "font-mono is the code font: put code in <code>, <pre>, <kbd> or <samp>; use font-label for labels, IDs, counts and metadata, font-data for values and amounts.";
 
 /**
  * @param {string} template A file with `§` where the class `border` is written.

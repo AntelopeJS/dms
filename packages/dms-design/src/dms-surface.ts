@@ -1,5 +1,6 @@
 import type { ChoiceFormulas } from "./choices";
 import type { ShadowStyle } from "./components";
+import { tint } from "./dms-sidebar-nav";
 import type { Formulas } from "./formulas";
 
 export const STYLE_SHADOW_FORMULAS = {
@@ -42,19 +43,8 @@ const CONTROL_SHADOWS = {
   Record<ShadowStyle, Readonly<Record<string, string>>>
 >;
 
-const CARD_SHADOWS = {
-  soft: "var(--dms-shadow-card)",
-  none: NO_SHADOW,
-  hard: "var(--dms-shadow-hard)",
-  diffuse: "var(--dms-shadow-diffuse)",
-  glow: "var(--dms-shadow-glow)",
-} as const satisfies Readonly<Record<ShadowStyle, string>>;
-
-const cardShadow = (style: ShadowStyle) =>
-  ({ "--dms-card-shadow": CARD_SHADOWS[style] }) as const;
-
-const mixed = (colour: string, share: number) =>
-  `color-mix(in srgb, ${colour} ${share}%, transparent)`;
+const cardShadow = (shadow: string) =>
+  ({ "--dms-card-shadow": shadow }) as const;
 
 const OPAQUE = {
   "--dms-surface-card": "var(--ui-bg)",
@@ -73,10 +63,10 @@ const translucent = (
   popoverShare: number,
 ) =>
   ({
-    "--dms-surface-card": mixed("var(--ui-bg)", share),
-    "--dms-surface-sidebar": mixed("var(--dms-sidebar-bg)", share),
-    "--dms-surface-header": mixed("var(--ui-bg)", headerShare),
-    "--dms-surface-popover": mixed("var(--ui-bg)", popoverShare),
+    "--dms-surface-card": tint("var(--ui-bg)", share),
+    "--dms-surface-sidebar": tint("var(--dms-sidebar-bg)", share),
+    "--dms-surface-header": tint("var(--ui-bg)", headerShare),
+    "--dms-surface-popover": tint("var(--ui-bg)", popoverShare),
     "--dms-surface-cover": "var(--ui-bg)",
     "--dms-surface-ground": "var(--ui-bg-muted)",
     "--dms-surface-ground-layer": "var(--dms-canvas-layer)",
@@ -110,11 +100,11 @@ export const SURFACE_CHOICES = {
       none: { "--dms-card-border-width": "0px" },
     },
     cardShadow: {
-      soft: cardShadow("soft"),
-      none: cardShadow("none"),
-      hard: cardShadow("hard"),
-      diffuse: cardShadow("diffuse"),
-      glow: cardShadow("glow"),
+      soft: cardShadow("var(--dms-shadow-card)"),
+      none: cardShadow(NO_SHADOW),
+      hard: cardShadow("var(--dms-shadow-hard)"),
+      diffuse: cardShadow("var(--dms-shadow-diffuse)"),
+      glow: cardShadow("var(--dms-shadow-glow)"),
     },
     controlShadow: CONTROL_SHADOWS,
     translucency: {

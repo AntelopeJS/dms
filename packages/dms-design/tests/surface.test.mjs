@@ -7,34 +7,18 @@ import {
   SETTING_CHOICES,
 } from "../dist/index.js";
 import {
+  assertChoiceTables,
   blockOf,
-  designOf,
+  compiledWith,
+  cssValues,
   issuesOf,
-  tokensDesign,
+  sourceOf,
+  valueSets,
 } from "./helpers/designs.mjs";
 
 const dms = dmsDefaultDesign();
 
-/**
- * @param {Record<string, unknown>} [components]
- * @param {object} [base]
- */
-const compiledWith = (components = {}, base = {}) =>
-  compileDesign(
-    [...dms.sources, tokensDesign({ base, theme: { components } })],
-    dms,
-  );
-
 const compiled = compiledWith();
-
-/** @param {import("../dist/index.js").CompiledDesign} result */
-const valueSets = ({ resolved, increasedContrast }) =>
-  /** @type {const} */ ([
-    ["light", resolved.light],
-    ["dark", resolved.dark],
-    ["light at increased contrast", increasedContrast.light],
-    ["dark at increased contrast", increasedContrast.dark],
-  ]);
 
 const NO_SHADOW = "0 0 #0000";
 
@@ -89,16 +73,6 @@ const CONTROL_VARIABLES = [
   "--dms-control-shadow-tile",
 ];
 
-/**
- * @param {import("../dist/index.js").CompiledDesign} result
- * @param {readonly string[]} names
- * @returns {(string | undefined)[]}
- */
-const rootValues = ({ css }, names) => {
-  const block = blockOf(css, ":root");
-  return names.map((name) => block.get(name));
-};
-
 const shadowToken = (/** @type {number} */ offset) => ({
   $type: "shadow",
   $value: {
@@ -129,7 +103,7 @@ await test("the default compile gives each output the value of the page variable
     assert.ok(light.has(variable), `${variable} in light`);
     assert.ok(dark.has(variable), `${variable} in dark`);
   }
-  assert.deepEqual(rootValues(compiled, OUTPUTS), [
+  assert.deepEqual(cssValues(compiled, ":root", OUTPUTS), [
     "var(--border-width-thin)",
     "var(--dms-shadow-card)",
     "var(--shadow-xs)",
@@ -191,7 +165,7 @@ await test("the icon wells' corners give their two radii of the table, the borde
   for (const [form, [large, small]] of Object.entries(WELL_TABLE)) {
     const result = compiledWith({ iconWell: { "*": { corners: form } } });
     assert.deepEqual(
-      rootValues(result, [
+      cssValues(result, ":root", [
         "--dms-icon-well-radius",
         "--dms-icon-well-radius-sm",
       ]),
@@ -213,10 +187,12 @@ await test("the icon wells' corners give their two radii of the table, the borde
   }
   for (const [border, width] of Object.entries(BORDER_TABLE)) {
     const result = compiledWith({ surface: { "*": { border } } });
-    assert.deepEqual(rootValues(result, ["--dms-card-border-width"]), [width]);
+    assert.deepEqual(cssValues(result, ":root", ["--dms-card-border-width"]), [
+      width,
+    ]);
     assert.deepEqual(
-      rootValues(result, ["--dms-card-shadow", ...CONTROL_VARIABLES]),
-      rootValues(compiled, ["--dms-card-shadow", ...CONTROL_VARIABLES]),
+      cssValues(result, ":root", ["--dms-card-shadow", ...CONTROL_VARIABLES]),
+      cssValues(compiled, ":root", ["--dms-card-shadow", ...CONTROL_VARIABLES]),
       `${border} leaves the shadows alone`,
     );
   }
@@ -235,13 +211,13 @@ await test("the icon wells' corners give their two radii of the table, the borde
   for (const [style, shadow] of Object.entries(CARD_TABLE)) {
     const result = compiledWith({ surface: { "*": { cardShadow: style } } });
     assert.deepEqual(
-      rootValues(result, ["--dms-card-shadow"]),
+      cssValues(result, ":root", ["--dms-card-shadow"]),
       [shadow],
       style,
     );
     assert.deepEqual(
-      rootValues(result, CONTROL_VARIABLES),
-      rootValues(compiled, CONTROL_VARIABLES),
+      cssValues(result, ":root", CONTROL_VARIABLES),
+      cssValues(compiled, ":root", CONTROL_VARIABLES),
       `${style} card shadow leaves the controls alone`,
     );
   }
@@ -250,10 +226,14 @@ await test("the icon wells' corners give their two radii of the table, the borde
 await test("the shadow of the controls is a table of the style by the part: soft keeps the shadow of the raised controls and of the pill tabs' tile and casts none on the other boxed buttons, none casts nothing and each other style casts its one shadow on all three; a style that gives the flat buttons the raised shadow, or writes none, fails it", () => {
   for (const [style, parts] of Object.entries(CONTROL_TABLE)) {
     const result = compiledWith({ surface: { "*": { controlShadow: style } } });
-    assert.deepEqual(rootValues(result, CONTROL_VARIABLES), parts, style);
     assert.deepEqual(
-      rootValues(result, ["--dms-card-shadow"]),
-      rootValues(compiled, ["--dms-card-shadow"]),
+      cssValues(result, ":root", CONTROL_VARIABLES),
+      parts,
+      style,
+    );
+    assert.deepEqual(
+      cssValues(result, ":root", ["--dms-card-shadow"]),
+      cssValues(compiled, ":root", ["--dms-card-shadow"]),
       `${style} control shadow leaves the cards alone`,
     );
     for (const [name, values] of valueSets(result)) {
@@ -274,7 +254,7 @@ await test("the shadow of the controls is a table of the style by the part: soft
     const result = compiledWith({
       surface: { "*": { cardShadow: style, controlShadow: style } },
     });
-    for (const value of rootValues(result, [
+    for (const value of cssValues(result, ":root", [
       "--dms-card-shadow",
       ...CONTROL_VARIABLES,
     ])) {
@@ -462,36 +442,26 @@ await test("the closed list names the icon well with its corners and the surface
     "glass",
   ]);
   assert.deepEqual(SETTING_CHOICES.blur, ["none", "sm", "md", "lg", "xl"]);
-  for (const [key, table] of /** @type {const} */ ([
+  assertChoiceTables([
     ["corners", iconWell.corners],
     ["border", surface.border],
     ["cardShadow", surface.cardShadow],
     ["controlShadow", surface.controlShadow],
     ["translucency", surface.translucency],
     ["blur", surface.blur],
-  ])) {
-    assert.deepEqual(Object.keys(table), [...SETTING_CHOICES[key]]);
-    const [first, ...rest] = Object.values(table).map((variables) =>
-      Object.keys(variables).sort(),
-    );
-    for (const names of rest) assert.deepEqual(names, first, key);
-  }
+  ]);
 });
 
 await test("compileDesign without the DMS layer declares none of the new variables, with the settings or without; a compiler that adds the choice variables itself fails it", () => {
   const bare = compileDesign([
-    (() => {
-      const source = designOf({
-        "theme.json": {
-          components: {
-            iconWell: { "*": { corners: "square" } },
-            surface: { "*": { cardShadow: "hard", border: "none" } },
-          },
+    sourceOf({
+      "theme.json": {
+        components: {
+          iconWell: { "*": { corners: "square" } },
+          surface: { "*": { cardShadow: "hard", border: "none" } },
         },
-      });
-      if (source === undefined) throw new Error("the design has no theme.json");
-      return source;
-    })(),
+      },
+    }),
   ]);
   assert.doesNotMatch(
     bare.css,

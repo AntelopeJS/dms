@@ -343,6 +343,14 @@ export class Placer {
     return { target, confidence: 1 };
   }
 
+  place(id: string, type: TokenType, separator: string): Placement {
+    const known = this.known(id, id);
+    if (known !== undefined) return known;
+    const step =
+      type === "color" ? paletteStep(id.split(separator)) : undefined;
+    return step === undefined ? this.guess(id, id, type) : this.palette(step);
+  }
+
   guess(id: string, name: string, type: TokenType): Placement {
     if (this.vocabulary !== undefined) return NOWHERE;
     if (type === "dimension") return guessRadius(name);

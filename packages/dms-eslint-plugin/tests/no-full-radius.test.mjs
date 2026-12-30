@@ -1,11 +1,9 @@
-import { RuleTester } from "eslint";
 import dms from "../src/index.mjs";
 import { fixed, fixedFile } from "./helpers/fixes.mjs";
 import { EMAIL_FILE, mail } from "./helpers/email.mjs";
-import { RADIUS, passes, typescript, use, vue } from "./helpers.mjs";
+import { RADIUS, css, passes, typescript, use, vue } from "./helpers.mjs";
 
 const rule = dms.rules["no-full-radius"];
-const css = new RuleTester({ plugins: { dms }, language: "dms/css" });
 const AVATARS =
   "rounded-full is for avatars; any other shape takes the pill radius of the design";
 const PILL = "var(--radius-pill)";

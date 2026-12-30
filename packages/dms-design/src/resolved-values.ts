@@ -3,8 +3,9 @@ import type { ColorValue } from "./color";
 import { cssValue } from "./css-values";
 import { topLevelArguments } from "./css-split";
 import { compareNames } from "./natural-order";
+import { PALETTE_STEPS } from "./palette";
 import type { ResolvedToken } from "./resolve";
-import { paletteStep, STEPS } from "./role-palettes";
+import { paletteStep } from "./role-palettes";
 import { formatSrgb, type MixPart, mixSrgb, parseSrgb, toSrgb } from "./srgb";
 
 const REFERENCE = /var\(\s*(--[\w-]+)\s*(?:,\s*([^(),]*?)\s*)?\)/gu;
@@ -114,7 +115,7 @@ export function valueReader(
   const byVariable = new Map(tokens.map((token) => [token.variable, token]));
   const roleSteps = new Map(
     Object.entries(uiColors).flatMap(([role, palette]) =>
-      STEPS.map((step) => [
+      PALETTE_STEPS.map((step) => [
         `--ui-color-${role}-${step}`,
         paletteStep(palette, step),
       ]),

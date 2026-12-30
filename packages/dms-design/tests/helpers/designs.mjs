@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import {
   mkdirSync,
   mkdtempSync,
@@ -11,10 +12,16 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  applyImport,
+  compileDesign,
   DEFAULT_INPUT,
   DesignError,
+  dmsDefaultDesign,
+  importTailwind,
   parseDesign,
+  readDesign,
   resolveDesign,
+  SETTING_CHOICES,
 } from "../../dist/index.js";
 
 const fixtures = join(
@@ -254,4 +261,95 @@ export const blockOf = (css, selector) => {
       return [name ?? "", value.join(": ")];
     }),
   );
+};
+
+/** @type {import("../../dist/index.js").DmsDefaultDesign | undefined} */
+let defaultDesign;
+
+const dmsDefault = () => (defaultDesign ??= dmsDefaultDesign());
+
+/**
+ * @param {Record<string, unknown>} files
+ * @returns {import("../../dist/index.js").DesignSource}
+ */
+export const sourceOf = (files) => {
+  const design = designOf(files);
+  if (design === undefined) throw new Error("the design has no theme.json");
+  return design;
+};
+
+/**
+ * @param {...import("../../dist/index.js").DesignSource} project
+ * @returns {import("../../dist/index.js").CompiledDesign}
+ */
+export const overDefault = (...project) => {
+  const dms = dmsDefault();
+  return compileDesign([...dms.sources, ...project], dms);
+};
+
+/**
+ * @param {Record<string, unknown>} [components]
+ * @param {object} [base]
+ * @returns {import("../../dist/index.js").CompiledDesign}
+ */
+export const compiledWith = (components = {}, base = {}) =>
+  overDefault(tokensDesign({ base, theme: { components } }));
+
+/**
+ * @param {import("../../dist/index.js").CompiledDesign} result
+ */
+export const valueSets = ({ resolved, increasedContrast }) =>
+  /** @type {const} */ ([
+    ["light", resolved.light],
+    ["dark", resolved.dark],
+    ["light at increased contrast", increasedContrast.light],
+    ["dark at increased contrast", increasedContrast.dark],
+  ]);
+
+/**
+ * @param {import("../../dist/index.js").CompiledDesign} result
+ * @param {string} selector
+ * @param {readonly string[]} names
+ * @returns {(string | undefined)[]}
+ */
+export const cssValues = ({ css }, selector, names) => {
+  const block = blockOf(css, selector);
+  return names.map((name) => block.get(name));
+};
+
+/**
+ * @param {readonly (readonly [import("../../dist/index.js").ChoiceKey, Readonly<Record<string, Readonly<Record<string, string>>>>])[]} tables
+ */
+export const assertChoiceTables = (tables) => {
+  for (const [key, table] of tables) {
+    assert.deepEqual(Object.keys(table), [...SETTING_CHOICES[key]], key);
+    const [first, ...rest] = Object.values(table).map((variables) =>
+      Object.keys(variables).sort(),
+    );
+    for (const names of rest) assert.deepEqual(names, first, key);
+  }
+};
+
+/**
+ * @returns {import("../../dist/index.js").DesignSource}
+ */
+export const maisonOcre = () => {
+  const design = readDesign(fixtureFolder("maison-ocre"));
+  assert.ok(design !== undefined);
+  return design;
+};
+
+/**
+ * @param {Record<string, string>} files
+ * @param {"light" | "dark"} theme
+ * @param {string} path
+ * @param {"normal" | "increased"} [contrast]
+ */
+export const cssAt = (files, theme, path, contrast = "normal") =>
+  resolveDesign([sourceOf(files)], { theme, contrast }).get(path)?.css;
+
+/** @param {string} css */
+export const placedFrom = (css) => {
+  const proposal = importTailwind(css);
+  return { proposal, files: applyImport(proposal) };
 };

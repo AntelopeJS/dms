@@ -1,18 +1,11 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { isRecord } from "../../src/exemptions.mjs";
 
 const LIGHT_TOKENS = new URL(
   "../../../dms-design/dms-default/tokens/light.tokens.json",
   import.meta.url,
 );
-
-/**
- * @param {unknown} value
- * @returns {value is Record<string, unknown>} Whether `value` is an object.
- */
-function isRecord(value) {
-  return typeof value === "object" && value !== null;
-}
 
 /**
  * @param {unknown} value

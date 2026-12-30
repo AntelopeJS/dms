@@ -3,19 +3,9 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { antelopeNuxtConfig } from "@antelopejs/tooling-configs/eslint";
-import tsParser from "@typescript-eslint/parser";
 import { ESLint, Linter } from "eslint";
-import vueParser from "vue-eslint-parser";
 import dms from "../src/index.mjs";
-
-const VUE_OPTIONS = {
-  parser: vueParser,
-  parserOptions: {
-    parser: tsParser,
-    ecmaVersion: "latest",
-    sourceType: "module",
-  },
-};
+import { VUE_OPTIONS } from "./helpers.mjs";
 
 const linter = new Linter({ configType: "flat" });
 const LINT_CONFIG = [

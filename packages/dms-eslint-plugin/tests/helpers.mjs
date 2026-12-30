@@ -1,6 +1,7 @@
 import tsParser from "@typescript-eslint/parser";
 import { RuleTester } from "eslint";
 import vueParser from "vue-eslint-parser";
+import dms from "../src/index.mjs";
 
 /**
  * @typedef {import("eslint").RuleTester.ValidTestCase} ValidCase
@@ -16,6 +17,7 @@ export const VUE_OPTIONS = {
   },
 };
 export const vue = new RuleTester({ languageOptions: VUE_OPTIONS });
+export const css = new RuleTester({ plugins: { dms }, language: "dms/css" });
 export const typescript = new RuleTester({
   languageOptions: { parser: tsParser },
 });
@@ -92,3 +94,10 @@ export const role = (replacement, token, role, category) =>
 /** @param {string} literal */
 export const hardColour = (literal) =>
   `'${literal}' hard-codes a colour: ${THEME_VARIABLE}`;
+export const BORDER_REASON =
+  "border widths come from --border-width-thin and --border-width-thick";
+export const MONO =
+  "font-mono is the code font: put code in <code>, <pre>, <kbd> or <samp>; use font-label for labels, IDs, counts and metadata, font-data for values and amounts.";
+/** @param {string} name */
+export const unknown = (name) =>
+  `'${name}' is no variable of the design: use a token such as --ui-primary, or add it to design/.`;

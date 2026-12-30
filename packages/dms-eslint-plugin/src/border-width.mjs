@@ -1,5 +1,5 @@
 import { kebabProperty } from "./properties.mjs";
-import { IMPORTANT, declarationSubject } from "./subjects.mjs";
+import { IMPORTANT, declarationSubject, stepOf } from "./subjects.mjs";
 import { measure, pixels, splitTopLevel } from "./values.mjs";
 
 /**
@@ -92,13 +92,7 @@ export function borderWidthDeclarationDebts(property, value) {
     if (!length || length.unit === "" || length.number === 0) return [];
     const step = STEPS.get(pixels(text) ?? Number.NaN);
     if (!step) return [rawWidth(subject.quoted, within)];
-    const fix = {
-      root: "border-width",
-      name: step,
-      detail: "",
-      modifier: "",
-      negative: false,
-    };
+    const fix = stepOf("border-width", step);
     return [
       {
         rule: "no-raw-border-width",

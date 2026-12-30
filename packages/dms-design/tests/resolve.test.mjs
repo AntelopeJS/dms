@@ -219,10 +219,7 @@ await test("an alias without a type takes its target's, whatever type its group 
       mix: { $type: "color", x: { $value: "{size.a}" } },
     },
   });
-  const token = resolveDesign([design], {
-    theme: "light",
-    contrast: "normal",
-  }).get("mix.x");
+  const token = resolveDesign([design], LIGHT).get("mix.x");
   assert.equal(token?.type, "dimension");
   assert.equal(token?.css, "4px");
 });

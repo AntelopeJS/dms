@@ -1,11 +1,9 @@
-import { RuleTester } from "eslint";
 import dms from "../src/index.mjs";
 import { fixed, fixedFile } from "./helpers/fixes.mjs";
 import { EMAIL_FILE, mail } from "./helpers/email.mjs";
-import { passes, typescript, vue } from "./helpers.mjs";
+import { css, passes, typescript, vue } from "./helpers.mjs";
 
 const rule = dms.rules["no-fixed-surface-shadow"];
-const css = new RuleTester({ plugins: { dms }, language: "dms/css" });
 const CARD = "shadow-(--dms-card-shadow)";
 const CONTROL = "shadow-(--dms-control-shadow)";
 const TILE = "shadow-(--dms-control-shadow-tile)";

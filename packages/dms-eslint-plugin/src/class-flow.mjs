@@ -1,3 +1,4 @@
+import { isString } from "./exemptions.mjs";
 import { wrapsExpression } from "./style-expressions.mjs";
 
 /**
@@ -54,14 +55,6 @@ const FUNCTIONS = new Set([
 const SKIPPED_KEYS = new Set(["parent", "loc", "range", "tokens", "comments"]);
 /** The longest path followed: a cycle that adds a property at each turn, as `return f.cache[k]` in `f` does, ends there. */
 const LONGEST_PATH = 8;
-
-/**
- * @param {unknown} value
- * @returns {value is string} Whether `value` is a string.
- */
-function isString(value) {
-  return typeof value === "string";
-}
 
 /**
  * @param {unknown} value
@@ -151,7 +144,7 @@ export function keyText(key) {
  * @param {Node} member
  * @returns {string | undefined} The name an object member is written with, when it is not computed.
  */
-function memberName(member) {
+export function memberName(member) {
   return member.computed === true
     ? undefined
     : keyText(nodeField(member, "key"));
@@ -347,9 +340,7 @@ function readCall(flow, node, mode, path) {
       );
     if (!JOINERS.has(name) && name !== "tv")
       return walk(flow, callee, mode, path);
-    if (path.length > 0) return;
-    if (name === "tv") return walk(flow, first, "theme");
-    return readJoinedClasses(flow, node);
+    return;
   }
   readMethodCall(flow, node, callee, mode, path);
 }

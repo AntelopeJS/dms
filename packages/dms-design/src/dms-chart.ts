@@ -1,8 +1,6 @@
 import type { ChoiceFormulas, ChoiceVariables } from "./choices";
 import { radiusValue } from "./components-compile";
 
-const PILL = "calc(infinity * 1px)";
-
 const GRADIENT =
   "linear-gradient(to left, transparent, color-mix(in srgb, var(--ui-bg) 40%, transparent))";
 
@@ -68,7 +66,7 @@ export const CHART_CHOICES: ChoiceFormulas["chart"] = {
   },
   legendMarker: {
     square: marker("var(--radius-xs)", "square"),
-    circle: marker(PILL, "circle"),
+    circle: marker(radiusValue("full"), "circle"),
   },
   grid: {
     solid: { "--dms-chart-grid-style": "solid" },

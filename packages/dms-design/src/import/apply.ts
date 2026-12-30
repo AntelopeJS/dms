@@ -16,16 +16,18 @@ import { parseDesign } from "../read-design";
 import { resolveDesign } from "../resolve";
 import { paletteTokens } from "../role-palettes";
 import { dtcgValue } from "../token-json";
-import type { TokenType, TypedValue } from "../token-values";
+import type { TokenType } from "../token-values";
 import {
   CONTEXT_FALLBACKS,
   IMPORT_CONTEXTS,
   type ImportContext,
+  literalIn,
   MAX_DEPTH,
   type ImportProposal,
   type ImportRow,
   type ImportValue,
   reaches,
+  SEED_CONTEXTS,
   targetPath,
 } from "./proposal";
 
@@ -42,13 +44,6 @@ const TOKEN_FILES = {
 } as const;
 
 type TokenFile = keyof typeof TOKEN_FILES;
-
-const SEED_CONTEXTS: readonly ImportContext[] = [
-  "light",
-  "dark",
-  "light-increased",
-  "dark-increased",
-];
 
 const ROLE_VARIABLES = new Map<Role, string>([
   ["primary", "ui.primary"],
@@ -74,7 +69,7 @@ interface TreeNode {
   readonly tokens: Map<string, Entry>;
 }
 
-function jsonText(value: JsonValue | DesignEnvelope): string {
+export function jsonText(value: JsonValue | DesignEnvelope): string {
   return `${JSON.stringify(value, null, 2)}\n`;
 }
 
@@ -174,33 +169,16 @@ class Writer {
     for (const theme of ["light", "dark"] as const) {
       const literal =
         row.values[theme] === undefined
-          ? this.literal(target, theme)
+          ? literalIn(this.#rows, target, theme)
           : undefined;
       if (literal?.type === row.type)
         this.write(theme, path, { type: row.type, value: dtcgValue(literal) });
     }
   }
 
-  literal(
-    id: string,
-    context: ImportContext,
-    hops = 0,
-  ): TypedValue | undefined {
-    const row = this.#rows.get(id);
-    if (row === undefined || hops > MAX_DEPTH) return undefined;
-    for (const fallback of CONTEXT_FALLBACKS[context]) {
-      const value = row.values[fallback];
-      if (value === undefined) continue;
-      return value.kind === "literal"
-        ? value.value
-        : this.literal(value.row, context, hops + 1);
-    }
-    return undefined;
-  }
-
   seed(row: ImportRow): Seed | undefined {
     for (const context of SEED_CONTEXTS) {
-      const color = this.literal(row.id, context);
+      const color = literalIn(this.#rows, row.id, context);
       if (color?.type === "color") return { context, color: color.value };
     }
     return undefined;
@@ -269,7 +247,7 @@ class Writer {
 
     if (path !== undefined && reachable)
       return { type: row.type, value: `{${path}}` };
-    const literal = this.literal(value.row, context);
+    const literal = literalIn(this.#rows, value.row, context);
     return literal?.type === row.type
       ? { type: row.type, value: dtcgValue(literal) }
       : undefined;

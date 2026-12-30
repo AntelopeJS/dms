@@ -6,6 +6,7 @@ import {
   isNode,
   keyText,
   listField,
+  memberName,
   nodeField,
   readJoinedClasses,
   stringField,
@@ -57,20 +58,12 @@ function modeOfName(name, objectValue = false) {
 
 /**
  * @param {Node} node
- * @returns {Node | undefined} The parent of `node`, which the parsers set.
- */
-function parentOf(node) {
-  return nodeField(node, "parent");
-}
-
-/**
- * @param {Node} node
  * @returns {Node | undefined} The expression container of the template that holds `node`.
  */
 function containerOf(node) {
   for (let step = node; ;) {
     if (step.type === "VExpressionContainer") return step;
-    const parent = parentOf(step);
+    const parent = nodeField(step, "parent");
     if (!parent) return undefined;
     step = parent;
   }
@@ -84,7 +77,8 @@ function iteratedBy(variable) {
   if (variable.kind !== "v-for") return [];
   const alias = nodeField(variable, "id");
   let step = alias;
-  while (step && step.type !== "VForExpression") step = parentOf(step);
+  while (step && step.type !== "VForExpression")
+    step = nodeField(step, "parent");
   const list = step && nodeField(step, "right");
   const [first] = step ? listField(step, "left") : [];
   if (!alias || !list) return [];
@@ -164,14 +158,6 @@ function createResolver(sourceCode) {
         : [];
     });
   };
-}
-
-/**
- * @param {Node} node A property of an object or a class.
- * @returns {string | undefined} The name `node` is written with, when it is not computed.
- */
-function propertyName(node) {
-  return node.computed === true ? undefined : keyText(nodeField(node, "key"));
 }
 
 /**
@@ -291,7 +277,7 @@ function readRoot(flow, node) {
     case "Property":
     case "PropertyDefinition":
     case "MethodDefinition":
-      return readNamed(flow, node, propertyName(node));
+      return readNamed(flow, node, memberName(node));
     case "VariableDeclarator":
       return readDeclarator(flow, node);
     case "FunctionDeclaration":

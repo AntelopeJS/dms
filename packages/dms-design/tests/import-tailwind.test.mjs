@@ -3,44 +3,24 @@ import test from "node:test";
 import {
   applyImport,
   compileDesign,
-  dmsDefaultDesign,
   importTailwind,
+  PALETTE_STEPS,
   parseCssColor,
-  resolveDesign,
   reviewImport,
 } from "../dist/index.js";
 import { lightnessOf } from "./helpers/oklab.mjs";
 import {
   blockOf,
-  designOf,
+  cssAt,
   fixtureText,
   issuesOf,
+  overDefault,
+  placedFrom,
+  sourceOf,
 } from "./helpers/designs.mjs";
 
 const TAILWIND = fixtureText("imports/tailwind/tailwind-4.3.5-theme.css");
 const SHADCN = fixtureText("imports/tailwind/shadcn-neutral.css");
-
-/** @param {Record<string, string>} files */
-const designFrom = (files) => {
-  const design = designOf(files);
-  assert.ok(design !== undefined);
-  return design;
-};
-
-/** @param {Record<string, string>} files */
-const overDefault = (files) => {
-  const dms = dmsDefaultDesign();
-  return compileDesign([...dms.sources, designFrom(files)], dms);
-};
-
-/**
- * @param {Record<string, string>} files
- * @param {"light" | "dark"} theme
- * @param {string} path
- */
-const cssAt = (files, theme, path) =>
-  resolveDesign([designFrom(files)], { theme, contrast: "normal" }).get(path)
-    ?.css;
 
 await test("a Tailwind theme's palettes land on tier 1 under their own names, 25 palettes of 11 steps; an import that renames or drops a step fails it", () => {
   const proposal = importTailwind(TAILWIND);
@@ -118,7 +98,7 @@ await test("a role given one color gets a palette with the color on its nearest 
     JSON.parse(files["tokens/light.tokens.json"] ?? "{}").ui.primary.$value,
     "{color.primary.950}",
   );
-  const { css, uiColors } = compileDesign([designFrom(files)], {
+  const { css, uiColors } = compileDesign([sourceOf(files)], {
     formulas: {
       light: { "--ui-primary": "var(--ui-color-primary-700)" },
       dark: { "--ui-primary": "var(--ui-color-primary-400)" },
@@ -194,7 +174,7 @@ await test("an applied import compiles as the dashboard compiles it, over the DM
       secondary: { kind: "palette", palette: "violet", confidence: 1 },
     },
   });
-  assert.equal(overDefault(files).uiColors.secondary, "violet");
+  assert.equal(overDefault(sourceOf(files)).uiColors.secondary, "violet");
   const issues = issuesOf(() =>
     applyImport({
       ...proposal,
@@ -216,11 +196,11 @@ await test("a role on an imported palette that lacks steps gets the missing step
       "@theme { --color-brand-500: #2563eb; --color-brand-600: #1d4ed8; }",
     ),
   );
-  const { resolved, uiColors } = overDefault(files);
+  const { resolved, uiColors } = overDefault(sourceOf(files));
   assert.equal(uiColors.primary, "brand");
   assert.equal(resolved.light["--ui-color-primary-500"], "#2563eb");
   assert.equal(resolved.light["--ui-color-primary-600"], "#1d4ed8");
-  const steps = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950].map(
+  const steps = PALETTE_STEPS.map(
     (step) => resolved.light[`--ui-color-primary-${step}`],
   );
   assert.equal(new Set(steps).size, 11);
@@ -240,35 +220,20 @@ await test("an imported neutral palette is the project's neutral and the one the
     "#1c1917",
     "#0c0a09",
   ];
-  const steps = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
-  const theme = steps
-    .map((step, index) => `--color-neutral-${step}: ${warm[index]};`)
-    .join(" ");
+  const theme = PALETTE_STEPS.map(
+    (step, index) => `--color-neutral-${step}: ${warm[index]};`,
+  ).join(" ");
   const { resolved, uiColors } = overDefault(
-    applyImport(importTailwind(`@theme { ${theme} }`)),
+    sourceOf(applyImport(importTailwind(`@theme { ${theme} }`))),
   );
   assert.equal(uiColors.neutral, "neutral");
   for (const palette of ["ui-color-neutral", "color-neutral"])
     assert.deepEqual(
-      steps.map((step) => resolved.light[`--${palette}-${step}`]),
+      PALETTE_STEPS.map((step) => resolved.light[`--${palette}-${step}`]),
       warm,
       palette,
     );
 });
-
-const STEPS = [
-  "50",
-  "100",
-  "200",
-  "300",
-  "400",
-  "500",
-  "600",
-  "700",
-  "800",
-  "900",
-  "950",
-];
 
 /** @param {Record<string, string>} given step to CSS color */
 const brandLightness = (given) => {
@@ -276,13 +241,13 @@ const brandLightness = (given) => {
     .map(([step, value]) => `--color-brand-${step}: ${value};`)
     .join(" ");
   const files = applyImport(importTailwind(`@theme { ${theme} }`));
-  assert.equal(overDefault(files).uiColors.primary, "brand");
-  const written = STEPS.map((step) =>
+  assert.equal(overDefault(sourceOf(files)).uiColors.primary, "brand");
+  const written = PALETTE_STEPS.map((step) =>
     cssAt(files, "light", `color.brand.${step}`),
   );
   const colors = written.map((css) => parseCssColor(css));
   for (const [step, value] of Object.entries(given)) {
-    const kept = colors[STEPS.indexOf(step)].components;
+    const kept = colors[PALETTE_STEPS.indexOf(step)].components;
     const expected = parseCssColor(value).components;
     for (const [index, component] of expected.entries())
       assert.ok(
@@ -298,7 +263,7 @@ const assertFalling = (lightness, label) => {
   for (let index = 1; index < lightness.length; index++)
     assert.ok(
       lightness[index] <= lightness[index - 1],
-      `${label}: step ${STEPS[index]} L=${lightness[index]} above step ${STEPS[index - 1]} L=${lightness[index - 1]}`,
+      `${label}: step ${PALETTE_STEPS[index]} L=${lightness[index]} above step ${PALETTE_STEPS[index - 1]} L=${lightness[index - 1]}`,
     );
 };
 
@@ -331,8 +296,9 @@ await test("any subset of a Tailwind palette's steps, completed, keeps the given
   };
   for (const [name, palette] of palettes) {
     for (let round = 0; round < 6; round++) {
-      const steps = STEPS.filter(() => random() < 0.3);
-      if (steps.length === 0) steps.push(STEPS[Math.floor(random() * 11)]);
+      const steps = PALETTE_STEPS.filter(() => random() < 0.3);
+      if (steps.length === 0)
+        steps.push(PALETTE_STEPS[Math.floor(random() * 11)]);
       const given = Object.fromEntries(
         steps.map((step) => [step, palette[step]]),
       );
@@ -351,12 +317,6 @@ await test("a font stack that reads a variable is a formula and no family; an im
     [["--font-sans", "formula"]],
   );
 });
-
-/** @param {string} css */
-const placedFrom = (css) => {
-  const proposal = importTailwind(css);
-  return { proposal, files: applyImport(proposal) };
-};
 
 await test("a theme variable whose escaped name no token can take, as --spacing-0\\.5, is left for the person to map; an import that places it refuses the whole theme and fails it", () => {
   const { proposal, files } = placedFrom(
@@ -391,7 +351,7 @@ await test("a theme variable whose name the DMS default or the theme itself uses
   const { files } = placedFrom(
     "@theme { --color-data-1: #112233; --color-brand-claude: #445566; --color-media-overlay: #778899; --color-media-overlay-500: #aabbcc; }",
   );
-  const { resolved } = overDefault(files);
+  const { resolved } = overDefault(sourceOf(files));
   assert.equal(resolved.light["--color-data-1"], "#112233");
   assert.equal(resolved.light["--color-brand-claude"], "#445566");
   assert.equal(resolved.light["--color-media-overlay"], "#778899");
@@ -402,7 +362,7 @@ await test("a role that reads a variable each theme sets keeps its color, and a 
   const hue = ":root { --hue: #7c3aed; } .dark { --hue: #a78bfa; }";
   const role = placedFrom(`${hue} :root { --primary: var(--hue); }`);
   assert.equal(role.proposal.roles.primary?.kind, "color");
-  const { resolved, uiColors } = overDefault(role.files);
+  const { resolved, uiColors } = overDefault(sourceOf(role.files));
   assert.equal(uiColors.primary, "primary");
   assert.equal(resolved.light["--ui-primary"], "#7c3aed");
   const palette = placedFrom(

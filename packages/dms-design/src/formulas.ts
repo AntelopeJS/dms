@@ -1,6 +1,7 @@
 import {
   INPUT_ROLE,
   INPUT_ROLE_RULE,
+  isRole,
   ROLE_SHADE,
   ROLES,
   type Role,
@@ -65,10 +66,6 @@ const ROLE_COLOR = /(?<![\w-])--ui-color-([\w-]*)/gu;
 
 function isBlock(name: string): name is CssBlock {
   return BLOCK_NAMES.some((block) => block === name);
-}
-
-function isRole(name: string): name is Role {
-  return ROLES.some((role) => role === name);
 }
 
 export function resolveInputRoles(

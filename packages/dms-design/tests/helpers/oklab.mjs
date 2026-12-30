@@ -2,14 +2,14 @@
  * @param {number} channel
  * @returns {number}
  */
-const toLinear = (channel) =>
+export const toLinear = (channel) =>
   channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
 
 /**
  * @param {readonly number[]} rgb
  * @returns {[number, number, number]}
  */
-const srgbToOklab = (rgb) => {
+export const srgbToOklab = (rgb) => {
   const [r = 0, g = 0, b = 0] = rgb.map(toLinear);
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
   const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
