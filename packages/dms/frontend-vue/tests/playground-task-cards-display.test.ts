@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { UButton } from "./helpers/mockup-ui-stubs";
 import { defined } from "./helpers/defined";
 import { displayContext } from "./fixtures/displayContext";
+import type { TableViewDisplayContext } from "../layers/dms-ui/app/composables/table-view/types/display";
 
 const ROW = { _id: "task-1", name: "Site survey" };
 const EMPTY_STATE = "output";
@@ -33,7 +34,7 @@ afterEach(() => {
 });
 
 interface DisplayState {
-  items?: (typeof ROW)[];
+  items?: TableViewDisplayContext["items"];
   loading?: boolean;
   firstPageLoading?: boolean;
   canEdit?: boolean;
