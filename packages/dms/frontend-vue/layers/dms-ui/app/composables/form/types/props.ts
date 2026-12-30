@@ -2,20 +2,13 @@ import type { z } from "zod";
 import type { FormFieldOrGroup, FormSection, FormSectionNav } from "./field";
 import type { FormSubmitResponse } from "./api";
 import type { FormData } from "./value";
+import type { DefaultComponentProps } from "../../../../../dms-core/app/types/component";
 import type {
   FormKind,
   FormSaveMode,
 } from "../../../build/composables/form/formFooter";
 
-interface FormComponentProps {
-  componentId: string;
-  pageId: string;
-  routeParams?: Record<string, string>;
-  watchActions?: WatchAction[];
-  childCount?: number;
-}
-
-export interface FormProps extends FormComponentProps {
+export interface FormProps extends DefaultComponentProps {
   title?: string;
   description?: string;
   /** Every entry of the form, the sections' included; none when absent. */
@@ -55,7 +48,6 @@ export interface FormProps extends FormComponentProps {
   successMessage?: string;
   errorMessage?: string;
   schema?: z.core.JSONSchema.BaseSchema;
-  watchActions?: WatchAction[];
   onSuccessCallback?: (response?: FormSubmitResponse, data?: FormData) => void;
   fieldsOrientation?: "horizontal" | "vertical";
   submitDefaults?: FormData;

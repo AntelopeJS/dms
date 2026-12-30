@@ -31,9 +31,6 @@ interface SectionSlots {
 }
 
 const props = withDefaults(defineProps<SectionProps>(), {
-  title: undefined,
-  description: undefined,
-  danger: false,
   card: true,
 });
 const slots = defineSlots<SectionSlots>();

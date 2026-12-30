@@ -61,7 +61,6 @@ const itemUi = (item: MdItem) =>
 <template>
   <div :class="ui.root()" v-bind="atomMarker({ masterDetail: 'default' })">
     <div :class="ui.layout()">
-      <!-- List pane -->
       <div
         :class="cardUi.root({ class: ui.list() })"
         v-bind="atomMarker({ card: 'default' })"
@@ -95,7 +94,6 @@ const itemUi = (item: MdItem) =>
         </ul>
       </div>
 
-      <!-- Detail pane -->
       <div
         :class="cardUi.root({ class: ui.detail() })"
         v-bind="atomMarker({ card: 'default' })"

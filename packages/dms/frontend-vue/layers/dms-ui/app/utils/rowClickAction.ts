@@ -37,10 +37,8 @@ export const resolveRowClickAction = (
   rowActions: RowClickActionOptions | undefined,
   row: Parameters<typeof evaluateRowActionRule>[1],
 ): RowClickAction | undefined => {
-  const custom = rowActions?.custom?.find(
-    (action) =>
-      action.isDefault === true &&
-      (!action.rule || evaluateRowActionRule(action.rule, row)),
+  const custom = rowCustomActions(rowActions?.custom, row).find(
+    (action) => action.isDefault === true,
   );
   if (custom) return custom;
   if (isEnabledForRow(rowActions?.edit, row)) return "edit";

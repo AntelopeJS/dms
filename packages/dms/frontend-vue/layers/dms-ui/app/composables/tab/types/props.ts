@@ -1,19 +1,12 @@
+import type { DefaultComponentProps } from "../../../../../dms-core/app/types/component";
 import type { TabItem } from "./item";
-
-interface TabComponentProps {
-  componentId?: string;
-  pageId?: string;
-  routeParams?: Record<string, string>;
-  watchActions?: WatchAction[];
-  childCount?: number;
-}
 
 export enum TabVariant {
   pill = "pill",
   link = "link",
 }
 
-export interface TabProps extends TabComponentProps {
+export interface TabProps extends Partial<DefaultComponentProps> {
   items: TabItem[];
   color?: Color;
   size?: Size;

@@ -36,10 +36,7 @@ interface Slots {
 
 const props = withDefaults(defineProps<Props>(), {
   iconColor: "neutral",
-  mono: false,
-  unread: false,
   interactive: true,
-  wrap: false,
 });
 const slots = defineSlots<Slots>();
 

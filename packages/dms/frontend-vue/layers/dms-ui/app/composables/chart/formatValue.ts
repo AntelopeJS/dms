@@ -179,14 +179,6 @@ export function formatValueParts(
   writing?: ValuePrecision | ValueWriting,
 ): FormattedValueParts {
   const config = resolveConfig(format);
-  if (!config.unitPartType) {
-    return {
-      value: formatValue(value, format, locale, currency, writing),
-      unit: "",
-      unitIsPrefix: false,
-    };
-  }
-
   const { precision, unit } = writingOf(writing);
   const parts = readableNumberFormat(
     locale,

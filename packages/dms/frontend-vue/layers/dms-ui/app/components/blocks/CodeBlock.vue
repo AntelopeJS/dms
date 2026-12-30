@@ -30,7 +30,6 @@ interface CodeBlockProps extends DefaultComponentProps {
 const props = withDefaults(defineProps<CodeBlockProps>(), {
   code: "",
   copy: true,
-  wrap: false,
 });
 
 const SKELETON_LINE_WIDTHS = ["w-2/3", "w-1/2", "w-3/4"];

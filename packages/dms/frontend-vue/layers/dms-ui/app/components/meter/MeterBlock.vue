@@ -58,23 +58,9 @@ interface MeterBlockProps extends DefaultComponentProps {
 }
 
 const props = withDefaults(defineProps<MeterBlockProps>(), {
-  label: undefined,
-  hint: undefined,
-  value: undefined,
-  max: undefined,
-  segments: undefined,
-  legend: false,
   format: "fraction",
-  valueLabel: undefined,
   tone: "primary",
-  warnAt: undefined,
-  errorAt: undefined,
   size: "sm",
-  fetchUrl: undefined,
-  fetchUrlMethod: undefined,
-  periodScope: undefined,
-  realtimeTopic: undefined,
-  card: false,
   actions: () => [],
 });
 

@@ -40,9 +40,6 @@ function createThemeObserver(bump: () => void): MutationObserver {
 
 export function useThemeRevision(): Ref<number> {
   const revision = ref(0);
-
-  if (typeof window === "undefined") return revision;
-
   let observer: MutationObserver | null = null;
 
   const bump = () => {
@@ -56,7 +53,6 @@ export function useThemeRevision(): Ref<number> {
 
   onBeforeUnmount(() => {
     observer?.disconnect();
-    observer = null;
   });
 
   return revision;

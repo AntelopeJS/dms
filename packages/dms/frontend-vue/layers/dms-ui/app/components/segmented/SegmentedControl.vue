@@ -114,8 +114,6 @@ const theme = tv({
 const props = withDefaults(defineProps<Props>(), {
   size: "sm",
   variant: "default",
-  disabled: false,
-  block: false,
   overflow: "scroll",
 });
 

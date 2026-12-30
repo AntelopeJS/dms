@@ -14,10 +14,7 @@ import {
   useTableContext,
   useTableSharedData,
 } from "../../composables/table/useTableContext";
-import {
-  createTableViewShiftFShortcut,
-  tableSearchShortcuts,
-} from "../../../composables/table-view/shortcuts/tableViewShiftF";
+import { tableSearchShortcuts } from "../../../composables/table-view/shortcuts/tableViewShiftF";
 import {
   FULL_TABLE_CHROME,
   type ResolvedTableChrome,
@@ -270,15 +267,8 @@ const closeSearch = () => {
   searchActive.value = false;
 };
 
-const openSearchFromShortcut = createTableViewShiftFShortcut(
-  searchActive,
-  tableSharedData.globalFilterState,
-  focusSearchBar,
-);
 defineShortcuts(
-  computed(() =>
-    tableSearchShortcuts(props.searchShortcut, openSearchFromShortcut),
-  ),
+  computed(() => tableSearchShortcuts(props.searchShortcut, openSearch)),
 );
 
 const hasCustomFilterConfig = computed(

@@ -74,11 +74,8 @@ interface KeyValueListSlots {
 
 const props = withDefaults(defineProps<KeyValueListProps>(), {
   items: () => [],
-  dense: false,
   columns: 1,
-  loading: false,
   skeletonCount: 3,
-  itemAttrs: undefined,
 });
 const slots = defineSlots<KeyValueListSlots>();
 

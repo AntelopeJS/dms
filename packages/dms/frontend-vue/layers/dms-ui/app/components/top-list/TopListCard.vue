@@ -97,8 +97,6 @@ const RANK_TILE_CLASS =
 const props = withDefaults(defineProps<Props>(), {
   showRank: true,
   showDelta: true,
-  showSparkline: false,
-  showBar: false,
   highlightTopN: DEFAULT_HIGHLIGHT_TOP_N,
   rankColor: "primary",
   badgeColor: "primary",

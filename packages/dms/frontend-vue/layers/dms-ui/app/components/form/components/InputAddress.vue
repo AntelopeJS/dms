@@ -12,6 +12,7 @@ import {
   mapPhotonFeature,
   type PhotonProperties,
 } from "../../../build/utils/photonAddress";
+import { appendTruncatedMenuFooter } from "../../../build/utils/selectMenuTruncation";
 import {
   formErrorsInjectionKey,
   formInputsInjectionKey,
@@ -148,7 +149,6 @@ onBeforeUnmount(() => {
     Reflect.deleteProperty(formInputs.value, `${name}.${part}`);
 });
 
-/** Whether a required part is still empty. */
 function isPartMissing(part: keyof AddressValue): boolean {
   return REQUIRED_PARTS.has(part) && !safeModelValue.value[part]?.trim();
 }
@@ -270,22 +270,7 @@ async function fetchCountryOptions(): Promise<CountryOptions> {
   const items: SelectMenuItem[] = data.results.map((item) =>
     mapCountryData(item),
   );
-
-  if (data.total && data.total > items.length) {
-    items.push(
-      {
-        type: "separator",
-      },
-      {
-        type: "label",
-        disabled: true,
-        label: t("form.showing_entries", {
-          shown: items.length,
-          total: data.total,
-        }),
-      },
-    );
-  }
+  appendTruncatedMenuFooter(items, data.total, t);
 
   return { ...data, results: items };
 }
@@ -557,95 +542,76 @@ const streetPlaceholder = computed(() => {
     </div>
 
     <div class="grid grid-cols-2 gap-3">
-      <div class="grid gap-1.5">
-        <UInput
-          v-bind="partState('houseNumber')"
-          :id="partId('houseNumber')"
-          :model-value="safeModelValue.houseNumber"
-          :placeholder="placeholders.houseNumber"
-          :disabled="props.disabled"
-          @update:model-value="updateField('houseNumber', $event)"
-        />
-      </div>
-      <div class="grid gap-1.5">
-        <UInput
-          v-bind="partState('boxNumber')"
-          :id="partId('boxNumber')"
-          :model-value="safeModelValue.boxNumber"
-          :placeholder="placeholders.boxNumber"
-          :disabled="props.disabled"
-          @update:model-value="updateField('boxNumber', $event)"
-        />
-      </div>
-    </div>
-
-    <div class="grid gap-1.5">
       <UInput
-        v-bind="partState('addressLine2')"
-        :id="partId('addressLine2')"
-        :model-value="safeModelValue.addressLine2"
-        :placeholder="placeholders.addressLine2"
+        v-bind="partState('houseNumber')"
+        :id="partId('houseNumber')"
+        :model-value="safeModelValue.houseNumber"
+        :placeholder="placeholders.houseNumber"
         :disabled="props.disabled"
-        @update:model-value="updateField('addressLine2', $event)"
+        @update:model-value="updateField('houseNumber', $event)"
+      />
+      <UInput
+        v-bind="partState('boxNumber')"
+        :id="partId('boxNumber')"
+        :model-value="safeModelValue.boxNumber"
+        :placeholder="placeholders.boxNumber"
+        :disabled="props.disabled"
+        @update:model-value="updateField('boxNumber', $event)"
       />
     </div>
+
+    <UInput
+      v-bind="partState('addressLine2')"
+      :id="partId('addressLine2')"
+      :model-value="safeModelValue.addressLine2"
+      :placeholder="placeholders.addressLine2"
+      :disabled="props.disabled"
+      @update:model-value="updateField('addressLine2', $event)"
+    />
 
     <div class="grid grid-cols-2 gap-3">
-      <div class="grid gap-1.5">
-        <UInput
-          v-bind="partState('postalCode')"
-          :id="partId('postalCode')"
-          :model-value="safeModelValue.postalCode"
-          :placeholder="placeholders.postalCode"
-          :disabled="props.disabled"
-          @update:model-value="updateField('postalCode', $event)"
-        />
-      </div>
-      <div class="grid gap-1.5">
-        <UInput
-          v-bind="partState('city')"
-          :id="partId('city')"
-          :model-value="safeModelValue.city"
-          :placeholder="placeholders.city"
-          :disabled="props.disabled"
-          @update:model-value="updateField('city', $event)"
-        />
-      </div>
-    </div>
-
-    <div class="grid gap-1.5">
       <UInput
-        v-bind="partState('countrySubdivision')"
-        :id="partId('countrySubdivision')"
-        :model-value="safeModelValue.countrySubdivision"
-        :placeholder="placeholders.countrySubdivision"
+        v-bind="partState('postalCode')"
+        :id="partId('postalCode')"
+        :model-value="safeModelValue.postalCode"
+        :placeholder="placeholders.postalCode"
         :disabled="props.disabled"
-        @update:model-value="updateField('countrySubdivision', $event)"
+        @update:model-value="updateField('postalCode', $event)"
+      />
+      <UInput
+        v-bind="partState('city')"
+        :id="partId('city')"
+        :model-value="safeModelValue.city"
+        :placeholder="placeholders.city"
+        :disabled="props.disabled"
+        @update:model-value="updateField('city', $event)"
       />
     </div>
 
-    <div class="grid gap-1.5">
-      <USelectMenu
-        v-bind="partState('countryCode')"
-        :id="partId('countryCode')"
-        v-model:search-term="countrySearchTerm"
-        :model-value="safeModelValue.countryCode"
-        :items="countryOptions"
-        :placeholder="placeholders.countryCode"
-        :disabled="props.disabled"
-        :loading="
-          props.searchUrl
-            ? dynamicCountryData.status.value === 'pending'
-            : false
-        "
-        :ignore-filter="!!props.searchUrl"
-        value-key="value"
-        label-key="label"
-        searchable
-        :aria-description="t('dms.a11y.show_options')"
-        @update:open="onCountryMenuToggle"
-        @update:model-value="updateField('countryCode', $event)"
-      />
-    </div>
+    <UInput
+      v-bind="partState('countrySubdivision')"
+      :id="partId('countrySubdivision')"
+      :model-value="safeModelValue.countrySubdivision"
+      :placeholder="placeholders.countrySubdivision"
+      :disabled="props.disabled"
+      @update:model-value="updateField('countrySubdivision', $event)"
+    />
+
+    <USelectMenu
+      v-bind="partState('countryCode')"
+      :id="partId('countryCode')"
+      v-model:search-term="countrySearchTerm"
+      :model-value="safeModelValue.countryCode"
+      :items="countryOptions"
+      :placeholder="placeholders.countryCode"
+      :disabled="props.disabled"
+      :loading="dynamicCountryData.status.value === 'pending'"
+      :ignore-filter="!!props.searchUrl"
+      value-key="value"
+      label-key="label"
+      :aria-description="t('dms.a11y.show_options')"
+      @update:open="onCountryMenuToggle"
+      @update:model-value="updateField('countryCode', $event)"
+    />
   </div>
 </template>

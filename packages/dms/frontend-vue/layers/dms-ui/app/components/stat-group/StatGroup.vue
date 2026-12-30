@@ -70,12 +70,7 @@ interface StatGroupProps {
 const props = withDefaults(defineProps<StatGroupProps>(), {
   items: () => [],
   layout: "joined",
-  columns: undefined,
-  columnsFrom: undefined,
-  loading: false,
   skeletonCount: 4,
-  label: undefined,
-  itemAttrs: undefined,
 });
 
 const MIN_COLUMNS = 1;

@@ -1,9 +1,10 @@
+import type { ApexOptions } from "apexcharts";
 import type { ChartType } from "./types";
 
 export interface ApexTypeConfig {
-  apexType: string;
+  apexType: NonNullable<NonNullable<ApexOptions["chart"]>["type"]>;
   isCircular: boolean;
-  defaultStroke: { curve?: string; width?: number; dashArray?: number };
+  defaultStroke: { curve?: "smooth"; width?: number };
   supportsDataLabels: boolean;
   sharedTooltip: boolean;
 }

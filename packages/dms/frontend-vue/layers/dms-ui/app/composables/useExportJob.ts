@@ -75,10 +75,12 @@ export interface RunExportJobOptions {
 const EXPORT_STATUS_COMPLETED = "completed";
 const EXPORT_STATUS_FAILED = "failed";
 
+type ExportProgressLabels = Omit<UseExportJobLabels, "errorTitle" | "retry">;
+
 function resolveExportLabels(
   t: ReturnType<typeof useI18n>["t"],
   overrides?: Partial<UseExportJobLabels>,
-): UseExportJobLabels {
+): ExportProgressLabels {
   const merged = overrides ?? {};
   return {
     title: merged.title ?? t("dms.table.export.title"),
@@ -87,9 +89,7 @@ function resolveExportLabels(
     successTitle: merged.successTitle ?? t("dms.table.export.success_title"),
     successMessage:
       merged.successMessage ?? t("dms.table.export.success_message"),
-    errorTitle: merged.errorTitle ?? t("dms.table.export.error_title"),
     fallbackErrorTitle: merged.fallbackErrorTitle ?? t("dms.form.error_title"),
-    retry: merged.retry ?? t("dms.table.export.retry"),
   };
 }
 
@@ -101,18 +101,12 @@ function createExportToasts(
   const presenter = useApiErrorPresenter();
   const { $authFetch } = useAuthFetch();
 
-  function resolveLabels(
-    overrides?: Partial<UseExportJobLabels>,
-  ): UseExportJobLabels {
-    return resolveExportLabels(t, overrides);
-  }
-
   function renderProgressDescription(label: string, progress: ProgressValue) {
     return () =>
       h(publicComponent("DmsExportToastContent"), { label, progress });
   }
 
-  function createExportToast(labels: UseExportJobLabels) {
+  function createExportToast(labels: ExportProgressLabels) {
     return toast.add({
       color: Color.info,
       icon: "i-ph-export",
@@ -135,17 +129,9 @@ function createExportToasts(
     });
   }
 
-  function replaceProgressToast(
-    toastId: string | number,
-    payload: Parameters<typeof toast.add>[0],
-  ): string | number {
+  function showSuccess(toastId: string | number, labels: ExportProgressLabels) {
     toast.remove(toastId);
-    const next = toast.add(payload);
-    return next.id;
-  }
-
-  function showSuccess(toastId: string | number, labels: UseExportJobLabels) {
-    replaceProgressToast(toastId, {
+    toast.add({
       color: Color.success,
       icon: "i-ph-check-circle",
       title: labels.successTitle,
@@ -185,7 +171,7 @@ function createExportToasts(
 
   return {
     $authFetch,
-    resolveLabels,
+    t,
     createExportToast,
     updateProgressToast,
     showSuccess,
@@ -198,6 +184,16 @@ function exportJobBase(startUrl: string): string {
   return startUrl.replace(/[?#].*$/s, "").replace(/\/start$/, "");
 }
 
+function resolveJobUrl(
+  opts: RunExportJobOptions,
+  segment: "status" | "download",
+  ticket: ExportJobTicket,
+): string {
+  const custom = segment === "status" ? opts.statusUrl : opts.downloadUrl;
+  if (custom) return custom(ticket);
+  return `${exportJobBase(opts.startUrl)}/${segment}/${ticket.jobId}`;
+}
+
 function createExportTransport(context: ReturnType<typeof createExportToasts>) {
   const { $authFetch, updateProgressToast } = context;
 
@@ -207,30 +203,13 @@ function createExportTransport(context: ReturnType<typeof createExportToasts>) {
       { method };
     if (opts.startQuery) init.query = opts.startQuery;
     if (opts.startBody && method !== "GET") init.body = opts.startBody;
-    const ticket = await $authFetch<ExportJobTicket>(opts.startUrl, init);
-    return ticket;
-  }
-
-  function resolveStatusUrl(
-    opts: RunExportJobOptions,
-    ticket: ExportJobTicket,
-  ): string {
-    if (opts.statusUrl) return opts.statusUrl(ticket);
-    return `${exportJobBase(opts.startUrl)}/status/${ticket.jobId}`;
-  }
-
-  function resolveDownloadUrl(
-    opts: RunExportJobOptions,
-    ticket: ExportJobTicket,
-  ): string {
-    if (opts.downloadUrl) return opts.downloadUrl(ticket);
-    return `${exportJobBase(opts.startUrl)}/download/${ticket.jobId}`;
+    return $authFetch<ExportJobTicket>(opts.startUrl, init);
   }
 
   async function pollStatus(
     statusUrl: string,
     toastId: string | number,
-    labels: UseExportJobLabels,
+    labels: ExportProgressLabels,
   ): Promise<void> {
     for (;;) {
       await new Promise((resolve) => setTimeout(resolve, POLLING_INTERVAL_MS));
@@ -251,14 +230,11 @@ function createExportTransport(context: ReturnType<typeof createExportToasts>) {
     ticket: ExportJobTicket,
     fallbackFilename: (t: ExportJobTicket) => string,
     toastId: string | number,
-    labels: UseExportJobLabels,
+    labels: ExportProgressLabels,
   ): Promise<void> {
     updateProgressToast(toastId, labels.downloading, 0);
 
-    const response = await $authFetch.raw<
-      ReadableStream<Uint8Array> | null,
-      "stream"
-    >(downloadUrl, {
+    const response = await $authFetch.raw(downloadUrl, {
       responseType: "stream",
     });
 
@@ -284,8 +260,6 @@ function createExportTransport(context: ReturnType<typeof createExportToasts>) {
 
   return {
     startJob,
-    resolveStatusUrl,
-    resolveDownloadUrl,
     pollStatus,
     downloadResult,
   };
@@ -331,18 +305,12 @@ async function readExportStream(
 
 export const useExportJob = () => {
   const context = createExportToasts((opts) => runJob(opts));
-  const { resolveLabels, createExportToast, showSuccess, showFailure } =
-    context;
-  const {
-    startJob,
-    resolveStatusUrl,
-    resolveDownloadUrl,
-    pollStatus,
-    downloadResult,
-  } = createExportTransport(context);
+  const { t, createExportToast, showSuccess, showFailure } = context;
+  const { startJob, pollStatus, downloadResult } =
+    createExportTransport(context);
 
   async function runJobOrThrow(opts: RunExportJobOptions): Promise<void> {
-    const labels = resolveLabels(opts.labels);
+    const labels = resolveExportLabels(t, opts.labels);
     const fallbackFilename =
       opts.fallbackFilename ??
       ((ticket: ExportJobTicket) =>
@@ -354,8 +322,8 @@ export const useExportJob = () => {
 
     try {
       const ticket = await startJob(opts);
-      const statusUrl = resolveStatusUrl(opts, ticket);
-      const downloadUrl = resolveDownloadUrl(opts, ticket);
+      const statusUrl = resolveJobUrl(opts, "status", ticket);
+      const downloadUrl = resolveJobUrl(opts, "download", ticket);
       await pollStatus(statusUrl, exportToast.id, labels);
       await downloadResult(
         downloadUrl,

@@ -6,7 +6,6 @@ export const TABLE_VIEW_SHIFT_N_METADATA: ShortcutMetadata = {
   component: "$dms.components.tableview",
   condition: {
     descriptionKey: "$dms.shortcuts.tableview.shift_n.condition",
-    check: "rowActions.add",
   },
 };
 

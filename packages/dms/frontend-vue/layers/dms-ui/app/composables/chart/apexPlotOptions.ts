@@ -30,13 +30,6 @@ const HEATMAP_DEFAULT_INTENSITY = 0.6;
 type PlotOptions = NonNullable<ApexOptions["plotOptions"]>;
 type PlotBuilder = (props: UseApexChartInput, atom: ChartAtom) => PlotOptions;
 
-function widthValue(
-  width: number | undefined,
-  fallback: string,
-): string | number {
-  return width === undefined ? fallback : width;
-}
-
 function buildBarPlotOptions(
   input: UseApexChartInput,
   atom: ChartAtom,
@@ -50,7 +43,7 @@ function buildBarPlotOptions(
       borderRadius: input.roundedCorners === false ? 0 : atom.barRadius,
       borderRadiusApplication: "end",
       borderRadiusWhenStacked: "last",
-      [widthKey]: widthValue(widthInput, DEFAULT_BAR_WIDTH_PCT),
+      [widthKey]: widthInput ?? DEFAULT_BAR_WIDTH_PCT,
       distributed: input.distributed ?? false,
     },
   };

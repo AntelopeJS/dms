@@ -37,11 +37,6 @@ const props = withDefaults(defineProps<InputCodeProps>(), {
   lineNumbers: true,
   minLines: 6,
   maxLines: 20,
-  completionsUrl: undefined,
-  completions: undefined,
-  placeholder: undefined,
-  id: undefined,
-  fill: false,
 });
 const model = defineModel<string | null | undefined>();
 const { t } = useI18n();

@@ -2,7 +2,6 @@ import { isFunction } from "../../../../dms-core/app/utils/type-check";
 import type { JsonValue } from "../../../../dms-core/app/types/json";
 import {
   computed,
-  getCurrentScope,
   onMounted,
   onScopeDispose,
   ref,
@@ -218,13 +217,12 @@ function useDebouncedRefresh(
     hasReplacedRead = false;
     if (isReadOwed) read();
   });
-  if (getCurrentScope())
-    onScopeDispose(() => {
-      if (timer) clearTimeout(timer);
-      timer = null;
-      release(waitingForRead);
-      release(waitingForAnswer);
-    });
+  onScopeDispose(() => {
+    if (timer) clearTimeout(timer);
+    timer = null;
+    release(waitingForRead);
+    release(waitingForAnswer);
+  });
   return () => {
     const now = Date.now();
     if (timer) clearTimeout(timer);

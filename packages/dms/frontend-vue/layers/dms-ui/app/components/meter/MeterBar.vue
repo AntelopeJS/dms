@@ -66,17 +66,10 @@ interface MeterSlots {
 
 const props = withDefaults(defineProps<MeterProps>(), {
   as: "div",
-  label: undefined,
-  hint: undefined,
   value: 0,
   max: 100,
-  segments: undefined,
-  legend: false,
   format: "none",
-  valueLabel: undefined,
   tone: "primary",
-  warnAt: undefined,
-  errorAt: undefined,
   size: "sm",
 });
 const slots = defineSlots<MeterSlots>();
@@ -135,16 +128,15 @@ const theme = tv({
 const filledSegments = computed(() =>
   props.segments?.length ? props.segments : undefined,
 );
-const safeMax = computed(() => (props.max > 0 ? props.max : 0));
 const total = computed(() =>
   filledSegments.value
     ? filledSegments.value.reduce((sum, segment) => sum + segment.value, 0)
     : props.value,
 );
 const percentOf = (amount: number): number =>
-  safeMax.value === 0
-    ? 0
-    : Math.min(Math.max((amount / safeMax.value) * PERCENT, 0), PERCENT);
+  props.max > 0
+    ? Math.min(Math.max((amount / props.max) * PERCENT, 0), PERCENT)
+    : 0;
 const totalPercent = computed(() => percentOf(total.value));
 
 const hasReached = (threshold: number | undefined): boolean =>

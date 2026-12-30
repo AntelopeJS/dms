@@ -20,6 +20,7 @@ import type { ArrayOrNested } from "@nuxt/ui/runtime/types/utils.js";
 import { refDebounced } from "@vueuse/core";
 import { dmsOwnDrawer } from "../../../build/composables/containers/context";
 import { FIELD_TRIGGER_ICON } from "../../../build/utils/fieldTrigger";
+import { appendTruncatedMenuFooter } from "../../../build/utils/selectMenuTruncation";
 import { waitForDetached } from "../../../build/utils/waitForDetached";
 import { unlabeledRelationIds } from "../../../build/composables/data-types/relationValue";
 import {
@@ -277,22 +278,7 @@ async function fetchRelationItems(): Promise<RelationItems> {
   });
 
   const items: SelectMenuItem[] = data.results.map((item) => mapData(item));
-
-  if (data.total && data.total > items.length) {
-    items.push(
-      {
-        type: "separator",
-      },
-      {
-        type: "label",
-        disabled: true,
-        label: t("form.showing_entries", {
-          shown: items.length,
-          total: data.total,
-        }),
-      },
-    );
-  }
+  appendTruncatedMenuFooter(items, data.total, t);
 
   return { ...data, results: items };
 }
@@ -332,10 +318,9 @@ function itemValue(item: SelectMenuItem): unknown {
 
 const mergedItems = computed<SelectMenuItem[]>(() => {
   const searchResults = data.value?.results || [];
-  const initial = initialItems.value || [];
   const added = locallyAddedItems.value;
 
-  const merged: SelectMenuItem[] = [...initial, ...added];
+  const merged: SelectMenuItem[] = [...initialItems.value, ...added];
   const existingValues = new Set(merged.map(itemValue));
 
   [...valueItems.value, ...searchResults].forEach((item) => {
@@ -593,10 +578,8 @@ async function handleAddSuccess(response: unknown, formData: unknown) {
       ...formData,
       [valueKey]: newId,
     });
-    const exists = locallyAddedItems.value.some((item) =>
-      typeof item === "object" && item !== null && "value" in item
-        ? item.value === newId
-        : false,
+    const exists = locallyAddedItems.value.some(
+      (item) => itemValue(item) === newId,
     );
     if (!exists) {
       locallyAddedItems.value = [...locallyAddedItems.value, newItem];

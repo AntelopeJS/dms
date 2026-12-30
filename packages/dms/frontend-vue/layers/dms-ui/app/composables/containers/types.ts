@@ -2,10 +2,7 @@ import type { Component, ComponentPublicInstance } from "vue";
 import type { ModalSize } from "../../types/modal";
 import type { RowNavigation } from "../../types/row-navigation";
 
-/**
- * Side from which a {@link DrawerOptions} drawer slides in.
- * Mirrors the `direction` prop of the internal DynamicDrawer container.
- */
+/** Side from which a {@link DrawerOptions} drawer slides in. */
 export type DrawerDirection = "top" | "bottom" | "left" | "right";
 
 /** Tint of the optional header icon well of a container. */

@@ -80,10 +80,7 @@ interface ActivityFeedProps extends Partial<DefaultComponentProps> {
 const props = withDefaults(defineProps<ActivityFeedProps>(), {
   fetchOnServer: true,
   groupByDay: true,
-  wrap: false,
-  fillHeight: false,
   actions: () => [],
-  mono: false,
   card: true,
 });
 

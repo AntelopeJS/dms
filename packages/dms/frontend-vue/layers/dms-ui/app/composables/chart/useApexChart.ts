@@ -54,7 +54,7 @@ import {
   resolveChartColors,
   readThemeMuted,
 } from "./useChartTheme";
-import type { ChartSeries, ChartType, DonutRecord } from "./types";
+import type { ChartSeries, ChartType } from "./types";
 import { isNumber } from "../../../../dms-core/app/utils/type-check";
 import { escapeChartText } from "./escapeChartText";
 import type {
@@ -94,21 +94,6 @@ export function chartFrameHeight(
   return `${parseHeight(height) + offset}px`;
 }
 
-interface CircularLabels {
-  series: number[];
-  labels: string[];
-}
-
-function buildCircularLabels(
-  records: DonutRecord[] | undefined,
-): CircularLabels {
-  const safeRecords = records ?? [];
-  return {
-    series: safeRecords.map((entry) => entry.value),
-    labels: safeRecords.map((entry) => entry.label),
-  };
-}
-
 function resolveSeriesColors(
   series: ChartSeries[],
   fallback: string[],
@@ -118,15 +103,6 @@ function resolveSeriesColors(
     const color = entry.color || fallback[index % fallback.length];
     return color === undefined ? [] : [color];
   });
-}
-
-const DISTRIBUTED_PALETTE_TYPES: ChartType[] = ["heatmap"];
-
-function isDistributedPaletteType(input: UseApexChartInput): boolean {
-  if (DISTRIBUTED_PALETTE_TYPES.includes(input.type) && input.distributed) {
-    return true;
-  }
-  return false;
 }
 
 function applyMixedSeriesDefs(
@@ -147,36 +123,11 @@ function applyMixedSeriesDefs(
 }
 
 const RANGE_AREA_APEX_TYPE = "rangeArea";
-const FALLBACK_APEX_TYPE = "line";
-
-const DMS_APEX_TYPES = [
-  "line",
-  "area",
-  "rangeArea",
-  "bar",
-  "scatter",
-  "donut",
-  "pie",
-  "radar",
-  "radialBar",
-  "heatmap",
-  "candlestick",
-] as const satisfies ReadonlyArray<
-  NonNullable<NonNullable<ApexOptions["chart"]>["type"]>
->;
-
-function isDmsApexType(
-  value: string,
-): value is (typeof DMS_APEX_TYPES)[number] {
-  const types: readonly string[] = DMS_APEX_TYPES;
-  return types.includes(value);
-}
 
 function resolveApexType(
   input: UseApexChartInput,
 ): NonNullable<NonNullable<ApexOptions["chart"]>["type"]> {
-  const configured = APEX_TYPE_CONFIGS[input.type].apexType;
-  const baseType = isDmsApexType(configured) ? configured : FALLBACK_APEX_TYPE;
+  const baseType = APEX_TYPE_CONFIGS[input.type].apexType;
   if (input.type !== "mixed") return baseType;
   const hasRangeBand = input.seriesDefs?.some(
     (def) => def.type === RANGE_AREA_APEX_TYPE,
@@ -271,7 +222,7 @@ function applyOptionalSections(
   if (annotations) baseOptions.annotations = annotations;
 
   if (isCircular) {
-    baseOptions.labels = buildCircularLabels(input.donutData).labels;
+    baseOptions.labels = (input.donutData ?? []).map((entry) => entry.label);
   }
 }
 
@@ -370,7 +321,8 @@ function resolveSeriesColorPalette(
   series: ChartSeries[],
   baseColors: string[],
 ): string[] {
-  const usesPaletteDirectly = cfg.isCircular || isDistributedPaletteType(value);
+  const usesPaletteDirectly =
+    cfg.isCircular || (value.type === "heatmap" && value.distributed);
   if (usesPaletteDirectly) return baseColors;
   return resolveSeriesColors(series, baseColors);
 }
@@ -479,7 +431,7 @@ export function useApexChart(
   const series = computed(() => {
     const value = input();
     if (config.value.isCircular) {
-      return buildCircularLabels(value.donutData).series;
+      return (value.donutData ?? []).map((entry) => entry.value);
     }
     return finalSeries.value;
   });

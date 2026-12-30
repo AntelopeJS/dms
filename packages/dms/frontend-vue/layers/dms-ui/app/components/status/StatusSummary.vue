@@ -69,13 +69,6 @@ const STATUS_TONES: Record<Status, StatusTone> = {
   },
 };
 
-const VALUE_TONE: Record<Status, string> = {
-  ok: "text-highlighted",
-  warn: "text-warning",
-  down: "text-error",
-  info: "text-info",
-};
-
 const METRIC_TONE: Record<NonNullable<Metric["tone"]>, string> = {
   default: "text-highlighted",
   error: "text-error",
@@ -138,7 +131,7 @@ const cardStyle = computed(() => ({
         <div>
           <DmsEyebrowLabel v-if="statusLabel" :label="statusLabel" />
           <p
-            :class="VALUE_TONE[status]"
+            :class="status === 'ok' ? 'text-highlighted' : tone.text"
             class="mt-1.5 text-3xl leading-none font-semibold tracking-tight"
           >
             {{ statusValue }}

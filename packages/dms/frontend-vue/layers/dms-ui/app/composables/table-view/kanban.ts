@@ -3,12 +3,9 @@ import type { InjectionKey, Ref } from "vue";
 import type { TableViewColumn } from "./types";
 
 /**
- * The few inputs the (unchanged) KanbanBoard needs beyond the generic
- * {@link TableViewDisplayContext}: the two-way group-by field shared with the
- * options-menu selector, the raw edit/delete action configs for per-row rule
- * evaluation, and the callback told of a saved move. Everything else (query, componentId, pageId, labelKey) is read from
- * the generic context. Provided by TableView and injected by the kanban adapter
- * — slotted content is a descendant of TableView, so a native inject reaches it.
+ * Kanban-only inputs beyond {@link TableViewDisplayContext}: the two-way
+ * group-by field, raw edit/delete configs for per-row rules, and the callback
+ * told of a saved move.
  */
 export interface KanbanDisplayBridge {
   groupByField: Ref<string>;

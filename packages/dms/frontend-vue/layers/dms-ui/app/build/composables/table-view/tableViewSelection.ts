@@ -2,6 +2,7 @@ import { selectedRowIds } from "./utils/bulkActions";
 import { isBulkAction } from "../actions/bulkSelection";
 import { selectionScopeKey } from "../../utils/selectionScope";
 import type { CustomRowAction } from "../../../types/row-action";
+import { isEnabledForRow } from "../../../utils/rowClickAction";
 import type { TableViewScope } from "./tableViewScope";
 
 export function useTableViewBulkSelection<T extends Data>(
@@ -72,16 +73,6 @@ export function useTableViewDisplaySelection<T extends Data>(
   const { getRowId } = scope.rowRealtime;
   const selectedIds = computed(() => selectedRowIds(rowSelect.value));
 
-  const isRowActionEnabled = (
-    config: boolean | RowActionConfig | undefined,
-    item: T,
-  ): boolean => {
-    const normalized = normalizeActionConfig(config);
-    if (!normalized.isEnabled) return false;
-    if (!normalized.rule) return true;
-    return evaluateRowActionRule(normalized.rule, item);
-  };
-
   const isPicked = (id: string): boolean =>
     Object.hasOwn(rowSelect.value, id) && !!rowSelect.value[id];
 
@@ -118,5 +109,9 @@ export function useTableViewDisplaySelection<T extends Data>(
       rowSelect.value = {};
     },
   };
-  return { selectedIds, isRowActionEnabled, displaySelection };
+  return {
+    selectedIds,
+    isRowActionEnabled: isEnabledForRow,
+    displaySelection,
+  };
 }

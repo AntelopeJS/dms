@@ -1,23 +1,10 @@
-import { isObject } from "../../../dms-core/app/utils/type-check";
-import type { apiErrorStatus } from "../../../dms-core/app/composables/useFieldErrors";
-interface FetchFailure {
-  statusCode?: number;
-  status?: number;
-}
+import { apiErrorStatus } from "../../../dms-core/app/composables/useFieldErrors";
 
 const RETRY_BASE_DELAY_MS = 1000;
 const RETRY_MAX_DELAY_MS = 30000;
 const CLIENT_ERROR_STATUS_MIN = 400;
 const CLIENT_ERROR_STATUS_MAX = 499;
 const TRANSIENT_CLIENT_STATUSES = new Set([408, 425, 429]);
-
-function failureStatus(
-  error: Parameters<typeof apiErrorStatus>[0],
-): number | undefined {
-  if (!error || !isObject(error)) return undefined;
-  const { statusCode, status }: FetchFailure = error;
-  return statusCode ?? status;
-}
 
 /**
  * A 4xx (404 gone, 403 denied, 410…) is the server's final answer about this
@@ -26,7 +13,7 @@ function failureStatus(
 export function isDefinitiveMetadataFailure(
   error: Parameters<typeof apiErrorStatus>[0],
 ): boolean {
-  const status = failureStatus(error);
+  const status = apiErrorStatus(error);
   return (
     status !== undefined &&
     status >= CLIENT_ERROR_STATUS_MIN &&

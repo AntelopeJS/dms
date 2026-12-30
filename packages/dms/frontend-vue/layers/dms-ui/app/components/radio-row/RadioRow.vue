@@ -32,8 +32,6 @@ interface RadioRowSlots {
 }
 
 const props = withDefaults(defineProps<RadioRowProps>(), {
-  name: undefined,
-  disabled: false,
   class: undefined,
 });
 const inputRef = useTemplateRef<HTMLInputElement>("input");

@@ -36,10 +36,8 @@ interface IconWellSlots {
 }
 
 const props = withDefaults(defineProps<IconWellProps>(), {
-  icon: undefined,
   tone: "primary",
   size: "lg",
-  label: undefined,
 });
 defineSlots<IconWellSlots>();
 

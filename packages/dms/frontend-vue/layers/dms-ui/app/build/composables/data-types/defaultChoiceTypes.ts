@@ -8,20 +8,13 @@ import UIcon from "@nuxt/ui/runtime/vue/components/Icon.vue";
 import { childOf, isSet, toneClass } from "./cellHelpers";
 import { getAppTranslation } from "../../../../../dms-core/app/composables/translation/useTranslation";
 import { publicComponent } from "../../registry/publicComponent";
+import type { KanbanSelectItemOption as SelectItem } from "../../../composables/table-view/kanban";
 
 const CELL_TEXT_CLASS = "text-xs";
 
 type CellOptions = Parameters<DataTypeFormatter>[2];
 
 type CellValue = Parameters<DataTypeFormatter>[0];
-
-interface SelectItem {
-  value: unknown;
-  label: string;
-  icon?: string;
-  iconColor?: string;
-  textColor?: string;
-}
 
 interface SelectOptions {
   items?: SelectItem[];

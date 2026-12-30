@@ -31,6 +31,7 @@ import { readSubline } from "../../build/composables/data-types/cellHelpers";
 import { useComposedText } from "#dms-core/app/composables/translation/useComposedText";
 import { useCardFields } from "../../build/composables/table-view/useCardFields";
 import { tableWriteErrorOptions } from "../../build/composables/table-view/utils/writeError";
+import { isEnabledForRow } from "../../utils/rowClickAction";
 
 export interface KanbanBoardProps<T extends Data> {
   location: string;
@@ -293,16 +294,6 @@ const remainingCount = (col: KanbanColumnDef): number => {
   return cell ? Math.max(cell.total - cell.items.length, 0) : 0;
 };
 
-const isActionAllowedForItem = (
-  action: boolean | RowActionConfig | undefined,
-  item: T,
-): boolean => {
-  const config = normalizeActionConfig(action);
-  if (!config.isEnabled) return false;
-  if (!config.rule) return true;
-  return evaluateRowActionRule(config.rule, item);
-};
-
 const isDragEnabled = computed(
   () =>
     (props.draggable ?? true) &&
@@ -310,10 +301,10 @@ const isDragEnabled = computed(
 );
 
 const canDragItem = (item: T): boolean =>
-  isActionAllowedForItem(props.editAction, item);
+  isEnabledForRow(props.editAction, item);
 
 const canDeleteItem = (item: T): boolean =>
-  isActionAllowedForItem(props.deleteAction, item);
+  isEnabledForRow(props.deleteAction, item);
 
 const isItemLocked = (item: T): boolean =>
   isDragEnabled.value && !canDragItem(item);

@@ -144,33 +144,6 @@ function buildStrokeWidths(
   );
 }
 
-type StrokeCurve = Extract<
-  NonNullable<NonNullable<ApexOptions["stroke"]>["curve"]>,
-  string
->;
-
-const STROKE_CURVES: readonly StrokeCurve[] = [
-  "smooth",
-  "straight",
-  "stepline",
-  "linestep",
-  "monotoneCubic",
-];
-
-function isStrokeCurve(value: string): value is StrokeCurve {
-  const curves: readonly unknown[] = STROKE_CURVES;
-  return curves.includes(value);
-}
-
-function defaultStroke(
-  defaults: ApexTypeConfig["defaultStroke"],
-): NonNullable<ApexOptions["stroke"]> {
-  const { curve, ...rest } = defaults;
-  return curve !== undefined && isStrokeCurve(curve)
-    ? { ...rest, curve }
-    : { ...rest };
-}
-
 export function buildStroke(
   input: UseApexChartInput,
   config: ApexTypeConfig,
@@ -178,7 +151,9 @@ export function buildStroke(
   comparison: ComparisonContext,
   theme: ApexThemeColors,
 ): NonNullable<ApexOptions["stroke"]> {
-  const stroke = defaultStroke(config.defaultStroke);
+  const stroke: NonNullable<ApexOptions["stroke"]> = {
+    ...config.defaultStroke,
+  };
   if (input.smooth === false && stroke.curve) stroke.curve = "straight";
   if (input.curve) stroke.curve = input.curve;
   stroke.width = buildStrokeWidths(

@@ -8,9 +8,7 @@ const components = import.meta.glob<{ default: Component }>([
 
 export const buildComponents = Object.fromEntries(
   Object.entries(components).map(([path, loader]): [string, typeof loader] => [
-    path === "../build/components/containers/RowSidePanel.vue"
-      ? "./layers/dms-layout/app/build/components/layout/RowSidePanel.vue"
-      : `./layers/dms-ui/app/${path.slice(3)}`,
+    `./layers/dms-ui/app/${path.slice(3)}`,
     loader,
   ]),
 );

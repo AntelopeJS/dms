@@ -69,7 +69,6 @@ const props = withDefaults(
     componentId?: string;
   }>(),
   {
-    embed: false,
     padding: false,
     pageId: "dms-preview",
     componentId: "preview",

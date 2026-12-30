@@ -22,6 +22,7 @@ import type {
   TableViewDisplayCapabilities,
   TableViewDisplayReorder,
   TableViewEmptyStatesConfig,
+  TableViewPresenceMap,
 } from "../../../composables/table-view/types";
 import type {
   FormContainer,
@@ -112,14 +113,10 @@ export interface NavItem {
   onSelect?: (e: MouseEvent) => void;
 }
 
-export interface TableRowPresenceActor {
-  id: string;
-  displayName?: string;
-  avatarUrl?: string;
-  sessionId: string;
-}
-
-export type TableRowPresenceMap = Record<string, TableRowPresenceActor[]>;
+export type {
+  TableViewPresenceActor as TableRowPresenceActor,
+  TableViewPresenceMap as TableRowPresenceMap,
+} from "../../../composables/table-view/types/display";
 
 export interface KanbanGroupByOption {
   label: string;
@@ -165,7 +162,7 @@ export interface TableProps<T> {
   /** How the default sort's values compare, for its direction label. */
   defaultSortKind?: SortValueKind;
   initialColumnVisibility?: VisibilityState;
-  presenceByRow?: TableRowPresenceMap;
+  presenceByRow?: TableViewPresenceMap;
   canExport?: boolean;
   /**
    * Displays offered by this table view (registry ∩ config, filtered by

@@ -22,7 +22,6 @@ const invalid = computed(() => color.value === "error");
 const modelValue = defineModel<string | null | undefined>();
 
 const validColor = computed(() => hexColor(modelValue.value));
-const hasColor = computed(() => validColor.value !== undefined);
 
 const handlePickerInput = (value: string) => {
   modelValue.value = value;
@@ -54,8 +53,8 @@ const handleTextInput = (value: string | number) => {
         <span
           aria-hidden="true"
           class="size-full rounded-sm"
-          :class="!hasColor && 'border-accented border-thin border-dashed'"
-          :style="hasColor ? { backgroundColor: validColor } : undefined"
+          :class="!validColor && 'border-accented border-thin border-dashed'"
+          :style="validColor ? { backgroundColor: validColor } : undefined"
         />
       </UButton>
       <template #content>

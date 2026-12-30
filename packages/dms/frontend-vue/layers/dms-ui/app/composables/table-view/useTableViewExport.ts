@@ -1,4 +1,4 @@
-import { isObject } from "../../../../dms-core/app/utils/type-check";
+import { getErrorPayload } from "../../build/composables/table-view/tableRowActionValues";
 
 interface UseTableViewExportOptions {
   componentId?: string;
@@ -30,9 +30,6 @@ export const useTableViewExport = (options: UseTableViewExportOptions = {}) => {
             startUrl: `${location}/export/start`,
             startMethod: "GET",
             startQuery: query,
-            statusUrl: (ticket) => `${location}/export/status/${ticket.jobId}`,
-            downloadUrl: (ticket) =>
-              `${location}/export/download/${ticket.jobId}`,
           }),
         {
           startPayload: { query: queryRequest, ids },
@@ -40,10 +37,7 @@ export const useTableViewExport = (options: UseTableViewExportOptions = {}) => {
           errorPayload: (error) => ({
             query: queryRequest,
             ids,
-            error:
-              isObject(error) && error !== null
-                ? error.data || error.message
-                : undefined,
+            error: getErrorPayload(error),
           }),
         },
       )

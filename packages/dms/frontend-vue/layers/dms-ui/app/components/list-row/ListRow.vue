@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type Slot, computed, useSlots } from "vue";
+import { type Slot, computed } from "vue";
 import { tv } from "../../build/utils/tv";
 import { atomTheme } from "../../build/atoms/themeOverride";
 import { atomMarker } from "../../build/atoms/marker";
@@ -81,28 +81,13 @@ interface ListRowSlots {
 
 const props = withDefaults(defineProps<ListRowProps>(), {
   as: "div",
-  to: undefined,
-  icon: undefined,
   tone: "muted",
   iconSize: "md",
-  title: undefined,
-  description: undefined,
-  meta: undefined,
-  detail: undefined,
-  mono: false,
   size: "md",
-
   unread: undefined,
   marker: "trailing",
-  unreadLabel: undefined,
-  current: false,
-  interactive: false,
-  truncate: false,
-  trailing: undefined,
-  bare: false,
 });
-defineSlots<ListRowSlots>();
-const slots = useSlots();
+const slots = defineSlots<ListRowSlots>();
 const { t } = useI18n();
 
 const MARKER_HEIGHTS: Record<IconWellSize, string> = {

@@ -52,17 +52,9 @@ interface RecordCardSlots {
 }
 
 const props = withDefaults(defineProps<RecordCardProps>(), {
-  icon: undefined,
   tone: "primary",
-  subtitle: undefined,
-  badge: undefined,
-  description: undefined,
   tags: () => [],
-  meta: undefined,
   actions: () => [],
-  selected: false,
-  muted: false,
-  interactive: false,
 });
 const emit = defineEmits<{ open: [] }>();
 const slots = defineSlots<RecordCardSlots>();

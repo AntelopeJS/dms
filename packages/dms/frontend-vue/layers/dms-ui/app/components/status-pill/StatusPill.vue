@@ -50,12 +50,9 @@ interface StatusPillSlots {
 
 const props = withDefaults(defineProps<StatusPillProps>(), {
   tone: "neutral",
-  label: undefined,
   dot: "static",
   size: "md",
   mono: true,
-  uppercase: false,
-  icon: undefined,
   variant: "soft",
 });
 defineSlots<StatusPillSlots>();
@@ -63,8 +60,6 @@ defineSlots<StatusPillSlots>();
 const CUSTOM_TINT_PERCENT = 12;
 
 const theme = atomTheme("badge", STATUS_PILL);
-
-const isKnownTone = computed(() => isDmsTone(props.tone));
 
 const toneClass = computed(() => {
   const tone = props.tone;
@@ -79,7 +74,7 @@ const toneClass = computed(() => {
 
 const customStyle = computed(() => {
   const color = uiColorVar(props.tone);
-  if (isKnownTone.value || !color) return undefined;
+  if (isDmsTone(props.tone) || !color) return undefined;
   return {
     color,
     backgroundColor:

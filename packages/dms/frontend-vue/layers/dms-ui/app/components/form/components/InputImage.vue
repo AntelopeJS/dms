@@ -420,10 +420,6 @@ const saveDetail = () => {
   detailItemId.value = null;
 };
 
-const onSingleAltChange = () => {
-  emitValue();
-};
-
 onBeforeUnmount(() => {
   items.value.forEach(releaseItem);
 });
@@ -452,7 +448,7 @@ const presentation = {
   openFilePicker,
   openDetail,
   saveDetail,
-  onSingleAltChange,
+  onSingleAltChange: emitValue,
   setPrincipal,
   removeItem,
   retryUpload,

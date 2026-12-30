@@ -24,8 +24,6 @@ const props = withDefaults(defineProps<TabProps>(), {
   unmountOnHide: true,
   persistState: false,
   stateKey: "tab",
-  badgesUrl: undefined,
-  realtimeTopic: undefined,
   fit: false,
 });
 
