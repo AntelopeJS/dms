@@ -27,13 +27,13 @@ import {
 } from "../layers/dms-ui/app/entries/composables/block-preview/previewNavigation";
 import { registerBlockAnchor } from "../layers/dms-ui/app/entries/composables/page/blockAnchors";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
-import { useRealDataEngine } from "./fixtures/dataEngine";
+import { FONT } from "./helpers/preview-frame";
 import {
-  FONT,
-  parentIsStudio,
-  parentIsWindow,
-  stubPreviewRuntime,
-} from "./helpers/preview-frame";
+  parentWindow,
+  previewHost,
+  setUpPreview,
+  tearDownPreview,
+} from "./helpers/preview-layout-runtime";
 
 const BLOCK_TYPES: PreviewBlockTypes = {
   Probe: { componentName: "dms-probe" },
@@ -60,9 +60,6 @@ const BOXES = new Map<string, [number, number, number, number]>([
   ["frame", [10, 80, 300, 120]],
 ]);
 
-const parentWindow = {
-  postMessage: vi.fn<(message: PreviewOutboundMessage) => void>(),
-};
 const clicked = vi.fn();
 let app: App | undefined;
 let host: HTMLElement;
@@ -137,28 +134,22 @@ async function mountPreview(): Promise<void> {
 }
 
 beforeEach(() => {
-  useRealDataEngine();
-  stubPreviewRuntime((name) => BLOCKS.get(name));
+  setUpPreview();
+  vi.stubGlobal("resolveDmsComponent", (name: string) => BLOCKS.get(name));
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
     function (this: Element) {
       return boxOf(this);
     },
   );
-  parentIsStudio(parentWindow);
-  parentWindow.postMessage.mockClear();
   clicked.mockClear();
-  previewNavigation.value = undefined;
-  host = document.createElement("div");
-  document.body.append(host);
+  host = previewHost();
 });
 
 afterEach(() => {
   app?.unmount();
   app = undefined;
-  host.remove();
-  parentIsWindow();
+  tearDownPreview();
   vi.restoreAllMocks();
-  vi.unstubAllGlobals();
 });
 
 describe("editing messages", () => {

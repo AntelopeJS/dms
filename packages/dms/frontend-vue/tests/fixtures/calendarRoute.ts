@@ -1,6 +1,6 @@
-import { isFunction } from "../../layers/dms-core/app/utils/type-check";
 import { isJsonValue } from "../../layers/dms-ui/app/entries/utils/json";
 import type { ApiAnswer } from "../helpers/api-data-runtime";
+import { defined } from "../helpers/defined";
 import type {
   CalendarChange,
   CalendarData,
@@ -21,13 +21,7 @@ export interface RecordedRead {
   query: Record<string, string>;
 }
 
-type ReadAnswer =
-  CalendarData | ((query: Record<string, string>) => CalendarData);
-
-type SaveAnswer =
-  | CalendarSaveResponse
-  | Promise<CalendarSaveResponse>
-  | ((request: CalendarSaveRequest) => CalendarSaveResponse);
+type SaveAnswer = CalendarSaveResponse | Promise<CalendarSaveResponse>;
 
 type RelationParams = Record<string, string | number | string[]>;
 
@@ -71,7 +65,7 @@ export class CalendarRoute {
   private readonly answers: SaveAnswer[] = [];
   private readonly proposals: ProposalAnswer[] = [];
 
-  constructor(public data: ReadAnswer) {}
+  constructor(public data: CalendarData) {}
 
   /** The next POST is answered with this; a POST without one is answered `{}`. */
   willAnswer(answer: SaveAnswer): void {
@@ -101,15 +95,10 @@ export class CalendarRoute {
     options: FetchOptions = {},
   ): Promise<ApiAnswer> => {
     if (options.method === "POST" && url.startsWith(SAVE_URL)) {
-      const request = options.body ?? {
-        changes: [],
-        from: "",
-        to: "",
-        view: "",
-      };
+      const request = defined(options.body);
       this.posts.push(request);
       const answer = this.answers.shift() ?? {};
-      return wire(await (isFunction(answer) ? answer(request) : answer));
+      return wire(await answer);
     }
     if (url.startsWith(GUESTS_URL)) return this.answerGuests(options.params);
     if (url.startsWith(ACTION_URL)) {
@@ -119,7 +108,7 @@ export class CalendarRoute {
     const query = options.query ?? {};
     if (url.startsWith(PROPOSE_URL)) return this.answerProposal(url, query);
     this.reads.push({ url, query: { ...query } });
-    return wire(isFunction(this.data) ? this.data(query) : this.data);
+    return wire(this.data);
   };
 
   /** The reads of the relation route, with what each asked. */
@@ -127,20 +116,17 @@ export class CalendarRoute {
 
   /**
    * The guests the relation route knows, as the rows it answers: `?ids=`
-   * names the rows by the key `idKey` (`value` by default), and `?search=`
-   * keeps the rows that hold the text.
+   * names the rows by the key `idKey` (`value` by default).
    */
   guests: Array<Record<string, string>> = [];
 
   private answerGuests(params: RelationParams = {}): ApiAnswer {
     this.guestReads.push({ ...params });
-    const { ids, search, idKey } = params;
-    const results = this.guests.filter((guest) =>
-      Array.isArray(ids)
-        ? ids.includes(guest[String(idKey ?? "value")] ?? "")
-        : Object.values(guest).some((text) =>
-            text.toLowerCase().includes(String(search ?? "").toLowerCase()),
-          ),
+    const { ids, idKey } = params;
+    const results = this.guests.filter(
+      (guest) =>
+        Array.isArray(ids) &&
+        ids.includes(guest[String(idKey ?? "value")] ?? ""),
     );
     return { results, total: results.length };
   }
@@ -158,14 +144,12 @@ export class CalendarRoute {
     return wire(answer);
   }
 
-  /** The last read of the route. */
   get lastRead(): RecordedRead {
     const read = this.reads.at(-1);
     if (!read) throw new Error("The calendar made no read.");
     return read;
   }
 
-  /** The last POST of the route. */
   get lastPost(): CalendarSaveRequest {
     const post = this.posts.at(-1);
     if (!post) throw new Error("The calendar posted nothing.");

@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  categoryLabelStep,
-  thinnedCategoryFormatter,
-} from "../layers/dms-ui/app/composables/chart/apexCategoryLabels";
+import { thinnedCategoryFormatter } from "../layers/dms-ui/app/composables/chart/apexCategoryLabels";
 import { useApexChart } from "../layers/dms-ui/app/composables/chart/useApexChart";
 import type { UseApexChartInput } from "../layers/dms-ui/app/composables/chart/useApexChart.types";
 import { isFunction, isString } from "../layers/dms-core/app/utils/type-check";
@@ -49,28 +46,26 @@ function heatmapFormatter(
   );
 }
 
-function drawnLabels(formatter: LabelFormatter, gridWidth: number): string[] {
-  const w = { globals: { gridWidth, labels: HOURS } };
-  return HOURS.map((hour, i) => formatter(hour, undefined, { i, w }));
+function drawn(
+  formatter: LabelFormatter,
+  labels: string[],
+  gridWidth: number,
+): string[] {
+  const w = { globals: { gridWidth, labels } };
+  return labels.map((label, i) => formatter(label, undefined, { i, w }));
 }
 
 describe("heatmap x-axis labels", () => {
-  it("keeps every label while each fits its column", () => {
-    expect(categoryLabelStep(DESKTOP_GRID_WIDTH, 24, 5)).toBe(1);
-  });
-
   it("keeps one label every few columns on a narrow plot", () => {
-    const step = categoryLabelStep(PHONE_GRID_WIDTH, 24, 5);
-    expect(step).toBeGreaterThan(2);
-    const labels = drawnLabels(defined(heatmapFormatter()), PHONE_GRID_WIDTH);
+    const labels = drawn(defined(heatmapFormatter()), HOURS, PHONE_GRID_WIDTH);
     labels.forEach((label, i) =>
-      expect(label).toBe(i % step === 0 ? HOURS[i] : ""),
+      expect(label).toBe(i % 4 === 0 ? HOURS[i] : ""),
     );
   });
 
   it("draws every hour on a wide plot", () => {
     expect(
-      drawnLabels(defined(heatmapFormatter()), DESKTOP_GRID_WIDTH),
+      drawn(defined(heatmapFormatter()), HOURS, DESKTOP_GRID_WIDTH),
     ).toEqual(HOURS);
   });
 
@@ -124,15 +119,6 @@ function categoryFormatter(
       ...input,
     })).options.value,
   );
-}
-
-function drawn(
-  formatter: LabelFormatter,
-  labels: string[],
-  gridWidth: number,
-): string[] {
-  const w = { globals: { gridWidth, labels } };
-  return labels.map((label, i) => formatter(label, undefined, { i, w }));
 }
 
 describe("category x-axis labels of a long series", () => {

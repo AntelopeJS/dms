@@ -57,9 +57,6 @@ describe("grid column template", () => {
   });
 
   it("gives rows of the same grid one shared template, so they stay aligned", () => {
-    expect(gridColumnsTemplate(4, GAP, MIN)).toBe(
-      gridColumnsTemplate(4, GAP, MIN),
-    );
     expect(gridColumnsTemplate(4, GAP, MIN)).not.toBe(
       gridColumnsTemplate(3, GAP, MIN),
     );

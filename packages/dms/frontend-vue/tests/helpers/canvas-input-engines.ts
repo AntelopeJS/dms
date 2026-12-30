@@ -22,6 +22,7 @@ import { useCanvasInput } from "../../layers/dms-ui/app/components/flow-canvas/u
 import { useCanvasTool } from "../../layers/dms-ui/app/components/flow-canvas/useCanvasTool";
 import { LINE_PX, type Box, type CanvasHarness } from "./canvas-input";
 import { defined } from "./defined";
+import { stubObservers } from "./fake-observers";
 import { flush, stubMockupRuntime } from "./mockup-runtime";
 import { CANVAS_SIZE, mountTab } from "./mockup-mode-canvas";
 import { MOCKUP_UI_STUBS } from "./mockup-ui-stubs";
@@ -41,6 +42,18 @@ function chromeOf(host: HTMLElement): HTMLElement[] {
 
 function wheelEvent(init: WheelEventInit): WheelEvent {
   return new WheelEvent("wheel", { bubbles: true, cancelable: true, ...init });
+}
+
+function dispatchWheel(
+  defaultTarget: HTMLElement,
+  settle: () => Promise<void>,
+): CanvasHarness["wheel"] {
+  return async (init, target = defaultTarget) => {
+    const event = wheelEvent(init);
+    target.dispatchEvent(event);
+    await settle();
+    return event;
+  };
 }
 
 /** A mounted canvas, driven through its harness. */
@@ -93,12 +106,7 @@ export async function mountOverviewCanvas(): Promise<MountedCanvas> {
       box,
       bounds: ZOOM_BOUNDS,
       chrome: () => chromeOf(mounted.viewer.host),
-      wheel: async (init, target = canvas) => {
-        const event = wheelEvent(init);
-        target.dispatchEvent(event);
-        await flush();
-        return event;
-      },
+      wheel: dispatchWheel(canvas, flush),
       camera: driver.camera,
       unmount: () => {
         mounted.viewer.unmount();
@@ -118,12 +126,7 @@ export async function mountDesignCanvas(): Promise<MountedCanvas> {
       box,
       bounds: ZOOM_BOUNDS,
       chrome: () => chromeOf(mounted.viewer.host),
-      wheel: async (init, target = mounted.canvas) => {
-        const event = wheelEvent(init);
-        target.dispatchEvent(event);
-        await flush();
-        return event;
-      },
+      wheel: dispatchWheel(mounted.canvas, flush),
       camera: mounted.camera,
       unmount: mounted.unmount,
     },
@@ -208,6 +211,7 @@ export async function mountPageCanvas(): Promise<MountedCanvas> {
   const room = range();
   scroll.left = room.left / 2;
   scroll.top = room.top / 2;
+  const sendWheel = dispatchWheel(canvas, flush);
   return {
     harness: {
       name: "page",
@@ -215,9 +219,7 @@ export async function mountPageCanvas(): Promise<MountedCanvas> {
       bounds: ZOOM_BOUNDS,
       chrome: () => chromeOf(viewer.host),
       wheel: async (init, target = canvas) => {
-        const event = wheelEvent(init);
-        target.dispatchEvent(event);
-        await flush();
+        const event = await sendWheel(init, target);
         if (target === canvas && !event.defaultPrevented) {
           const unit =
             init.deltaMode === 1
@@ -268,14 +270,7 @@ export async function mountFlowCanvas(
   } = {},
 ): Promise<MountedFlowCanvas> {
   stubMockupRuntime();
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
+  stubObservers();
   if (options.isMac === true) {
     vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue(
       MAC_USER_AGENT,
@@ -335,12 +330,7 @@ export async function mountFlowCanvas(
       box: FLOW_BOX,
       bounds: ZOOM_BOUNDS,
       chrome: () => chromeOf(host),
-      wheel: async (init, target = surface) => {
-        const event = wheelEvent(init);
-        target.dispatchEvent(event);
-        await nextTick();
-        return event;
-      },
+      wheel: dispatchWheel(surface, nextTick),
       camera: () => {
         const { x, y, zoom } = defined(canvasRef.value).viewport;
         return { x, y, zoom };
@@ -416,12 +406,7 @@ export function mountSharedHandlerCanvas(): MountedCanvas {
       box: FAKE_BOX,
       bounds: ZOOM_BOUNDS,
       chrome: () => [...host.querySelectorAll<HTMLElement>(CHROME)],
-      wheel: async (init, target = surface) => {
-        const event = wheelEvent(init);
-        target.dispatchEvent(event);
-        await nextTick();
-        return event;
-      },
+      wheel: dispatchWheel(surface, nextTick),
       camera: () => ({
         x: view.value.x,
         y: view.value.y,

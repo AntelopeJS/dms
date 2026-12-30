@@ -57,7 +57,6 @@ beforeEach(() => {
       params?.name ? `${key}(${String(params.name)})` : key,
   }));
   vi.stubGlobal("interpolateUrl", interpolateUrl);
-  vi.stubGlobal("Color", { error: "error" });
 });
 
 afterEach(() => {

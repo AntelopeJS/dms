@@ -8,7 +8,6 @@ import type {
 } from "../layers/dms-ui/app/types/calendar.generated";
 import {
   all,
-  clickAt,
   dragThrough,
   gridPoint,
   mountCalendar,
@@ -20,7 +19,7 @@ import {
   typeInto,
   useCalendarHarness,
 } from "./fixtures/calendarHarness";
-import { pressedOption } from "./fixtures/calendarInteractions";
+import { clickGridAt, pressedOption } from "./fixtures/calendarInteractions";
 
 useCalendarHarness();
 
@@ -233,11 +232,7 @@ describe("a resource that is not editable", () => {
   it("refuses to create on it: fails on a click that opens the form of a new event", async () => {
     const seen = route();
     const { el } = await mountCalendar(seen, OPTIONS);
-    stubGridGeometry(el);
-    await clickAt(
-      one(el, "[data-calendar-grid-body]"),
-      at("vault", 10 * 60 + 10),
-    );
+    await clickGridAt(el, at("vault", 10 * 60 + 10));
     expect(el.querySelector("[data-calendar-event-form]")).toBeNull();
   });
 });
@@ -246,11 +241,7 @@ describe("an event created on a resource", () => {
   it("is planned on that resource alone: fails on a create that sends no resourceIds or all of them", async () => {
     const seen = route();
     const { el } = await mountCalendar(seen, OPTIONS);
-    stubGridGeometry(el);
-    await clickAt(
-      one(el, "[data-calendar-grid-body]"),
-      at("room-b", 10 * 60 + 10),
-    );
+    await clickGridAt(el, at("room-b", 10 * 60 + 10));
     await typeInto(one(el, "[data-form-field=title] input"), "Interview");
     await submitForm(el);
     expect(onlyChange(seen.lastPost)).toMatchObject({
@@ -268,11 +259,7 @@ describe("an event created on a resource", () => {
         fields: [{ id: "title" }, { id: "start" }, { id: "end" }],
       },
     });
-    stubGridGeometry(el);
-    await clickAt(
-      one(el, "[data-calendar-grid-body]"),
-      at("room-c", 10 * 60 + 10),
-    );
+    await clickGridAt(el, at("room-c", 10 * 60 + 10));
     await typeInto(one(el, "[data-form-field=title] input"), "Interview");
     await submitForm(el);
     expect(onlyChange(seen.lastPost)).toMatchObject({

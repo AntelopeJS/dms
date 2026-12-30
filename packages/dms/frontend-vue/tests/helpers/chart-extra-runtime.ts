@@ -3,12 +3,9 @@ import { vi } from "vitest";
 import { useToast } from "@nuxt/ui/runtime/composables/useToast.js";
 import { useOverlay } from "@nuxt/ui/runtime/composables/useOverlay.js";
 import { engine } from "./api-data-runtime";
+import { BLOCK_CONTAINER_GLOBALS } from "./block-network-runtime";
 import { stubBlockRuntime } from "./block-runtime";
-import { useModal } from "../../layers/dms-ui/app/composables/containers/useModal";
-import { useDrawer } from "../../layers/dms-ui/app/composables/containers/useDrawer";
-import { useConfirm } from "../../layers/dms-ui/app/composables/confirm/useConfirm";
-import { useExportJob } from "../../layers/dms-ui/app/composables/useExportJob";
-import { useSiteLayout } from "../../layers/dms-core/app/composables/page/useSiteLayout";
+import { stubObservers } from "./fake-observers";
 import Card from "../../layers/dms-ui/app/components/card/CardPanel.vue";
 
 export async function extraRuntime(
@@ -18,11 +15,7 @@ export async function extraRuntime(
   for (const [name, value] of Object.entries({
     useToast,
     useOverlay,
-    useModal,
-    useDrawer,
-    useConfirm,
-    useExportJob,
-    useSiteLayout,
+    ...BLOCK_CONTAINER_GLOBALS,
   }))
     vi.stubGlobal(name, value);
 }
@@ -85,14 +78,7 @@ export const plainSpaces = (text: string) =>
   text.replace(/[\u00A0\u202F]/g, " ");
 
 export function installApexDom() {
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
+  stubObservers();
   Object.defineProperty(SVGElement.prototype, "getBBox", {
     configurable: true,
     value() {
@@ -104,4 +90,21 @@ export function installApexDom() {
   );
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(600);
   vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(300);
+}
+
+export function spyApexChartRect(
+  svgWidth: () => number,
+  hostWidth: number,
+  height = 300,
+): void {
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+    function (this: Element) {
+      return new DOMRect(
+        0,
+        0,
+        this.matches("svg.apexcharts-svg") ? svgWidth() : hostWidth,
+        height,
+      );
+    },
+  );
 }

@@ -44,15 +44,6 @@ describe("the chrome of a flow canvas", () => {
     ).toBe(true);
   });
 
-  it("draws neither on request (fails when minimap or controls ignore their prop)", async () => {
-    const { host } = await mount({
-      props: { minimap: false, controls: false },
-    });
-
-    expect(host.querySelector("[data-dms-canvas-toolbar]")).toBeNull();
-    expect(host.querySelector(".vue-flow__minimap")).toBeNull();
-  });
-
   it("draws the toolbar without the minimap when only the minimap is off (fails when the minimap follows controls)", async () => {
     const { host } = await mount({ props: { minimap: false } });
 

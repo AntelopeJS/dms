@@ -51,7 +51,6 @@ const createButton = (redirect: string): CustomButton => ({
 
 beforeEach(() => {
   answer = { _id: "d1" };
-  route.query = { tab: "lines" };
   navigateDms.mockReset();
   toastAdd.mockReset();
   handleApiError.mockReset();

@@ -30,15 +30,7 @@ const PlotProbe = defineComponent({
     ]),
 });
 
-const SLOT_COMPONENTS = [
-  "DmsCardPanel",
-  "DmsClientOnly",
-  "UIcon",
-  "USkeleton",
-  "DmsTrendBadge",
-  "DmsSparklineChart",
-  "UBadge",
-];
+const SLOT_COMPONENTS = ["DmsCardPanel", "DmsClientOnly", "UIcon", "USkeleton"];
 
 async function renderNested(type: ChartType, series: ApiAnswer = CARD_SERIES) {
   const app = createSSRApp({

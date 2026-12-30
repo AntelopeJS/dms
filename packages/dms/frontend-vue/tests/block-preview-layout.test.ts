@@ -3,13 +3,12 @@ import { createApp, defineComponent, h, nextTick, ref, type App } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PREVIEW_CHANNEL } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import type { PreviewBlockTypes } from "../layers/dms-ui/app/entries/utils/blockPreview";
-import { useRealDataEngine } from "./fixtures/dataEngine";
+import { parentIsStudio, postFromParent } from "./helpers/preview-frame";
 import {
-  parentIsStudio,
-  parentIsWindow,
-  postFromParent,
-  stubPreviewRuntime,
-} from "./helpers/preview-frame";
+  previewHost,
+  setUpPreview,
+  tearDownPreview,
+} from "./helpers/preview-layout-runtime";
 
 const BLOCK_TYPES: PreviewBlockTypes = {
   Early: { componentName: "dms-early" },
@@ -99,8 +98,9 @@ async function mountInspected(): Promise<void> {
 }
 
 beforeEach(() => {
-  useRealDataEngine();
-  stubPreviewRuntime((name) => BLOCKS.get(name));
+  setUpPreview();
+  vi.stubGlobal("useDmsRoute", () => ({ query: {} }));
+  vi.stubGlobal("resolveDmsComponent", (name: string) => BLOCKS.get(name));
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
     function boxOf(this: Element) {
@@ -112,17 +112,14 @@ beforeEach(() => {
   parentWindow.postMessage.mockClear();
   resizeCallbacks.length = 0;
   isLateDrawn.value = false;
-  host = document.createElement("div");
-  document.body.append(host);
+  host = previewHost();
 });
 
 afterEach(() => {
   app?.unmount();
   app = undefined;
-  host.remove();
-  parentIsWindow();
+  tearDownPreview();
   vi.restoreAllMocks();
-  vi.unstubAllGlobals();
 });
 
 describe("the layout a mockup preview reports while inspecting", () => {

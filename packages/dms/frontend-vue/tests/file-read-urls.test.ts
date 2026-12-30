@@ -9,15 +9,11 @@
  * @packageDocumentation
  */
 import {
-  computed,
   defineComponent,
   effectScope,
   h,
-  inject,
   nextTick,
-  onScopeDispose,
   ref,
-  shallowReactive,
   watch,
   type App,
 } from "vue";
@@ -64,11 +60,6 @@ const metadataCalls = () =>
 beforeEach(() => {
   vi.stubEnv("SSR", false);
   vi.stubGlobal("CONTENT_LANGUAGE_HEADER", "x-content-language");
-  vi.stubGlobal("computed", computed);
-  vi.stubGlobal("watch", watch);
-  vi.stubGlobal("onScopeDispose", onScopeDispose);
-  vi.stubGlobal("shallowReactive", shallowReactive);
-  vi.stubGlobal("inject", inject);
   stubApiData(authFetch);
 });
 

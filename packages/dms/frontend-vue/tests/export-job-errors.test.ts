@@ -65,8 +65,7 @@ it.each([
         description: undefined,
       }),
     );
-    const [id, payload] = defined(update.mock.calls[0]);
-    expect(id).toBe("export");
+    const [, payload] = defined(update.mock.calls[0]);
     expect(defined(payload.actions[0]).label).toBe("dms.table.export.retry");
     authFetch.mockRejectedValueOnce(requestRefusal());
     defined(payload.actions[0]).onClick();

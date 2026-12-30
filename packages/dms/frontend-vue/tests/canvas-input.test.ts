@@ -43,7 +43,9 @@ afterEach(() => {
 
 /** Mounts a canvas with `markup` inside it, whose camera records what the handler asked of it. */
 async function mountCanvas(
-  options: Partial<Pick<CanvasInputOptions, "pansItself" | "hasKeys">> = {},
+  options: Partial<
+    Pick<CanvasInputOptions, "pansItself" | "hasKeys" | "onUndo" | "onRedo">
+  > = {},
   markup = "",
 ): Promise<Mounted> {
   const camera = recordingCamera();
@@ -406,7 +408,10 @@ describe("the keys", () => {
 
   it("leave undo and redo to the browser when the owner gave none (fails when ⌘Z is swallowed with nothing to undo)", async () => {
     const { surface } = await mountCanvas();
-    const withoutOwner = await mountCanvasWithoutHistory();
+    const { surface: withoutOwner } = await mountCanvas({
+      onUndo: undefined,
+      onRedo: undefined,
+    });
 
     expect(key(surface, { key: "z", metaKey: true }).defaultPrevented).toBe(
       true,
@@ -418,24 +423,7 @@ describe("the keys", () => {
 
   it("read the owner's undo at every press, so a history that comes later is taken from then on (fails when the owner's undo is read once at setup)", async () => {
     const undo = ref<(() => void) | undefined>();
-    const host = document.createElement("div");
-    document.body.append(host);
-    const app = createApp({
-      setup() {
-        const target = ref<HTMLElement>();
-        useCanvasInput({
-          target,
-          camera: recordingCamera(),
-          tool: useCanvasTool(),
-          onUndo: undo,
-        });
-        return () => h("div", { ref: target, tabindex: 0 });
-      },
-    });
-    apps.push(app);
-    app.mount(host);
-    await nextTick();
-    const surface = defined(host.querySelector<HTMLElement>("div"));
+    const { surface } = await mountCanvas({ onUndo: undo, onRedo: undefined });
 
     const before = key(surface, { key: "z", metaKey: true });
     const called = vi.fn<() => void>();
@@ -459,24 +447,6 @@ describe("the keys", () => {
     expect(tool.isSpaceHeld.value).toBe(false);
   });
 });
-
-async function mountCanvasWithoutHistory(): Promise<HTMLElement> {
-  const host = document.createElement("div");
-  document.body.append(host);
-  const tool = useCanvasTool();
-  const camera = recordingCamera();
-  const second = createApp({
-    setup() {
-      const target = ref<HTMLElement>();
-      useCanvasInput({ target, camera, tool });
-      return () => h("div", { ref: target, tabindex: 0 });
-    },
-  });
-  apps.push(second);
-  second.mount(host);
-  await nextTick();
-  return defined(host.querySelector<HTMLElement>("div"));
-}
 
 describe("holding Space", () => {
   it("turns the Hand on while it is down and off when it comes up, even if it comes up outside the canvas (fails when the Hand sticks)", async () => {

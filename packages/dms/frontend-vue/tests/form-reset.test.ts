@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
-import { type Component, defineComponent, h, nextTick } from "vue";
+import { type Component, defineComponent, h } from "vue";
 import Form from "@nuxt/ui/components/Form.vue";
 import FormField from "@nuxt/ui/components/FormField.vue";
 import Input from "@nuxt/ui/components/Input.vue";
@@ -13,6 +13,7 @@ import {
 import type { FormField as DmsFormField } from "../layers/dms-ui/app/composables/form/types/field";
 import { defined } from "./helpers/defined";
 import { host, mountForm, t } from "./helpers/form-runtime";
+import { settle } from "./helpers/live-form";
 
 describe("computeResetState", () => {
   it("restores every field to its initial value", () => {
@@ -76,13 +77,6 @@ describe("snapshotFormState", () => {
 });
 
 describe("Discard after a control refused what was typed", () => {
-  async function settle() {
-    for (let tick = 0; tick < 10; tick++) {
-      await new Promise((resolve) => setTimeout(resolve));
-      await nextTick();
-    }
-  }
-
   const SaveBar = defineComponent({
     emits: ["discard"],
     setup:
@@ -120,7 +114,7 @@ describe("Discard after a control refused what was typed", () => {
       app.component("DmsInputRepeater", Repeater);
       app.component("DmsSaveBar", SaveBar);
     });
-    await settle();
+    await settle(10);
     return authFetch;
   }
 
@@ -131,19 +125,19 @@ describe("Discard after a control refused what was typed", () => {
     input(selector).value = text;
     input(selector).dispatchEvent(new Event("input"));
     input(selector).dispatchEvent(new FocusEvent("blur"));
-    await settle();
+    await settle(10);
   }
 
   async function submit() {
     defined(host.querySelector("form")).dispatchEvent(
       new Event("submit", { cancelable: true }),
     );
-    await settle();
+    await settle(10);
   }
 
   async function discard() {
     defined(host.querySelector<HTMLElement>("[data-discard]")).click();
-    await settle();
+    await settle(10);
   }
 
   it("lets the form submit the phone number it put back", async () => {

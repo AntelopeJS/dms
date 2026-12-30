@@ -19,12 +19,7 @@ import {
   watch,
 } from "vue";
 import { CalendarDate } from "@internationalized/date";
-import { useFormField } from "@nuxt/ui/composables/useFormField";
-import {
-  isFunction,
-  isObject,
-  isString,
-} from "../layers/dms-core/app/utils/type-check";
+import { isFunction } from "../layers/dms-core/app/utils/type-check";
 import type { CalendarProps } from "@nuxt/ui/components/Calendar.vue";
 import { provideControlField } from "./helpers/control-field";
 import { defined } from "./helpers/defined";
@@ -116,12 +111,6 @@ beforeEach(() => {
   vi.stubGlobal("computed", computed);
   vi.stubGlobal("ref", ref);
   vi.stubGlobal("watch", watch);
-  vi.stubGlobal("useFormField", useFormField);
-  vi.stubGlobal("isString", isString);
-  vi.stubGlobal(
-    "isObject",
-    <Value>(value: Value) => isObject(value) && value !== null,
-  );
   vi.stubGlobal("useI18n", () => ({
     t: (key: string) => key,
     locale: ref("en-GB"),

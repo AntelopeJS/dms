@@ -15,12 +15,12 @@ import {
   type PreviewBlockTypes,
 } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
-import { useRealDataEngine } from "./fixtures/dataEngine";
 import {
-  parentIsStudio,
-  parentIsWindow,
-  stubPreviewRuntime,
-} from "./helpers/preview-frame";
+  parentWindow,
+  previewHost,
+  setUpPreview,
+  tearDownPreview,
+} from "./helpers/preview-layout-runtime";
 
 const BLOCK_TYPES: PreviewBlockTypes = {
   Probe: { componentName: "dms-probe" },
@@ -32,14 +32,6 @@ const TREE = [
   { type: "Frame", children: [{ id: "inner", type: "Probe" }] },
 ];
 
-interface SentMessage {
-  channel: string;
-  type: string;
-  path?: string;
-  button?: number;
-}
-
-const parentWindow = { postMessage: vi.fn<(message: SentMessage) => void>() };
 const clicked = vi.fn();
 let app: App | undefined;
 let host: HTMLElement;
@@ -96,21 +88,17 @@ async function mountPreview(): Promise<void> {
 }
 
 beforeEach(() => {
-  useRealDataEngine();
-  stubPreviewRuntime((name) => BLOCKS.get(name));
-  parentIsStudio(parentWindow);
-  parentWindow.postMessage.mockClear();
+  setUpPreview();
+  vi.stubGlobal("useDmsRoute", () => ({ query: {} }));
+  vi.stubGlobal("resolveDmsComponent", (name: string) => BLOCKS.get(name));
   clicked.mockClear();
-  host = document.createElement("div");
-  document.body.append(host);
+  host = previewHost();
 });
 
 afterEach(() => {
   app?.unmount();
   app = undefined;
-  host.remove();
-  parentIsWindow();
-  vi.unstubAllGlobals();
+  tearDownPreview();
 });
 
 describe("the policy of a preview drawn on fixtures", () => {

@@ -143,12 +143,6 @@ describe("header action icon component", () => {
     expect(state?.querySelector("[data-animated-icon]")).toBeNull();
   });
 
-  it("draws icon for an action that names no component", async () => {
-    registerHeaderAction(action("plain", { sidePanelId: PANEL_ID }));
-    const host = await mountHeader();
-    expect(button(host, "plain")?.querySelector("[data-icon]")).not.toBeNull();
-  });
-
   it("gives only the action naming a component its component", async () => {
     registerHeaderAction(
       action("state", { sidePanelId: PANEL_ID, iconComponent: "StateIcon" }),

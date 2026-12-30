@@ -3,18 +3,12 @@ import { createApp, h, nextTick, type App } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import FlowCanvas from "../layers/dms-ui/app/components/flow-canvas/FlowCanvas.vue";
 import { defined } from "./helpers/defined";
+import { stubObservers } from "./helpers/fake-observers";
 
 let app: App | undefined;
 
 beforeEach(() => {
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
+  stubObservers();
   vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
 });
 

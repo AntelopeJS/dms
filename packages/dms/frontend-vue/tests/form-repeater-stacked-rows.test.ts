@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
 import * as Vue from "vue";
-import { useFormField } from "@nuxt/ui/composables/useFormField";
 import { registerDmsComponent } from "#dms/frontend-module";
 import Repeater from "../layers/dms-ui/app/components/form/components/InputRepeater.vue";
 import { markInternalComponent } from "../layers/dms-ui/app/entries/utils/pageComponents";
@@ -24,7 +23,6 @@ afterEach(() => {
 
 it("hides the column heads and labels each field once stacked", async () => {
   for (const [name, value] of Object.entries(Vue)) vi.stubGlobal(name, value);
-  vi.stubGlobal("useFormField", useFormField);
   vi.stubGlobal("useI18n", () => ({ t: String }));
   const host = document.createElement("div");
   app = Vue.createApp({
@@ -70,7 +68,6 @@ it("hides the column heads and labels each field once stacked", async () => {
 
 it("draws an issue in place of an internal component a column names (fails when a cell draws any registered component)", async () => {
   for (const [name, value] of Object.entries(Vue)) vi.stubGlobal(name, value);
-  vi.stubGlobal("useFormField", useFormField);
   vi.stubGlobal("useI18n", () => ({ t: String }));
   const host = document.createElement("div");
   app = Vue.createApp({

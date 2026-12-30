@@ -2,7 +2,6 @@ import { HttpMethod } from "../layers/dms-core/app/types/http";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { computed, effectScope, ref, watch, type EffectScope } from "vue";
 import { useForm } from "../layers/dms-ui/app/composables/form/useForm";
-import { isString } from "../layers/dms-core/app/utils/type-check";
 import type { Toast } from "@nuxt/ui/composables/useToast";
 import { defined } from "./helpers/defined";
 
@@ -32,7 +31,6 @@ beforeEach(() => {
   vi.stubGlobal("computed", computed);
   vi.stubGlobal("ref", ref);
   vi.stubGlobal("watch", watch);
-  vi.stubGlobal("isString", isString);
   vi.stubGlobal("HttpMethod", HttpMethod);
   vi.stubGlobal("Color", { error: "error", success: "success", info: "info" });
   vi.stubGlobal("CONTENT_LANGUAGE_HEADER", "Content-Language");

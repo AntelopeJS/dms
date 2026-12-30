@@ -74,6 +74,13 @@ const headers = (el: HTMLElement) =>
     id: cell.dataset.calendarResourceHeader,
     text: cell.textContent.trim(),
   }));
+const pick = async (
+  mounted: { el: HTMLElement; settle: () => Promise<void> },
+  id: string,
+) => {
+  one(mounted.el, `[data-calendar-resource-toggle=${id}]`).click();
+  await mounted.settle();
+};
 
 describe("the resources view", () => {
   it("draws a column per resource under a header of its label and description: fails on a view that draws a column per day", async () => {
@@ -219,29 +226,28 @@ describe("the resources section of the sidebar", () => {
   });
 
   it("hides and shows a column on a click: fails on a click that only ever hides", async () => {
-    const { el, settle } = await mountCalendar(route(), {
+    const mounted = await mountCalendar(route(), {
       ...OPTIONS,
       sidebar,
     });
-    one(el, "[data-calendar-resource-toggle=room-b]").click();
-    await settle();
-    expect(columnsOf(el)).toEqual(["room-a:2026-10-26", "room-c:2026-10-26"]);
-    one(el, "[data-calendar-resource-toggle=room-b]").click();
-    await settle();
-    expect(columnsOf(el)).toHaveLength(3);
+    await pick(mounted, "room-b");
+    expect(columnsOf(mounted.el)).toEqual([
+      "room-a:2026-10-26",
+      "room-c:2026-10-26",
+    ]);
+    await pick(mounted, "room-b");
+    expect(columnsOf(mounted.el)).toHaveLength(3);
   });
 
   it("never hides the last resource shown: fails on a click that empties the view", async () => {
-    const { el, settle } = await mountCalendar(route(), {
+    const mounted = await mountCalendar(route(), {
       ...OPTIONS,
       resources: { items: ROOMS.slice(0, 2) },
       sidebar,
     });
-    one(el, "[data-calendar-resource-toggle=room-a]").click();
-    await settle();
-    one(el, "[data-calendar-resource-toggle=room-b]").click();
-    await settle();
-    expect(columnsOf(el)).toEqual(["room-b:2026-10-26"]);
+    await pick(mounted, "room-a");
+    await pick(mounted, "room-b");
+    expect(columnsOf(mounted.el)).toEqual(["room-b:2026-10-26"]);
   });
 });
 
@@ -249,13 +255,6 @@ describe("resourcesAtOnce", () => {
   const sidebar = { sections: ["resources" as const] };
   const FOUR = [...ROOMS, { id: "room-d", label: "Room D" }];
   const shown = (el: HTMLElement) => headers(el).map((cell) => cell.id);
-  const pick = async (
-    mounted: { el: HTMLElement; settle: () => Promise<void> },
-    id: string,
-  ) => {
-    one(mounted.el, `[data-calendar-resource-toggle=${id}]`).click();
-    await mounted.settle();
-  };
 
   it("shows the first resources by default: fails on a view that shows every resource or the last ones", async () => {
     const { el } = await mountCalendar(route(), {

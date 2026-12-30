@@ -18,7 +18,10 @@ import {
   requestedRadius,
   withBearableRadius,
 } from "../layers/dms-ui/app/entries/composables/chart/apexBarRadius";
-import { installApexDom } from "./helpers/chart-extra-runtime";
+import {
+  installApexDom,
+  spyApexChartRect,
+} from "./helpers/chart-extra-runtime";
 
 describe("the radius a bar can bear", () => {
   it.each([
@@ -175,16 +178,7 @@ beforeEach(() => {
   updated.mockClear();
   mounted.mockClear();
   vi.stubGlobal("useI18n", () => ({ locale: ref("en") }));
-  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
-    function (this: Element) {
-      return new DOMRect(
-        0,
-        0,
-        this.matches("svg.apexcharts-svg") ? drawnWidth : HOST_WIDTH,
-        300,
-      );
-    },
-  );
+  spyApexChartRect(() => drawnWidth, HOST_WIDTH);
 });
 
 afterEach(() => {

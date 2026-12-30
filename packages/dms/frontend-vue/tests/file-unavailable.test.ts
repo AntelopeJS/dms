@@ -6,9 +6,7 @@ import {
   h,
   inject,
   nextTick,
-  onScopeDispose,
   ref,
-  shallowReactive,
   watch,
 } from "vue";
 import { createI18n } from "vue-i18n";
@@ -112,10 +110,7 @@ beforeEach(() => {
   vi.stubGlobal("computed", computed);
   vi.stubGlobal("watch", watch);
   vi.stubGlobal("inject", inject);
-  vi.stubGlobal("onScopeDispose", onScopeDispose);
-  vi.stubGlobal("FORM_CONTENT_LANGUAGE_KEY", Symbol());
   vi.stubGlobal("CONTENT_LANGUAGE_HEADER", "x-content-language");
-  vi.stubGlobal("shallowReactive", shallowReactive);
   stubApiData(authFetch);
   vi.stubGlobal("useUploadWithProgress", () => ({
     uploadWithProgress: vi.fn(),
