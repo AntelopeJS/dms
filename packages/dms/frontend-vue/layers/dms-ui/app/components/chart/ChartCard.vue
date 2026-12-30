@@ -5,8 +5,9 @@ import {
   resolveBlockState,
   useBlockStateAttributes,
 } from "../../build/composables/blocks/blockDataState";
+import { useFetchStatus } from "../../build/composables/blocks/useFetchStatus";
+import { useWatchSource } from "../../build/composables/blocks/useWatchSource";
 import DmsBlockStatus from "../../build/components/blocks/BlockStatus.vue";
-import { readFetchNotFound } from "../../build/utils/fetchNotFound";
 
 import { useDefaultCurrency } from "#dms-core/app/composables/useDefaultCurrency";
 import { currencyCodeOf, type MoneyUnit } from "#dms-core/app/utils/money";
@@ -58,47 +59,35 @@ interface Props extends DefaultComponentProps {
 }
 
 const COMPARISON_COLOR_TOKEN = "--dms-chart-2";
-const themeRevision = useThemeRevision();
-const comparisonColor = computed(() => {
-  void themeRevision.value;
-  return resolveChartColor(COMPARISON_COLOR_TOKEN);
-});
+useThemeRevision();
+const comparisonColor = computed(() =>
+  resolveChartColor(COMPARISON_COLOR_TOKEN),
+);
 const LEGEND_KEY_CLASS = "size-2 shrink-0 rounded-xs";
-const DEFAULT_PRIMARY_LABEL_KEY = "dms.chart.legend_period";
-const DEFAULT_COMPARISON_LABEL_KEY = "dms.chart.legend_comparison";
 
 const props = withDefaults(defineProps<Props>(), {
   showDelta: true,
   showLegend: true,
-  showSeriesLegend: false,
   valueFormat: "compact",
 });
 
 const currency = computed(() =>
   currencyCodeOf(props.currencyCode, useDefaultCurrency()),
 );
-const writing = computed(() => ({
-  precision: props.valuePrecision,
-  unit: props.unit,
-}));
 
 const { t, locale } = useI18n();
 const { processI18n } = useTranslation();
 useComponentEvent(props.componentId);
-const { state: watchState } = useWatch(
-  props.watchActions || [],
-  props.componentId,
-);
-const watchKey = computed(() => JSON.stringify(watchState.value));
 
-const { data, isLoading, error, refresh } = useChartFetch<ChartCardResponse>({
+const fetched = useChartFetch<ChartCardResponse>({
   fetchUrl: props.fetchUrl,
   fetchUrlMethod: props.fetchUrlMethod,
   routeParams: () => props.routeParams,
   periodScope: props.periodScope,
   realtimeTopic: props.realtimeTopic,
-  watchSource: () => watchKey.value,
+  watchSource: useWatchSource(props),
 });
+const { data, isLoading, error, refresh } = fetched;
 
 const comparison = usePeriodComparisonDisplay(props.periodScope);
 const value = computed(() => data.value?.value);
@@ -133,29 +122,20 @@ const cardComparisonSeries = computed<ChartSeries[]>(() =>
       })),
 );
 
+function format(figure: number): string {
+  return formatValue(figure, props.valueFormat, locale.value, currency.value, {
+    precision: props.valuePrecision,
+    unit: props.unit,
+  });
+}
+
 const formatted = computed(() =>
-  value.value === undefined
-    ? ABSENT_VALUE_TEXT
-    : formatValue(
-        value.value,
-        props.valueFormat,
-        locale.value,
-        currency.value,
-        writing.value,
-      ),
+  value.value === undefined ? ABSENT_VALUE_TEXT : format(value.value),
 );
 
 const previousFormatted = computed(() =>
   previousValue.value !== undefined
-    ? t("dms.chart.versus_value", {
-        value: formatValue(
-          previousValue.value,
-          props.valueFormat,
-          locale.value,
-          currency.value,
-          writing.value,
-        ),
-      })
+    ? t("dms.chart.versus_value", { value: format(previousValue.value) })
     : null,
 );
 
@@ -178,14 +158,13 @@ provide(NESTED_CHART_INJECT_KEY, nestedContext);
 const primaryLegendLabel = computed(() =>
   props.primaryLabel
     ? processI18n(props.primaryLabel)
-    : t(DEFAULT_PRIMARY_LABEL_KEY, "Period"),
+    : t("dms.chart.legend_period"),
 );
 
 const comparisonLegendLabel = computed(() =>
   props.comparisonLabel
     ? processI18n(props.comparisonLabel)
-    : (comparison.legendLabel.value ??
-      t(DEFAULT_COMPARISON_LABEL_KEY, "Comparison")),
+    : (comparison.legendLabel.value ?? t("dms.chart.legend_comparison")),
 );
 
 const blockAttributes = useBlockStateAttributes("ChartCard", () =>
@@ -199,17 +178,8 @@ const blockAttributes = useBlockStateAttributes("ChartCard", () =>
   }),
 );
 
-const isFirstLoad = computed(() => isLoading.value && data.value === null);
-
-const isRefreshing = computed(() => isLoading.value && data.value !== null);
-
-const hasError = computed(
-  () => !isLoading.value && data.value === null && Boolean(error.value),
-);
-
-const notFound = computed(() =>
-  hasError.value ? readFetchNotFound(error.value) : null,
-);
+const { isFirstLoad, isRefreshing, hasError, notFound } =
+  useFetchStatus(fetched);
 
 const showTrend = computed(() => props.showDelta && delta.value !== null);
 const hasMeta = computed(

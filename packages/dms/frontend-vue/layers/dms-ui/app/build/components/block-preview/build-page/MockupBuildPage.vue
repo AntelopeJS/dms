@@ -203,7 +203,7 @@ async function pick(index: number): Promise<void> {
             color="neutral"
             variant="outline"
             icon="i-ph-caret-left"
-            :aria-label="t(`${PREFIX}.previous_page`)"
+            :aria-label="t('dms.pagination.previous_page')"
             :disabled="!list.canStep(-1)"
             data-dms-mockup-build-previous
             @click="list.step(-1)"
@@ -213,7 +213,7 @@ async function pick(index: number): Promise<void> {
             color="neutral"
             variant="outline"
             icon="i-ph-caret-right"
-            :aria-label="t(`${PREFIX}.next_page`)"
+            :aria-label="t('dms.pagination.next_page')"
             :disabled="!list.canStep(1)"
             data-dms-mockup-build-next
             @click="list.step(1)"

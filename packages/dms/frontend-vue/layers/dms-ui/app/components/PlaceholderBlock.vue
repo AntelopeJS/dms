@@ -10,11 +10,7 @@ interface PlaceholderProps {
 /** What a box nobody sized is worth showing at, when nothing stretches it. */
 const MIN_HEIGHT = "120px";
 
-const props = withDefaults(defineProps<PlaceholderProps>(), {
-  label: undefined,
-  height: undefined,
-  width: undefined,
-});
+const props = defineProps<PlaceholderProps>();
 
 /**
  * A placeholder stands in for content still to come, so it takes the room it is

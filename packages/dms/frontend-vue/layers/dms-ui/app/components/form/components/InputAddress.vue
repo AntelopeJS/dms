@@ -200,10 +200,7 @@ const updateField = <K extends keyof AddressValue>(
   field: K,
   value: AddressValue[K],
 ) => {
-  writeAddress({
-    ...safeModelValue.value,
-    [field]: value,
-  });
+  patchFields({ [field]: value });
 };
 
 const patchFields = (patch: Partial<AddressValue>) => {

@@ -58,15 +58,9 @@ interface FieldRowSlots {
 }
 
 const props = withDefaults(defineProps<FieldRowProps>(), {
-  label: undefined,
-  description: undefined,
   layout: "inline",
-  labelFor: undefined,
   inset: true,
   spacing: "row",
-  required: false,
-  disabled: false,
-  fill: false,
 });
 const slots = defineSlots<FieldRowSlots>();
 

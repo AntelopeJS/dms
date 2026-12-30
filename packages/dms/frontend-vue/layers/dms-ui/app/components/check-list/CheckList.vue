@@ -52,14 +52,10 @@ interface CheckListSlots {
 }
 
 const props = withDefaults(defineProps<CheckListProps>(), {
-  pristine: false,
   marker: "icon",
   size: "md",
   columns: 1,
-  framed: false,
   tintLabels: true,
-  truncate: false,
-  live: false,
 });
 defineSlots<CheckListSlots>();
 

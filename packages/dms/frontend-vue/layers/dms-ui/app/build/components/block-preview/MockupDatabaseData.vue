@@ -248,7 +248,7 @@ const emptyKey = computed(() => {
             variant="ghost"
             size="xs"
             :disabled="shown.page <= 1"
-            :aria-label="t('dms.mockup.database_previous_page')"
+            :aria-label="t('dms.pagination.previous_page')"
             data-dms-mockup-database-previous
             @click="page = shown.page - 1"
           />
@@ -265,7 +265,7 @@ const emptyKey = computed(() => {
             variant="ghost"
             size="xs"
             :disabled="shown.page >= shown.pages"
-            :aria-label="t('dms.mockup.database_next_page')"
+            :aria-label="t('dms.pagination.next_page')"
             data-dms-mockup-database-next
             @click="page = shown.page + 1"
           />

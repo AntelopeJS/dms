@@ -28,17 +28,12 @@ export function useVueFlowCamera(
     );
   }
 
-  function view(): CanvasView {
-    const { x, y, zoom } = store.viewport.value;
-    return { x, y, zoom };
-  }
-
   function show(next: CanvasView): void {
     void store.setViewport(next).catch(() => undefined);
   }
 
   function zoomAround(zoom: number, at: ViewportPoint): void {
-    const current = view();
+    const current = store.viewport.value;
     const next = Math.min(
       store.maxZoom.value,
       Math.max(store.minZoom.value, zoom),
@@ -55,18 +50,18 @@ export function useVueFlowCamera(
   return {
     zoom: computed(() => store.viewport.value.zoom),
     panBy: (dx, dy) => {
-      const current = view();
+      const current = store.viewport.value;
       show({ ...current, x: current.x + dx, y: current.y + dy });
     },
     zoomBy: (factor, at) => {
       const box = paneBox();
       zoomAround(
-        view().zoom * factor,
+        store.viewport.value.zoom * factor,
         at ? { x: at.x - box.left, y: at.y - box.top } : middle(),
       );
     },
     step: (direction) =>
-      zoomAround(view().zoom * ZOOM_STEP ** direction, middle()),
+      zoomAround(store.viewport.value.zoom * ZOOM_STEP ** direction, middle()),
     fit: () => {
       const ownFit = toValue(options.fit);
       if (ownFit) {

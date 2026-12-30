@@ -5,6 +5,7 @@ import { sharedCamera } from "../../composables/block-preview/mockupCanvasCamera
 import type { MockupWorkbench } from "../../composables/block-preview/useMockupWorkbench";
 import type { MockupMode } from "../../utils/mockupModes";
 import type { MockupShortcutId } from "../../utils/mockupShortcuts";
+import CanvasToolbarSeparator from "../flow-canvas/CanvasToolbarSeparator.vue";
 import DesignThemeChip from "./design-system/DesignThemeChip.vue";
 import MockupShortcutTip from "./MockupShortcutTip.vue";
 
@@ -192,12 +193,7 @@ function choose(next: CanvasToolName | undefined): void {
       @gesturechange.prevent
     >
       <template v-for="(group, index) in slotGroups" :key="index">
-        <span
-          v-if="index > 0"
-          class="bg-accented h-5 w-px shrink-0"
-          role="separator"
-          aria-orientation="vertical"
-        />
+        <CanvasToolbarSeparator v-if="index > 0" />
         <MockupShortcutTip
           v-for="tool in group"
           :key="tool.id"

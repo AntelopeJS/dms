@@ -75,10 +75,6 @@ function setLocaleValue(code: string, value: FormValues[string]): void {
   fieldValue.value = { ...withAllLocales({}), [code]: value };
 }
 
-const toggleTranslations = () => {
-  isExpanded.value = !isExpanded.value;
-};
-
 const isDisabled = computed(() => props.disabled || !!props.field.disabled);
 const isSubmitting = inject(formLoadingInjectionKey, null);
 const isLocked = computed(() => isDisabled.value || !!isSubmitting?.value);
@@ -180,7 +176,7 @@ const translationOffered = computed(() => offer(shared.value));
           size="xs"
           color="neutral"
           variant="ghost"
-          @click="toggleTranslations"
+          @click="isExpanded = !isExpanded"
         />
       </div>
     </div>

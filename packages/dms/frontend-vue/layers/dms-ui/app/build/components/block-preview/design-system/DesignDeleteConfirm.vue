@@ -69,7 +69,7 @@ function mockupHref(mockup: string): string {
             t(
               props.step.kind === 'confirm'
                 ? `${K}.delete_cancel`
-                : `${K}.delete_close`,
+                : 'dms.mockup.close',
             )
           "
           data-dms-design-delete-cancel

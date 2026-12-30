@@ -42,11 +42,7 @@ interface CodeSnippetProps {
 }
 
 const props = withDefaults(defineProps<CodeSnippetProps>(), {
-  language: undefined,
   copy: true,
-  title: undefined,
-  maxLines: undefined,
-  maxHeight: undefined,
   wrap: false,
 });
 
@@ -60,10 +56,6 @@ const WRAP_CLASSES = {
   anywhere: "whitespace-pre-wrap [overflow-wrap:anywhere]",
 };
 
-function isWrapKey(key: string): key is keyof typeof WRAP_CLASSES {
-  return Object.hasOwn(WRAP_CLASSES, key);
-}
-
 const highlight = shallowRef<CodeHighlighter | null>(null);
 
 const language = computed(() => resolveCodeLanguage(props.language));
@@ -75,10 +67,7 @@ const hasHead = computed(
     (!!props.title || props.copy || language.value !== PLAIN_CODE_LANGUAGE),
 );
 const hasFloatingCopy = computed(() => isHeadless.value && props.copy);
-const wrapClass = computed(() => {
-  const key = String(props.wrap);
-  return isWrapKey(key) ? WRAP_CLASSES[key] : undefined;
-});
+const wrapClass = computed(() => WRAP_CLASSES[`${props.wrap}`]);
 const tokens = computed<CodeToken[]>(() =>
   highlight.value ? highlight.value(props.code) : [{ text: props.code }],
 );

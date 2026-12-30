@@ -78,23 +78,11 @@ interface ActivityFeedProps extends Partial<DefaultComponentProps> {
 }
 
 const props = withDefaults(defineProps<ActivityFeedProps>(), {
-  title: undefined,
-  count: undefined,
-  badge: undefined,
-  items: undefined,
-  fetchUrl: undefined,
-  fetchUrlMethod: undefined,
   fetchOnServer: true,
-  periodScope: undefined,
-  realtimeTopic: undefined,
   groupByDay: true,
-  maxItems: undefined,
-  visibleItems: undefined,
   wrap: false,
   fillHeight: false,
-  skeletonCount: undefined,
   actions: () => [],
-  empty: undefined,
   mono: false,
   card: true,
 });
@@ -202,8 +190,6 @@ const metaOf = (item: ActivityFeedItem): string | undefined =>
     ? item.meta.map((entry) => textOf(item, entry)).join(" · ")
     : undefined;
 
-const isFirstLoad = isPending;
-
 const skeletonDays = computed<number[][]>(() => {
   const shown = props.visibleItems ?? props.maxItems;
   const wanted = props.skeletonCount ?? shown ?? SKELETON_ROWS;
@@ -279,7 +265,7 @@ const wrapperProps = computed(() =>
     <div v-bind="scrollArea">
       <!-- Rows at the loaded rows' boxes (a 18px title line over a 16px meta
            line beside the 30px well), split by the same hairlines. -->
-      <div v-if="isFirstLoad" class="py-1" aria-busy="true">
+      <div v-if="isPending" class="py-1" aria-busy="true">
         <div v-for="(day, dayIndex) in skeletonDays" :key="dayIndex">
           <div
             v-if="props.groupByDay"
@@ -348,7 +334,6 @@ const wrapperProps = computed(() =>
 
       <div v-else class="py-1">
         <section v-for="day in days" :key="day.key">
-          <!-- v2 .feed__day: "Today · Sep 29" and a hairline to the edge. -->
           <div
             v-if="props.groupByDay && day.name"
             class="flex items-center gap-2.5 px-4.5 pt-3.5 pb-1.5 after:h-px after:flex-1 after:bg-(--ui-border-muted)"

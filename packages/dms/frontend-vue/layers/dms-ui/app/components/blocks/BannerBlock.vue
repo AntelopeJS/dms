@@ -6,12 +6,9 @@ import DmsBlockActions, {
 } from "../../build/components/blocks/BlockActions.vue";
 import { useActionTargets } from "../../build/composables/actions/useActionTargets";
 import { useChartFetch } from "../../composables/chart/useChartFetch";
+import { useWatchSource } from "../../build/composables/blocks/useWatchSource";
 import { refreshPageBlocks } from "../../utils/blockRefresh";
-import {
-  BANNER_TONE_ICONS,
-  type BannerTone,
-} from "../../utils/bannerToneIcons";
-import { useWatch } from "../../../../dms-core/app/composables/watch/useWatch";
+import type { BannerTone } from "../../utils/bannerToneIcons";
 import { useComposedText } from "../../../../dms-core/app/composables/translation/useComposedText";
 import type { DefaultComponentProps } from "../../../../dms-core/app/types/component";
 import type { BlockText } from "../../../../dms-core/app/types/composed-text";
@@ -53,18 +50,10 @@ interface BannerBlockProps
 }
 
 const props = withDefaults(defineProps<BannerBlockProps>(), {
-  title: undefined,
-  description: undefined,
   tone: "info",
-  icon: undefined,
   size: "md",
   actions: () => [],
   dismissible: false,
-  dismissKey: undefined,
-  fetchUrl: undefined,
-  fetchUrlMethod: undefined,
-  periodScope: undefined,
-  realtimeTopic: undefined,
 });
 
 const DISMISSED_COOKIE = "dms-dismissed-blocks";
@@ -75,18 +64,13 @@ const DISMISSED_MAX_KEYS = 40;
 const FALLBACK_COMPONENT_ID = "banner";
 const FALLBACK_PAGE_ID = "page";
 
-const { state: watchState } = useWatch(
-  props.watchActions || [],
-  props.componentId,
-);
-
 const { data } = useChartFetch<BannerContent | null>({
   fetchUrl: props.fetchUrl,
   fetchUrlMethod: props.fetchUrlMethod,
   periodScope: props.periodScope,
   realtimeTopic: props.realtimeTopic,
   routeParams: () => props.routeParams,
-  watchSource: () => JSON.stringify(watchState.value),
+  watchSource: useWatchSource(props),
 });
 
 const { presentError } = useApiErrorPresenter();
@@ -163,7 +147,7 @@ function press(action: BlockButtonAction): void {
     :description="
       banner.description ? processText(banner.description) : undefined
     "
-    :icon="banner.icon ?? BANNER_TONE_ICONS[banner.tone]"
+    :icon="banner.icon"
     :tone="banner.tone"
     :size="banner.size"
     :dismissible="banner.dismissible"

@@ -29,7 +29,6 @@ import { FLOW_FIT_OPTIONS, useVueFlowCamera } from "./useVueFlowCamera";
 
 const MIDDLE_AND_RIGHT_BUTTONS = [1, 2];
 const MINIMAP_BORDER_PX = 1;
-const ZOOM_RESET_LEVEL = 1;
 const DEFAULT_DELETE_KEYS: readonly string[] = ["Delete", "Backspace"];
 
 /** The slots Vue Flow never receives: the default one is placed by the template, `toolbar` belongs to the toolbar. */
@@ -83,7 +82,6 @@ interface DeleteAffordance {
 interface Props {
   /** Flow nodes (forwarded to VueFlow; kept in sync by its store). */
   nodes?: FlowNode[];
-  /** Flow edges. */
   edges?: FlowEdge[];
   /** Map of `type` → node renderer component (consumer-owned, business). */
   nodeTypes?: Record<string, Component>;
@@ -95,7 +93,6 @@ interface Props {
   gridGap?: number;
   /** Background dot/line size (px). */
   gridSize?: number;
-  /** Background pattern color. */
   gridColor?: string;
   /** Show the shared toolbar, bottom centre: tools, zoom and fit. */
   controls?: boolean;
@@ -142,22 +139,16 @@ const CANVAS_HEIGHT = "100%";
 const props = withDefaults(defineProps<Props>(), {
   nodes: () => [],
   edges: () => [],
-  nodeTypes: undefined,
-  edgeTypes: undefined,
   grid: "dots",
   gridGap: DOT_GRID.gap,
   gridSize: DOT_GRID.size,
   gridColor: DOT_GRID.color,
   controls: true,
   minimap: true,
-  tool: undefined,
   canUndo: undefined,
   canRedo: undefined,
   fitViewOnInit: true,
-  fit: undefined,
   height: CANVAS_HEIGHT,
-  deletableNodes: false,
-  deleteKeyCode: undefined,
   deleteBadge: true,
 });
 
@@ -301,15 +292,7 @@ const deleteKeys = computed<Set<string>>(() => {
 
 const deleteAffordances = computed<DeleteAffordance[]>(() => {
   if (!props.deletableNodes || !props.deleteBadge) return [];
-  const {
-    x: panX,
-    y: panY,
-    zoom,
-  } = flow.viewport.value ?? {
-    x: 0,
-    y: 0,
-    zoom: ZOOM_RESET_LEVEL,
-  };
+  const { x: panX, y: panY, zoom } = flow.viewport.value;
   return flow.getSelectedNodes.value.map((node) => ({
     id: node.id,
     x: (node.computedPosition.x + (node.dimensions?.width ?? 0)) * zoom + panX,
@@ -317,20 +300,15 @@ const deleteAffordances = computed<DeleteAffordance[]>(() => {
   }));
 });
 
-function emitDelete(ids: string[]) {
-  if (ids.length) emit("delete-nodes", ids);
-}
-
-function deleteSelection() {
-  emitDelete(flow.getSelectedNodes.value.map((node) => node.id));
-}
-
 function onKeydown(event: KeyboardEvent) {
   if (!deleteKeys.value.has(event.key)) return;
   if (isFieldKey(event.target, root.value)) return;
   if (!flow.getSelectedNodes.value.length) return;
   event.preventDefault();
-  deleteSelection();
+  emit(
+    "delete-nodes",
+    flow.getSelectedNodes.value.map((node) => node.id),
+  );
 }
 
 defineExpose(flow);
@@ -434,7 +412,7 @@ defineExpose(flow);
         :style="{ left: `${affordance.x}px`, top: `${affordance.y}px` }"
         :title="$t('dms.flow_canvas.delete_node')"
         :aria-label="$t('dms.flow_canvas.delete_node')"
-        @click.stop="emitDelete([affordance.id])"
+        @click.stop="emit('delete-nodes', [affordance.id])"
       >
         <svg
           viewBox="0 0 24 24"
@@ -466,19 +444,14 @@ defineExpose(flow);
 .dms-flow-canvas {
   position: relative;
   width: 100%;
-  height: 100%;
   outline: none;
 }
 
 .dms-flow-canvas .vue-flow {
   background-color: var(--ui-bg-muted);
-  font-family: inherit;
 }
 
-/* Custom node renderers own their own surface; neutralize the default theme
-   frame so it never bleeds through. */
 .dms-flow-canvas .vue-flow__node {
-  font-family: inherit;
   color: inherit;
 }
 
@@ -521,8 +494,7 @@ defineExpose(flow);
 }
 
 .dms-flow-canvas .vue-flow__edge.selected .vue-flow__edge-path,
-.dms-flow-canvas .vue-flow__edge:focus .vue-flow__edge-path,
-.dms-flow-canvas .vue-flow__edge:focus-visible .vue-flow__edge-path {
+.dms-flow-canvas .vue-flow__edge:focus .vue-flow__edge-path {
   stroke: var(--ui-color-primary-500);
   stroke-width: 2;
 }
@@ -569,7 +541,6 @@ defineExpose(flow);
   pointer-events: auto;
 }
 
-/* Panels (toolbar/inspector slots) inherit the app typography. */
 .dms-flow-canvas .vue-flow__panel {
   margin: calc(var(--spacing) * 4);
 }

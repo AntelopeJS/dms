@@ -53,15 +53,8 @@ const props = withDefaults(defineProps<KeyValueListBlockProps>(), {
   items: () => [],
   dense: false,
   columns: 1,
-  title: undefined,
   card: true,
-  fetchUrl: undefined,
-  fetchUrlMethod: undefined,
   fetchOnServer: true,
-  periodScope: undefined,
-  realtimeTopic: undefined,
-  empty: undefined,
-
   skeletonCount: 5,
 });
 
@@ -101,13 +94,6 @@ const resolvedItems = computed<KeyValueItem[]>(() =>
 const title = computed(() =>
   props.title ? processText(props.title) : undefined,
 );
-const isEmpty = computed(
-  () =>
-    !isPending.value &&
-    !hasError.value &&
-    !notFound.value &&
-    resolvedItems.value.length === 0,
-);
 
 const listClass = computed(() => (props.card ? "px-4.5 py-2" : undefined));
 </script>
@@ -130,7 +116,7 @@ const listClass = computed(() => (props.card ? "px-4.5 py-2" : undefined));
       :not-found="notFound"
     />
     <DmsBlockStatus
-      v-else-if="isEmpty"
+      v-else-if="!isPending && resolvedItems.length === 0"
       state="empty"
       :card="false"
       :empty="props.empty"
