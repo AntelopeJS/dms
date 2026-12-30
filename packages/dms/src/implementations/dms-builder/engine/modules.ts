@@ -43,18 +43,13 @@ export function findConfigFile(): string | undefined {
 export function configObject(
   file: SourceFile,
 ): ObjectLiteralExpression | undefined {
-  const exported = file.getExportAssignment(
-    (assignment) => !assignment.isExportEquals(),
-  );
-  const expression = exported?.getExpression();
-  if (Node.isObjectLiteralExpression(expression)) {
-    return expression;
-  }
-  if (Node.isCallExpression(expression)) {
-    const [argument] = expression.getArguments();
-    return Node.isObjectLiteralExpression(argument) ? argument : undefined;
-  }
-  return undefined;
+  const expression = file
+    .getExportAssignment((assignment) => !assignment.isExportEquals())
+    ?.getExpression();
+  const candidate = Node.isCallExpression(expression)
+    ? expression.getArguments()[0]
+    : expression;
+  return Node.isObjectLiteralExpression(candidate) ? candidate : undefined;
 }
 
 /**
@@ -114,13 +109,8 @@ export function projectModules(): ModuleRoot[] {
     : [{ id: "", root: projectRoot, isProject: true }, ...present];
 }
 
-interface CachedModules {
-  key: string;
-  /** Each configured local module, whether its `src/index.ts` exists or not. */
-  modules: ModuleRoot[];
-}
-
-let cached: CachedModules | undefined;
+/** Each configured local module, whether its `src/index.ts` exists or not. */
+let cached: { key: string; modules: ModuleRoot[] } | undefined;
 
 function modulesObject(
   configPath: string | undefined,

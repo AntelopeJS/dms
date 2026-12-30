@@ -31,18 +31,8 @@ const CheckInputSchema = z
   .object({ engine: z.enum(DATABASE_ENGINES), url: z.string() })
   .refine(({ engine, url }) => isUrlOf(engine, url), { path: ["url"] });
 
-/** What `parseCheckInput` answers. */
-export type ParsedCheckInput = ReturnType<typeof CheckInputSchema.safeParse>;
-
-/** Reads `input` as an engine and a URL of that engine's scheme. */
-export function parseCheckInput(
-  input: DatabaseCheckInput | JsonValue | undefined,
-): ParsedCheckInput {
-  return CheckInputSchema.safeParse(input);
-}
-
 /**
- * Checks the database `parsed` names, once it is an engine and a URL of that engine's scheme. The
+ * Checks the database `input` names, once it is an engine and a URL of that engine's scheme. The
  * builder may be mounted outside development through `builder.enabled`, and this opens a
  * connection to a host the caller names, so it refuses unless `dev`. It refuses a host the
  * engine's driver would not read as written, such as a socket path for MySQL, and a Unix socket for
@@ -50,7 +40,7 @@ export function parseCheckInput(
  * names the fields of the input, never their values.
  */
 export async function checkConnection(
-  parsed: ParsedCheckInput,
+  input: DatabaseCheckInput | JsonValue | undefined,
   dev: boolean,
 ): Promise<OpResult<DatabaseAccess>> {
   if (!dev) {
@@ -58,6 +48,7 @@ export async function checkConnection(
       "Databases are checked in development only.",
     );
   }
+  const parsed = CheckInputSchema.safeParse(input);
   if (!parsed.success) {
     const fields = [
       ...new Set(

@@ -1,6 +1,7 @@
 import type {
   CellDisplay,
   ColumnPresentation,
+  ConfigValue,
   DataTypeValue,
   FieldAspectsPatch,
 } from "@antelopejs/interface-dms-builder";
@@ -15,7 +16,7 @@ import {
   CELL_DISPLAYS,
   cellDisplayRefusal,
 } from "./cell-displays";
-import { isLiteralObject, type LiteralValue } from "./guards";
+import { isLiteralObject } from "./guards";
 import { isBoolean, isNumber, isString } from "./scalar-guards";
 import { type EmitContext, serializeValue } from "./value";
 
@@ -68,7 +69,7 @@ export function presentationParts(
  */
 function readDisplay(
   node: Node,
-  read: (node: Node) => LiteralValue,
+  read: (node: Node) => ConfigValue,
 ): CellDisplay | undefined {
   if (!Node.isNewExpression(node)) {
     return undefined;
@@ -100,33 +101,28 @@ function readDisplay(
 export function readPresentationOption(
   key: PresentationKey,
   node: Node,
-  read: (node: Node) => LiteralValue,
+  read: (node: Node) => ConfigValue,
 ): ColumnPresentation | undefined {
-  if (key === "display") {
-    try {
+  try {
+    if (key === "display") {
       const display = readDisplay(node, read);
       return display && { display };
-    } catch {
-      return undefined;
     }
-  }
-  let value: LiteralValue;
-  try {
-    value = read(node);
+    const value = read(node);
+    switch (key) {
+      case "description":
+        return isString(value) ? { description: value } : undefined;
+      case "group":
+        return isString(value) ? { group: value } : undefined;
+      case "isVisible":
+        return isBoolean(value) ? { isVisible: value } : undefined;
+      case "cellWrap":
+        return isBoolean(value) ? { cellWrap: value } : undefined;
+      case "size":
+        return isNumber(value) ? { size: value } : undefined;
+    }
   } catch {
     return undefined;
-  }
-  switch (key) {
-    case "description":
-      return isString(value) ? { description: value } : undefined;
-    case "group":
-      return isString(value) ? { group: value } : undefined;
-    case "isVisible":
-      return isBoolean(value) ? { isVisible: value } : undefined;
-    case "cellWrap":
-      return isBoolean(value) ? { cellWrap: value } : undefined;
-    case "size":
-      return isNumber(value) ? { size: value } : undefined;
   }
 }
 

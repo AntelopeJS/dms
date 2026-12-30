@@ -105,9 +105,7 @@ export function watchModuleReload(
   };
 }
 
-const watchThroughCore: ReloadWatcher = (module) => watchModuleReload(module);
-
-let watcher: ReloadWatcher = watchThroughCore;
+let watcher: ReloadWatcher = watchModuleReload;
 
 /** Starts watching `module`'s next reload, through the watcher a spec may have put in place. */
 export function watchReloadOf(module: string): ModuleReload {
@@ -116,7 +114,7 @@ export function watchReloadOf(module: string): ModuleReload {
 
 /** Replaces the reload watcher in specs that run without the runtime; `undefined` restores it. */
 export function setModuleReloadForTests(next?: ReloadWatcher): void {
-  watcher = next ?? watchThroughCore;
+  watcher = next ?? watchModuleReload;
 }
 
 /** Whether any of `changes` is a file under the module rooted at `root`. */

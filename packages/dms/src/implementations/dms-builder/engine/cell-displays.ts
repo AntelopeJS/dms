@@ -148,11 +148,7 @@ const mono = z
   .object({ copy: z.boolean().optional() })
   .strict() satisfies z.ZodType<DefaultDisplays.MonoDisplayOptions>;
 
-/** The options schema of each cell display, by its id. */
-const OPTION_SCHEMAS: ReadonlyMap<string, z.ZodTypeAny> = new Map<
-  string,
-  z.ZodTypeAny
->([
+const OPTION_SCHEMAS = new Map<string, z.ZodTypeAny>([
   ["identity", identity],
   ["pills", pills],
   ["relative_date", relativeDate],

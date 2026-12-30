@@ -5,10 +5,8 @@ import { isPng, isWebp, startsWith } from "../../../utils/image-signatures";
 import { isString } from "./scalar-guards";
 import { sanitizeSvg } from "./theme-svg";
 
-/** A color mode a logo slot has a file for. */
 export type LogoMode = LogoUpload["mode"];
 
-/** The places the dashboard draws a logo. */
 export const LOGO_SLOTS: readonly LogoSlot[] = [
   "default",
   "collapsed",
@@ -16,7 +14,6 @@ export const LOGO_SLOTS: readonly LogoSlot[] = [
   "favicon",
 ];
 
-/** The color modes a logo slot has a file for, light first. */
 export const LOGO_MODES: readonly LogoMode[] = ["light", "dark"];
 
 const MAX_LOGO_BYTES = 512 * 1024;
@@ -81,19 +78,16 @@ export function logoContentType(filePath: string): string | undefined {
   )?.[0];
 }
 
-/** A logo file sent or read for one slot in one mode. */
 export interface LogoFile {
-  slot: string;
-  mode: string;
+  slot: LogoSlot;
+  mode: LogoMode;
   contentType: string;
   bytes: Buffer;
 }
 
-/** A logo file checked and named after its content, ready to be written. */
 export interface CheckedLogo {
   slot: LogoSlot;
   mode: LogoMode;
-  /** `<slot>-<mode>-<hash>.<extension>`, the hash of the bytes written. */
   fileName: string;
   bytes: Buffer;
   /** Whether sanitizing took scripts, handlers or outside references out of an SVG. */
@@ -139,11 +133,7 @@ function bytesToWrite(
  * cannot be written otherwise.
  */
 export function checkLogo(file: LogoFile): CheckedLogo | string {
-  const slot = LOGO_SLOTS.find((known) => known === file.slot);
-  const mode = LOGO_MODES.find((known) => known === file.mode);
-  if (!slot || !mode) {
-    return `${file.slot} ${file.mode} is not a logo slot and mode`;
-  }
+  const { slot, mode } = file;
   const problem = formatProblem(slot, file);
   if (problem) {
     return problem;

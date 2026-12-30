@@ -27,7 +27,6 @@ import {
   checkNumericField,
   issue,
   type ParamBindings,
-  type ParsedParams,
   type QueryTemplate,
   scanForExpr,
   unvalidatedParam,
@@ -183,8 +182,7 @@ export function ratioTemplate(): QueryTemplate {
       if (!numerator || !denominator) {
         return undefined;
       }
-      const params: ParsedParams = { numerator, denominator };
-      return params;
+      return { numerator, denominator };
     },
   };
 }

@@ -7,7 +7,7 @@ import {
   type PropertyDeclaration,
 } from "ts-morph";
 import { isControllerLeadingBlock } from "./catalog";
-import { type ChainInfo, resolveAndUnwrap } from "./chain";
+import { type BuilderChain, resolveAndUnwrap } from "./chain";
 import { literalString } from "./constant-value";
 import { findReferencedResource } from "./resource-index";
 
@@ -42,7 +42,7 @@ export function staticProperty(
 }
 
 function childCallById(
-  chain: ChainInfo,
+  chain: BuilderChain,
   id: string,
 ): CallExpression | undefined {
   return chain.childCalls.find(
@@ -52,8 +52,7 @@ function childCallById(
 
 interface UnwrappedBlock {
   ok: true;
-  chain: ChainInfo;
-  factoryCall: CallExpression;
+  chain: BuilderChain;
   chainExpr: Expression;
 }
 
@@ -62,7 +61,7 @@ function unwrapBlock(
 ): UnwrappedBlock | Extract<TargetResult, { reason: "opaque" }> {
   const unwrapped = resolveAndUnwrap(expr);
   const { chain, rootExpr } = unwrapped;
-  if (unwrapped.opaqueReason || !chain?.factoryCall || !rootExpr) {
+  if (unwrapped.opaqueReason || !chain || !rootExpr) {
     return { ok: false, reason: "opaque" };
   }
   if (rootExpr.getSourceFile() !== expr.getSourceFile()) {
@@ -71,26 +70,22 @@ function unwrapBlock(
   return {
     ok: true,
     chain,
-    factoryCall: chain.factoryCall,
     chainExpr: rootExpr,
   };
 }
 
 function toTarget(
-  { chain, factoryCall, chainExpr }: UnwrappedBlock,
+  { chain, chainExpr }: UnwrappedBlock,
   childCall?: CallExpression,
 ): BlockTarget {
-  const controllerArg = chain.factory
-    ? isControllerLeadingBlock(chain.factory)
-    : false;
-  const optionsArg = factoryCall.getArguments()[controllerArg ? 1 : 0];
-  const optionsObj =
-    optionsArg && Node.isObjectLiteralExpression(optionsArg)
-      ? optionsArg
-      : undefined;
+  const controllerArg = isControllerLeadingBlock(chain.factory);
+  const optionsArg = chain.factoryCall.getArguments()[controllerArg ? 1 : 0];
+  const optionsObj = Node.isObjectLiteralExpression(optionsArg)
+    ? optionsArg
+    : undefined;
   return {
     type: chain.factory,
-    factoryCall,
+    factoryCall: chain.factoryCall,
     childCalls: chain.childCalls,
     chainExpr,
     childCall,

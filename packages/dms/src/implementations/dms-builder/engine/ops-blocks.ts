@@ -33,11 +33,7 @@ import { pageVersion } from "./page-structure";
 import { resourceRefResolver } from "./resource-index";
 import { type CategoryRecord, isModuleRoot, joinSlug } from "./scan";
 import { type ModuleRoot, moduleOfFile } from "./modules";
-import {
-  findCategoryRecord,
-  findPageRecord,
-  invalidateSourceIndex,
-} from "./source-index";
+import { findCategoryRecord, findPageRecord } from "./source-index";
 import { createImportCollector, InvalidValueError } from "./value";
 import {
   getWritableProject,
@@ -276,8 +272,6 @@ export function declaringModule(
   return owner && !owner.isProject ? owner : undefined;
 }
 
-type PageData = { ref: PageRef; filepath: string };
-
 export interface StagedPage {
   ref: PageRef;
   filepath: string;
@@ -291,18 +285,18 @@ export interface StagedPage {
 export function stagePage(
   input: CreatePageInput,
   transaction: Transaction,
-): StagedPage | OpResult<PageData> {
+): StagedPage | OpResult<never> {
   const invalid = slugError(input.name, "page");
   if (invalid) {
     return invalid;
   }
   const category = findCategoryRecord(input.category);
   if (!category) {
-    return notFound<PageData>(input.category);
+    return notFound(input.category);
   }
   const ref = joinSlug(category.fullSlug, input.name);
   if (findPageRecord(ref)) {
-    return duplicate<PageData>(input.name, "page");
+    return duplicate(input.name, "page");
   }
   const module = input.module ?? declaringModule(category)?.id;
   const misplaced = moduleError(
@@ -322,16 +316,12 @@ export function stagePage(
     module,
   );
   if (!placement) {
-    return unsupported<PageData>(
-      "could not resolve a barrel to register the new page",
-    );
+    return unsupported("could not resolve a barrel to register the new page");
   }
   if (fs.existsSync(placement.filepath)) {
-    return duplicate<PageData>(input.name, "page");
+    return duplicate(input.name, "page");
   }
-  const { ctx, imports } = createImportCollector({
-    resolveRef: resourceRefResolver(),
-  });
+  const { ctx, imports } = createImportCollector(resourceRefResolver());
   let text: string;
   try {
     text = buildPageSource(input, category, placement.filepath, ctx);
@@ -405,9 +395,7 @@ export function configurePage(
   const project = context.sourceFile.getProject();
   const transaction = new Transaction(project);
   transaction.track(context.sourceFile);
-  const { ctx, imports } = createImportCollector({
-    resolveRef: resourceRefResolver(),
-  });
+  const { ctx, imports } = createImportCollector(resourceRefResolver());
   try {
     applyPatch(
       optionsArg,
@@ -438,7 +426,6 @@ export function configurePage(
     version: pageVersion(written),
   });
   if (result.ok && newRef !== ref) {
-    invalidateSourceIndex();
     result.warnings = [
       ...(result.warnings ?? []),
       {

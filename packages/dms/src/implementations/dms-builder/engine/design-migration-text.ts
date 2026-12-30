@@ -34,11 +34,10 @@ export function rangeWithLeadingComment(
   text: string,
   statement: SourceRange,
 ): SourceRange {
-  const comment = leadingComment(text, statement.start);
-  return wholeLines(text, {
-    start: comment ?? statement.start,
+  return {
+    start: leadingComment(text, statement.start) ?? statement.start,
     end: statement.end,
-  });
+  };
 }
 
 function leadingNewlines(text: string): number {

@@ -2,8 +2,6 @@ import {
   type CSSToken,
   isTokenAtKeyword,
   isTokenCloseCurly,
-  isTokenCloseParen,
-  isTokenCloseSquare,
   isTokenColon,
   isTokenComment,
   isTokenEOF,
@@ -16,6 +14,7 @@ import {
   isTokenURL,
   isTokenWhitespace,
   isTokenFunction,
+  type TokenAtKeyword,
   tokenize,
 } from "@csstools/css-tokenizer";
 
@@ -41,27 +40,11 @@ export interface CssBlock {
   readonly statements: readonly CssStatement[];
 }
 
-const OPENERS = new Map<string, string>([
-  ["(", ")"],
-  ["[", "]"],
-  ["{", "}"],
-]);
-
-function opens(token: CSSToken): boolean {
-  return (
-    isTokenOpenParen(token) ||
-    isTokenOpenSquare(token) ||
-    isTokenOpenCurly(token) ||
-    isTokenFunction(token)
-  );
-}
-
-function closes(token: CSSToken): boolean {
-  return (
-    isTokenCloseParen(token) ||
-    isTokenCloseSquare(token) ||
-    isTokenCloseCurly(token)
-  );
+function closingOf(token: CSSToken): string | undefined {
+  if (isTokenOpenParen(token) || isTokenFunction(token)) return ")";
+  if (isTokenOpenSquare(token)) return "]";
+  if (isTokenOpenCurly(token)) return "}";
+  return undefined;
 }
 
 function isBlank(token: CSSToken): boolean {
@@ -122,9 +105,9 @@ class Reader {
         if (isTokenSemicolon(token) || isTokenCloseCurly(token)) break;
         if (isTokenOpenCurly(token) && !bracesNest) break;
       }
-      if (opens(token))
-        expected.push(OPENERS.get(token[1].at(-1) ?? "") ?? ")");
-      else if (closes(token) && expected.at(-1) === token[1]) expected.pop();
+      const close = closingOf(token);
+      if (close !== undefined) expected.push(close);
+      else if (expected.at(-1) === token[1]) expected.pop();
       taken.push(token);
       this.next();
     }
@@ -220,7 +203,7 @@ function parseBlock(source: string, tokens: readonly CSSToken[]): CssBlock {
 function statement(
   source: string,
   reader: Reader,
-  atKeyword: CSSToken | undefined,
+  atKeyword: TokenAtKeyword | undefined,
   prelude: readonly CSSToken[],
 ): CssStatement {
   const stop = reader.next();
@@ -230,10 +213,7 @@ function statement(
   const end = contents?.end ?? (last === undefined ? 0 : endOf(last));
   const first = atKeyword ?? prelude.find((token) => !isBlank(token));
   return {
-    atRule:
-      atKeyword !== undefined && isTokenAtKeyword(atKeyword)
-        ? atKeyword[4].value.toLowerCase()
-        : undefined,
+    atRule: atKeyword?.[4].value.toLowerCase(),
     prelude: compactText(prelude),
     start: first?.[2] ?? end,
     end,

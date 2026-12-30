@@ -135,16 +135,6 @@ function eachOf(steps: (() => void)[]): void {
   }
 }
 
-function putFoldersBack(moved: SetAside[]): void {
-  eachOf(
-    [...moved].reverse().map(
-      ({ folder, aside }) =>
-        () =>
-          fs.renameSync(aside, folder),
-    ),
-  );
-}
-
 /**
  * Puts `.env`, `.env.example` and the folders back as they were, each on its own. When one cannot
  * be, the error says so after `cause`, why the removal stopped, so neither hides the other.
@@ -155,21 +145,21 @@ function undoRemoval(
   cause: string,
 ): void {
   try {
-    putEverythingBack(env, moved);
+    eachOf([
+      ...env.map(
+        (removal) => () => writeEnvFiles([removal], (entry) => entry.before),
+      ),
+      ...[...moved].reverse().map(
+        ({ folder, aside }) =>
+          () =>
+            fs.renameSync(aside, folder),
+      ),
+    ]);
   } catch (error) {
     throw new Error(
       `${cause}; putting the project back failed too: ${error instanceof Error ? error.message : String(error)}`,
     );
   }
-}
-
-function putEverythingBack(env: EnvRemoval[], moved: SetAside[]): void {
-  eachOf([
-    ...env.map(
-      (removal) => () => writeEnvFiles([removal], (entry) => entry.before),
-    ),
-    () => putFoldersBack(moved),
-  ]);
 }
 
 /** Deletes the folders set aside; one that cannot be deleted stays hidden, out of the configuration. */

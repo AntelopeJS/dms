@@ -115,7 +115,7 @@ export async function compileSystemFiles(
     import("./design-outputs"),
   ]);
   const texts = new Map(
-    layout.LAYOUT_FILES.flatMap((file) => {
+    LAYOUT_FILES.flatMap((file) => {
       const bytes = files.get(file);
       return bytes === undefined
         ? []

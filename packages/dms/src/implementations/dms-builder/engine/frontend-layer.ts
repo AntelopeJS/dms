@@ -100,10 +100,7 @@ function writeLayer(
   try {
     registration = commit(transaction, layer);
   } catch (error) {
-    const rollbackErrors = batch.rollback();
-    if (error instanceof Error) {
-      attachRollbackErrors(error, rollbackErrors);
-    }
+    attachRollbackErrors(error, batch.rollback());
     throw error;
   }
   if (!registration.ok) {

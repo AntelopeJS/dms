@@ -2,8 +2,8 @@ import type {
   DatabaseAccess,
   DatabaseEngine,
 } from "@antelopejs/interface-dms-builder";
-import { z } from "zod";
 import { decoded } from "./connection-server";
+import { isString } from "./scalar-guards";
 
 /**
  * The engines `CheckDatabaseConnection` takes, as the values of the interface's `DatabaseEngine`.
@@ -54,15 +54,11 @@ export function redact(message: string, url: string): string {
     .replace(CONNECTION_STRING, REDACTED);
 }
 
-const ThrownMessage = z
-  .instanceof(Error)
-  .transform((error) => error.message)
-  .pipe(z.string())
-  .catch("The check ended with an error that carries no message.");
-
 /** The message of a thrown `Error`; any other thrown value, or a message that is no string, says nothing a person could use. */
 export function failureMessage(cause: unknown): string {
-  return ThrownMessage.parse(cause);
+  return cause instanceof Error && isString(cause.message)
+    ? cause.message
+    : "The check ended with an error that carries no message.";
 }
 
 /**

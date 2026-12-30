@@ -13,7 +13,6 @@ const SavedSchema = z.object({
   data: z.object({ route: z.string() }),
 });
 
-/** The body of a series route. */
 export const SeriesBody = z.object({
   series: z.array(z.object({ x: z.string(), y: z.number() })),
 });
@@ -22,7 +21,6 @@ const PointsSchema = z.array(
   z.object({ data: z.array(z.object({ y: z.number() })) }),
 );
 
-/** The body of a card route. */
 export const CardBody = z.object({
   value: z.number(),
   previousValue: z.number(),

@@ -12,12 +12,10 @@ let inheritedVariables = new Set<string>();
  * @param envText What the project's `.env` held when it was loaded, read as core reads it.
  */
 export function recordInheritedVariables(envText: string | undefined): void {
-  const loaded = new Map(
-    Object.entries(envText === undefined ? {} : parseEnv(envText)),
-  );
+  const loaded = envText === undefined ? {} : parseEnv(envText);
   inheritedVariables = new Set(
     Object.entries(process.env)
-      .filter(([name, value]) => loaded.get(name) !== value)
+      .filter(([name, value]) => ownValue(loaded, name) !== value)
       .map(([name]) => name),
   );
 }

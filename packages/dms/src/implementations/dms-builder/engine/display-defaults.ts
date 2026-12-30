@@ -101,22 +101,20 @@ function proposedByName(description?: RelationDescription): DisplayDefaults {
   return {
     kind: "new",
     source: "name",
-    propose: (column, declared) =>
-      proposeDisplay({
+    propose: (column, declared) => {
+      const entry = description?.columns.find(
+        (candidate) => candidate.name === column,
+      );
+      return proposeDisplay({
         column,
         declared,
         isRelation: false,
         enumLike: false,
-        native: description?.columns.find((entry) => entry.name === column)
-          ?.native,
+        native: entry?.native,
         currency:
-          description && declared === "number"
-            ? currencyOfComment(
-                description.columns.find((entry) => entry.name === column)
-                  ?.comment,
-              )
-            : undefined,
-      })?.display,
+          declared === "number" ? currencyOfComment(entry?.comment) : undefined,
+      })?.display;
+    },
   };
 }
 

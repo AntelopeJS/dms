@@ -27,18 +27,15 @@ export type ResolvedAccess =
   | { access: "read-write" }
   | { access: "read"; cause: ReadOnlyCause; reason: string };
 
-const ResolutionSchema = z.discriminatedUnion("kind", [
-  z.object({
-    kind: z.literal("loaded"),
-    environment: z.string(),
-    modules: z.record(z.string(), z.unknown()),
-  }),
-  z.object({ kind: z.literal("core-missing") }),
-  z.object({ kind: z.literal("failed"), detail: z.string() }),
-]);
+type LoadedModules = NonNullable<
+  Awaited<ReturnType<typeof loadProjectConfig>>["modules"]
+>;
 
 /** The project configuration as core loads it for an operation, or why it could not. */
-type Resolution = z.infer<typeof ResolutionSchema>;
+type Resolution =
+  | { kind: "loaded"; environment: string; modules: LoadedModules }
+  | { kind: "core-missing" }
+  | { kind: "failed"; detail: string };
 
 const CORE_PACKAGE = "@antelopejs/core";
 
@@ -46,12 +43,6 @@ const CORE_PACKAGE = "@antelopejs/core";
 const ThrownSchema = z
   .object({ message: z.string(), code: z.unknown().optional() })
   .catch({ message: "an error with no message" });
-
-type Thrown = z.infer<typeof ThrownSchema>;
-
-function thrown(cause: unknown): Thrown {
-  return ThrownSchema.parse(cause);
-}
 
 let launchEnvironment: string | undefined;
 
@@ -71,7 +62,7 @@ async function loadResolution(): Promise<Resolution> {
   try {
     core = await import("@antelopejs/core");
   } catch (error) {
-    const { code, message } = thrown(error);
+    const { code, message } = ThrownSchema.parse(error);
     return code === "MODULE_NOT_FOUND" && message.includes(`'${CORE_PACKAGE}'`)
       ? { kind: "core-missing" }
       : { kind: "failed", detail: message };
@@ -83,16 +74,13 @@ async function loadResolution(): Promise<Resolution> {
       configPath: findConfigFile(),
       environment,
     });
-    const modules = ResolutionSchema.safeParse({
+    return {
       kind: "loaded",
       environment,
       modules: config.modules ?? {},
-    });
-    return modules.success
-      ? modules.data
-      : { kind: "failed", detail: "its modules are not plain objects" };
+    };
   } catch (error) {
-    return { kind: "failed", detail: thrown(error).message };
+    return { kind: "failed", detail: ThrownSchema.parse(error).message };
   }
 }
 

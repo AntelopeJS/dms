@@ -13,8 +13,8 @@ import {
   parseStylesheet,
   type SourceRange,
 } from "./design-migration-css";
-import { isJsonObject, TOKEN_FILES } from "./design-layout";
-import { tokenFilePath } from "./design-system-files";
+import { isJsonObject } from "./design-layout";
+import { TOKEN_FILES, tokenFilePath } from "./design-system-files";
 import {
   fontFilesOf,
   type HostedFace,
@@ -280,11 +280,7 @@ function decide(reading: Reading, base: VariableBase): Decisions {
     outcomes: outcomes.map((outcome) => {
       if (outcome.kind !== "moved") return outcome;
       const reason = [...outcome.copies.values()]
-        .map((copy) =>
-          copy.inputRole === undefined
-            ? undefined
-            : refused.get(copy.inputRole),
-        )
+        .map((copy) => refused.get(copy.inputRole ?? ""))
         .find((found) => found !== undefined);
       return reason === undefined
         ? outcome

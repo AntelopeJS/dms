@@ -19,7 +19,6 @@ import {
 } from "ts-morph";
 import { literalString } from "./constant-value";
 import {
-  getQueryTemplate,
   parseModelMethod,
   type ParsedParams,
   type QueryParams,
@@ -65,8 +64,8 @@ export interface QueryRoute {
 /**
  * Hop 1 — the query routes on a page, found by what they *are* rather than
  * where they sit. A query route is a `@Get` that injects a known resource's
- * model and returns a scalar from it; the URL is free, and a hand-written route
- * matching the shape is as much a query as a generated one.
+ * model and returns a scalar or series from it; the URL is free, and a
+ * hand-written route matching the shape is as much a query as a generated one.
  */
 export function findQueryRoutes(pageClass: ClassDeclaration): QueryRoute[] {
   const routes: QueryRoute[] = [];
@@ -589,10 +588,5 @@ export function buildQueryStructure(route: QueryRoute): QueryStructure {
     ...base,
     template: parsed.template,
     params: resolved,
-    /**
-     * The route's own response wins: a body edited to answer something else is
-     * what a caller will actually receive, whatever its chain still parses as.
-     */
-    output: call.output ?? getQueryTemplate(parsed.template)?.descriptor.output,
   };
 }

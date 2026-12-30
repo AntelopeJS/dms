@@ -93,7 +93,7 @@ class ImportSet {
     const seen = new Set<string>();
     for (const module of order) {
       const names = modules.get(module);
-      if (!names || names.size === 0) {
+      if (!names) {
         continue;
       }
       seen.add(module);
@@ -102,7 +102,7 @@ class ImportSet {
     for (const [module, names] of [...modules.entries()].sort(([a], [b]) =>
       a.localeCompare(b),
     )) {
-      if (seen.has(module) || names.size === 0) {
+      if (seen.has(module)) {
         continue;
       }
       lines.push(this.line(module, names));
@@ -462,9 +462,9 @@ export function buildDatabaseFile(spec: DatabaseFileSpec): EmittedFile {
   const decorators = [`@RegisterTable(tableName, ${schemaExpr})`];
   if (seeds && seeds.length > 0) {
     imports.addSymbol("Fixture");
-    const { ctx, imports: seedImports } = createImportCollector({
-      resolveRef: spec.resolveRef,
-    });
+    const { ctx, imports: seedImports } = createImportCollector(
+      spec.resolveRef,
+    );
     const seedsText = serializeValue(coerceSeeds(seeds, fields), ctx);
     for (const ref of seedImports) {
       imports.addRef(ref);
@@ -509,9 +509,7 @@ export function buildDataApiFile(spec: DataApiFileSpec): EmittedFile {
   imports.add(names.className, DATABASE_LOCAL);
   imports.add(names.modelName, DATABASE_LOCAL);
 
-  const { ctx, imports: valueImports } = createImportCollector({
-    resolveRef: spec.resolveRef,
-  });
+  const { ctx, imports: valueImports } = createImportCollector(spec.resolveRef);
   const indent = indentationText(resolveProjectRoot());
   const memberLines = [
     indentDeclaration(

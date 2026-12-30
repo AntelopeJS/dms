@@ -22,7 +22,7 @@ import type { ResourceNames } from "./resource-emit";
 import { RESERVED_FIELD_NAMES } from "./reserved-names";
 import { isKeyword } from "./paths";
 import { MixedTypeDeclarations } from "./mixed-types";
-import { displayDataType, displayRefusal, suits } from "./column-display";
+import { displayDataType, displayRefusal } from "./column-display";
 import {
   fieldPresentation,
   type PlannedField,
@@ -327,7 +327,9 @@ function displayOf(
     defaults?.kind === "mapped"
       ? defaults.displays.get(field.column)
       : defaults?.propose(field.column, declared);
-  return fallback && suits(fallback, declared) ? fallback : undefined;
+  return fallback && displayRefusal(fallback, declared) === undefined
+    ? fallback
+    : undefined;
 }
 
 /**

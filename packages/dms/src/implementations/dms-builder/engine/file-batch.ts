@@ -10,10 +10,6 @@ interface FileSnapshot {
   before: Buffer | undefined;
 }
 
-export interface ErrorWithRollbackErrors {
-  rollbackErrors?: unknown[];
-}
-
 /** Undefined when nothing is at `filePath`; a file that cannot be read throws, since a rollback could not put it back. */
 function readBytes(filePath: string): Buffer | undefined {
   return fs.statSync(filePath, { throwIfNoEntry: false })
@@ -51,11 +47,11 @@ function restore(snapshot: FileSnapshot): void {
 
 /** Attaches `rollbackErrors` to the error a failed write threw, when any rollback failed too. */
 export function attachRollbackErrors(
-  error: Error,
+  cause: unknown,
   rollbackErrors: unknown[],
 ): void {
-  if (rollbackErrors.length > 0) {
-    Object.assign(error, { rollbackErrors } satisfies ErrorWithRollbackErrors);
+  if (cause instanceof Error && rollbackErrors.length > 0) {
+    Object.assign(cause, { rollbackErrors });
   }
 }
 
@@ -84,8 +80,8 @@ function describeChange(
 export class FileBatch {
   /** `null` stages a removal. */
   private readonly stagedContentByPath = new Map<string, FileContent | null>();
-  private snapshots: FileSnapshot[] = [];
-  private createdDirectories: string[] = [];
+  private readonly snapshots: FileSnapshot[] = [];
+  private readonly createdDirectories: string[] = [];
 
   public stageWrite(filePath: string, content: FileContent): void {
     this.stagedContentByPath.set(filePath, content);
@@ -100,8 +96,6 @@ export class FileBatch {
    * error with any rollback errors attached.
    */
   public flush(): FileChange[] {
-    this.snapshots = [];
-    this.createdDirectories = [];
     const changes: FileChange[] = [];
     try {
       for (const [filePath, content] of this.stagedContentByPath) {
@@ -111,10 +105,7 @@ export class FileBatch {
         }
       }
     } catch (error) {
-      const rollbackErrors = this.rollback();
-      if (error instanceof Error) {
-        attachRollbackErrors(error, rollbackErrors);
-      }
+      attachRollbackErrors(error, this.rollback());
       throw error;
     }
     return changes;
@@ -139,8 +130,6 @@ export class FileBatch {
     for (const directory of this.createdDirectories.reverse()) {
       removeIfEmpty(directory);
     }
-    this.snapshots = [];
-    this.createdDirectories = [];
     return failures;
   }
 

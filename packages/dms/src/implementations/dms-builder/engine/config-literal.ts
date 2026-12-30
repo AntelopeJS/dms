@@ -1,8 +1,11 @@
+import type {
+  ConfigObject,
+  ConfigValue,
+} from "@antelopejs/interface-dms-builder";
 import {
+  type ArrayLiteralExpression,
   Node,
   type ObjectLiteralExpression,
-  type PropertyAssignment,
-  type ShorthandPropertyAssignment,
 } from "ts-morph";
 import { buildCatalog } from "./catalog";
 import {
@@ -16,13 +19,12 @@ import {
   templateRef,
 } from "./constant-value";
 import { importedName, unwrapExpression } from "./expression";
-import { type LiteralObject, type LiteralValue } from "./guards";
 import { hasReadableName } from "./literal-overrides";
 import { findReferencedResource } from "./resource-index";
 
 /** The result of reading an object literal: always an object, opaque or not. */
 export interface ObjectLiteralResult extends LiteralResult {
-  value: LiteralObject;
+  value: ConfigObject;
 }
 
 /** The constants of a value read inside another, placed within that other. */
@@ -55,14 +57,12 @@ function isLocallyDeclared(callee: Node): boolean {
 }
 
 /** The options a factory call passes: none or one object literal, read; undefined for any other arguments. */
-function callOptions(
-  args: Node[],
-): { config: ObjectLiteralResult | undefined } | undefined {
+function callOptions(args: Node[]): ObjectLiteralResult | undefined {
   const arg = args[0] && unwrapExpression(args[0]);
   if (args.length > 1 || (arg && !Node.isObjectLiteralExpression(arg))) {
     return undefined;
   }
-  return { config: arg ? objectLiteralToValue(arg) : undefined };
+  return arg ? objectLiteralToValue(arg) : { value: {}, fullyLiteral: true };
 }
 
 /**
@@ -84,18 +84,17 @@ function dataTypeCall(node: Node): LiteralResult | undefined {
   const descriptor = buildCatalog().dataTypes.find(
     (candidate) => candidate.import.name === callee,
   );
-  const options = descriptor && callOptions(node.getArguments());
-  if (!descriptor || !options) {
+  const config = descriptor && callOptions(node.getArguments());
+  if (!descriptor || !config) {
     return undefined;
   }
-  const { config } = options;
-  const value: LiteralObject = { $dataType: descriptor.id };
-  if (config && Object.keys(config.value).length > 0) {
+  const value: ConfigObject = { $dataType: descriptor.id };
+  if (Object.keys(config.value).length > 0) {
     value.config = config.value;
   }
   return {
     value,
-    fullyLiteral: config ? config.fullyLiteral : true,
+    fullyLiteral: config.fullyLiteral,
     constants: nestedConstants(config, "config"),
   };
 }
@@ -113,19 +112,18 @@ function blockCall(node: Node): LiteralResult | undefined {
     callee,
     buildCatalog().blocks.map((entry) => entry.import),
   );
-  const options = name && callOptions(node.getArguments());
-  if (!name || !options) {
+  const config = name && callOptions(node.getArguments());
+  if (!name || !config) {
     return undefined;
   }
-  const { config } = options;
   return {
     value: {
       $block: {
         type: name,
-        config: config?.value ?? {},
+        config: config.value,
       },
     },
-    fullyLiteral: config ? config.fullyLiteral : true,
+    fullyLiteral: config.fullyLiteral,
     constants: nestedConstants(config, "$block", "config"),
   };
 }
@@ -145,12 +143,6 @@ function resourceRef(node: Node): LiteralResult | undefined {
     return undefined;
   }
   return { value: { $ref: { resource: found.ref } }, fullyLiteral: true };
-}
-
-export function propertyName(
-  prop: PropertyAssignment | ShorthandPropertyAssignment,
-): string {
-  return propertyKey(prop.getNameNode());
 }
 
 function literalToValue(node: Node | undefined): LiteralResult {
@@ -195,7 +187,7 @@ export function objectLiteralToValue(node: Node): ObjectLiteralResult {
   if (!Node.isObjectLiteralExpression(node)) {
     return opaqueExpr(node);
   }
-  const result: LiteralObject = {};
+  const result: ConfigObject = {};
   const constants: NamedConstant[] = [];
   let fullyLiteral = true;
   for (const prop of node.getProperties()) {
@@ -203,7 +195,7 @@ export function objectLiteralToValue(node: Node): ObjectLiteralResult {
       fullyLiteral = false;
       continue;
     }
-    const key = propertyName(prop);
+    const key = propertyKey(prop.getNameNode());
     if (key === "__proto__" || Object.hasOwn(result, key))
       return opaqueExpr(node);
     const child = literalToValue(
@@ -220,7 +212,7 @@ export function objectLiteralToValue(node: Node): ObjectLiteralResult {
 
 /** What a block's options object lets the builder edit, and what it locks. */
 export interface EditableOptions {
-  config: LiteralObject;
+  config: ConfigObject;
   lockedOptions: Record<string, string>;
   reason?: string;
 }
@@ -233,7 +225,7 @@ export interface EditableOptions {
 export function optionValue(
   obj: ObjectLiteralExpression,
   name: string,
-): LiteralValue | undefined {
+): ConfigValue | undefined {
   const prop = optionMember(obj, name);
   const node =
     prop && Node.isShorthandPropertyAssignment(prop)
@@ -248,7 +240,7 @@ export function optionValue(
 
 /** Top-level options are the edit boundary; nested code locks its whole option. */
 export function editableOptions(node: Node | undefined): EditableOptions {
-  const config: LiteralObject = {};
+  const config: ConfigObject = {};
   const lockedOptions: Record<string, string> = {};
   if (!node) return { config, lockedOptions };
   node = unwrapExpression(node);
@@ -269,7 +261,7 @@ export function editableOptions(node: Node | undefined): EditableOptions {
           "Spreads, methods or computed keys can affect other options: edit this configuration in code",
       };
     }
-    const key = propertyName(prop);
+    const key = propertyKey(prop.getNameNode());
     if (names.has(key) || key === "__proto__") {
       return {
         config: {},
@@ -291,11 +283,8 @@ export function editableOptions(node: Node | undefined): EditableOptions {
   return { config, lockedOptions };
 }
 
-function arrayLiteralToValue(node: Node): LiteralResult {
-  if (!Node.isArrayLiteralExpression(node)) {
-    return opaqueExpr(node);
-  }
-  const items: LiteralValue[] = [];
+function arrayLiteralToValue(node: ArrayLiteralExpression): LiteralResult {
+  const items: ConfigValue[] = [];
   const constants: NamedConstant[] = [];
   let fullyLiteral = true;
   for (const [index, element] of node.getElements().entries()) {

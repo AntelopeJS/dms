@@ -30,17 +30,10 @@ import { runInBatches } from "../../../utils/run-in-batches/index";
 const DESCRIBE_BATCH = 20;
 /** Above this many relations to profile, the analysis asks which schemas matter first. */
 const PROFILE_LIMIT = 200;
-/** How many profiles, or reference checks, run on the catalog at once. */
 const MEASURE_CONCURRENCY = 4;
 
+/** Each connection's latest job: the running one, or else the last to finish. */
 const jobs = new Map<string, AnalysisState>();
-/** Each connection's latest job, by id: the running one, or else the last to finish. */
-const latestByConnection = new Map<string, string>();
-
-function jobOf(connection: string): AnalysisState | undefined {
-  const id = latestByConnection.get(connection);
-  return id === undefined ? undefined : jobs.get(id);
-}
 
 function emptyProgress(): AnalysisProgress {
   return { relations: 0, described: 0, toProfile: 0, profiled: 0, timeouts: 0 };
@@ -354,12 +347,9 @@ export function startAnalysis(
       `analyse for a local module bound to the database, not ${module ? "the project's own" : `unknown module "${input.module}"`}: ${boundModulesSentence(input.connection)}`,
     );
   }
-  const current = jobOf(input.connection);
+  const current = jobs.get(input.connection);
   if (current?.status === "running") {
     return snapshot(current);
-  }
-  if (current) {
-    jobs.delete(current.id);
   }
   const job: AnalysisState = {
     id: randomUUID(),
@@ -367,19 +357,17 @@ export function startAnalysis(
     status: "running",
     progress: emptyProgress(),
   };
-  jobs.set(job.id, job);
-  latestByConnection.set(job.connection, job.id);
+  jobs.set(job.connection, job);
   run(job, input, catalog);
   return snapshot(job);
 }
 
 export function analysisState(id: string): OpResult<AnalysisState> {
-  const job = jobs.get(id);
+  const job = [...jobs.values()].find((candidate) => candidate.id === id);
   return job ? snapshot(job) : notFound<AnalysisState>(id);
 }
 
-/** The latest analysis of a connection: the running one, or else the last to finish. */
 export function latestAnalysis(connection: string): OpResult<AnalysisState> {
-  const job = jobOf(connection);
+  const job = jobs.get(connection);
   return job ? snapshot(job) : notFound<AnalysisState>(connection);
 }

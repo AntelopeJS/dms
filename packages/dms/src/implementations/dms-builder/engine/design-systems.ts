@@ -95,17 +95,7 @@ function isRealFolder(directory: string): boolean {
   }
 }
 
-/**
- * The design systems of the project: `default` first, whether or not
- * `design/` exists (it then compiles to the DMS default), then each folder of
- * `design-systems/` whose name is valid, by name. A file or a link there is
- * not a system, and a `design-systems/` reached through a link holds none. The platform system is the one `design-systems/platform.json`
- * names when it lists it, else `default`. Reads the project at `root`, the
- * current project by default.
- */
-export function listDesignSystems(
-  root: string = resolveProjectPath(),
-): DesignSystem[] {
+function designSystems(root: string) {
   const directory = systemsDirectory(root);
   const named = isRealFolder(directory)
     ? fs
@@ -121,25 +111,46 @@ export function listDesignSystems(
     : [];
   const names = [DEFAULT_DESIGN_SYSTEM, ...named];
   const wanted = namedPlatform(root);
-  const platform =
+  const platformName =
     wanted !== undefined && names.includes(wanted)
       ? wanted
       : DEFAULT_DESIGN_SYSTEM;
-  return names.map((name) => ({
-    name,
-    directory: designSystemDirectory(name, root),
-    platform: name === platform,
-  }));
+  const platform: DesignSystem = {
+    name: platformName,
+    directory: designSystemDirectory(platformName, root),
+    platform: true,
+  };
+  const systems = names.map((name) =>
+    name === platformName
+      ? platform
+      : {
+          name,
+          directory: designSystemDirectory(name, root),
+          platform: false,
+        },
+  );
+  return { systems, platform };
+}
+
+/**
+ * The design systems of the project: `default` first, whether or not
+ * `design/` exists (it then compiles to the DMS default), then each folder of
+ * `design-systems/` whose name is valid, by name. A file or a link there is
+ * not a system, and a `design-systems/` reached through a link holds none. The platform system is the one `design-systems/platform.json`
+ * names when it lists it, else `default`. Reads the project at `root`, the
+ * current project by default.
+ */
+export function listDesignSystems(
+  root: string = resolveProjectPath(),
+): DesignSystem[] {
+  return designSystems(root).systems;
 }
 
 /** The name of the platform system of the project at `root`, the current project by default: the one the live dashboard is built from. */
 export function platformDesignSystem(
   root: string = resolveProjectPath(),
 ): DesignSystemName {
-  return (
-    listDesignSystems(root).find((system) => system.platform)?.name ??
-    DEFAULT_DESIGN_SYSTEM
-  );
+  return designSystems(root).platform.name;
 }
 
 /**
@@ -151,14 +162,11 @@ export function mockupDesignSystem(
   spec: { readonly design?: unknown },
 ): DesignSystemName {
   const named = designSystemNameSchema.safeParse(spec.design);
-  const systems = listDesignSystems(root);
+  const { systems, platform } = designSystems(root);
   const found = named.success
     ? systems.find((system) => system.name === named.data)
     : undefined;
-  return (
-    (found ?? systems.find((system) => system.platform))?.name ??
-    DEFAULT_DESIGN_SYSTEM
-  );
+  return found?.name ?? platform.name;
 }
 
 const specSchema = z.looseObject({ design: z.unknown().optional() });
@@ -222,8 +230,8 @@ export function resolveDesignSystem(
   mockup: string | undefined,
   root: string = resolveProjectPath(),
 ): DesignSystem | undefined {
-  const systems = listDesignSystems(root);
-  if (mockup === undefined) return systems.find((system) => system.platform);
+  const { systems, platform } = designSystems(root);
+  if (mockup === undefined) return platform;
   if (!hasMockup(mockup, root)) return undefined;
   const name = mockupDesignSystem(root, readSpec(root, mockup));
   return systems.find((system) => system.name === name);

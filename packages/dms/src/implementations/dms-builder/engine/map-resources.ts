@@ -181,22 +181,16 @@ function registerSchemas(barrel: SourceFile, schemas: string[]): void {
   }
 }
 
-interface WrittenResources {
-  result: OpResult<MappedResult[]>;
-}
-
 function writeAll(
   input: MapResourcesInput,
   plan: MappingPlan,
-): WrittenResources {
+): OpResult<MappedResult[]> {
   const project = getWritableProject();
   const barrel = resolveRootBarrel(project, input.module);
   if (!barrel) {
-    return {
-      result: unsupported<MappedResult[]>(
-        `module "${input.module}" has no src/index.ts`,
-      ),
-    };
+    return unsupported<MappedResult[]>(
+      `module "${input.module}" has no src/index.ts`,
+    );
   }
   const records = mappedRecordsOf(input.module);
   const transaction = new Transaction(project);
@@ -214,16 +208,14 @@ function writeAll(
     return {
       relation: resource.relation,
       ref: resource.ref,
-      files: Object.values(files).filter(
-        (file): file is string => file !== undefined,
-      ),
+      files: Object.values(files),
     };
   });
   relabelPointingColumns(project, transaction, records, plan);
   registerSchemas(barrel, [
     ...new Set(plan.resources.map((resource) => resource.description.schema)),
   ]);
-  return { result: commit(transaction, mapped) };
+  return commit(transaction, mapped);
 }
 
 function labelOf(record: ResourceRecord): string | undefined {
@@ -303,29 +295,27 @@ function planned(
   input: MapResourcesInput,
   descriptions: RelationDescription[],
   defaults: ReadonlyMap<string, DisplayDefaults>,
-): MappingPlan | OpResult<MapResourcesResult> {
+): MappingPlan | OpResult<never> {
   const readOnly = writableMappingRefusal(input);
   if (readOnly) {
-    return invalidConfig<MapResourcesResult>(readOnly);
+    return invalidConfig<never>(readOnly);
   }
   const module = targetModule(input.module);
   if (!module || module.isProject) {
-    return invalidConfig<MapResourcesResult>(
+    return invalidConfig<never>(
       `map into a local module bound to the database, not ${module ? "the project's own" : `unknown module "${input.module}"`}: ${boundModulesSentence(input.connection)}`,
     );
   }
   const mirrored = recordedConnection(module.root);
   if (mirrored !== undefined && mirrored !== input.connection) {
-    return invalidConfig<MapResourcesResult>(
+    return invalidConfig<never>(
       `module "${input.module}" mirrors the "${mirrored}" database; map "${input.connection}" into a module of its own: ${boundModulesSentence(input.connection)}`,
     );
   }
   const project = openWritableProject();
   const src = srcDir(project, input.module);
   if (!src) {
-    return unsupported<MapResourcesResult>(
-      `module "${input.module}" has no src/index.ts`,
-    );
+    return unsupported<never>(`module "${input.module}" has no src/index.ts`);
   }
   const rows = withRowWrites(input, descriptions);
   try {
@@ -343,7 +333,7 @@ function planned(
       plan,
     );
     if (pointedAt) {
-      return unsupported<MapResourcesResult>(pointedAt);
+      return unsupported<never>(pointedAt);
     }
     return {
       ...plan,
@@ -351,7 +341,7 @@ function planned(
     };
   } catch (error) {
     if (error instanceof MappingRefusal) {
-      return invalidConfig<MapResourcesResult>(error.message);
+      return invalidConfig<never>(error.message);
     }
     throw error;
   }
@@ -406,7 +396,7 @@ export function mapDescribedResources(
     );
   }
   const kept = suspendRowLiterals(input.module);
-  const { result } = writeAll(input, plan);
+  const result = writeAll(input, plan);
   if (!result.ok) {
     recordWrittenLiterals(input.module, kept);
     return result;
@@ -532,7 +522,7 @@ export function previewMapResources(
   return withDescriptions(input, (descriptions, defaults) => {
     const plan = planned(input, descriptions, defaults);
     if ("ok" in plan) {
-      return plan.ok ? { ...plan, data: { pagesToRemove: [] } } : plan;
+      return plan;
     }
     if (plan.resources.length === 0 && plan.refused.length > 0) {
       return invalidConfig<MapResourcesPreview>(plan.refused.join("; "));

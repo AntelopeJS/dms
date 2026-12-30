@@ -1,3 +1,4 @@
+import type { ConfigValue } from "@antelopejs/interface-dms-builder";
 import {
   Node,
   type NumericLiteral,
@@ -8,11 +9,10 @@ import {
   VariableDeclarationKind,
 } from "ts-morph";
 import { unwrapExpression } from "./expression";
-import { type LiteralValue } from "./guards";
 import { isBoolean, isNumber, isScalar, isString } from "./scalar-guards";
 
 export interface LiteralResult {
-  value: LiteralValue;
+  value: ConfigValue;
   fullyLiteral: boolean;
   /**
    * The named constants the value was read from, each with where it sits in
@@ -25,7 +25,7 @@ export interface LiteralResult {
 /** A value a `const` can hold that the writer can put back as its name. */
 export type ConstantValue = string | number | boolean | null;
 
-function isConstantValue(value: LiteralValue): value is ConstantValue {
+function isConstantValue(value: ConfigValue): value is ConstantValue {
   return value === null || isScalar(value);
 }
 
@@ -47,15 +47,6 @@ export interface NamedConstant extends ValueName {
   members?: ValueName[];
 }
 
-/**
- * The value of a `const` declared with a plain value, in the same file or
- * imported — `id: PERIOD_SCOPE` — or `undefined` for anything else.
- *
- * Only a plain value: an object held in a constant is one instance shared by
- * every reader, and writing it back as a copy would quietly split it. Only a
- * named import from another file: the writer prunes a named import once an
- * edit replaces the name with a value, and leaves a default import behind.
- */
 const readingConstants = new Set<Node>();
 
 function importedByName(node: Node): boolean {
@@ -89,7 +80,7 @@ export function importedConstants(
       const binding = specifier.getAliasNode() ?? specifier.getNameNode();
       if (!Node.isIdentifier(binding)) return [];
       const constant = constantValue(binding);
-      if (constant) return [[binding.getText(), constant.value]];
+      if (constant !== undefined) return [[binding.getText(), constant]];
       return (enumMembers(binding) ?? []).map(
         ({ name, value }): [string, ConstantValue] => [name, value],
       );
@@ -155,7 +146,16 @@ export function enumMemberRef(node: Node): LiteralResult | undefined {
   };
 }
 
-function constantValue(node: Node): { value: ConstantValue } | undefined {
+/**
+ * The value of a `const` declared with a plain value, in the same file or
+ * imported — `id: PERIOD_SCOPE` — or `undefined` for anything else.
+ *
+ * Only a plain value: an object held in a constant is one instance shared by
+ * every reader, and writing it back as a copy would quietly split it. Only a
+ * named import from another file: the writer prunes a named import once an
+ * edit replaces the name with a value, and leaves a default import behind.
+ */
+function constantValue(node: Node): ConstantValue | undefined {
   if (!Node.isIdentifier(node)) {
     return undefined;
   }
@@ -171,7 +171,6 @@ function constantValue(node: Node): { value: ConstantValue } | undefined {
   const definition = definitions[0];
   if (
     definitions.length !== 1 ||
-    !definition ||
     !Node.isVariableDeclaration(definition) ||
     (definition.getSourceFile() !== node.getSourceFile() &&
       !importedByName(node)) ||
@@ -189,7 +188,7 @@ function constantValue(node: Node): { value: ConstantValue } | undefined {
     readingConstants.delete(definition);
   }
   return initializer && isConstantValue(initializer.value)
-    ? { value: initializer.value }
+    ? initializer.value
     : undefined;
 }
 
@@ -199,11 +198,10 @@ function constantValue(node: Node): { value: ConstantValue } | undefined {
  * page writer puts that back where it stood while the value there is unchanged.
  */
 export function constantRef(node: Node): LiteralResult | undefined {
-  const constant = constantValue(node);
-  if (!constant) {
+  const value = constantValue(node);
+  if (value === undefined) {
     return undefined;
   }
-  const { value } = constant;
   return {
     value,
     fullyLiteral: true,
@@ -224,10 +222,10 @@ export function templateRef(node: Node): LiteralResult | undefined {
   let value = node.getHead().getLiteralText();
   for (const span of node.getTemplateSpans()) {
     const part = constantValue(unwrapExpression(span.getExpression()));
-    if (!part) {
+    if (part === undefined) {
       return undefined;
     }
-    value += String(part.value) + span.getLiteral().getLiteralText();
+    value += String(part) + span.getLiteral().getLiteralText();
   }
   return {
     value,
@@ -268,7 +266,9 @@ function numericValue(literal: NumericLiteral): number | undefined {
 export function scalarLiteral(node: Node): LiteralResult | undefined {
   if (
     Node.isStringLiteral(node) ||
-    Node.isNoSubstitutionTemplateLiteral(node)
+    Node.isNoSubstitutionTemplateLiteral(node) ||
+    Node.isTrueLiteral(node) ||
+    Node.isFalseLiteral(node)
   ) {
     return { value: node.getLiteralValue(), fullyLiteral: true };
   }
@@ -290,12 +290,6 @@ export function scalarLiteral(node: Node): LiteralResult | undefined {
         fullyLiteral: true,
       };
     }
-  }
-  if (Node.isTrueLiteral(node)) {
-    return { value: true, fullyLiteral: true };
-  }
-  if (Node.isFalseLiteral(node)) {
-    return { value: false, fullyLiteral: true };
   }
   if (node.getKind() === SyntaxKind.NullKeyword) {
     return { value: null, fullyLiteral: true };

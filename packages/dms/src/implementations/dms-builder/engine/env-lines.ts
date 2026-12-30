@@ -84,7 +84,6 @@ export function withEnvLine(text: string, name: string, line: string): string {
   }, text);
 }
 
-/** The `.env` text without the lines assigning `name`. */
 export function withoutEnvLine(text: string, name: string): string {
   return envAssignments(text)
     .filter((each) => each.name === name)

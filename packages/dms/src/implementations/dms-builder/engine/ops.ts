@@ -245,8 +245,9 @@ function ensureChildMetaObject(
   const call = target.childCall;
   if (!call) return undefined;
   const existing = call.getArguments()[2];
-  if (existing && Node.isObjectLiteralExpression(existing)) return existing;
-  if (existing) return undefined;
+  if (existing) {
+    return Node.isObjectLiteralExpression(existing) ? existing : undefined;
+  }
   return call
     .addArgument("{}")
     .asKindOrThrow(SyntaxKind.ObjectLiteralExpression);
@@ -331,9 +332,7 @@ export function configureBlock(
   }
   const transaction = new Transaction(context.sourceFile.getProject());
   transaction.track(context.sourceFile);
-  const { ctx, imports } = createImportCollector({
-    resolveRef: resourceRefResolver(),
-  });
+  const { ctx, imports } = createImportCollector(resourceRefResolver());
   const checkForm = formGuard(resolved.target);
   try {
     const metaWritten = pruningOrphans(context.sourceFile, () => {
@@ -454,9 +453,7 @@ export function stageBlock(
   if (controllerMismatch) {
     return controllerMismatch;
   }
-  const { ctx, imports } = createImportCollector({
-    resolveRef: resourceRefResolver(),
-  });
+  const { ctx, imports } = createImportCollector(resourceRefResolver());
   let valueText: string;
   let childText: string | undefined;
   try {

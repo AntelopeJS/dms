@@ -28,7 +28,6 @@ import type {
 import {
   type DownloadedFontFile,
   downloadMissingFontFiles,
-  FONT_DIRECTORY,
   hostedFontsOf,
   orphanedFontFiles,
 } from "./design-fonts";
@@ -47,10 +46,13 @@ import {
   type FileProblem,
   readDesignFiles,
   readDocument,
-  TOKEN_DIRECTORY,
 } from "./design-layout";
 import { designLogoFiles, type StagedDesignLogos } from "./design-logos";
-import { BRAND_DIRECTORY } from "./design-system-files";
+import {
+  BRAND_DIRECTORY,
+  FONT_DIRECTORY,
+  TOKEN_DIRECTORY,
+} from "./design-system-files";
 import { stageBrand, updatesLogos } from "./design-brand";
 import type { ThemeMigrationPlan } from "./design-migration";
 import {

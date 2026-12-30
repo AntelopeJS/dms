@@ -1,20 +1,19 @@
 import type { MutationOpts, OpResult } from "@antelopejs/interface-dms-builder";
-import type { SourceFile } from "ts-morph";
 import { mappedConnectionOfFile } from "./mapped-modules";
 import { invalidConfig, stale } from "./ops";
+import type { OpenResource } from "./resource-ops";
 import { resourceVersion } from "./resource-structure";
 
 /** The refusal of an operation on a resource whose files changed since the version it read. */
 export function checkVersion(
   ref: string,
-  databaseFile: SourceFile,
-  dataApiFile: SourceFile,
+  opened: OpenResource,
   opts?: MutationOpts,
 ): OpResult<never> | undefined {
   if (!opts?.expectedVersion) {
     return undefined;
   }
-  const current = resourceVersion(databaseFile, dataApiFile);
+  const current = resourceVersion(opened.databaseFile, opened.dataApiFile);
   return current === opts.expectedVersion ? undefined : stale(ref, current);
 }
 

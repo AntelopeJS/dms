@@ -13,7 +13,6 @@ import {
 } from "../../../implementations/dms-builder";
 import {
   checkConnection,
-  parseCheckInput,
   setCatalogConnectionsForTests,
   setProbeLoaderForTests,
 } from "../../../implementations/dms-builder/engine";
@@ -65,10 +64,7 @@ describe("checking a database connection (fails on a check that runs outside dev
     const server = await listen();
     try {
       const url = `postgres://u:${SECRET}@127.0.0.1:${server.port}/db`;
-      const result = await checkConnection(
-        parseCheckInput({ engine: "postgres", url }),
-        false,
-      );
+      const result = await checkConnection({ engine: "postgres", url }, false);
       expect(result.ok ? "ok" : result.error.code).to.equal("unsupported");
       await settled();
       expect(server.connections()).to.equal(0);
@@ -92,7 +88,7 @@ describe("checking a database connection (fails on a check that runs outside dev
         null,
       ];
       for (const input of bad) {
-        const result = await checkConnection(parseCheckInput(input), true);
+        const result = await checkConnection(input, true);
         const label = JSON.stringify(input);
         expect(result.ok ? "ok" : result.error.code, label).to.equal(
           "invalid_config",
@@ -110,10 +106,7 @@ describe("checking a database connection (fails on a check that runs outside dev
   it("refuses a MySQL or RethinkDB URL whose host is a socket path, which the driver would look up as a host name", async () => {
     setProbeLoaderForTests(() => undefined);
     const answer = async (engine: DatabaseEngine, url: string) => {
-      const result = await checkConnection(
-        parseCheckInput({ engine, url }),
-        true,
-      );
+      const result = await checkConnection({ engine, url }, true);
       return result.ok ? "checked" : result.error;
     };
     try {
@@ -179,10 +172,7 @@ describe("checking a database whose driver is not installed (fails on a check th
           const reason = Object.entries(sentences).find(
             ([name]) => name === engine,
           )?.[1];
-          expect(
-            await checkConnection(parseCheckInput(input), true),
-            scheme,
-          ).to.deep.equal({
+          expect(await checkConnection(input, true), scheme).to.deep.equal({
             ok: true,
             data: { reachable: false, canRead: false, canWrite: false, reason },
             changes: [],

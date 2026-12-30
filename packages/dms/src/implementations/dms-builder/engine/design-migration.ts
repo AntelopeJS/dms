@@ -17,7 +17,7 @@ import type {
   ThemeLayerMigration,
 } from "@antelopejs/interface-dms-builder";
 import { Project, type SourceFile } from "ts-morph";
-import { FONT_DIRECTORY } from "./design-fonts";
+import { FONT_DIRECTORY } from "./design-system-files";
 import {
   isEmptyAppConfig,
   keptConfigKeys,

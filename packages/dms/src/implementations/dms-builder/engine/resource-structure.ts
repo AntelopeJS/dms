@@ -1,6 +1,8 @@
 import type {
   ColumnGroupSpec,
   ColumnPresentation,
+  ConfigObject,
+  ConfigValue,
   DataTypeValue,
   OpResult,
   ResourceFieldStructure,
@@ -24,11 +26,7 @@ import {
   propertyKey,
   stringConstant,
 } from "./constant-value";
-import {
-  isLiteralObject,
-  type LiteralObject,
-  type LiteralValue,
-} from "./guards";
+import { isLiteralObject } from "./guards";
 import { contentVersion } from "./page-structure";
 import {
   PRESENTATION_KEYS,
@@ -83,9 +81,9 @@ function writtenKey(property: PropertyAssignment): string {
 
 function readObjectLiteral(
   node: ObjectLiteralExpression,
-  readValue: (node: Node) => LiteralValue,
-): LiteralObject {
-  const result: LiteralObject = {};
+  readValue: (node: Node) => ConfigValue,
+): ConfigObject {
+  const result: ConfigObject = {};
   for (const property of node.getProperties()) {
     if (!Node.isPropertyAssignment(property)) {
       throw new OpaqueFieldError("non-literal object member");
@@ -99,7 +97,7 @@ function readObjectLiteral(
   return result;
 }
 
-function literalToValue(node: Node): LiteralValue {
+function literalToValue(node: Node): ConfigValue {
   const scalar = literalScalar(node);
   if (scalar !== undefined) {
     return scalar;
@@ -127,7 +125,7 @@ function literalToValue(node: Node): LiteralValue {
  * emitter writes a `$expr` back exactly as it stands, so nothing is lost and the
  * aspects the builder does model stay editable.
  */
-function tolerantValue(node: Node): LiteralValue {
+function tolerantValue(node: Node): ConfigValue {
   try {
     return literalToValue(node);
   } catch (error) {
@@ -201,7 +199,7 @@ export const ASPECT_COLUMN_OPTIONS: ReadonlyMap<string, AspectReader> = new Map<
 /** The `@Column` options a field is presented with, and the ones the builder has no aspect for. */
 interface ColumnOptionsRead {
   presentation: ColumnPresentation;
-  extras?: LiteralObject;
+  extras?: ConfigObject;
 }
 
 /**
@@ -215,7 +213,7 @@ function readColumnOptions(
   columnArg: ObjectLiteralExpression,
 ): ColumnOptionsRead {
   const presentation: ColumnPresentation = {};
-  const extras: LiteralObject = {};
+  const extras: ConfigObject = {};
   for (const property of columnArg.getProperties()) {
     if (!Node.isPropertyAssignment(property)) {
       throw new OpaqueFieldError("@Column holds a spread or a shorthand");

@@ -22,12 +22,6 @@ import {
 import { isInsideFolder } from "./file-paths";
 import { resolveProjectPath } from "./project";
 
-export {
-  LAYOUT_FILES,
-  TOKEN_DIRECTORY,
-  TOKEN_FILES,
-} from "./design-system-files";
-
 export const BUILDER_THEME_FIELDS = ["vision", "resolver"] as const;
 
 const RESOLVER: DesignJsonObject = {

@@ -2,7 +2,7 @@ import type {
   DesignDocument,
   DesignUpdate,
 } from "@antelopejs/interface-dms-builder";
-import { TOKEN_FILES } from "./design-layout";
+import { TOKEN_FILES } from "./design-system-files";
 import { applyMergePatch, mergeTokens } from "./design-patch";
 import { startedDocument } from "./design-presets";
 

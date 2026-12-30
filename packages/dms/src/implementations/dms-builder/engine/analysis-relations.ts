@@ -32,7 +32,6 @@ export interface ProposedVerdict {
   open: OpenItem[];
 }
 
-/** What a relation rule needs beyond the relation: which relations others refer to. */
 export interface RelationContext {
   referenced: Set<string>;
 }
@@ -148,7 +147,6 @@ function purposeItem(facts: RelationFacts): OpenItem {
 /** A TableView labelled by the preferred label candidate (R6, L1). */
 function labelledTableView(facts: RelationFacts): RelationVerdict {
   const choice = preferredLabel(labelCandidates(facts));
-  if (!choice) return { kind: "open", item: purposeItem(facts) };
   return {
     kind: "proposed",
     tableView: { value: true, rule: "R6", kind: "default" },
@@ -168,10 +166,7 @@ function keyLabelledTableView(facts: RelationFacts): RelationVerdict {
   };
 }
 
-const hasRows = (facts: RelationFacts) => facts.rows !== 0;
-const isKeyed = (facts: RelationFacts) => facts.description.key !== null;
-
-/** R1 to R8, in order: the first that applies decides, and R9 decides when none does. */
+/** R1, R4, R3, R2, R5 to R8: the first that applies decides, and R9 decides when none does. */
 const RELATION_RULES: readonly RelationRule[] = [
   {
     applies: (facts) => facts.description.unmappable !== undefined,
@@ -184,11 +179,11 @@ const RELATION_RULES: readonly RelationRule[] = [
       excluded(facts, "R4", "a framework's or a migration tool's table"),
   },
   {
-    applies: (facts) => !hasRows(facts),
+    applies: (facts) => facts.rows === 0,
     verdict: (facts) => excluded(facts, "R3", "it has no rows"),
   },
   {
-    applies: (facts) => !isKeyed(facts),
+    applies: (facts) => facts.description.key === null,
     verdict: () => statsOnly("R2", "fact"),
   },
   { applies: isLinkTable, verdict: () => statsOnly("R5", "fact") },

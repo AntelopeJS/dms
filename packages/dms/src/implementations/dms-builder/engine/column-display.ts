@@ -188,14 +188,10 @@ export function proposeTabs(
   const eligible = sized.filter(
     (entry) => entry.size >= BADGE_MIN_VALUES && entry.size <= TABS_MAX_VALUES,
   );
-  const named = eligible.find((entry) =>
-    words(entry.column).some((word) => STATUS_WORDS.has(word)),
-  );
-  const fewest = eligible.reduce<(typeof eligible)[number] | undefined>(
-    (best, entry) => (best && best.size <= entry.size ? best : entry),
-    undefined,
-  );
-  const chosen = named ?? fewest;
+  const chosen =
+    eligible.find((entry) =>
+      words(entry.column).some((word) => STATUS_WORDS.has(word)),
+    ) ?? eligible.toSorted((left, right) => left.size - right.size)[0];
   return chosen ? { column: chosen.column } : undefined;
 }
 
@@ -293,11 +289,6 @@ export function displayOfDataType(
   return badges.length > 0 && badges.every((item) => item !== undefined)
     ? { kind: "badge", items: badges }
     : undefined;
-}
-
-/** Whether a default display may be written on a column of this declaration. */
-export function suits(display: ColumnDisplay, declared: string): boolean {
-  return displayRefusal(display, declared) === undefined;
 }
 
 /** What the tabs of a relation's TableView are planned from. */

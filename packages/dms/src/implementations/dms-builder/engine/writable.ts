@@ -143,20 +143,10 @@ export function resolveRootBarrel(
   module?: string,
 ): SourceFile | undefined {
   const root = targetModule(module)?.root;
-  if (!root) {
-    return undefined;
-  }
-  const candidates = [
-    path.join(root, "src/index.ts"),
-    path.join(root, "index.ts"),
-  ];
-  for (const candidate of candidates) {
-    const file = project.getSourceFile(candidate);
-    if (file) {
-      return file;
-    }
-  }
-  return undefined;
+  return root
+    ? (project.getSourceFile(path.join(root, "src/index.ts")) ??
+        project.getSourceFile(path.join(root, "index.ts")))
+    : undefined;
 }
 
 /**

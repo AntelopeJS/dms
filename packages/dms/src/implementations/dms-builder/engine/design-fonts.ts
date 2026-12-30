@@ -11,8 +11,6 @@ import {
 import { FONT_DIRECTORY } from "./design-system-files";
 import { isString } from "./scalar-guards";
 
-export { FONT_DIRECTORY };
-
 const FONT_PACKAGES_URL = "https://cdn.jsdelivr.net/npm/@fontsource-variable";
 
 const FONT_STYLES = ["normal", "italic"] as const;
@@ -49,10 +47,6 @@ export function hostedFontsOf(project: DesignSource | undefined): HostedFont[] {
 
 function stylesOf(font: HostedFont): FontStyle[] {
   return font.italic ? [...FONT_STYLES] : ["normal"];
-}
-
-function subsets(): FontSubset[] {
-  return [...FONT_SUBSET_NAMES];
 }
 
 function fileStem(font: HostedFont): string {
@@ -102,7 +96,7 @@ function fontFiles(fonts: HostedFont[], designDirectory: string): FontFile[] {
   const directory = fontDirectory(designDirectory);
   return fonts.flatMap((font) => [
     ...stylesOf(font).flatMap((style) =>
-      subsets().map((subset): FontFile => ({
+      FONT_SUBSET_NAMES.map((subset): FontFile => ({
         font,
         filePath: path.join(directory, faceFileName(font, subset, style)),
         sourceUrl: `${packageUrl(font)}/files/${font.packageName}-${subset}-wght-${style}.woff2`,

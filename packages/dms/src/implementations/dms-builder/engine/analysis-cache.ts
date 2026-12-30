@@ -100,7 +100,6 @@ const ReferenceMatchSchema = measureOf(
   }),
 ) satisfies z.ZodType<Measure<ReferenceMatch>>;
 
-/** The measures of one analysis, as the file keeps them. */
 const StoredMeasuresSchema = z.object({
   version: z.literal(STORE_VERSION),
   read: z.string(),
@@ -123,12 +122,6 @@ function checkKey(check: ReferenceCheck): string {
   ]);
 }
 
-/** The measures a file kept for one read, by relation and by check. */
-interface Kept {
-  profiles: Map<string, RelationProfile>;
-  references: Map<string, Measure<ReferenceMatch>>;
-}
-
 function storedIn(file: string): StoredMeasures | undefined {
   try {
     return StoredMeasuresSchema.parse(
@@ -139,15 +132,12 @@ function storedIn(file: string): StoredMeasures | undefined {
   }
 }
 
-function readStored(file: string, read: string): Kept {
+function readStored(file: string, read: string): StoredMeasures {
   const stored = storedIn(file);
   if (!stored || stored.read !== read) {
-    return { profiles: new Map(), references: new Map() };
+    return { version: STORE_VERSION, read, profiles: {}, references: {} };
   }
-  return {
-    profiles: new Map(Object.entries(stored.profiles)),
-    references: new Map(Object.entries(stored.references)),
-  };
+  return stored;
 }
 
 /**
@@ -158,9 +148,7 @@ function readStored(file: string, read: string): Kept {
 export class AnalysisStore {
   private constructor(
     private readonly file: string,
-    private readonly read: string,
-    private readonly profiles: Map<string, RelationProfile>,
-    private readonly references: Map<string, Measure<ReferenceMatch>>,
+    private readonly stored: StoredMeasures,
   ) {}
 
   /** Loads what the connection's file kept for `read`: the key of everything the analysis is computed from. */
@@ -172,38 +160,35 @@ export class AnalysisStore {
       "analysis",
       `${sha256(connection)}.json`,
     );
-    const digest = sha256(read);
-    const { profiles, references } = readStored(file, digest);
-    return new AnalysisStore(file, digest, profiles, references);
+    return new AnalysisStore(file, readStored(file, sha256(read)));
   }
 
   profile(relation: string): RelationProfile | undefined {
-    return this.profiles.get(relation);
+    return Object.hasOwn(this.stored.profiles, relation)
+      ? this.stored.profiles[relation]
+      : undefined;
   }
 
   keepProfile(relation: string, profile: RelationProfile): void {
-    this.profiles.set(relation, profile);
+    this.stored.profiles[relation] = profile;
   }
 
   reference(check: ReferenceCheck): Measure<ReferenceMatch> | undefined {
-    return this.references.get(checkKey(check));
+    const key = checkKey(check);
+    return Object.hasOwn(this.stored.references, key)
+      ? this.stored.references[key]
+      : undefined;
   }
 
   keepReference(check: ReferenceCheck, match: Measure<ReferenceMatch>): void {
-    this.references.set(checkKey(check), match);
+    this.stored.references[checkKey(check)] = match;
   }
 
   /** Writes the store, and only warns when the project folder cannot take it: an analysis never fails on its cache. */
   save(): void {
-    const stored: StoredMeasures = {
-      version: STORE_VERSION,
-      read: this.read,
-      profiles: Object.fromEntries(this.profiles),
-      references: Object.fromEntries(this.references),
-    };
     try {
       fs.mkdirSync(path.dirname(this.file), { recursive: true });
-      writeFileAtomically(this.file, Buffer.from(JSON.stringify(stored)));
+      writeFileAtomically(this.file, Buffer.from(JSON.stringify(this.stored)));
     } catch (error) {
       Logging.Warn(
         `[DMS] the schema analysis could not keep its measures in ${this.file}: ${error instanceof Error ? error.message : String(error)}`,

@@ -238,9 +238,7 @@ function relationChoice(
     return {};
   }
   const containment = containmentOf(implied);
-  const onTableView =
-    context.targets.get(implied.to.relation)?.tableView === true;
-  if (containment >= FULL_CONTAINMENT && onTableView) {
+  if (containment >= FULL_CONTAINMENT && target?.tableView === true) {
     return {
       relation: { ...byDefault(implied.to.relation, "F5"), implied: true },
     };
