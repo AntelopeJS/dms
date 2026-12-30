@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, rm } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { z } from "zod";
+import { queued } from "../utils";
 import { CAPTURE_FORMATS, CARD_SCHEMES, type CaptureFormat } from "./capture";
 import { MISSING_FILE, parseFsError, writeAtomically } from "./files";
 import { type MockupName, pageIdSchema } from "./model";
@@ -186,7 +187,6 @@ export function pageCaptureCacheDir(mockupsDir: string): string {
  */
 export class PageCaptureStore {
   private readonly mockups = new Map<MockupName, Promise<Entries>>();
-  private readonly queues = new Map<MockupName, Promise<unknown>>();
 
   constructor(
     private readonly root: string,
@@ -295,12 +295,7 @@ export class PageCaptureStore {
     name: MockupName,
     task: () => Promise<Result>,
   ): Promise<Result> {
-    const run = (this.queues.get(name) ?? Promise.resolve()).then(task);
-    this.queues.set(
-      name,
-      run.catch(() => undefined),
-    );
-    return run;
+    return queued(`page-captures:${resolve(this.folder(name))}`, task);
   }
 
   private entriesOf(name: MockupName): Promise<Entries> {

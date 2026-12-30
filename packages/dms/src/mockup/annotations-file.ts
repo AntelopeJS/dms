@@ -83,28 +83,6 @@ export interface AnnotationsFile {
   annotations: StoredAnnotation[];
 }
 
-/**
- * The last write of each annotations file, settled either way: the next
- * write of that file starts once it is done.
- */
-const queues = new Map<string, Promise<void>>();
-
-export function serialized<T>(
-  path: string,
-  task: () => Promise<T>,
-): Promise<T> {
-  const previous = queues.get(path) ?? Promise.resolve();
-  const run = previous.then(task);
-  queues.set(
-    path,
-    run.then(
-      () => undefined,
-      () => undefined,
-    ),
-  );
-  return run;
-}
-
 export async function exists(directory: string): Promise<boolean> {
   try {
     return (await stat(directory)).isDirectory();

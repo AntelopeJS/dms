@@ -1,14 +1,12 @@
 import { expect } from "chai";
-import { ListBlockTypes } from "@antelopejs/interface-dms/base/block-types";
-import { z } from "zod";
 import {
-  buildMockupSchema,
   compileSpec,
   type Json,
   type JsonObject,
   mockupNameSchema,
   parseSpec,
 } from "../../../mockup";
+import { validateMockupSpec } from "../../helpers/mockup-spec-schema";
 
 const DEMO = mockupNameSchema.parse("demo");
 
@@ -27,19 +25,6 @@ function issuesOf(spec: Json): string[] {
   const read = parseSpec(JSON.stringify(spec));
   return read.ok ? [] : read.issues.map((issue) => issue.path);
 }
-
-const schemaSchema = z.object({
-  properties: z.object({
-    categories: z.object({
-      items: z.object({ required: z.array(z.string()) }),
-    }),
-  }),
-  $defs: z.object({
-    page: z.object({
-      properties: z.object({ category: z.object({ type: z.string() }) }),
-    }),
-  }),
-});
 
 describe("[unit] mockup sections", () => {
   it("carries the spec's categories, in order, and each page's category into the compiled state (fails when a spec with categories is refused or they are dropped)", () => {
@@ -99,36 +84,35 @@ describe("[unit] mockup sections", () => {
     ).to.deep.equal(["/categories/0/placement"]);
   });
 
-  it("describes placement of a category in the JSON Schema as the footer", () => {
-    const schema = z
-      .object({
-        properties: z.object({
-          categories: z.object({
-            items: z.object({
-              properties: z.object({
-                placement: z.object({
-                  enum: z.array(z.string()),
-                  description: z.string(),
-                }),
-              }),
-            }),
-          }),
-        }),
-      })
-      .parse(buildMockupSchema(ListBlockTypes(), []));
-
+  it("validates categories, footer placement, and page category in the shipped JSON Schema (fails when the schema drops category rules)", () => {
     expect(
-      schema.properties.categories.items.properties.placement.enum,
-    ).to.deep.equal(["footer"]);
-  });
-
-  it("describes categories and a page's category in the JSON Schema", () => {
-    const schema = schemaSchema.parse(buildMockupSchema(ListBlockTypes(), []));
-
-    expect(schema.properties.categories.items.required).to.deep.equal([
-      "id",
-      "title",
-    ]);
-    expect(schema.$defs.page.properties.category.type).to.equal("string");
+      validateMockupSpec({
+        version: 1,
+        categories: [
+          ...CATEGORIES,
+          { id: "help", title: "Help", placement: "footer" },
+        ],
+        pages: [pageOf("home", "sales")],
+      }),
+    ).to.equal(true);
+    for (const bad of [
+      { version: 1, categories: [{ id: "sales" }], pages: [] },
+      {
+        version: 1,
+        categories: [{ id: "help", title: "Help", placement: "header" }],
+        pages: [],
+      },
+      {
+        version: 1,
+        categories: [{ id: "sales", title: "Sales", extra: 1 }],
+        pages: [],
+      },
+      {
+        version: 1,
+        pages: [{ id: "home", title: "Home", category: 1, tree: [] }],
+      },
+    ]) {
+      expect(validateMockupSpec(bad), JSON.stringify(bad)).to.equal(false);
+    }
   });
 });

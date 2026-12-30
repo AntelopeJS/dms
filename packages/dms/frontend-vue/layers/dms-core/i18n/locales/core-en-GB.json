@@ -882,7 +882,6 @@
         "page_not_found": "Page not found",
         "fixture_not_found": "Fixture not found",
         "rows_not_found": "Array of rows not found",
-        "example_not_found": "Example not found",
         "annotation_not_found": "Annotation not found",
         "build_not_found": "This mockup has no build",
         "build_page_unknown": "A page of this build is no longer in the mockup, or is built already. Reload the page and choose again",

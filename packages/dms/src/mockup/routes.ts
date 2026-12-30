@@ -232,9 +232,7 @@ export function registerMockupRoutes(engine: MockupEngine) {
     @Get("example")
     async example(): Promise<JsonObject> {
       await this.assertOwner();
-      const spec = await readExampleSpec();
-      if (!spec) throw notFound("example");
-      return spec;
+      return readExampleSpec();
     }
 
     @Get(":name")

@@ -4,7 +4,6 @@ import { z } from "zod";
 import { isPng, isWebp } from "../utils/image-signatures";
 import type { FirstPageDrawing } from "./capture-drawing";
 import {
-  CAPTURE_BASENAME,
   CAPTURE_RECORD_FILE,
   MISSING_FILE,
   mockupDirectory,
@@ -122,11 +121,13 @@ export function judgeCardImage(
 function fileOf(
   mockupsDir: string,
   name: MockupName,
-  scheme: CardScheme | undefined,
+  scheme: CardScheme,
   format: CaptureFormat,
 ): string {
-  const base = scheme ? `${CAPTURE_BASENAME}-${scheme}` : CAPTURE_BASENAME;
-  return join(mockupDirectory(mockupsDir, name), `${base}.${format.extension}`);
+  return join(
+    mockupDirectory(mockupsDir, name),
+    `capture-${scheme}.${format.extension}`,
+  );
 }
 
 function recordFile(mockupsDir: string, name: MockupName): string {
@@ -199,7 +200,7 @@ export async function captureUpdatedAt(
 /**
  * The card images of a mockup, one per scheme that has an image file, each
  * judged against `now`. A scheme with no image file has no key, whatever the
- * record says; an image of the format before the schemes is never listed.
+ * record says.
  */
 export async function cardImages(
   mockupsDir: string,
@@ -243,11 +244,11 @@ export async function readCapture(
   return newest(found);
 }
 
-/** Removes the images of `scheme`, or the bare ones of the format before the schemes when it is undefined, in every format but `except`. */
+/** Removes the images of `scheme` in every format but `except`. */
 async function removeImages(
   mockupsDir: string,
   name: MockupName,
-  scheme: CardScheme | undefined,
+  scheme: CardScheme,
   except?: CaptureFormat,
 ): Promise<void> {
   await Promise.all(
@@ -259,11 +260,11 @@ async function removeImages(
 
 /**
  * Keeps `bytes` as the mockup's image of `scheme`, in the format its first
- * bytes name, removes that scheme's image of the other format and the images
- * of the format before the schemes, and records that it shows `shown`. The
- * scheme's entry goes first and returns last, so an interrupted write leaves
- * an image no entry vouches for. False, with nothing written, when the bytes
- * are neither a WebP nor a PNG. Callers hold the mockup's spec lock.
+ * bytes name, removes that scheme's image of the other format, and records
+ * that it shows `shown`. The scheme's entry goes first and returns last, so
+ * an interrupted write leaves an image no entry vouches for. False, with
+ * nothing written, when the bytes are neither a WebP nor a PNG. Callers hold
+ * the mockup's spec lock.
  */
 export async function writeCapture(
   mockupsDir: string,
@@ -277,19 +278,15 @@ export async function writeCapture(
   const { [scheme]: replaced, ...others } = await readEntries(mockupsDir, name);
   if (replaced) await writeEntries(mockupsDir, name, others);
   await writeAtomically(fileOf(mockupsDir, name, scheme, format), bytes);
-  await Promise.all([
-    removeImages(mockupsDir, name, scheme, format),
-    removeImages(mockupsDir, name, undefined),
-  ]);
+  await removeImages(mockupsDir, name, scheme, format);
   await writeEntries(mockupsDir, name, { ...others, [scheme]: shown });
   return true;
 }
 
 /**
- * Removes the mockup's image of `scheme` and its entry, and the images of the
- * format before the schemes. The entry goes first, so an interrupted delete
- * leaves an image no entry vouches for. Nothing to remove is no error.
- * Callers hold the mockup's spec lock.
+ * Removes the mockup's image of `scheme` and its entry. The entry goes first,
+ * so an interrupted delete leaves an image no entry vouches for. Nothing to
+ * remove is no error. Callers hold the mockup's spec lock.
  */
 export async function deleteCapture(
   mockupsDir: string,
@@ -298,8 +295,5 @@ export async function deleteCapture(
 ): Promise<void> {
   const { [scheme]: replaced, ...others } = await readEntries(mockupsDir, name);
   if (replaced) await writeEntries(mockupsDir, name, others);
-  await Promise.all([
-    removeImages(mockupsDir, name, scheme),
-    removeImages(mockupsDir, name, undefined),
-  ]);
+  await removeImages(mockupsDir, name, scheme);
 }

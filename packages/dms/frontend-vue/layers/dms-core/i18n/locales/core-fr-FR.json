@@ -882,7 +882,6 @@
         "page_not_found": "Page introuvable",
         "fixture_not_found": "Jeu de données introuvable",
         "rows_not_found": "Liste de lignes introuvable",
-        "example_not_found": "Exemple introuvable",
         "annotation_not_found": "Annotation introuvable",
         "build_not_found": "Cette maquette n'a aucun build",
         "build_page_unknown": "Une page de ce build n'est plus dans la maquette, ou est déjà construite. Rechargez la page et choisissez à nouveau",

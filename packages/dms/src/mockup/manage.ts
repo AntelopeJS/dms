@@ -1,8 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { cp, lstat, realpath, rename, rm, writeFile } from "node:fs/promises";
-import { serialized } from "./annotations-file";
+import { join, resolve } from "node:path";
+import { queued } from "../utils";
 import { removeHistory, renameHistory } from "./history";
-import { join } from "node:path";
 import {
   ANNOTATIONS_FILE,
   BUILD_FILE,
@@ -67,7 +67,9 @@ export function renameMockup(
   name: MockupName,
   change: { name?: MockupName; title?: string },
 ): Promise<ManageResult<MockupNamed>> {
-  return serialized(mockupsDir, () => renameLocked(mockupsDir, name, change));
+  return queued(resolve(mockupsDir), () =>
+    renameLocked(mockupsDir, name, change),
+  );
 }
 
 function renameLocked(
@@ -187,7 +189,9 @@ export function duplicateMockup(
   name: MockupName,
   target?: MockupName,
 ): Promise<DuplicateResult> {
-  return serialized(mockupsDir, () => copyMockup(mockupsDir, name, target));
+  return queued(resolve(mockupsDir), () =>
+    copyMockup(mockupsDir, name, target),
+  );
 }
 
 async function copyMockup(

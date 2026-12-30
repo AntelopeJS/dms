@@ -18,6 +18,7 @@
       "type": "string"
     },
     "source": {
+      "type": "string",
       "enum": [
         "chat",
         "claude-code",
@@ -32,50 +33,46 @@
     },
     "built": {
       "type": "object",
+      "properties": {
+        "at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+          "description": "When the build finished, an ISO 8601 date and time, e.g. 2026-11-13T10:00:00Z."
+        },
+        "pages": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string",
+                "maxLength": 2048,
+                "pattern": "^\\/(?![/\\\\])[^\\s\\p{Cc}]*$",
+                "description": "A path of the dashboard, such as \"/orders\": it starts with one \"/\", never \"//\" or \"/\\\", and holds no whitespace or control character."
+              },
+              "title": {
+                "description": "The link's text. The path is shown when it is absent.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "path"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
       "required": [
         "at",
         "pages"
       ],
       "additionalProperties": false,
-      "description": "Written when the mockup is built into real pages. Leave it out while the mockup is a draft: the Mockups page lists a mockup with it as Built and links each page. Also set each built page's livePage to the page it was built into, with the version the builder answered after the build: the Mockups page marks the mockup Out of sync once that page's version moves on.",
-      "properties": {
-        "at": {
-          "type": "string",
-          "format": "date-time",
-          "description": "When the build finished, an ISO 8601 date and time, e.g. 2026-11-13T10:00:00Z."
-        },
-        "pages": {
-          "type": "array",
-          "minItems": 1,
-          "items": {
-            "type": "object",
-            "required": [
-              "path"
-            ],
-            "additionalProperties": false,
-            "properties": {
-              "path": {
-                "type": "string",
-                "pattern": "^\\/(?![/\\\\])[^\\s\\p{Cc}]*$",
-                "maxLength": 2048,
-                "description": "A path of the dashboard, such as \"/orders\": it starts with one \"/\", never \"//\" or \"/\\\", and holds no whitespace or control character."
-              },
-              "title": {
-                "type": "string",
-                "description": "The link's text. The path is shown when it is absent."
-              }
-            }
-          }
-        }
-      }
+      "description": "Written when the mockup is built into real pages. Leave it out while the mockup is a draft: the Mockups page lists a mockup with it as Built and links each page. Also set each built page's livePage to the page it was built into, with the version the builder answered after the build: the Mockups page marks the mockup Out of sync once that page's version moves on."
     },
     "data": {
       "type": "object",
-      "required": [
-        "connection"
-      ],
-      "additionalProperties": false,
-      "description": "Where the mockup's data comes from. With access \"read\", every option that writes rows is an issue naming the connection: rowActions add, edit, duplicate, delete, archive and restore, archiveMode and kanban.draggable on a TableView, and a ResourceForm in a mode other than \"view\". Only details is allowed on a table.",
       "properties": {
         "connection": {
           "type": "string",
@@ -83,14 +80,20 @@
           "description": "The external connection the app reads, by its id in config.externalConnections of the dms-database module, e.g. crm."
         },
         "access": {
+          "default": "read",
+          "description": "What the project lets the DMS do on the connection, as config.externalConnections.<id>.access of dms-database: \"read\" (the default) or \"read-write\".",
+          "type": "string",
           "enum": [
             "read",
             "read-write"
-          ],
-          "default": "read",
-          "description": "What the project lets the DMS do on the connection, as config.externalConnections.<id>.access of dms-database: \"read\" (the default) or \"read-write\"."
+          ]
         }
-      }
+      },
+      "required": [
+        "connection"
+      ],
+      "additionalProperties": false,
+      "description": "Where the mockup's data comes from. With access \"read\", every option that writes rows is an issue naming the connection: rowActions add, edit, duplicate, delete, archive and restore, archiveMode and kanban.draggable on a TableView, and a ResourceForm in a mode other than \"view\". Only details is allowed on a table."
     },
     "entities": {
       "type": "object",
@@ -195,22 +198,11 @@
     },
     "fixtures": {
       "type": "object",
-      "required": [
-        "tenants"
-      ],
-      "additionalProperties": false,
-      "description": "Data the mockup itself draws, beside the data of its pages.",
       "properties": {
         "tenants": {
           "type": "array",
-          "description": "The workspaces the viewer's SaaS mode lists in its switcher. A mockup that lists the \"saas\" module can be viewed as one of them: rows of a tenant-scoped entity whose \"tenantId\" is another tenant's are hidden.",
           "items": {
             "type": "object",
-            "required": [
-              "id",
-              "name"
-            ],
-            "additionalProperties": false,
             "properties": {
               "id": {
                 "type": "string",
@@ -222,24 +214,29 @@
                 "description": "The name the switcher shows."
               },
               "plan": {
-                "type": "string",
-                "description": "The plan, shown under the name in the switcher."
+                "description": "The plan, shown under the name in the switcher.",
+                "type": "string"
               }
-            }
-          }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "description": "The workspaces the viewer's SaaS mode lists in its switcher. A mockup that lists the \"saas\" module can be viewed as one of them: rows of a tenant-scoped entity whose \"tenantId\" is another tenant's are hidden."
         }
-      }
+      },
+      "required": [
+        "tenants"
+      ],
+      "additionalProperties": false,
+      "description": "Data the mockup itself draws, beside the data of its pages."
     },
     "categories": {
       "type": "array",
-      "description": "The sections of the sidebar, in the menu's order, as categories of the dashboard's menu (RootCategory). A page names one in its category.",
       "items": {
         "type": "object",
-        "required": [
-          "id",
-          "title"
-        ],
-        "additionalProperties": false,
         "properties": {
           "id": {
             "type": "string",
@@ -249,31 +246,28 @@
             "type": "string"
           },
           "icon": {
-            "type": "string",
-            "description": "An icon name, e.g. i-ph-shopping-cart."
+            "description": "An icon name, e.g. i-ph-shopping-cart.",
+            "type": "string"
           },
           "placement": {
+            "description": "The section is pinned in the sidebar footer, above Modules, as RootCategory's placement: \"footer\". Left out, it sits in the scrolling menu.",
             "type": "string",
-            "enum": [
-              "footer"
-            ],
-            "description": "The section is pinned in the sidebar footer, above Modules, as RootCategory's placement: \"footer\". Left out, it sits in the scrolling menu."
+            "const": "footer"
           }
-        }
-      }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The sections of the sidebar, in the menu's order, as categories of the dashboard's menu (RootCategory). A page names one in its category."
     },
     "sidebar": {
       "type": "object",
-      "additionalProperties": false,
-      "description": "What the mockup adds to the dashboard's sidebar, drawn in every page of the mockup.",
       "properties": {
         "workspace": {
           "type": "object",
-          "required": [
-            "name"
-          ],
-          "additionalProperties": false,
-          "description": "The workspace the sidebar header names, drawn by the workspace switcher the tenancy module uses, non-interactive, with no tenancy module installed. It follows the design system, which a sketch does not. With a tenancy module, the switcher over `fixtures.tenants` replaces it.",
           "properties": {
             "name": {
               "type": "string",
@@ -282,24 +276,24 @@
               "description": "The workspace's name, such as `Atelier Lumen`."
             },
             "plan": {
+              "description": "The plan label drawn over the name, such as `PRO`. Left out, the switcher draws its default caption.",
               "type": "string",
               "minLength": 1,
-              "maxLength": 24,
-              "description": "The plan label drawn over the name, such as `PRO`. Left out, the switcher draws its default caption."
+              "maxLength": 24
             }
-          }
+          },
+          "required": [
+            "name"
+          ],
+          "additionalProperties": false,
+          "description": "The workspace the sidebar header names, drawn by the workspace switcher the tenancy module uses, non-interactive, with no tenancy module installed. It follows the design system, which a sketch does not. With a tenancy module, the switcher over `fixtures.tenants` replaces it."
         },
         "widgets": {
-          "type": "array",
-          "maxItems": 10,
           "description": "Sketches drawn in the sidebar's widget area, below the dashboard's own widgets, in order. Each follows the sketch rules: static HTML and CSS, drawn in a sandboxed frame.",
+          "maxItems": 10,
+          "type": "array",
           "items": {
             "type": "object",
-            "required": [
-              "id",
-              "html"
-            ],
-            "additionalProperties": false,
             "properties": {
               "id": {
                 "type": "string",
@@ -307,9 +301,9 @@
                 "description": "Unique among the sidebar's widgets."
               },
               "title": {
+                "description": "The caption over the widget.",
                 "type": "string",
-                "maxLength": 200,
-                "description": "The caption over the widget."
+                "maxLength": 200
               },
               "html": {
                 "type": "string",
@@ -320,49 +314,32 @@
                 "maxLength": 524288
               },
               "height": {
+                "default": 120,
+                "description": "The frame's height in pixels until the viewer has measured the markup, and the height viewport units (vh, height:100%) resolve against. The viewer then fits the frame to the markup of the state it shows, up to 3000 px, past which the frame scrolls. Size it for the default state.",
                 "type": "integer",
                 "minimum": 80,
-                "maximum": 1200,
-                "default": 120,
-                "description": "The frame's height in pixels until the viewer has measured the markup, and the height viewport units (vh, height:100%) resolve against. The viewer then fits the frame to the markup of the state it shows, up to 3000 px, past which the frame scrolls. Size it for the default state."
+                "maximum": 1200
               }
-            }
+            },
+            "required": [
+              "id",
+              "html"
+            ],
+            "additionalProperties": false
           }
         }
-      }
+      },
+      "additionalProperties": false,
+      "description": "What the mockup adds to the dashboard's sidebar, drawn in every page of the mockup."
     },
     "topBar": {
       "type": "object",
-      "required": [
-        "actions"
-      ],
-      "additionalProperties": false,
-      "description": "What the mockup adds to the dashboard's top bar, drawn in every page of the mockup after the header actions of the installed modules.",
       "properties": {
         "actions": {
-          "type": "array",
           "maxItems": 6,
-          "description": "Buttons of the top bar, as registerHeaderAction registers them, in order. Each opens a page of the mockup (target) or a sketch under the button (popover).",
+          "type": "array",
           "items": {
             "type": "object",
-            "required": [
-              "id",
-              "icon",
-              "label"
-            ],
-            "additionalProperties": false,
-            "oneOf": [
-              {
-                "required": [
-                  "target"
-                ]
-              },
-              {
-                "required": [
-                  "popover"
-                ]
-              }
-            ],
             "properties": {
               "id": {
                 "type": "string",
@@ -381,41 +358,41 @@
               },
               "badge": {
                 "description": "A dot, or a count of at least 1, drawn on the icon: \"dot\" or an integer.",
-                "oneOf": [
+                "anyOf": [
                   {
+                    "type": "string",
                     "const": "dot"
                   },
                   {
                     "type": "integer",
-                    "minimum": 1
+                    "minimum": 1,
+                    "maximum": 9007199254740991
                   }
                 ]
               },
               "target": {
-                "type": "object",
-                "required": [
-                  "type",
-                  "url"
-                ],
-                "additionalProperties": false,
                 "description": "The page of the mockup the click opens: { \"type\": \"page\", \"url\": \"page:<id>\" }. Not with `popover`.",
+                "type": "object",
                 "properties": {
                   "type": {
+                    "type": "string",
                     "const": "page"
                   },
                   "url": {
                     "type": "string",
-                    "pattern": "^page:"
+                    "format": "starts_with",
+                    "pattern": "^page:.*"
                   }
-                }
+                },
+                "required": [
+                  "type",
+                  "url"
+                ],
+                "additionalProperties": false
               },
               "popover": {
-                "type": "object",
-                "required": [
-                  "html"
-                ],
-                "additionalProperties": false,
                 "description": "The sketch the click opens under the button. Not with `target`.",
+                "type": "object",
                 "properties": {
                   "html": {
                     "type": "string",
@@ -426,40 +403,55 @@
                     "maxLength": 524288
                   },
                   "height": {
+                    "default": 240,
+                    "description": "The frame's height in pixels until the viewer has measured the markup, and the height viewport units (vh, height:100%) resolve against. The viewer then fits the frame to the markup of the state it shows, up to 3000 px, past which the frame scrolls. Size it for the default state.",
                     "type": "integer",
                     "minimum": 80,
-                    "maximum": 600,
-                    "default": 240,
-                    "description": "The frame's height in pixels until the viewer has measured the markup, and the height viewport units (vh, height:100%) resolve against. The viewer then fits the frame to the markup of the state it shows, up to 3000 px, past which the frame scrolls. Size it for the default state."
+                    "maximum": 600
                   }
-                }
+                },
+                "required": [
+                  "html"
+                ],
+                "additionalProperties": false
               }
-            }
-          }
-        }
-      }
-    },
-    "dock": {
-      "type": "object",
-      "required": [
-        "widgets"
-      ],
-      "additionalProperties": false,
-      "description": "What the mockup adds to the dashboard's dock, drawn in every page of the mockup after the app widgets of the installed modules.",
-      "properties": {
-        "widgets": {
-          "type": "array",
-          "maxItems": 6,
-          "description": "Chips of the dock, as useAppWidgets().register registers them, in order. A chip unfolds its card (html, css, height) on hover or focus.",
-          "items": {
-            "type": "object",
+            },
             "required": [
               "id",
               "icon",
-              "label",
-              "html"
+              "label"
             ],
             "additionalProperties": false,
+            "oneOf": [
+              {
+                "required": [
+                  "target"
+                ]
+              },
+              {
+                "required": [
+                  "popover"
+                ]
+              }
+            ]
+          },
+          "description": "Buttons of the top bar, as registerHeaderAction registers them, in order. Each opens a page of the mockup (target) or a sketch under the button (popover)."
+        }
+      },
+      "required": [
+        "actions"
+      ],
+      "additionalProperties": false,
+      "description": "What the mockup adds to the dashboard's top bar, drawn in every page of the mockup after the header actions of the installed modules."
+    },
+    "dock": {
+      "type": "object",
+      "properties": {
+        "widgets": {
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+            "type": "object",
             "properties": {
               "id": {
                 "type": "string",
@@ -477,8 +469,9 @@
                 "description": "The tooltip and the accessible name of the chip."
               },
               "badge": {
-                "const": "dot",
-                "description": "A dot drawn on the chip: only \"dot\"."
+                "description": "A dot drawn on the chip: only \"dot\".",
+                "type": "string",
+                "const": "dot"
               },
               "html": {
                 "type": "string",
@@ -490,19 +483,15 @@
                 "maxLength": 524288
               },
               "height": {
+                "default": 120,
+                "description": "The frame's height in pixels until the viewer has measured the markup, and the height viewport units (vh, height:100%) resolve against. The viewer then fits the frame to the markup of the state it shows, up to 3000 px, past which the frame scrolls. Size it for the default state.",
                 "type": "integer",
                 "minimum": 80,
-                "maximum": 600,
-                "default": 120,
-                "description": "The frame's height in pixels until the viewer has measured the markup, and the height viewport units (vh, height:100%) resolve against. The viewer then fits the frame to the markup of the state it shows, up to 3000 px, past which the frame scrolls. Size it for the default state."
+                "maximum": 600
               },
               "popover": {
-                "type": "object",
-                "required": [
-                  "html"
-                ],
-                "additionalProperties": false,
                 "description": "A second sketch the click on the chip opens in a popover above the dock.",
+                "type": "object",
                 "properties": {
                   "html": {
                     "type": "string",
@@ -513,25 +502,150 @@
                     "maxLength": 524288
                   },
                   "height": {
+                    "default": 240,
+                    "description": "The frame's height in pixels until the viewer has measured the markup, and the height viewport units (vh, height:100%) resolve against. The viewer then fits the frame to the markup of the state it shows, up to 3000 px, past which the frame scrolls. Size it for the default state.",
                     "type": "integer",
                     "minimum": 80,
-                    "maximum": 600,
-                    "default": 240,
-                    "description": "The frame's height in pixels until the viewer has measured the markup, and the height viewport units (vh, height:100%) resolve against. The viewer then fits the frame to the markup of the state it shows, up to 3000 px, past which the frame scrolls. Size it for the default state."
+                    "maximum": 600
                   }
-                }
+                },
+                "required": [
+                  "html"
+                ],
+                "additionalProperties": false
               }
-            }
-          }
+            },
+            "required": [
+              "id",
+              "icon",
+              "label",
+              "html"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Chips of the dock, as useAppWidgets().register registers them, in order. A chip unfolds its card (html, css, height) on hover or focus."
         }
-      }
+      },
+      "required": [
+        "widgets"
+      ],
+      "additionalProperties": false,
+      "description": "What the mockup adds to the dashboard's dock, drawn in every page of the mockup after the app widgets of the installed modules."
     },
     "layouts": {
-      "type": "array",
       "maxItems": 10,
-      "description": "Custom layouts a page names with layout: { \"type\": \"custom\", \"id\": <id> }, each drawn around the page from sketches: a header above it, an aside beside it and a footer under it. Each region follows the sketch rules: static HTML and CSS, drawn in a sandboxed frame. The build writes a layout as a layout of the project, never in the DMS.",
+      "type": "array",
       "items": {
         "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+            "description": "Unique among the layouts."
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "dashboard": {
+            "default": true,
+            "description": "true keeps the dashboard's sidebar, top bar and page header around the page; false leaves them out, as EmptyLayout does.",
+            "type": "boolean"
+          },
+          "header": {
+            "type": "object",
+            "properties": {
+              "html": {
+                "type": "string",
+                "maxLength": 524288
+              },
+              "css": {
+                "type": "string",
+                "maxLength": 524288
+              },
+              "height": {
+                "default": 64,
+                "description": "The sketch's frame height, in pixels.",
+                "type": "integer",
+                "minimum": 32,
+                "maximum": 1200
+              }
+            },
+            "required": [
+              "html"
+            ],
+            "additionalProperties": false,
+            "description": "Drawn above the page."
+          },
+          "aside": {
+            "type": "object",
+            "properties": {
+              "html": {
+                "type": "string",
+                "maxLength": 524288
+              },
+              "css": {
+                "type": "string",
+                "maxLength": 524288
+              },
+              "height": {
+                "default": 480,
+                "description": "The sketch's frame height, in pixels.",
+                "type": "integer",
+                "minimum": 32,
+                "maximum": 1200
+              },
+              "width": {
+                "default": 280,
+                "description": "The aside's width, in pixels.",
+                "type": "integer",
+                "minimum": 120,
+                "maximum": 480
+              },
+              "side": {
+                "default": "end",
+                "description": "The side of the page the aside is on: start is the left in a left-to-right language.",
+                "type": "string",
+                "enum": [
+                  "start",
+                  "end"
+                ]
+              }
+            },
+            "required": [
+              "html"
+            ],
+            "additionalProperties": false,
+            "description": "Drawn beside the page."
+          },
+          "footer": {
+            "type": "object",
+            "properties": {
+              "html": {
+                "type": "string",
+                "maxLength": 524288
+              },
+              "css": {
+                "type": "string",
+                "maxLength": 524288
+              },
+              "height": {
+                "default": 48,
+                "description": "The sketch's frame height, in pixels.",
+                "type": "integer",
+                "minimum": 32,
+                "maximum": 1200
+              }
+            },
+            "required": [
+              "html"
+            ],
+            "additionalProperties": false,
+            "description": "Drawn under the page."
+          }
+        },
         "required": [
           "id",
           "title"
@@ -554,116 +668,9 @@
               "footer"
             ]
           }
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
-            "description": "Unique among the layouts."
-          },
-          "title": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string"
-          },
-          "dashboard": {
-            "type": "boolean",
-            "default": true,
-            "description": "true keeps the dashboard's sidebar, top bar and page header around the page; false leaves them out, as EmptyLayout does."
-          },
-          "header": {
-            "type": "object",
-            "required": [
-              "html"
-            ],
-            "additionalProperties": false,
-            "description": "Drawn above the page.",
-            "properties": {
-              "html": {
-                "type": "string",
-                "maxLength": 524288
-              },
-              "css": {
-                "type": "string",
-                "maxLength": 524288
-              },
-              "height": {
-                "type": "integer",
-                "minimum": 32,
-                "maximum": 1200,
-                "default": 64,
-                "description": "The sketch's frame height, in pixels."
-              }
-            }
-          },
-          "aside": {
-            "type": "object",
-            "required": [
-              "html"
-            ],
-            "additionalProperties": false,
-            "description": "Drawn beside the page.",
-            "properties": {
-              "html": {
-                "type": "string",
-                "maxLength": 524288
-              },
-              "css": {
-                "type": "string",
-                "maxLength": 524288
-              },
-              "height": {
-                "type": "integer",
-                "minimum": 32,
-                "maximum": 1200,
-                "default": 480,
-                "description": "The sketch's frame height, in pixels."
-              },
-              "width": {
-                "type": "integer",
-                "minimum": 120,
-                "maximum": 480,
-                "default": 280,
-                "description": "The aside's width, in pixels."
-              },
-              "side": {
-                "enum": [
-                  "start",
-                  "end"
-                ],
-                "default": "end",
-                "description": "The side of the page the aside is on: start is the left in a left-to-right language."
-              }
-            }
-          },
-          "footer": {
-            "type": "object",
-            "required": [
-              "html"
-            ],
-            "additionalProperties": false,
-            "description": "Drawn under the page.",
-            "properties": {
-              "html": {
-                "type": "string",
-                "maxLength": 524288
-              },
-              "css": {
-                "type": "string",
-                "maxLength": 524288
-              },
-              "height": {
-                "type": "integer",
-                "minimum": 32,
-                "maximum": 1200,
-                "default": 48,
-                "description": "The sketch's frame height, in pixels."
-              }
-            }
-          }
-        }
-      }
+        ]
+      },
+      "description": "Custom layouts a page names with layout: { \"type\": \"custom\", \"id\": <id> }, each drawn around the page from sketches: a header above it, an aside beside it and a footer under it. Each region follows the sketch rules: static HTML and CSS, drawn in a sandboxed frame. The build writes a layout as a layout of the project, never in the DMS."
     },
     "modules": {
       "type": "array",
@@ -802,87 +809,92 @@
           "description": "The page's display name, drawn as the title of the page header."
         },
         "category": {
-          "type": "string",
-          "description": "The id of the categories entry the page is listed under in the sidebar. Left out, the page is in the default \"Pages\" section. A page with a module sits at its module's root: it sets no category."
+          "description": "The id of the categories entry the page is listed under in the sidebar. Left out, the page is in the default \"Pages\" section. A page with a module sits at its module's root: it sets no category.",
+          "type": "string"
         },
         "settings": {
-          "enum": [
-            true,
-            "account",
-            "workspace"
-          ],
-          "description": "Adds the page to the dashboard's Settings. true files it directly under the settings root, settingsCategory: its full id is settings.<id> and its path /settings/<id>. \"account\" files it in the Account section, accountSettingsCategory: settings.user.<id>, /settings/user/<id>. \"workspace\" files it in the Workspace section, workspaceSettingsCategory: settings.workspace.<id>, /settings/workspace/<id>. Without a layout of its own, it is drawn in the settings layout. Not with `category`, `module` or `extends`."
+          "description": "Adds the page to the dashboard's Settings. true files it directly under the settings root, settingsCategory: its full id is settings.<id> and its path /settings/<id>. \"account\" files it in the Account section, accountSettingsCategory: settings.user.<id>, /settings/user/<id>. \"workspace\" files it in the Workspace section, workspaceSettingsCategory: settings.workspace.<id>, /settings/workspace/<id>. Without a layout of its own, it is drawn in the settings layout. Not with `category`, `module` or `extends`.",
+          "anyOf": [
+            {
+              "type": "boolean",
+              "const": true
+            },
+            {
+              "type": "string",
+              "enum": [
+                "account",
+                "workspace"
+              ]
+            }
+          ]
         },
         "module": {
+          "description": "The id of a module the spec's modules list, a catalog id or a custom one: the page is added to that module's owner-only root, /modules/<id>, as a page declared with `module` under RegisterModule. Not with `extends`.",
           "type": "string",
-          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
-          "description": "The id of a module the spec's modules list, a catalog id or a custom one: the page is added to that module's owner-only root, /modules/<id>, as a page declared with `module` under RegisterModule. Not with `extends`."
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
         },
         "extends": {
+          "description": "The full dotted id of an existing page of the app or of an installed module, such as settings.workspace.members, saas.billing or orders.list. The page's blocks are the components a @RegisterPageExtension(<extends>) class injects into that page, and the mockup draws them among the page's real blocks, read from the project's registries. Several pages may extend one target. Not with `module`, and not a page of this spec.",
           "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}(\\.[A-Za-z0-9][A-Za-z0-9_-]{0,63}){0,7}$",
-          "description": "The full dotted id of an existing page of the app or of an installed module, such as settings.workspace.members, saas.billing or orders.list. The page's blocks are the components a @RegisterPageExtension(<extends>) class injects into that page, and the mockup draws them among the page's real blocks, read from the project's registries. Several pages may extend one target. Not with `module`, and not a page of this spec."
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}(\\.[A-Za-z0-9][A-Za-z0-9_-]{0,63}){0,7}$"
         },
         "before": {
+          "description": "Needs `extends`. The anchor on the target page the blocks go before, a static field name or a dotted path such as table or content.tasks, as .before(anchor). Not with `after`.",
           "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}(\\.[A-Za-z0-9][A-Za-z0-9_-]{0,63}){0,7}$",
-          "description": "Needs `extends`. The anchor on the target page the blocks go before, a static field name or a dotted path such as table or content.tasks, as .before(anchor). Not with `after`."
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}(\\.[A-Za-z0-9][A-Za-z0-9_-]{0,63}){0,7}$"
         },
         "after": {
+          "description": "Needs `extends`. The anchor on the target page the blocks go after, as .after(anchor). Not with `before`. With neither, the blocks are appended after the target's own.",
           "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}(\\.[A-Za-z0-9][A-Za-z0-9_-]{0,63}){0,7}$",
-          "description": "Needs `extends`. The anchor on the target page the blocks go after, as .after(anchor). Not with `before`. With neither, the blocks are appended after the target's own."
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}(\\.[A-Za-z0-9][A-Za-z0-9_-]{0,63}){0,7}$"
         },
         "order": {
-          "type": "number",
-          "description": "Needs `extends`. Orders extensions that land at the same spot, as .order(n): the lower goes first, a missing one is 0, and equal orders fall back to the page id, then the spec's order."
+          "description": "Needs `extends`. Orders extensions that land at the same spot, as .order(n): the lower goes first, a missing one is 0, and equal orders fall back to the page id, then the spec's order.",
+          "type": "number"
         },
         "sourceVersion": {
+          "description": "Needs `extends`. The version of the extended page's built source the extension was last in sync with: recorded when the extension is written, and moved by Sync from build. The viewer warns once the built page moves past it. Leave it out when you write an extension.",
           "type": "string",
-          "minLength": 1,
-          "description": "Needs `extends`. The version of the extended page's built source the extension was last in sync with: recorded when the extension is written, and moved by Sync from build. The viewer warns once the built page moves past it. Leave it out when you write an extension."
+          "minLength": 1
         },
         "menu": {
-          "type": "boolean",
           "default": true,
-          "description": "false leaves the page out of the sidebar, as a detail or form page the dashboard opens from another page: the viewer still lists it, marked hidden."
+          "description": "false leaves the page out of the sidebar, as a detail or form page the dashboard opens from another page: the viewer still lists it, marked hidden.",
+          "type": "boolean"
         },
         "parent": {
+          "description": "The id of the page this one is a sub-page of, such as a list's detail page. Its blocks read the fixtures of its parents that it does not hold itself.",
           "type": "string",
-          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
-          "description": "The id of the page this one is a sub-page of, such as a list's detail page. Its blocks read the fixtures of its parents that it does not hold itself."
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
         },
         "route": {
+          "description": "A route parameter, \":id\": the page shows one row. An option \"fixture:<key>\" naming a parent's rows reads the row whose _id, else id, is the parameter, a \"page:<id>\" link from a table row passes that row's id, and a TableView lists only the rows of a parent's fixture that belong to it with routeParamFilters, { \"id\": { \"field\": \"orderId\" } }. Needs a parent.",
           "type": "string",
-          "pattern": "^:[A-Za-z_][A-Za-z0-9_]*$",
-          "description": "A route parameter, \":id\": the page shows one row. An option \"fixture:<key>\" naming a parent's rows reads the row whose _id, else id, is the parameter, a \"page:<id>\" link from a table row passes that row's id, and a TableView lists only the rows of a parent's fixture that belong to it with routeParamFilters, { \"id\": { \"field\": \"orderId\" } }. Needs a parent."
+          "pattern": "^:[A-Za-z_][A-Za-z0-9_]*$"
         },
         "icon": {
-          "type": "string",
-          "description": "The page's icon (MenuOptions.icon), drawn in the badge of the page header, e.g. i-ph-shopping-cart."
+          "description": "The page's icon (MenuOptions.icon), drawn in the badge of the page header, e.g. i-ph-shopping-cart.",
+          "type": "string"
         },
         "description": {
-          "type": "string",
-          "description": "The page's description (MenuOptions.description), drawn under the title in the page header."
+          "description": "The page's description (MenuOptions.description), drawn under the title in the page header.",
+          "type": "string"
         },
         "headerActions": {
+          "description": "The buttons right of the title, in order, as DefaultLayout({ headerActions }) declares them.",
           "type": "array",
           "items": {
             "type": "object",
-            "required": [
-              "label"
-            ],
-            "additionalProperties": false,
-            "description": "A button right of the page title, as a PageHeaderButton of DefaultLayout({ headerActions }) writes it: its look, the page of the mockup it opens and the dialog it asks in first.",
             "properties": {
               "label": {
                 "type": "string"
               },
               "icon": {
-                "type": "string",
-                "description": "An icon name, e.g. i-ph-plus."
+                "description": "An icon name, e.g. i-ph-plus.",
+                "type": "string"
               },
               "color": {
+                "type": "string",
                 "enum": [
                   "neutral",
                   "primary",
@@ -894,6 +906,7 @@
                 ]
               },
               "variant": {
+                "type": "string",
                 "enum": [
                   "solid",
                   "outline",
@@ -904,29 +917,26 @@
               },
               "target": {
                 "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "page"
+                  },
+                  "url": {
+                    "type": "string",
+                    "format": "starts_with",
+                    "pattern": "^page:.*"
+                  }
+                },
                 "required": [
                   "type",
                   "url"
                 ],
                 "additionalProperties": false,
-                "description": "The page of the mockup the button opens: { \"type\": \"page\", \"url\": \"page:<id>\" }.",
-                "properties": {
-                  "type": {
-                    "const": "page"
-                  },
-                  "url": {
-                    "type": "string",
-                    "pattern": "^page:"
-                  }
-                }
+                "description": "The page of the mockup the button opens: { \"type\": \"page\", \"url\": \"page:<id>\" }."
               },
               "confirm": {
                 "type": "object",
-                "required": [
-                  "title"
-                ],
-                "additionalProperties": false,
-                "description": "The dialog the button asks in before it goes, as a fixed ConfirmDialog writes it; confirming opens its target, cancelling stays. A dialog the server words ({ from }), its fields and its component are code.",
                 "properties": {
                   "title": {
                     "type": "string"
@@ -935,19 +945,23 @@
                     "type": "string"
                   },
                   "params": {
+                    "description": "Values the texts are interpolated with: {name}.",
                     "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
                     "additionalProperties": {
                       "type": [
                         "string",
                         "number"
                       ]
-                    },
-                    "description": "Values the texts are interpolated with: {name}."
+                    }
                   },
                   "icon": {
                     "type": "string"
                   },
                   "color": {
+                    "type": "string",
                     "enum": [
                       "neutral",
                       "primary",
@@ -968,12 +982,6 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "required": [
-                        "icon",
-                        "label"
-                      ],
-                      "additionalProperties": false,
-                      "description": "One dependent the action affects, listed above the buttons.",
                       "properties": {
                         "icon": {
                           "type": "string"
@@ -987,30 +995,45 @@
                             "string"
                           ]
                         }
-                      }
+                      },
+                      "required": [
+                        "icon",
+                        "label"
+                      ],
+                      "additionalProperties": false,
+                      "description": "One dependent the action affects, listed above the buttons."
                     }
                   },
                   "blocked": {
-                    "type": "boolean",
-                    "description": "The action cannot run: the dialog only explains why."
+                    "description": "The action cannot run: the dialog only explains why.",
+                    "type": "boolean"
                   },
                   "confirmText": {
-                    "type": "string",
-                    "description": "Text the user types to confirm."
+                    "description": "Text the user types to confirm.",
+                    "type": "string"
                   },
                   "confirmTextCaseInsensitive": {
                     "type": "boolean"
                   }
-                }
+                },
+                "required": [
+                  "title"
+                ],
+                "additionalProperties": false,
+                "description": "The dialog the button asks in before it goes, as a fixed ConfirmDialog writes it; confirming opens its target, cancelling stays. A dialog the server words ({ from }), its fields and its component are code."
               }
-            }
-          },
-          "description": "The buttons right of the title, in order, as DefaultLayout({ headerActions }) declares them."
+            },
+            "required": [
+              "label"
+            ],
+            "additionalProperties": false,
+            "description": "A button right of the page title, as a PageHeaderButton of DefaultLayout({ headerActions }) writes it: its look, the page of the mockup it opens and the dialog it asks in first."
+          }
         },
         "layout": {
-          "description": "The layout the page is drawn and built in: \"default\" (DefaultLayout, the dashboard frame), \"form-page\" (FormPageLayout, the frame with a readable column), \"settings\" (SettingsLayout, the frame with the settings navigation) or \"empty\" (EmptyLayout, no sidebar, no top bar and no page header). A name, or { type, options } with the layout's options. { type: \"custom\", id } draws the page in the custom layout of `layouts` with that id. Absent, the page takes the dashboard frame, and a settings page the settings layout.",
-          "oneOf": [
+          "anyOf": [
             {
+              "type": "string",
               "enum": [
                 "default",
                 "form-page",
@@ -1019,143 +1042,153 @@
               ]
             },
             {
-              "type": "object",
-              "required": [
-                "type",
-                "id"
-              ],
-              "additionalProperties": false,
-              "properties": {
-                "type": {
-                  "const": "custom"
-                },
-                "id": {
-                  "type": "string",
-                  "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
-                  "description": "The id of an entry of the spec's `layouts`."
-                }
-              }
-            },
-            {
-              "type": "object",
-              "required": [
-                "type"
-              ],
-              "additionalProperties": false,
-              "properties": {
-                "type": {
-                  "const": "default"
-                },
-                "options": {
+              "oneOf": [
+                {
                   "type": "object",
-                  "additionalProperties": false,
                   "properties": {
-                    "fullWidth": {
-                      "type": "boolean",
-                      "default": true,
-                      "description": "The blocks span the whole panel; false keeps them in a readable column."
+                    "type": {
+                      "type": "string",
+                      "const": "default"
                     },
-                    "hideHeader": {
-                      "type": "boolean",
-                      "description": "Leaves out the page header: its title, icon, description and buttons."
-                    },
-                    "fillHeight": {
-                      "type": "boolean",
-                      "description": "The page fills the height of the frame, and its last block takes what is left."
+                    "options": {
+                      "type": "object",
+                      "properties": {
+                        "fullWidth": {
+                          "default": true,
+                          "description": "The blocks span the whole panel; false keeps them in a readable column.",
+                          "type": "boolean"
+                        },
+                        "hideHeader": {
+                          "description": "Leaves out the page header: its title, icon, description and buttons.",
+                          "type": "boolean"
+                        },
+                        "fillHeight": {
+                          "description": "The page fills the height of the frame, and its last block takes what is left.",
+                          "type": "boolean"
+                        }
+                      },
+                      "additionalProperties": false
                     }
-                  }
-                }
-              }
-            },
-            {
-              "type": "object",
-              "required": [
-                "type"
-              ],
-              "additionalProperties": false,
-              "properties": {
-                "type": {
-                  "const": "form-page"
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": false
                 },
-                "options": {
+                {
                   "type": "object",
-                  "additionalProperties": false,
                   "properties": {
-                    "hideHeader": {
-                      "type": "boolean",
-                      "description": "Leaves out the page header: its title, icon, description and buttons."
+                    "type": {
+                      "type": "string",
+                      "const": "form-page"
                     },
-                    "fillHeight": {
-                      "type": "boolean",
-                      "description": "The page fills the height of the frame, and its last block takes what is left."
+                    "options": {
+                      "type": "object",
+                      "properties": {
+                        "hideHeader": {
+                          "description": "Leaves out the page header: its title, icon, description and buttons.",
+                          "type": "boolean"
+                        },
+                        "fillHeight": {
+                          "description": "The page fills the height of the frame, and its last block takes what is left.",
+                          "type": "boolean"
+                        }
+                      },
+                      "additionalProperties": false
                     }
-                  }
-                }
-              }
-            },
-            {
-              "type": "object",
-              "required": [
-                "type"
-              ],
-              "additionalProperties": false,
-              "properties": {
-                "type": {
-                  "const": "settings"
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": false
                 },
-                "options": {
+                {
                   "type": "object",
-                  "additionalProperties": false,
                   "properties": {
-                    "hideHeader": {
-                      "type": "boolean",
-                      "description": "Leaves out the page header: its title, icon, description and buttons."
+                    "type": {
+                      "type": "string",
+                      "const": "settings"
                     },
-                    "fillHeight": {
-                      "type": "boolean",
-                      "description": "The page fills the height of the frame, and its last block takes what is left."
+                    "options": {
+                      "type": "object",
+                      "properties": {
+                        "hideHeader": {
+                          "description": "Leaves out the page header: its title, icon, description and buttons.",
+                          "type": "boolean"
+                        },
+                        "fillHeight": {
+                          "description": "The page fills the height of the frame, and its last block takes what is left.",
+                          "type": "boolean"
+                        }
+                      },
+                      "additionalProperties": false
                     }
-                  }
-                }
-              }
-            },
-            {
-              "type": "object",
-              "required": [
-                "type"
-              ],
-              "additionalProperties": false,
-              "properties": {
-                "type": {
-                  "const": "empty"
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": false
                 },
-                "options": {
+                {
                   "type": "object",
-                  "additionalProperties": false,
                   "properties": {
-                    "hideBrand": {
-                      "type": "boolean",
-                      "description": "Leaves out the app logo and the theme toggle above the page."
+                    "type": {
+                      "type": "string",
+                      "const": "empty"
                     },
-                    "hideFooter": {
-                      "type": "boolean",
-                      "description": "Leaves out the footer under the page."
-                    },
-                    "fillHeight": {
-                      "type": "boolean",
-                      "description": "The page fills the height of the window, and its last block takes what is left."
+                    "options": {
+                      "type": "object",
+                      "properties": {
+                        "hideBrand": {
+                          "description": "Leaves out the app logo and the theme toggle above the page.",
+                          "type": "boolean"
+                        },
+                        "hideFooter": {
+                          "description": "Leaves out the footer under the page.",
+                          "type": "boolean"
+                        },
+                        "fillHeight": {
+                          "description": "The page fills the height of the window, and its last block takes what is left.",
+                          "type": "boolean"
+                        }
+                      },
+                      "additionalProperties": false
                     }
-                  }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "custom"
+                    },
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+                      "description": "The id of an entry of the spec's `layouts`."
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id"
+                  ],
+                  "additionalProperties": false
                 }
-              }
+              ]
             }
-          ]
+          ],
+          "description": "The layout the page is drawn and built in: \"default\" (DefaultLayout, the dashboard frame), \"form-page\" (FormPageLayout, the frame with a readable column), \"settings\" (SettingsLayout, the frame with the settings navigation) or \"empty\" (EmptyLayout, no sidebar, no top bar and no page header). A name, or { type, options } with the layout's options. { type: \"custom\", id } draws the page in the custom layout of `layouts` with that id. Absent, the page takes the dashboard frame, and a settings page the settings layout."
         },
         "options": {
           "type": "object",
-          "additionalProperties": false,
           "properties": {
             "theme": {
+              "type": "string",
               "enum": [
                 "light",
                 "dark"
@@ -1165,19 +1198,14 @@
               "type": "string"
             },
             "padding": {
-              "type": "boolean",
-              "default": true
+              "default": true,
+              "type": "boolean"
             }
-          }
+          },
+          "additionalProperties": false
         },
         "livePage": {
           "type": "object",
-          "required": [
-            "ref",
-            "version"
-          ],
-          "additionalProperties": false,
-          "description": "The live page this page was converted from (mockup_from_page) or built into, and its version then. Build it updates that page instead of creating a new one.",
           "properties": {
             "ref": {
               "type": "string",
@@ -1189,23 +1217,31 @@
               "description": "Its source file's version at the conversion."
             },
             "recordedAt": {
+              "description": "When that version was recorded, an ISO 8601 date and time: the conversion, or the last build into the page.",
               "type": "string",
               "format": "date-time",
-              "description": "When that version was recorded, an ISO 8601 date and time: the conversion, or the last build into the page."
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
             }
-          }
+          },
+          "required": [
+            "ref",
+            "version"
+          ],
+          "additionalProperties": false,
+          "description": "The live page this page was converted from (mockup_from_page) or built into, and its version then. Build it updates that page instead of creating a new one."
         },
         "liveRoutes": {
+          "description": "The live route a fixture key stands for: a page converted from a live page reads it, through an option \"fixture:<key>\", in place of the fixture.",
           "type": "object",
           "propertyNames": {
+            "type": "string",
             "pattern": "^[A-Za-z0-9_-]{1,64}$"
           },
           "additionalProperties": {
             "type": "string",
-            "pattern": "^\\/(?![/\\\\])(?:[^\\s\\p{Cc}{]|\\{(?!\\{ *[^\\s\\p{Cc}{}]+ *\\}\\})|\\{\\{ *[^\\s\\p{Cc}{}]+ *\\}\\})*$",
-            "maxLength": 2048
-          },
-          "description": "The live route a fixture key stands for: a page converted from a live page reads it, through an option \"fixture:<key>\", in place of the fixture."
+            "maxLength": 2048,
+            "pattern": "^\\/(?![/\\\\])(?:[^\\s\\p{Cc}{]|\\{(?!\\{ *[^\\s\\p{Cc}{}]+ *\\}\\})|\\{\\{ *[^\\s\\p{Cc}{}]+ *\\}\\})*$"
+          }
         },
         "fixtures": {
           "type": "object",

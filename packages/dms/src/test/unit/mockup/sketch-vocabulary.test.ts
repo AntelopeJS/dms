@@ -169,7 +169,6 @@ describe("[unit] mockup sketch vocabulary: named states and nested rules", () =>
 describe("[unit] mockup sketches the DMS writes and sample values", () => {
   it("finds only public variables in the example the DMS ships and in the sketch Edit as mockup writes (fails when either keeps a --sketch-* name)", async () => {
     const example = await readExampleSpec();
-    if (example === undefined) throw new Error("the example spec is missing");
     const fallback = sketchFor(
       { name: "Banner", type: null, children: ["Title", "Body"] },
       "custom-component",

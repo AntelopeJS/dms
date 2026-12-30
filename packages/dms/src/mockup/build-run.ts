@@ -1,8 +1,8 @@
 import { readFile, rm } from "node:fs/promises";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { z } from "zod";
-import { serialized } from "./annotations-file";
+import { queued } from "../utils";
 import {
   BUILD_FILE,
   MISSING_FILE,
@@ -138,7 +138,7 @@ function changeBuild<Answer extends { kind: string }>(
   ) => MockupBuildRun | Answer,
 ): Promise<{ kind: "saved"; run: MockupBuildRun } | Answer> {
   const path = buildPath(mockupsDir, name);
-  return serialized(path, async () => {
+  return queued(resolve(path), async () => {
     const run = await readBuildRun(mockupsDir, name);
     const next = change(run, new Date().toISOString());
     if ("kind" in next) return next;
@@ -238,5 +238,5 @@ export function endBuildRun(
   name: MockupName,
 ): Promise<void> {
   const path = buildPath(mockupsDir, name);
-  return serialized(path, () => rm(path, { force: true }));
+  return queued(resolve(path), () => rm(path, { force: true }));
 }

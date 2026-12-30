@@ -9,7 +9,6 @@ import {
 } from "./form-page-modes";
 import {
   type Json,
-  type JsonObject,
   jsonPointer,
   type MockupData,
   type MockupIssue,
@@ -18,29 +17,6 @@ import {
   specValueAt,
 } from "./model";
 import { userText } from "./warning-text";
-
-/** The JSON Schema of a spec's `data`. */
-export const DATA_SCHEMA: JsonObject = {
-  type: "object",
-  required: ["connection"],
-  additionalProperties: false,
-  description:
-    'Where the mockup\'s data comes from. With access "read", every option that writes rows is an issue naming the connection: rowActions add, edit, duplicate, delete, archive and restore, archiveMode and kanban.draggable on a TableView, and a ResourceForm in a mode other than "view". Only details is allowed on a table.',
-  properties: {
-    connection: {
-      type: "string",
-      minLength: 1,
-      description:
-        "The external connection the app reads, by its id in config.externalConnections of the dms-database module, e.g. crm.",
-    },
-    access: {
-      enum: ["read", "read-write"],
-      default: "read",
-      description:
-        'What the project lets the DMS do on the connection, as config.externalConnections.<id>.access of dms-database: "read" (the default) or "read-write".',
-    },
-  },
-};
 
 /** The row actions of a table that write rows: every one but details and copy link. */
 const WRITING_ROW_ACTIONS = [

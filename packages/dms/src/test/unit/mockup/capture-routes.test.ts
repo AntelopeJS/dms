@@ -219,7 +219,7 @@ describe("[unit] mockup routes: the image uploads and reads that are refused", (
   });
 });
 
-describe("[unit] mockup routes: deleting an image and the images of an earlier format", () => {
+describe("[unit] mockup routes: deleting an image", () => {
   const running = { design: "design-1", dms: "1.0.0" };
   const served = serveCaptures(running);
   const { drawing, put, get, remove, listed, files, record } = captureClient(
@@ -256,37 +256,6 @@ describe("[unit] mockup routes: deleting an image and the images of an earlier f
     expect(Object.keys((await record()).schemes)).to.deep.equal(["dark"]);
 
     expect((await remove("dark")).status).to.equal(200);
-    expect(await files()).to.deep.equal([]);
-  });
-
-  it("never lists an image of the format before the schemes, and removes it with the next write (fails when the bare capture.webp is read as a scheme's image)", async () => {
-    await writeFile(join(folder(), "capture.webp"), WEBP);
-    await writeFile(join(folder(), "capture.png"), PNG);
-    await writeFile(
-      join(folder(), "capture.json"),
-      JSON.stringify({
-        page: "home",
-        drawing: await drawing(),
-        design: "design-1",
-      }),
-    );
-
-    expect(await listed("light")).to.equal(undefined);
-    expect(await listed("dark")).to.equal(undefined);
-    expect((await get("light")).status).to.equal(404);
-
-    expect((await put(WEBP)).status).to.equal(200);
-
-    expect(await files()).to.deep.equal(["capture-light.webp"]);
-    expect((await listed("light"))?.isCurrent).to.equal(true);
-    expect(await listed("dark")).to.equal(undefined);
-  });
-
-  it("removes the images of the format before the schemes with a delete too", async () => {
-    await writeFile(join(folder(), "capture.webp"), WEBP);
-
-    expect((await remove("dark")).status).to.equal(200);
-
     expect(await files()).to.deep.equal([]);
   });
 

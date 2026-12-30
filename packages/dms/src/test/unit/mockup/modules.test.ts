@@ -2,10 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect } from "chai";
-import { ListBlockTypes } from "@antelopejs/interface-dms/base/block-types";
-import { z } from "zod";
 import {
-  buildMockupSchema,
   compileSpecWithModules,
   type Json,
   type JsonObject,
@@ -17,6 +14,7 @@ import { signalModulesChanged } from "../../../store";
 import { eventually } from "../../helpers/mockup-events";
 import { DEMO, parsed, refused as issuesOf } from "../../helpers/mockup-issues";
 import { moduleContext } from "../../helpers/mockup-modules";
+import { validateMockupSpec } from "../../helpers/mockup-spec-schema";
 
 function specWith(modules?: Json): JsonObject {
   return {
@@ -39,26 +37,6 @@ async function compiled(spec: JsonObject, running: string[] = []) {
     load: async () => context,
   });
 }
-
-const schemaSchema = z.object({
-  properties: z.object({
-    modules: z.object({
-      type: z.literal("array"),
-      uniqueItems: z.literal(true),
-      description: z.string(),
-      items: z.object({
-        anyOf: z.tuple([
-          z.object({ enum: z.array(z.string()) }),
-          z.object({
-            type: z.literal("object"),
-            required: z.array(z.string()),
-            additionalProperties: z.literal(false),
-          }),
-        ]),
-      }),
-    }),
-  }),
-});
 
 describe("[unit] mockup modules", () => {
   it("warns of a listed catalog module the project does not run, naming its install command at its index and the approved install or its removal as the fix, and not of one it runs (fails when a missing module draws no warning, a running one does, or the fix skips the user's approval)", async () => {
@@ -105,17 +83,28 @@ describe("[unit] mockup modules", () => {
     ).to.deep.equal(["/modules"]);
   });
 
-  it("describes the modules in the JSON Schema: unique, an enum of the ids it is given, and what building does with them", () => {
-    const schema = schemaSchema.parse(
-      buildMockupSchema(ListBlockTypes(), ["mailing", "media", "crm"]),
-    );
-    const { modules } = schema.properties;
-    const [catalog, custom] = modules.items.anyOf;
-
-    expect(catalog.enum).to.deep.equal(["mailing", "media", "crm"]);
-    expect(custom.required).to.deep.equal(["id", "title"]);
-    expect(modules.description).to.contain("the command that adds it");
-    expect(modules.description).to.contain("mockup_install_modules");
+  it("validates catalog and custom module entries in the shipped JSON Schema, accepting valid lists and refusing unknown ids, duplicates, or incomplete custom modules (fails when the schema drops module rules)", () => {
+    expect(
+      validateMockupSpec(
+        specWith([
+          "mailing",
+          {
+            id: "fleet",
+            title: "Fleet",
+            icon: "i-ph-truck",
+            description: "Vehicles",
+          },
+        ]),
+      ),
+    ).to.equal(true);
+    for (const bad of [
+      specWith(["not-in-catalog"]),
+      specWith(["mailing", "mailing"]),
+      specWith([{ id: "fleet" }]),
+      specWith([{ id: "fleet", title: "Fleet", extra: 1 }]),
+    ]) {
+      expect(validateMockupSpec(bad), JSON.stringify(bad)).to.equal(false);
+    }
   });
 });
 

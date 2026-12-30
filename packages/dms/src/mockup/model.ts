@@ -19,8 +19,14 @@ import {
   duplicateIds,
   topBarSchema,
 } from "./chrome-model";
-import { headerActionSchema } from "./header-action";
-import { liveRouteSchema, relativeRouteSchema } from "./route-patterns";
+import { relativeRouteSchema } from "./route-patterns";
+import {
+  categoriesSchema,
+  fixtureKeySchema,
+  KEY_PATTERN,
+  pageBaseSchema,
+  sidebarSchema,
+} from "./page-model";
 
 export * from "./json";
 export * from "./layout-model";
@@ -32,21 +38,11 @@ export * from "./tenancy";
 export * from "./tenant-rows";
 export * from "./header-action";
 export * from "./chrome-model";
-import {
-  customLayoutSchema,
-  MAX_LAYOUTS,
-  pageLayoutSchema,
-} from "./layout-model";
+export * from "./page-model";
+import { customLayoutsSchema } from "./layout-model";
 import { layoutIssues } from "./layouts";
 import { checkCustomPages, checkParents, type Issue } from "./page-rules";
-import { SETTINGS_SECTIONS } from "./settings-sections";
 import { pageIdSchema, SLUG_PATTERN } from "./slug";
-import {
-  SKETCH_MAX_CAPTION,
-  SIDEBAR_WIDGET_MAX_HEIGHT,
-  SKETCH_MAX_SOURCE,
-  SKETCH_MIN_HEIGHT,
-} from "./sketch-limits";
 import { userText, zodIssueText } from "./warning-text";
 
 /**
@@ -62,8 +58,6 @@ export function slugOfText(text: string, max: number): string {
     .replace(/-+$/, "");
 }
 
-/** A fixture key or an annotation id. */
-export const KEY_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 /**
  * The names a mockup cannot take: the `/api/mockup/<segment>` routes that
  * answer before a mockup's own, and the Studio's page that creates a mockup,
@@ -87,12 +81,6 @@ export const mockupNameSchema = z
   })
   .brand("Mockup");
 export type MockupName = z.infer<typeof mockupNameSchema>;
-
-/** A key of a page's `fixtures`. */
-export const fixtureKeySchema = z.string().regex(KEY_PATTERN);
-
-/** The id of an annotation. */
-export const annotationIdSchema = z.string().regex(KEY_PATTERN);
 
 /** The mockup named `raw`, or undefined when `raw` is not a valid name. */
 export function parseMockupName(raw: string): MockupName | undefined {
@@ -142,100 +130,6 @@ const nodeSchema: z.ZodType<MockupNode> = z
   })
   .strict();
 
-const pageOptionsSchema = z
-  .object({
-    theme: z.enum(["light", "dark"]).optional(),
-    locale: z.string().optional(),
-    padding: z.boolean().optional(),
-  })
-  .strict();
-
-/** How a page is drawn: its color mode, its language and its padding. */
-export type MockupPageOptions = z.infer<typeof pageOptionsSchema>;
-
-/**
- * The live page a spec page was converted from: its builder ref, and the
- * version of its source file at the conversion.
- */
-const livePageSchema = z
-  .object({
-    ref: z.string().min(1),
-    version: z.string(),
-    recordedAt: z.string().datetime({ offset: true }).optional(),
-  })
-  .strict();
-
-export type MockupLivePage = z.infer<typeof livePageSchema>;
-
-/**
- * A section of the sidebar, as a category of the dashboard's menu groups its
- * pages under a header: its id, its title and its icon.
- */
-const categorySchema = z
-  .object({
-    id: pageIdSchema,
-    title: z.string(),
-    icon: z.string().optional(),
-    placement: z.literal("footer").optional(),
-  })
-  .strict();
-
-export type MockupCategory = z.infer<typeof categorySchema>;
-
-/** How many widgets a mockup adds to the sidebar at most. */
-export const MAX_SIDEBAR_WIDGETS = 10;
-
-/** The frame height of a sidebar widget that names none: a card, not a page section. */
-export const SIDEBAR_WIDGET_DEFAULT_HEIGHT = 120;
-
-/**
- * A sketch the sidebar draws below its own widgets, in every page of the
- * mockup: a sketch's `html`, `css` and `height`, and `title` as its caption.
- */
-const sidebarWidgetSchema = z
-  .object({
-    id: pageIdSchema,
-    title: z.string().max(SKETCH_MAX_CAPTION).optional(),
-    html: z.string().max(SKETCH_MAX_SOURCE),
-    css: z.string().max(SKETCH_MAX_SOURCE).optional(),
-    height: z
-      .number()
-      .int()
-      .min(SKETCH_MIN_HEIGHT)
-      .max(SIDEBAR_WIDGET_MAX_HEIGHT)
-      .optional(),
-  })
-  .strict();
-
-export type MockupSidebarWidget = z.infer<typeof sidebarWidgetSchema>;
-
-/** The longest workspace name or plan label the sidebar header draws. */
-export const SIDEBAR_WORKSPACE_MAX_NAME = 80;
-export const SIDEBAR_WORKSPACE_MAX_PLAN = 24;
-
-/** The workspace the sidebar header names, drawn by the workspace switcher with no tenancy module. */
-const sidebarWorkspaceSchema = z
-  .object({
-    name: z.string().min(1).max(SIDEBAR_WORKSPACE_MAX_NAME),
-    plan: z.string().min(1).max(SIDEBAR_WORKSPACE_MAX_PLAN).optional(),
-  })
-  .strict();
-
-export type MockupSidebarWorkspace = z.infer<typeof sidebarWorkspaceSchema>;
-
-/** What a mockup adds to the sidebar beside its pages. */
-const sidebarSchema = z
-  .object({
-    workspace: sidebarWorkspaceSchema.optional(),
-    widgets: z.array(sidebarWidgetSchema).max(MAX_SIDEBAR_WIDGETS).optional(),
-  })
-  .strict();
-
-export type MockupSidebar = z.infer<typeof sidebarSchema>;
-
-/** A route a sub-page takes: one parameter, `:` and its name. */
-export const ROUTE_PARAM_PATTERN = /^:[A-Za-z_][A-Za-z0-9_]*$/;
-
 /** The fixture values that hold a key of their own: how to tell one, and the schema it must then match. */
 const FIXTURE_FORMS: readonly {
   holds: (value: Json) => boolean;
@@ -245,32 +139,8 @@ const FIXTURE_FORMS: readonly {
   { holds: holdsEntity, schema: entityFixtureSchema },
 ];
 
-/** A page id of the app or of a module, `<segment>(.<segment>)*`, as `RegisterPageExtension` names its target, or an anchor path on that page. */
-export const DOTTED_ID_PATTERN =
-  /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}(\.[A-Za-z0-9][A-Za-z0-9_-]{0,63}){0,7}$/;
-
-const pageSchema = z
-  .object({
-    id: pageIdSchema,
-    title: z.string(),
-    category: z.string().optional(),
-    module: pageIdSchema.optional(),
-    extends: z.string().regex(DOTTED_ID_PATTERN).optional(),
-    before: z.string().regex(DOTTED_ID_PATTERN).optional(),
-    after: z.string().regex(DOTTED_ID_PATTERN).optional(),
-    order: z.number().finite().optional(),
-    sourceVersion: z.string().min(1).optional(),
-    menu: z.boolean().optional(),
-    parent: pageIdSchema.optional(),
-    route: z.string().regex(ROUTE_PARAM_PATTERN).optional(),
-    icon: z.string().optional(),
-    description: z.string().optional(),
-    headerActions: z.array(headerActionSchema).optional(),
-    settings: z.union([z.literal(true), z.enum(SETTINGS_SECTIONS)]).optional(),
-    layout: pageLayoutSchema.optional(),
-    options: pageOptionsSchema.optional(),
-    livePage: livePageSchema.optional(),
-    liveRoutes: z.record(fixtureKeySchema, liveRouteSchema).optional(),
+const pageSchema = pageBaseSchema
+  .extend({
     fixtures: z.record(fixtureKeySchema, jsonSchema).optional(),
     custom: z.boolean().optional(),
     html: jsonSchema.optional(),
@@ -344,21 +214,40 @@ export const MOCKUP_SOURCES = ["chat", "claude-code", "codex"] as const;
 export type MockupSource = (typeof MOCKUP_SOURCES)[number];
 
 /** Decodes a {@link MockupSource}. */
-export const mockupSourceSchema = z.enum(MOCKUP_SOURCES);
+export const mockupSourceSchema = z.enum(MOCKUP_SOURCES).meta({
+  description:
+    "Who wrote this mockup: chat (the dashboard chat), claude-code or codex. Set it when you create the spec.",
+});
 
 /** Decodes what the build step wrote of a mockup: when, and the pages it made. */
 export const mockupBuiltSchema = z
   .object({
-    at: z.string().datetime({ offset: true }),
+    at: z.string().datetime({ offset: true }).meta({
+      description:
+        "When the build finished, an ISO 8601 date and time, e.g. 2026-11-13T10:00:00Z.",
+    }),
     pages: z
       .array(
         z
-          .object({ path: relativeRouteSchema, title: z.string().optional() })
+          .object({
+            path: relativeRouteSchema.meta({
+              description:
+                'A path of the dashboard, such as "/orders": it starts with one "/", never "//" or "/\\", and holds no whitespace or control character.',
+            }),
+            title: z.string().optional().meta({
+              description:
+                "The link's text. The path is shown when it is absent.",
+            }),
+          })
           .strict(),
       )
       .min(1),
   })
-  .strict();
+  .strict()
+  .meta({
+    description:
+      "Written when the mockup is built into real pages. Leave it out while the mockup is a draft: the Mockups page lists a mockup with it as Built and links each page. Also set each built page's livePage to the page it was built into, with the version the builder answered after the build: the Mockups page marks the mockup Out of sync once that page's version moves on.",
+  });
 
 /** The values `config.externalConnections.<id>.access` of dms-database takes. */
 const connectionAccessSchema = z.enum([
@@ -372,12 +261,22 @@ const connectionAccessSchema = z.enum([
  * project lets the DMS do on it, `"read"` unless it says `"read-write"`, as
  * dms-database reads it.
  */
-const specDataSchema = z
+export const specDataSchema = z
   .object({
-    connection: z.string().min(1),
-    access: connectionAccessSchema.default("read"),
+    connection: z.string().min(1).meta({
+      description:
+        "The external connection the app reads, by its id in config.externalConnections of the dms-database module, e.g. crm.",
+    }),
+    access: connectionAccessSchema.default("read").meta({
+      description:
+        'What the project lets the DMS do on the connection, as config.externalConnections.<id>.access of dms-database: "read" (the default) or "read-write".',
+    }),
   })
-  .strict();
+  .strict()
+  .meta({
+    description:
+      'Where the mockup\'s data comes from. With access "read", every option that writes rows is an issue naming the connection: rowActions add, edit, duplicate, delete, archive and restore, archiveMode and kanban.draggable on a TableView, and a ResourceForm in a mode other than "view". Only details is allowed on a table.',
+  });
 
 export type MockupData = z.infer<typeof specDataSchema>;
 
@@ -436,7 +335,10 @@ const entitySchema = z
 export type MockupSpecEntity = z.infer<typeof entitySchema>;
 
 /** The design system a mockup draws with: `default` for `design/`, else a folder name of `design-systems/`, a slug. */
-const designSystemRefSchema = z.string().regex(SLUG_PATTERN);
+export const designSystemRefSchema = z.string().regex(SLUG_PATTERN).meta({
+  description:
+    "The design system the mockup draws with: default for the design/ folder, or the name of a folder of design-systems/. Left out, the mockup draws with the platform's design system.",
+});
 
 /** `mockups/<name>/spec.json`, as written. */
 export const specSchema = z
@@ -450,11 +352,11 @@ export const specSchema = z
     data: specDataSchema.optional(),
     entities: z.record(entityNameSchema, entitySchema).optional(),
     fixtures: specFixturesSchema.optional(),
-    categories: z.array(categorySchema).optional(),
+    categories: categoriesSchema.optional(),
     sidebar: sidebarSchema.optional(),
     topBar: topBarSchema.optional(),
     dock: dockSchema.optional(),
-    layouts: z.array(customLayoutSchema).max(MAX_LAYOUTS).optional(),
+    layouts: customLayoutsSchema.optional(),
     modules: z.array(z.union([z.string(), customModuleSchema])).optional(),
     pages: z.array(pageSchema),
   })
