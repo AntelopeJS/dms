@@ -10,7 +10,6 @@ import { either } from "./values.mjs";
  * @typedef {{ property: string, value: string, block?: number }} Declared
  * @typedef {{ text: string, block?: number }} Applied
  * @typedef {{ index: number, found: Debt }} Found
- * @typedef {{ fix: string, reason: string } | { choices: string[], reason: string }} Verdict
  */
 
 const RULE = "no-fixed-surface-shadow";
@@ -103,12 +102,11 @@ function verdictOf(surfaces, step) {
  * @param {string} fixed What the debt quotes.
  * @param {ReturnType<typeof verdictOf>} verdict
  * @param {(variable: string) => string} write Spells a variable the way the debt's place does.
- * @param {(variable: string) => string} fixWith The fix of a surface, from its variable.
  * @returns {Debt} The debt of a fixed shadow.
  */
-function debtOf(fixed, verdict, write, fixWith) {
+function debtOf(fixed, verdict, write) {
   if ("fix" in verdict) {
-    const replacement = fixWith(SHADOW_OF[verdict.fix]);
+    const replacement = write(SHADOW_OF[verdict.fix]);
     return {
       rule: RULE,
       message: `Use ${replacement} instead of '${fixed}': a ${verdict.fix} takes the shadow of its surface atom, which the design themes.`,
@@ -164,7 +162,7 @@ export function surfaceShadowDebts(tokens) {
     return [
       {
         index,
-        found: debtOf(token, verdictOf(surfaces, step), spelled, spelled),
+        found: debtOf(token, verdictOf(surfaces, step), spelled),
       },
     ];
   });
@@ -231,7 +229,6 @@ export function surfaceShadowDeclarationDebts(declarations) {
             ...debtOf(
               `${property}: ${value}`,
               verdictOf(surfaces, step),
-              (variable) => `var(${variable})`,
               (variable) => `var(${variable})`,
             ),
             within: { offset: value.indexOf(written), length: written.length },

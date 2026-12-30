@@ -64,10 +64,9 @@ export function chosenFormulas(
 ): Formulas {
   const choices: ChoiceTable = table ?? {};
   const variables = new Map<string, string>();
-  for (const [atom, keys] of Object.entries(choices)) {
-    const name = COMPONENT_ATOM_NAMES.find((candidate) => candidate === atom);
-    if (name === undefined) continue;
-    for (const [key, values] of Object.entries(keys)) {
+  for (const name of COMPONENT_ATOM_NAMES) {
+    if (!Object.hasOwn(choices, name)) continue;
+    for (const [key, values] of Object.entries(choices[name])) {
       if (!isChoiceKey(key)) continue;
       const chosen =
         components[name]?.[EVERY_INSTANCE]?.[key] ?? SETTING_CHOICES[key][0];
@@ -77,7 +76,5 @@ export function chosenFormulas(
     }
   }
   const declarations = Object.fromEntries(variables);
-  return variables.size === 0
-    ? {}
-    : { light: declarations, dark: declarations };
+  return { light: declarations, dark: declarations };
 }

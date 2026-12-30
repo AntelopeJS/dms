@@ -26,15 +26,6 @@ function isSize(text) {
 }
 
 /**
- * @param {string} text
- * @returns {boolean} Whether `text` is a `var()` call, alone or before a slash.
- */
-function isVariable(text) {
-  const [head] = splitTopLevel(text, "/");
-  return head !== undefined && /^var\(/i.test(head.text);
-}
-
-/**
  * @param {{ text: string, index: number }[]} parts The parts of the shorthand.
  * @param {number} at
  * @returns {boolean} Whether a slash follows the part at `at`, inside it or as the start of the next part.
@@ -60,10 +51,9 @@ function sizeIndex(parts) {
   const beforeSlash = parts.findIndex((_, at) => slashFollows(parts, at));
   if (beforeSlash !== -1) return beforeSlash;
   const first = parts.findIndex(
-    ({ text }) => !BEFORE_SIZE.test(text) && !isVariable(text),
+    ({ text }) => !BEFORE_SIZE.test(text) && !/^var\(/i.test(text),
   );
-  const [size] = splitTopLevel(parts[first]?.text ?? "", "/");
-  if (size && !isVariable(size.text) && isSize(size.text)) return first;
+  if (first !== -1 && isSize(parts[first].text)) return first;
   return parts.findIndex(({ text }) => !BEFORE_SIZE.test(text));
 }
 
@@ -107,11 +97,6 @@ export function fontLonghands(value) {
     index: sizePart.index,
   });
   const lineHeight = lineHeightAfter(parts, at, slashed);
-  if (lineHeight)
-    longhands.push({
-      property: "line-height",
-      text: lineHeight.text,
-      index: lineHeight.index,
-    });
+  if (lineHeight) longhands.push({ property: "line-height", ...lineHeight });
   return longhands;
 }

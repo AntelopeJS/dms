@@ -223,6 +223,5 @@ export function parseCssColor(text: string): ColorValue | undefined {
   const call = /^([a-z-]+)\(([^()]*)\)$/iu.exec(value);
   if (call === null) return undefined;
   const [, name = "", body = ""] = call;
-  if (/\bfrom\b|var\(/iu.test(body)) return undefined;
   return functionColor(name.toLowerCase(), body);
 }

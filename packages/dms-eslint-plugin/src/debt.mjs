@@ -325,8 +325,6 @@ function hinted(raw) {
   return match ? { hint: match[1], value: match[2] } : { hint: "", value: raw };
 }
 
-const LAYER_UTILITY = /^z$/;
-
 /**
  * @param {Subject} subject
  * @param {string} value
@@ -345,8 +343,7 @@ function layerDebt(subject, value) {
  * @returns {Debt | undefined} The debt of a Tailwind arbitrary value such as `text-[13px]` or `z-[5]`.
  */
 function arbitraryClassDebt(subject, root, raw, modifier) {
-  if (!LAYER_UTILITY.test(root))
-    return arbitraryDebt(subject, root, raw, modifier);
+  if (root !== "z") return arbitraryDebt(subject, root, raw, modifier);
   const value = hinted(raw).value.replace(/_/g, " ");
   return KEYWORDS.has(value.toLowerCase())
     ? undefined

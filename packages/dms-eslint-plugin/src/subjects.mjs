@@ -69,7 +69,6 @@ function cssOf({ root, name, negative }) {
   if (theme === "leading" && name === "none") return "1";
   if (/^\d+(?:\.\d+)?$/.test(name))
     return `calc(var(--spacing) * ${sign}${name})`;
-  if (name.startsWith("(")) return `var(${name.slice(1, -1)})`;
   return `var(--${theme}-${name})`;
 }
 
@@ -272,11 +271,6 @@ function emailValueOf(fix) {
  */
 export function emailSubject(property, value) {
   const subject = declarationSubject(property, value);
-  /**
-   * @param {Fix} fix
-   * @returns {string} The step's name in parentheses after a space, or nothing.
-   */
-  const named = (fix) => paren(stepNameOf(fix) ?? "");
   return {
     ...subject,
     email: true,
@@ -286,7 +280,7 @@ export function emailSubject(property, value) {
     replace: (replacements, reason) =>
       declarationReplace(subject.quoted, value, replacements, reason, {
         write: emailValueOf,
-        name: named,
+        name: (fix) => paren(stepNameOf(fix) ?? ""),
       }),
   };
 }

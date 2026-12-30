@@ -234,10 +234,7 @@ export const palette = (hexOf) =>
  * @param {readonly (string | undefined)[]} texts
  * @returns {string[]}
  */
-export const sorted = (texts) =>
-  texts
-    .map(String)
-    .sort((left, right) => (left < right ? -1 : left > right ? 1 : 0));
+export const sorted = (texts) => texts.map(String).sort();
 
 /**
  * @param {string} css

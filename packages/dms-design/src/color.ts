@@ -91,12 +91,8 @@ function channel(component: ColorComponent): number {
 
 export function srgbChannels(
   components: ColorValue["components"],
-): readonly [number, number, number] {
-  return [
-    channel(components[0]),
-    channel(components[1]),
-    channel(components[2]),
-  ];
+): readonly number[] {
+  return components.map(channel);
 }
 
 export function srgbHex(components: ColorValue["components"]): string {

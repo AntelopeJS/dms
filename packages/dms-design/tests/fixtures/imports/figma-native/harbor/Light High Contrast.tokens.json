@@ -249,18 +249,6 @@
       }
     }
   },
-  "Corners": {
-    "Card": {
-      "$type": "number",
-      "$value": 12,
-      "$extensions": {
-        "com.figma.variableId": "VariableID:9:1014",
-        "com.figma.scopes": [
-          "CORNER_RADIUS"
-        ]
-      }
-    }
-  },
   "$extensions": {
     "com.figma.modeName": "Light High Contrast"
   }

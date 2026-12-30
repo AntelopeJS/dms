@@ -107,14 +107,6 @@ function isFixedWidthValue(written) {
 }
 
 /**
- * @param {string} utility
- * @returns {boolean} Whether the class sets the border width of every side to a width the design does not own.
- */
-function isFixedWidthClass(utility) {
-  return isFixedWidthMatch(SIDES.exec(utility));
-}
-
-/**
  * @param {ClassParts} parts
  * @returns {boolean} Whether the class sets, in every state, the width of a ring to a width the design does not own; a ring under a variant is a focus or a hover state, no frame.
  */
@@ -160,7 +152,7 @@ function classDebt({ token, parts }) {
       replacement,
     };
   }
-  if (isFixedWidthClass(utility)) {
+  if (isFixedWidthMatch(SIDES.exec(utility))) {
     const replacement = `${prefix}border-(length:${WIDTH})${suffix}`;
     return {
       rule: RULE,

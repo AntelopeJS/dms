@@ -13,9 +13,7 @@ import {
 } from "./components-compile";
 import {
   AXES,
-  type Axis,
   type AxisCondition,
-  type AxisContext,
   DEFAULT_INPUT,
   type DesignInput,
   ROLES,
@@ -163,29 +161,29 @@ const DARK_BLOCK: Block = {
   fallbacks: { classesOnRoot: ["light", "base"] },
 };
 
-const BLOCKS: readonly Block[] = [
-  {
+const BLOCKS: Readonly<Record<CssBlock, Block>> = {
+  base: {
     name: "base",
     input: DEFAULT_INPUT,
     layer: "theme",
     selector: ":root, :host",
   },
-  {
+  light: {
     name: "light",
     input: DEFAULT_INPUT,
     layer: "dms",
     selector: ":root",
     fallbacks: { classesOnRoot: ["base"] },
   },
-  DARK_BLOCK,
-  {
+  dark: DARK_BLOCK,
+  "light-increased-contrast": {
     name: "light-increased-contrast",
     input: { theme: "light", contrast: "increased" },
     layer: "dms",
     selector: ":root.dms-increase-contrast",
     fallbacks: { classesOnRoot: ["light", "base"] },
   },
-  {
+  "dark-increased-contrast": {
     name: "dark-increased-contrast",
     input: { theme: "dark", contrast: "increased" },
     layer: "dms",
@@ -195,15 +193,11 @@ const BLOCKS: readonly Block[] = [
       darkOnDescendant: ["dark", "light-increased-contrast", "light", "base"],
     },
   },
-];
+};
 
-const INK_BLOCKS = BLOCKS.filter((block) => block.layer === "dms");
-
-function blockNamed(name: CssBlock): Block {
-  const block = BLOCKS.find((candidate) => candidate.name === name);
-  if (block === undefined) throw new Error(`no CSS block ${name}`);
-  return block;
-}
+const INK_BLOCKS = Object.values(BLOCKS).filter(
+  (block) => block.layer === "dms",
+);
 
 function fallbackOrders(block: Block): BlocksByPrecedence[] {
   const { classesOnRoot, darkOnDescendant } = block.fallbacks ?? {};
@@ -212,20 +206,15 @@ function fallbackOrders(block: Block): BlocksByPrecedence[] {
   );
 }
 
-type ContextBlocks = {
-  readonly [A in Axis]: Readonly<Record<AxisContext<A>, CssBlock>>;
-};
-
-const CONTEXT_BLOCKS: ContextBlocks = {
-  theme: { light: "light", dark: "dark" },
-  contrast: { normal: "light", increased: "light-increased-contrast" },
+const CONTEXT_BLOCKS: Readonly<Record<AxisCondition["context"], CssBlock>> = {
+  light: "light",
+  dark: "dark",
+  normal: "light",
+  increased: "light-increased-contrast",
 };
 
 function contextBlock(when: AxisCondition | undefined): CssBlock {
-  if (when === undefined) return "base";
-  return when.axis === "theme"
-    ? CONTEXT_BLOCKS.theme[when.context]
-    : CONTEXT_BLOCKS.contrast[when.context];
+  return when === undefined ? "base" : CONTEXT_BLOCKS[when.context];
 }
 
 function checkVariableNames(
@@ -292,11 +281,9 @@ const TAILWIND_NAMESPACES = [
  * `rounded-*` classes Nuxt UI's own atoms use, in place of the variables
  * the page declares.
  */
-const TAILWIND_VARIABLES: ReadonlySet<string> = new Set(["--radius-pill"]);
-
 function isNamedForTailwind(variable: string): boolean {
   return (
-    TAILWIND_VARIABLES.has(variable) ||
+    variable === "--radius-pill" ||
     TAILWIND_NAMESPACES.some((namespace) => variable.startsWith(namespace))
   );
 }
@@ -387,16 +374,16 @@ class Cascade {
 
   css(): string {
     const layers = (["theme", "dms"] as const).flatMap((layer) => {
-      const rules = BLOCKS.filter((block) => block.layer === layer).flatMap(
-        (block) => {
+      const rules = Object.values(BLOCKS)
+        .filter((block) => block.layer === layer)
+        .flatMap((block) => {
           const declarations = [...(this.#declared.get(block.name) ?? [])];
           if (declarations.length === 0) return [];
           const lines = declarations
             .sort(([left], [right]) => compareNames(left, right))
             .map(([variable, value]) => `    ${variable}: ${value};`);
           return [`  ${block.selector} {\n${lines.join("\n")}\n  }`];
-        },
-      );
+        });
       return rules.length === 0
         ? []
         : [`@layer ${layer} {\n${rules.join("\n")}\n}\n`];
@@ -471,7 +458,7 @@ export function compileDesign(
   const onColours = prepareOnColours(dms.onColours ?? {}, inputRoles, issues);
   checkVariableNames(sources, issues);
   const tokens = new Map<DesignInput, ResolvedToken[]>();
-  for (const { input } of BLOCKS) {
+  for (const { input } of Object.values(BLOCKS)) {
     if (tokens.has(input)) continue;
     tokens.set(input, [...resolveTokens(sources, input, issues).values()]);
   }
@@ -487,7 +474,7 @@ export function compileDesign(
     const fallbackInputs = new Set(
       [...(block.fallbacks?.classesOnRoot ?? [])]
         .reverse()
-        .map((name) => blockNamed(name).input),
+        .map((name) => BLOCKS[name].input),
     );
     fallbackInputs.delete(block.input);
     const carried = [...fallbackInputs]
@@ -520,7 +507,7 @@ export function compileDesign(
   );
   throwIssues(issues);
   const cascade = new Cascade();
-  for (const block of BLOCKS) {
+  for (const block of Object.values(BLOCKS)) {
     cascade.add(
       block,
       new Map([
@@ -541,15 +528,15 @@ export function compileDesign(
     componentsCss: componentCss(components, "surfaces"),
     inputRoles: Object.fromEntries(inputRoles),
     resolved: {
-      light: resolvedValues(contextValues(blockNamed("light"), formulas)),
+      light: resolvedValues(contextValues(BLOCKS.light, formulas)),
       dark: resolvedValues(contextValues(DARK_BLOCK, formulas)),
     },
     increasedContrast: {
       light: resolvedValues(
-        contextValues(blockNamed("light-increased-contrast"), formulas),
+        contextValues(BLOCKS["light-increased-contrast"], formulas),
       ),
       dark: resolvedValues(
-        contextValues(blockNamed("dark-increased-contrast"), formulas),
+        contextValues(BLOCKS["dark-increased-contrast"], formulas),
       ),
     },
     context: renderAgentContext({

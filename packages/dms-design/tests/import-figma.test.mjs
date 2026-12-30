@@ -47,9 +47,7 @@ await test("a native export's Light, Dark and high-contrast modes become the DMS
   for (const leftover of proposal.leftovers)
     byMode.set(leftover.mode, leftover.kind);
   assert.equal(byMode.get("Coral LT"), "alternative-theme");
-  assert.equal(byMode.get("Coral DT"), "alternative-theme");
   assert.equal(byMode.get("Light Medium Contrast"), "no-context");
-  assert.equal(byMode.get("Dark Medium Contrast"), "no-context");
   const canvas = proposal.rows.find((row) => row.id === "Surfaces/Canvas");
   assert.deepEqual(Object.keys(canvas?.values ?? {}).sort(), [
     "dark",

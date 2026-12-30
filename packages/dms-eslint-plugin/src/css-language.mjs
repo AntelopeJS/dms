@@ -10,12 +10,6 @@ import { parseStyleText } from "./declarations.mjs";
  * @typedef {{ kind: 1, target: CssNode, phase: 1 | 2, args: [CssNode] }} VisitStep
  */
 
-/** @type {"text"} */
-const FILE_TYPE = "text";
-/** @type {0 | 1} */
-const LINE_START = 1;
-/** @type {0 | 1} */
-const COLUMN_START = 0;
 const LINE_BREAK = /\r\n|[\r\n\u2028\u2029]/g;
 const VISITOR_KEYS = { Stylesheet: ["body"], Declaration: [], Apply: [] };
 
@@ -25,15 +19,6 @@ const VISITOR_KEYS = { Stylesheet: ["body"], Declaration: [], Apply: [] };
  */
 function isText(body) {
   return typeof body === "string";
-}
-
-/**
- * @param {number} from
- * @param {number} to
- * @returns {[number, number]} The range between two offsets.
- */
-function span(from, to) {
-  return [from, to];
 }
 
 /**
@@ -112,10 +97,11 @@ function parseStylesheet(text) {
   const body = [
     ...declarations.map(
       /** @returns {DeclarationNode} */ (declaration) => {
-        const range = span(
+        /** @type {[number, number]} */
+        const range = [
           declaration.start,
           declaration.start + declaration.value.length,
-        );
+        ];
         return {
           type: "Declaration",
           ...declaration,
@@ -126,7 +112,8 @@ function parseStylesheet(text) {
     ),
     ...applies.map(
       /** @returns {ApplyNode} */ ({ text: token, start, block }) => {
-        const range = span(start, start + token.length);
+        /** @type {[number, number]} */
+        const range = [start, start + token.length];
         return { type: "Apply", token, block, range, loc: loc(...range) };
       },
     ),
@@ -134,7 +121,7 @@ function parseStylesheet(text) {
   return {
     type: "Stylesheet",
     body,
-    range: span(0, text.length),
+    range: [0, text.length],
     loc: loc(0, text.length),
   };
 }
@@ -144,13 +131,10 @@ function parseStylesheet(text) {
  * text and lines, the location of an offset, and the traversal of its nodes.
  */
 export class CssSourceCode {
-  /** The stylesheet as written. */
   text;
 
-  /** The root of the tree. */
   ast;
 
-  /** The lines of the text. */
   lines;
 
   /** No parser provides services for a stylesheet. */
@@ -254,11 +238,13 @@ export class CssSourceCode {
  * The `dms/css` language: a stylesheet read for its declarations and its
  * `@apply` lines, with no dependency. Comments, selectors and at-rule preludes
  * are skipped; a nested rule or an at-rule is read like a flat one.
+ *
+ * @satisfies {NonNullable<import("eslint").ESLint.Plugin["languages"]>[string]}
  */
 export const cssLanguage = {
-  fileType: FILE_TYPE,
-  lineStart: LINE_START,
-  columnStart: COLUMN_START,
+  fileType: "text",
+  lineStart: 1,
+  columnStart: 0,
   nodeTypeKey: "type",
   visitorKeys: VISITOR_KEYS,
   defaultLanguageOptions: {

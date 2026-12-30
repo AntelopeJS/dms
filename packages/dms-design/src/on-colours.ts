@@ -40,8 +40,6 @@ export interface OnColour {
 
 const AA = 4.5;
 
-const BLACK_AND_WHITE = ["#000000", "#ffffff"] as const;
-
 export interface InkContext {
   readonly block: CssBlock;
   readonly values: ValueReader;
@@ -128,8 +126,7 @@ function chooseInk(
   };
   const readable = inks.find((ink) => ratioOf(ink) >= AA);
   if (readable !== undefined) return readable;
-  const [black, white] = BLACK_AND_WHITE;
-  return ratioOf(black) >= ratioOf(white) ? black : white;
+  return ratioOf("#000000") >= ratioOf("#ffffff") ? "#000000" : "#ffffff";
 }
 
 export function chooseInks(

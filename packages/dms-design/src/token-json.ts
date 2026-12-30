@@ -1,7 +1,6 @@
 import type { ColorValue } from "./color";
 import type { JsonObject, JsonValue } from "./json";
 import type {
-  CubicBezierValue,
   DimensionValue,
   DurationValue,
   ShadowLayer,
@@ -31,10 +30,6 @@ function length({ value, unit }: DimensionValue | DurationValue): JsonObject {
   return { value, unit };
 }
 
-function curve(points: CubicBezierValue): JsonValue {
-  return [...points];
-}
-
 function shadowLayer(layer: ShadowLayer): JsonObject {
   return compact([
     ["color", color(layer.color)],
@@ -60,7 +55,7 @@ export function dtcgValue(typed: TypedValue): JsonValue {
     case "strokeStyle":
       return typed.value;
     case "cubicBezier":
-      return curve(typed.value);
+      return [...typed.value];
     case "shadow":
       return typed.value.length === 1 && typed.value[0] !== undefined
         ? shadowLayer(typed.value[0])
@@ -75,7 +70,7 @@ export function dtcgValue(typed: TypedValue): JsonValue {
       return {
         duration: length(typed.value.duration),
         delay: length(typed.value.delay),
-        timingFunction: curve(typed.value.timingFunction),
+        timingFunction: [...typed.value.timingFunction],
       };
     case "gradient":
       return typed.value.map((stop) => ({

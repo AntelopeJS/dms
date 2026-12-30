@@ -56,22 +56,6 @@ function isStaticAttribute(attribute, name) {
 }
 
 /**
- * @param {TemplateAttribute | TemplateDirective} attribute
- * @returns {attribute is TemplateAttribute} Whether `attribute` is the static `type` attribute.
- */
-function isTypeAttribute(attribute) {
-  return isStaticAttribute(attribute, "type");
-}
-
-/**
- * @param {TemplateAttribute | TemplateDirective} attribute
- * @returns {attribute is TemplateAttribute} Whether `attribute` is the static `data-dms-atom` attribute that marks the control of an atom.
- */
-function isAtomMarker(attribute) {
-  return isStaticAttribute(attribute, "data-dms-atom");
-}
-
-/**
  * @param {TemplateDirective} directive
  * @returns {boolean} Whether `directive` is `:style` or `v-bind:style`.
  */
@@ -146,8 +130,12 @@ function controlListener(context, services) {
       VElement(node) {
         if (node.namespace !== HTML_NAMESPACE) return;
         const { attributes, loc } = node.startTag;
-        const type = attributes.find(isTypeAttribute)?.value?.value;
-        const marker = attributes.find(isAtomMarker)?.value?.value;
+        const type = attributes.find((attribute) =>
+          isStaticAttribute(attribute, "type"),
+        )?.value?.value;
+        const marker = attributes.find((attribute) =>
+          isStaticAttribute(attribute, "data-dms-atom"),
+        )?.value?.value;
         for (const element of renderedElements(node, bindings)) {
           const found = controlDebt(element, type, marker);
           if (found && loc)

@@ -158,17 +158,6 @@ function memberName(member) {
 }
 
 /**
- * @param {Node} node A string literal or a template literal.
- * @returns {boolean} Whether `node` is a string.
- */
-function isStringNode(node) {
-  return (
-    (node.type === "Literal" && isString(node.value)) ||
-    node.type === "TemplateLiteral"
-  );
-}
-
-/**
  * @param {Node} node An object.
  * @returns {boolean} Whether every property of `node` holds a string, as a slot map does and a Vue class object, whose values are conditions, does not.
  */
@@ -178,7 +167,12 @@ function holdsStrings(node) {
     members.length > 0 &&
     members.every((member) => {
       const value = nodeField(member, "value");
-      return member.type === "Property" && value && isStringNode(value);
+      return (
+        member.type === "Property" &&
+        value !== undefined &&
+        ((value.type === "Literal" && isString(value.value)) ||
+          value.type === "TemplateLiteral")
+      );
     })
   );
 }

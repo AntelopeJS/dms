@@ -13,12 +13,6 @@ const LIGHT = { theme: "light", contrast: "normal" };
 const DARK = { theme: "dark", contrast: "normal" };
 const DARK_INCREASED = { theme: "dark", contrast: "increased" };
 
-/**
- * @param {ReadonlyMap<string, { css: string }>} tokens
- */
-const cssOf = (tokens) =>
-  Object.fromEntries([...tokens].map(([path, token]) => [path, token.css]));
-
 const dmsDefault = tokensDesign({
   base: {
     font: { $type: "fontFamily", sans: { $value: ["Geist", "sans-serif"] } },
@@ -171,7 +165,9 @@ const COMPOSITES = {
 
 await test("aliases inside composite values resolve to their targets; a resolver that only resolves whole values fails it", () => {
   const tokens = resolveDesign([tokensDesign({ base: COMPOSITES })], LIGHT);
-  const css = cssOf(tokens);
+  const css = Object.fromEntries(
+    [...tokens].map(([path, token]) => [path, token.css]),
+  );
   assert.equal(css["ring"], "inset 1px 1px 0px 1px rgb(11 17 20 / 0.25)");
   assert.equal(
     css["card"],
@@ -275,8 +271,10 @@ await test("a negative shadow blur or border width is refused, written out or th
       ["one", blur],
     ],
   );
-  const css = cssOf(
-    resolveDesign([tokensDesign({ base: { fine: shadow(layer) } })], LIGHT),
+  assert.equal(
+    resolveDesign([tokensDesign({ base: { fine: shadow(layer) } })], LIGHT).get(
+      "fine",
+    )?.css,
+    "-1px 0px 0px -2px #000000",
   );
-  assert.equal(css["fine"], "-1px 0px 0px -2px #000000");
 });

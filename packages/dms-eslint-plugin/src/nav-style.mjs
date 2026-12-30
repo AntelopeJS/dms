@@ -29,12 +29,6 @@ const PROTECTED_NAME = new RegExp(`^${PROTECTED_VARIABLE.source}$`);
 const NAVIGATION_FILE = /(?:^|[\\/])components[\\/]navigation[\\/]/;
 const SIDEBAR_FILE = /Sidebar/;
 
-const NAVIGATION_KEY = /^(?:navigationMenu|dashboardSidebar)$/;
-const NAVIGATION_NAME =
-  /^(?:NAVIGATION_MENU(?:_|$)|navigationMenu|dashboardSidebar)/;
-
-const ACTIVE_KEY = /^(?:active|isActive)$/;
-
 const ACTIVE_VARIABLES =
   "read the nav's --dms-nav-active-bg, -bg-hover, -text and -border (--dms-nav-bar-active-* in the horizontal bar), which a design system's nav.active and the sidebar's scheme set";
 
@@ -53,38 +47,6 @@ export function isNavigationFile(filename) {
  */
 export function isSidebarFile(filename) {
   return SIDEBAR_FILE.test(filename.split(/[\\/]/).pop() ?? filename);
-}
-
-/**
- * @param {string} key The key of a property.
- * @returns {boolean} Whether `key` names the navigation menu or the sidebar in a theme.
- */
-export function isNavigationKey(key) {
-  return NAVIGATION_KEY.test(key);
-}
-
-/**
- * @param {string} name The name a constant is declared by.
- * @returns {boolean} Whether `name` names the navigation menu or the sidebar: `NAVIGATION_MENU_*`, `navigationMenu…` or `dashboardSidebar…`.
- */
-export function isNavigationName(name) {
-  return NAVIGATION_NAME.test(name);
-}
-
-/**
- * @param {string} key
- * @returns {boolean} Whether `key` is where a theme says an item is active.
- */
-export function isActiveKey(key) {
-  return ACTIVE_KEY.test(key);
-}
-
-/**
- * @param {string} prefix The variants of a class, as `partsOf` cuts them.
- * @returns {boolean} Whether one of them applies to the current page's link.
- */
-function hasActiveStateVariant(prefix) {
-  return ACTIVE_STATE.test(prefix.replace(NEGATED_STATE, ""));
 }
 
 /**
@@ -111,7 +73,11 @@ export function activeColourMessage(token, inActiveBranch) {
   const parts = partsOf(token);
   const colour = colourUtility(parts);
   if (!colour || NAV_VARIABLE.test(colour.value)) return undefined;
-  if (!inActiveBranch && !hasActiveStateVariant(parts.prefix)) return undefined;
+  if (
+    !inActiveBranch &&
+    !ACTIVE_STATE.test(parts.prefix.replace(NEGATED_STATE, ""))
+  )
+    return undefined;
   return `'${token}' colours the active menu item outside its variables: ${ACTIVE_VARIABLES}.`;
 }
 

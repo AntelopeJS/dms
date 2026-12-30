@@ -75,14 +75,6 @@ export function isEmailFile(context) {
 }
 
 /**
- * @param {string} text
- * @returns {number | undefined} The length of `text` in px, or `undefined` when it is no absolute length.
- */
-function pixelsOf(text) {
-  return measure(text)?.number === 0 ? 0 : pixels(text);
-}
-
-/**
  * @param {string} value
  * @returns {ShadowLayer[] | undefined} The layers of a `box-shadow` value, colours left out, or `undefined` when a layer has no two to four absolute lengths.
  */
@@ -93,7 +85,7 @@ function shadowLayers(value) {
     const parts = splitTopLevel(text, " ").map((part) => part.text);
     const lengths = parts
       .filter((part) => measure(part) !== undefined)
-      .map(pixelsOf);
+      .map((part) => (measure(part)?.number === 0 ? 0 : pixels(part)));
     const [x, y, blur = 0, spread = 0] = lengths;
     if (
       lengths.length < 2 ||

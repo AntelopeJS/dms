@@ -14,8 +14,7 @@
       "$value": "{color.clay.200}"
     },
     "text": {
-      "$value": "{color.clay.800}",
-      "$description": "Body text: a step lighter than the headings."
+      "$value": "{color.clay.800}"
     },
     "text-muted": {
       "$value": "{color.clay.600}"
