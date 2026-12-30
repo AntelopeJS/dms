@@ -8,10 +8,10 @@ import {
   THEME_FILE,
   VISION_MAX_LENGTH,
 } from "./envelope";
-import { parseJson } from "./json";
 import { readResolver, type TokenLayer } from "./resolver-document";
 import {
   type FileReader,
+  readJson,
   readText,
   schemaIssues,
   type SourceFiles,
@@ -46,15 +46,13 @@ function readVision(source: SourceFiles, file: string): string | undefined {
 }
 
 function parseFiles(read: FileReader): DesignSource | undefined {
-  const theme = read(THEME_FILE);
-  if (theme === undefined) return undefined;
-  if ("refused" in theme) {
-    throw new DesignError([{ file: THEME_FILE, message: theme.refused }]);
-  }
-  const source: SourceFiles = { read, issues: [], files: [THEME_FILE] };
-  const json = parseJson(theme.text);
-  if (json instanceof Error) {
-    throw new DesignError([{ file: THEME_FILE, message: json.message }]);
+  const source: SourceFiles = { read, issues: [], files: [] };
+  const json = readJson(source, THEME_FILE);
+  if (json === undefined) {
+    if (source.issues[0]?.message !== "does not exist") {
+      throw new DesignError(source.issues);
+    }
+    return undefined;
   }
   const parsed = envelopeSchema.safeParse(json);
   if (!parsed.success)

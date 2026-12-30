@@ -17,12 +17,12 @@ const TIERS = {
     leftovers: { "not-a-token": 8, unit: 7, invalid: 15, reference: 4 },
   },
   "shadcn/ui neutral (Tailwind v4)": {
-    values: 98,
+    values: 59,
     palette: 0,
     role: 2,
     token: 17,
-    unmapped: 44,
-    leftovers: { binding: 32, formula: 3 },
+    unmapped: 18,
+    leftovers: { binding: 19, formula: 3 },
   },
   "Figma native export, 6 modes": {
     values: 78,

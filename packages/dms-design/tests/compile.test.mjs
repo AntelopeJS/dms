@@ -252,7 +252,20 @@ await test("roles merge per role, the later source winning; a compiler that keep
     theme: { roles: { primary: "terracotta" } },
     base: { color: { terracotta: palette(() => "#e07a4f") } },
   });
-  assert.deepEqual(compileDesign([dms, project]).uiColors, {
+  const withoutRoles = tokensDesign({ theme: { brand: { name: "Layer" } } });
+  const extra = tokensDesign({
+    theme: { roles: { info: "terracotta" } },
+  });
+  assert.deepEqual(
+    compileDesign([dms, withoutRoles, project, extra]).uiColors,
+    {
+      primary: "terracotta",
+      secondary: "violet",
+      info: "terracotta",
+      neutral: "neutral",
+    },
+  );
+  assert.deepEqual(compileDesign([dms, project, withoutRoles]).uiColors, {
     primary: "terracotta",
     secondary: "violet",
     neutral: "neutral",

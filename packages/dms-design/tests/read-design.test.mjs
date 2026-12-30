@@ -155,6 +155,18 @@ await test("a path that names a folder is refused as a problem of the design sys
   );
 });
 
+await test("theme.json that is invalid JSON or a folder is refused as an issue on theme.json", (t) => {
+  const badJson = issuesOf(() => designOf({ "theme.json": "{bad" }));
+  assert.equal(badJson.length, 1);
+  assert.equal(badJson[0]?.file, "theme.json");
+  assert.match(badJson[0]?.message ?? "", /JSON/u);
+  const folder = onDisk(t, { "theme.json/nested.json": {} }, {});
+  assert.deepEqual(
+    issuesOf(() => readDesign(folder)),
+    [{ file: "theme.json", message: "is not a file" }],
+  );
+});
+
 await test("an envelope with only a name needs no resolver; a reader that demands token files fails it", () => {
   const design = designOf({ "theme.json": { brand: { name: "Bare" } } });
   assert.deepEqual(design?.layers, []);

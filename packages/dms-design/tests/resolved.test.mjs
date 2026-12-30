@@ -69,6 +69,49 @@ await test("resolved colors are sRGB, from the hex fallback of another color spa
   );
 });
 
+await test("every CSS Color 4 space converts to its sRGB text, including HWB grey and missing components; a conversion that breaks a space or transfer function fails it", () => {
+  const compiled = compileDesign([
+    tokensDesign({
+      base: {
+        "c-srgb": color("srgb", [0.4, 0.3, 0.6]),
+        "c-srgb-linear": color("srgb-linear", [0.13, 0.07, 0.32]),
+        "c-hsl": color("hsl", [260, 33, 48]),
+        "c-hwb": color("hwb", [260, 30, 40]),
+        "c-hwb-gray": color("hwb", [260, 60, 60]),
+        "c-p3": color("display-p3", [0.4, 0.3, 0.6]),
+        "c-a98": color("a98-rgb", [0.4, 0.3, 0.6]),
+        "c-prophoto": color("prophoto-rgb", [0.35, 0.25, 0.5]),
+        "c-rec2020": color("rec2020", [0.35, 0.25, 0.55]),
+        "c-xyz65": color("xyz-d65", [0.1, 0.09, 0.3]),
+        "c-xyz50": color("xyz-d50", [0.1, 0.09, 0.22]),
+        "c-lab": color("lab", [40, 25, -40]),
+        "c-lch": color("lch", [40, 47, 302]),
+        "c-oklab": color("oklab", [0.5, 0.05, -0.1]),
+        "c-oklch": color("oklch", [0.5, 0.11, 296]),
+        "c-none": color("lab", [50, "none", -20], { alpha: 0.5 }),
+      },
+    }),
+  ]);
+  assert.deepEqual(compiled.resolved.light, {
+    "--c-a98": "#6f4b9d",
+    "--c-hsl": "#6d52a3",
+    "--c-hwb": "#664d99",
+    "--c-hwb-gray": "#808080",
+    "--c-lab": "#6b51a0",
+    "--c-lch": "#6b51a0",
+    "--c-none": "rgba(104, 120, 153, 0.5)",
+    "--c-oklab": "#6a549b",
+    "--c-oklch": "#69549a",
+    "--c-p3": "#6b4b9e",
+    "--c-prophoto": "#6f4999",
+    "--c-rec2020": "#6f4a9d",
+    "--c-srgb": "#664d99",
+    "--c-srgb-linear": "#654b99",
+    "--c-xyz50": "#455194",
+    "--c-xyz65": "#355296",
+  });
+});
+
 await test("resolved values hold each role's palette steps as Nuxt UI names them, the neutral role read from old-neutral as Nuxt UI reads it; a compiler that leaves the role steps to the browser, or reads neutral from --color-neutral, fails it", () => {
   const { resolved } = compileDesign([
     tokensDesign({

@@ -1,4 +1,5 @@
 import { createBindings } from "./bindings.mjs";
+import { createReport } from "./reporter.mjs";
 import { undoCaseOf, whyUndoes } from "./undo-classes.mjs";
 import { writtenText } from "./written-text.mjs";
 
@@ -126,6 +127,7 @@ export function undoListener(context, services) {
   if (!services) return {};
   const { sourceCode } = context;
   const bindings = createBindings(sourceCode.ast);
+  const report = createReport(context);
   return services.defineTemplateBodyVisitor(
     {
       /** @param {TemplateElement} node */
@@ -143,26 +145,16 @@ export function undoListener(context, services) {
           attributes.map(attributeName).filter((name) => name !== undefined),
         );
         const list = classTokens(sourceCode, attributes, bindings);
-        /** @type {Set<string>} */
-        const reported = new Set();
         for (const token of list.tokens)
           for (const undoClass of undoCase.undoes) {
             const why = whyUndoes(undoClass, token.text, list, props);
             if (why === undefined) continue;
-            const loc =
-              token.start === undefined
-                ? token.anchor.loc
-                : {
-                    start: sourceCode.getLocFromIndex(token.start),
-                    end: sourceCode.getLocFromIndex(
-                      token.start + token.text.length,
-                    ),
-                  };
-            const message = `'${token.text}' does nothing on ${undoCase.article} ${variants.join(" or ")} ${undoCase.component}: ${why}. Remove it.`;
-            const key = `${token.start ?? ""}:${loc?.start.line}:${loc?.start.column}:${message}`;
-            if (!loc || reported.has(key)) continue;
-            reported.add(key);
-            context.report({ loc, messageId: "debt", data: { message } });
+            report(
+              token.anchor,
+              token.start,
+              token.text.length,
+              `'${token.text}' does nothing on ${undoCase.article} ${variants.join(" or ")} ${undoCase.component}: ${why}. Remove it.`,
+            );
           }
       },
     },

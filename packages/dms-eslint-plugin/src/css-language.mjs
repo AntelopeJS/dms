@@ -3,7 +3,7 @@ import { parseStyleText } from "./declarations.mjs";
 /**
  * @typedef {{ line: number, column: number }} Position
  * @typedef {{ start: Position, end: Position }} Location
- * @typedef {{ type: "Declaration", property: string, value: string, start: number, block: number, range: [number, number], loc: Location }} DeclarationNode
+ * @typedef {{ type: "Declaration", property: string, value: string, start: number, block: number, prelude: string, range: [number, number], loc: Location }} DeclarationNode
  * @typedef {{ type: "Apply", token: string, block: number, range: [number, number], loc: Location }} ApplyNode
  * @typedef {{ type: "Stylesheet", body: (DeclarationNode | ApplyNode)[], range: [number, number], loc: Location }} StylesheetNode
  * @typedef {StylesheetNode | DeclarationNode | ApplyNode} CssNode
