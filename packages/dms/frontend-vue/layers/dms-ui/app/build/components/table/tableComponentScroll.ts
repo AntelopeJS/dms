@@ -25,6 +25,7 @@ export function useTableComponentScroll<T extends Data>(props: TableProps<T>) {
   const tableGridRef = useTemplateRef<ComponentPublicInstance>("tableGrid");
   const tableHeadRef = computed(() => {
     const table: unknown = tableGridRef.value?.$el;
+    if (table === undefined) return null;
     return table instanceof HTMLTableElement ? table.tHead : null;
   });
   const { height: tableHeadHeight } = useElementSize(tableHeadRef, undefined, {

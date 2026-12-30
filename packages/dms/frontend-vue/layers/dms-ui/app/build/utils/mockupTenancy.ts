@@ -151,7 +151,11 @@ const DECLARED_WORKSPACE_ID = "declared";
  * `tenancy`, the workspace SaaS mode draws, wins when there is one.
  */
 export function mockupSidebarWorkspace(
-  spec: Pick<MockupState, "tenants" | "entities" | "sidebar"> | undefined,
+  spec:
+    | (Pick<MockupState, "tenants" | "entities"> & {
+        sidebar?: Pick<NonNullable<MockupState["sidebar"]>, "workspace">;
+      })
+    | undefined,
   tenant: string | undefined,
   page: string | undefined,
 ): PreviewWorkspace | undefined {
