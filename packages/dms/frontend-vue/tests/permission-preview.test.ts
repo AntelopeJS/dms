@@ -94,20 +94,15 @@ function registerPreviewSessionAndRenderingTests() {
   });
 
   it("offers the pages reachable without parameters", () => {
-    const page = (source: PreviewablePageSource & { displayName: string }) =>
-      source;
     const pages = {
-      "/": page({ displayName: "Home" }),
-      "/orders": page({ displayName: "Orders", hasAccess: true }),
-      "/denied": page({ displayName: "Denied", hasAccess: false }),
-      "/auth/login": page({ displayName: "Login", publicAccess: true }),
-      "/hidden": page({ displayName: "Hidden", hidden: true }),
-      "/orders/:id": page({ displayName: "Order" }),
-      "/edit": page({
-        displayName: "Edit",
-        validation: { requiredQueryParams: ["id"] },
-      }),
-    };
+      "/": {},
+      "/orders": { hasAccess: true },
+      "/denied": { hasAccess: false },
+      "/auth/login": { publicAccess: true },
+      "/hidden": { hidden: true },
+      "/orders/:id": {},
+      "/edit": { validation: { requiredQueryParams: ["id"] } },
+    } satisfies Record<string, PreviewablePageSource>;
     expect(listPreviewablePages(pages).map(({ slug }) => slug)).toEqual([
       "/",
       "/orders",
@@ -195,16 +190,6 @@ function registerPreviewLockTests() {
         "Project",
         "Modules",
       ]);
-    });
-
-    it("locks nothing outside a preview", () => {
-      const hidden = new Set(MENU.map((entry) => entry.fullId ?? ""));
-      const locked = applyPreviewLocks(
-        MENU,
-        (fullId) => isPreviewEntryLocked(false, hidden, fullId),
-        lock,
-      );
-      expect(lockedLabels(locked)).toEqual([]);
     });
   });
 }

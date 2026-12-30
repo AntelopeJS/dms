@@ -356,12 +356,6 @@ describe("chart fetch loading state", () => {
     watched.value = 1;
     await nextTick();
     expect(loading?.value).toBe(true);
-    vi.stubGlobal("useAuthFetch", () => ({
-      $authFetch: async (url: string) => {
-        requests.push(url);
-        return { value: 1 };
-      },
-    }));
   });
 });
 

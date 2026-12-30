@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { App, Component } from "vue";
+import type { App } from "vue";
 import { engine } from "./helpers/api-data-runtime";
 import { defined } from "./helpers/defined";
 import {
@@ -121,9 +121,6 @@ beforeEach(() => {
   grantable = null;
   writes.length = 0;
   stubRolesPageRuntime(authFetch, addToast);
-  vi.stubGlobal("useOverlay", () => ({
-    create: (_component: Component) => ({ open: async () => true }),
-  }));
   host = document.createElement("div");
   document.body.append(host);
 });

@@ -1,9 +1,3 @@
-/**
- * `ownValue` reads only a table's own keys, and an effect over a reactive
- * table re-runs when an absent key is written.
- *
- * @packageDocumentation
- */
 import { describe, expect, it } from "vitest";
 import { computed, ref } from "vue";
 import { ownValue } from "#dms-core/app/utils/own-value";

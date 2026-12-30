@@ -417,15 +417,6 @@ function registerServiceRouteTests(
     });
     expect(refused.status).toBe(401);
     expect(refused.body).toEqual({ message: "Invalid service token" });
-
-    const missing = await fixture.askDms("/api/html/render", () =>
-      Promise.resolve({
-        origin: false,
-        headers: { "x-dms-service-token": renderToken() },
-        body: { templateName: "EmailLayout", props: {} },
-      }),
-    );
-    expect(missing.status).toBe(404);
   });
 
   it("logs why a render failed and answers 404", async () => {

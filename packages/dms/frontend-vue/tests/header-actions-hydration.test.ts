@@ -16,12 +16,16 @@ import {
 
 useHeaderActionsRuntime();
 
+function silenceConsole() {
+  return [
+    vi.spyOn(console, "warn").mockImplementation(() => undefined),
+    vi.spyOn(console, "error").mockImplementation(() => undefined),
+  ];
+}
+
 describe("header action hydration", () => {
   it("hydrates a server-rendered icon component without a mismatch", async () => {
-    const spies = [
-      vi.spyOn(console, "warn").mockImplementation(() => undefined),
-      vi.spyOn(console, "error").mockImplementation(() => undefined),
-    ];
+    const spies = silenceConsole();
     registerHeaderAction(
       action("state", { sidePanelId: PANEL_ID, iconComponent: "StateIcon" }),
     );
@@ -38,10 +42,7 @@ describe("header action hydration", () => {
   });
 
   it("leaves exactly one icon when the client chunk of a server-rendered component rejects", async () => {
-    const spies = [
-      vi.spyOn(console, "warn").mockImplementation(() => undefined),
-      vi.spyOn(console, "error").mockImplementation(() => undefined),
-    ];
+    const spies = silenceConsole();
     registeredComponents.set(
       "Slow",
       defineAsyncComponent(async () => AnimatedIcon),
@@ -64,10 +65,7 @@ describe("header action hydration", () => {
   });
 
   it("draws icon on the server and hydrates cleanly a component that throws only there", async () => {
-    const spies = [
-      vi.spyOn(console, "warn").mockImplementation(() => undefined),
-      vi.spyOn(console, "error").mockImplementation(() => undefined),
-    ];
+    const spies = silenceConsole();
     let onServer = true;
     registeredComponents.set("ServerOnlyFailure", () => {
       if (onServer) throw new Error("window is not defined");
@@ -92,10 +90,7 @@ describe("header action hydration", () => {
   });
 
   it("hydrates a server-rendered async icon component without a mismatch or a lost icon", async () => {
-    const spies = [
-      vi.spyOn(console, "warn").mockImplementation(() => undefined),
-      vi.spyOn(console, "error").mockImplementation(() => undefined),
-    ];
+    const spies = silenceConsole();
     registeredComponents.set(
       "Slow",
       defineAsyncComponent(async () => AnimatedIcon),
@@ -114,10 +109,7 @@ describe("header action hydration", () => {
   });
 
   it("draws a client-only action once mounted, not over the server markup", async () => {
-    const spies = [
-      vi.spyOn(console, "warn").mockImplementation(() => undefined),
-      vi.spyOn(console, "error").mockImplementation(() => undefined),
-    ];
+    const spies = silenceConsole();
     registerHeaderAction(action("panel", { sidePanelId: PANEL_ID }));
     const { host } = await hydrateHeader(() =>
       registerHeaderAction(action("client", { onSelect: vi.fn() })),

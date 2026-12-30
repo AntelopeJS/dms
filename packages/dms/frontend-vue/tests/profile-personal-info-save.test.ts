@@ -212,10 +212,8 @@ beforeEach(() => {
   holds = {};
   saves.length = 0;
   isPageShown.value = true;
-  vi.stubGlobal("CONTENT_LANGUAGE_HEADER", "x-content-language");
   vi.stubGlobal("XMLHttpRequest", UploadedRequest);
   vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
-  vi.stubGlobal("useToast", () => ({ add: vi.fn() }));
   vi.stubGlobal("useTranslation", () => ({
     processApiMessage: (key: string) => key,
   }));

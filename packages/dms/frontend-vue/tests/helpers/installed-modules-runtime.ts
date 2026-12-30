@@ -16,5 +16,4 @@ export function stubModuleReads(
     status: ref("success"),
   }));
   vi.stubGlobal("useAuthFetch", () => ({ $authFetch: vi.fn() }));
-  vi.stubGlobal("useApiErrorPresenter", () => ({ resolveError: vi.fn() }));
 }

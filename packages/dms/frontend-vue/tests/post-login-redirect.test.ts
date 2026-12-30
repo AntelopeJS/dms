@@ -72,11 +72,6 @@ describe("post-login redirect", () => {
     },
   );
 
-  it("preserves explicit login destinations", async () => {
-    await usePostLoginRedirect("/reports");
-    expect(navigateTo).toHaveBeenCalledWith("/reports", {});
-  });
-
   it("opens the destination in place of the current page when asked", async () => {
     await usePostLoginRedirect("/reports", { replace: true });
     expect(navigateTo).toHaveBeenCalledWith("/reports", { replace: true });

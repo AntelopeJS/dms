@@ -6,21 +6,14 @@
  * @packageDocumentation
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  computed,
-  createSSRApp,
-  defineComponent,
-  h,
-  ref,
-  type Component,
-} from "vue";
+import { createSSRApp, defineComponent, h, type Component } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { lazyComponent } from "../lazy-component";
 import {
   providePageHeaderActions,
   usePageHeaderActions,
 } from "../layers/dms-ui/app/composables/layout/usePageHeaderActions";
-import { stubMiscActions } from "./helpers/misc-runtime";
+import { stubPageHeaderActionsRuntime } from "./helpers/misc-runtime";
 
 const { default: PageHeaderActionsOutlet } =
   await import("../layers/dms-layout/app/entries/components/layout/PageHeaderActionsOutlet");
@@ -74,18 +67,8 @@ function render(Page: Component): Promise<string> {
 const HEADER_BUTTON = /<header>.*<button>Page action<\/button>.*<\/header>/s;
 
 beforeEach(() => {
-  stubMiscActions();
+  stubPageHeaderActionsRuntime();
   vi.stubGlobal("isDmsHydrating", () => false);
-  vi.stubGlobal("useAuthFetch", () => ({ $authFetch: vi.fn() }));
-  vi.stubGlobal("computed", computed);
-  vi.stubGlobal("useTranslation", () => ({ processI18n: String }));
-  vi.stubGlobal("useI18n", () => ({ t: String }));
-  vi.stubGlobal("useDmsRoute", () => ({ path: "/page", query: {} }));
-  vi.stubGlobal("useDmsRouter", () => ({ replace: vi.fn() }));
-  vi.stubGlobal("useSiteLayout", () => ({
-    quickActions: ref(null),
-    findMatchingRoute: () => null,
-  }));
 });
 
 afterEach(() => {

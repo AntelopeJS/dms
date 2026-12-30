@@ -112,7 +112,6 @@ function knownLoginAnswer(body: BackendBody): BackendReply | undefined {
   return undefined;
 }
 
-/** What the backend answers each path with. */
 function backendAnswer(
   path: string,
   body: BackendBody,

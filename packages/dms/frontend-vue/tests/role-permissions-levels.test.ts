@@ -13,11 +13,10 @@ import {
   selectedWarningsBelow,
 } from "../layers/dms-layout/app/entries/components/pages/settings/roles/role-permissions";
 import type { RolePermissionNode } from "../layers/dms-layout/app/entries/components/pages/settings/roles/role-types";
-import { TREE, identity } from "./helpers/role-permissions-fixtures";
+import { TREE, identity, sorted } from "./helpers/role-permissions-fixtures";
 describe("permission tree levels", () => {
   const levels = buildPermissionLevels(buildPermissionAreas(TREE, identity));
   const open = (...ids: string[]) => new Set(ids);
-  const sorted = (ids: Set<string>) => [...ids].sort();
 
   it("opens a fresh tree one depth per step until everything is open", () => {
     let expanded = open();

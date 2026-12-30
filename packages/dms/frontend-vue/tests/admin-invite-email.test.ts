@@ -1,49 +1,21 @@
-import { describe, expect, it, vi } from "vitest";
-import { createSSRApp, defineComponent, h } from "vue";
-import { renderToString } from "vue/server-renderer";
-import { createI18n } from "vue-i18n";
+import { describe, expect, it } from "vitest";
 import AdminInvite from "../layers/dms-layout/app/emails/EmailAdminInvite.vue";
-import en from "../layers/dms-layout/app/entries/i18n/locales/layout-en-GB.json";
-import fr from "../layers/dms-layout/app/entries/i18n/locales/layout-fr-FR.json";
-
-const EMAIL_ELEMENTS = ["EHtml", "EHead", "EBody", "EContainer", "ESection"];
-const LEAF_ELEMENTS = ["EText", "EHeading", "EButton"];
-
-function passthrough(tag: string) {
-  return defineComponent({
-    setup:
-      (_, { slots }) =>
-      () =>
-        h(tag, slots.default?.()),
-  });
-}
+import { renderEmailTemplate } from "./helpers/email-render";
 
 async function renderInvite(
   props: Partial<InstanceType<typeof AdminInvite>["$props"]>,
   locale = "en",
 ): Promise<string> {
-  vi.stubGlobal("useDmsAppConfig", () => ({}));
-  vi.stubGlobal("useDmsRuntimeConfig", () => ({ public: {} }));
-  const app = createSSRApp(AdminInvite, {
-    email: "invitee@local.test",
-    signupLink: "https://app.local/auth/signup?token=t",
-    expiresInDays: 7,
-    ...props,
-  });
-  app.use(
-    createI18n({
-      legacy: false,
-      locale,
-      fallbackLocale: "en",
-      messages: { en, fr },
-    }),
+  const html = await renderEmailTemplate(
+    AdminInvite,
+    {
+      email: "invitee@local.test",
+      signupLink: "https://app.local/auth/signup?token=t",
+      expiresInDays: 7,
+      ...props,
+    },
+    { locale },
   );
-  EMAIL_ELEMENTS.forEach((name) => app.component(name, passthrough("div")));
-  LEAF_ELEMENTS.forEach((name) => app.component(name, passthrough("p")));
-  app.component("EImg", passthrough("img"));
-  app.component("EHr", passthrough("hr"));
-  const html = await renderToString(app);
-  vi.unstubAllGlobals();
   return html.replace(/<!--[^>]*-->/g, "").replace(/&#39;/g, "'");
 }
 

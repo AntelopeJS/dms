@@ -11,11 +11,10 @@ import {
   type,
 } from "./helpers/mockup-cards-runtime";
 import {
-  fakeBuilder,
+  FakeBuilder,
   PASSWORD,
   URL_TYPED,
   type BuilderScript,
-  type FakeBuilder,
 } from "./helpers/fake-builder";
 import {
   pickSource,
@@ -33,7 +32,7 @@ let builder: FakeBuilder;
 
 /** Routes the builder's paths to the fake and the mockups API to a created mockup. */
 function route(script: BuilderScript = {}) {
-  builder = fakeBuilder(script);
+  builder = new FakeBuilder(script);
   authFetch.mockImplementation(async (url, options) => {
     if (url.startsWith("/api/builder")) return builder.answer(url, options);
     return { name: "shop-2", references: [] };

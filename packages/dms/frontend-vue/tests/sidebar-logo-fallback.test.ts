@@ -103,11 +103,7 @@ function mountSidebar(lockedCollapsed: boolean): void {
           h("a", slots.default?.()),
     }),
   );
-  for (const name of [
-    "DmsNavigationMenu",
-    "DmsDashboardSearch",
-    "DmsSidebarUserMenu",
-  ])
+  for (const name of ["DmsNavigationMenu", "DmsDashboardSearch"])
     app.component(name, defineComponent({ render: () => null }));
   app.mount(host);
 }

@@ -6,7 +6,7 @@ import {
   type DatabaseConnect,
 } from "../layers/dms-ui/app/entries/mockups/database/connectFlow";
 import {
-  fakeBuilder,
+  FakeBuilder,
   fakeClock,
   PASSWORD,
   URL_TYPED,
@@ -19,7 +19,7 @@ function start(
   script: BuilderScript = {},
   clock: Pick<ReturnType<typeof fakeClock>, "now" | "sleep"> = fakeClock(),
 ) {
-  const builder = fakeBuilder(script);
+  const builder = new FakeBuilder(script);
   scope = effectScope();
   const flow = scope.run(() =>
     useDatabaseConnect(createDatabaseApi(builder.fetch), clock),

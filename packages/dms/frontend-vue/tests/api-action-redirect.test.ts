@@ -9,13 +9,13 @@
  */
 import { reactive } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { interpolateUrl } from "../layers/dms-core/app/utils/url-interpolation";
 import { fetchClient } from "./fixtures/fetchClient";
 import type { CustomButton } from "../layers/dms-ui/app/composables/table-view/types/custom-button";
 import type { CustomRowAction } from "../layers/dms-ui/app/types/row-action";
 import type { ConfirmOptions } from "../layers/dms-ui/app/composables/confirm/types";
 import {
   mountActionTargets,
+  stubActionTargetsRuntime,
   unmountActionTargets,
 } from "./helpers/action-targets";
 import { defined } from "./helpers/defined";
@@ -55,28 +55,15 @@ beforeEach(() => {
   navigateDms.mockReset();
   toastAdd.mockReset();
   handleApiError.mockReset();
+  stubActionTargetsRuntime();
   vi.stubGlobal("navigateDms", navigateDms);
-  vi.stubGlobal("Color", { success: "success" });
-  vi.stubGlobal("HttpMethod", { post: "POST" });
   vi.stubGlobal("useToast", () => ({ add: toastAdd }));
-  vi.stubGlobal("useTranslation", () => ({
-    processI18n: (text: string) => text,
-    processApiMessage: (text: string) => text,
-  }));
-  vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
-  vi.stubGlobal("useModal", () => ({ open: vi.fn() }));
-  vi.stubGlobal("useDrawer", () => ({ open: vi.fn() }));
-  vi.stubGlobal("useExportJob", () => ({ runJob: vi.fn() }));
   vi.stubGlobal("useConfirm", () => ({
     confirm: async (options: ConfirmOptions) => {
       await options.onConfirm?.({});
       return true;
     },
   }));
-  vi.stubGlobal("useAuthFetch", () => ({
-    $authFetch: Object.assign(vi.fn(), { raw: vi.fn() }),
-  }));
-  vi.stubGlobal("interpolateUrl", interpolateUrl);
   vi.stubGlobal("useDmsRoute", () => route);
   vi.stubGlobal("findPageRoute", () => ({ params: { id: "q1" } }));
 });

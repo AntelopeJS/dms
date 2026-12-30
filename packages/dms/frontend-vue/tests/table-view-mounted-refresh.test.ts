@@ -13,7 +13,7 @@ import {
   answerPageTopics,
   startTableRealtime,
   stopTableRealtime,
-  publishTableEvent,
+  publishTableRowEvent,
 } from "./helpers/table-runtime";
 import { usePageLiveRefresh } from "../layers/dms-ui/app/composables/live/usePageLiveRefresh";
 import { usePreferences } from "../layers/dms-core/app/composables/user/usePreferences";
@@ -195,11 +195,7 @@ it.each(["table", "kanban"])(
     const host = await mount({ ...boardConfig, defaultDisplay: display });
     requests.length = 0;
     stage = "lost";
-    await publishTableEvent("tableview:row:/api/orders", false, {
-      type: "updated",
-      payload: { ids: ["r1"] },
-      ts: 1,
-    });
+    await publishTableRowEvent("tableview:row:/api/orders", "updated", ["r1"]);
     await settleTable();
     expect(requests).toEqual(
       expect.arrayContaining([
@@ -268,11 +264,7 @@ it("reads the list again on a row update that arrives while it loads", async () 
   holdList = true;
   await mount({ ...boardConfig, defaultDisplay: "table" });
   requests.length = 0;
-  await publishTableEvent("tableview:row:/api/orders", false, {
-    type: "updated",
-    payload: { ids: ["r1"] },
-    ts: 1,
-  });
+  await publishTableRowEvent("tableview:row:/api/orders", "updated", ["r1"]);
   await settleTable();
   expect(requests).toContain("/api/orders/list");
   releaseList();

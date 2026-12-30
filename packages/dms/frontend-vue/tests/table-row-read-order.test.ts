@@ -7,7 +7,7 @@ import {
   tableViewRuntime,
 } from "./helpers/table-view-runtime";
 import {
-  publishTableEvent,
+  publishTableRowEvent,
   startTableRealtime,
   stopTableRealtime,
 } from "./helpers/table-runtime";
@@ -58,12 +58,12 @@ const serve = (url: string, options?: { query?: { id?: string } }) => {
   return holdLists ? hold("list", answer) : Promise.resolve(answer);
 };
 
-const publish = async (type: string, ids: string[], flags = {}) => {
-  await publishTableEvent("tableview:row:/api/orders", false, {
-    type,
-    payload: { ids, ...flags },
-    ts: 1,
-  });
+const publish = async (
+  type: string,
+  ids: string[],
+  flags: { archived?: boolean } = {},
+) => {
+  await publishTableRowEvent("tableview:row:/api/orders", type, ids, flags);
   await settleTable();
 };
 

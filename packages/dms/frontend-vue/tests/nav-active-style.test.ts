@@ -9,7 +9,6 @@ import {
 } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { tv } from "../layers/dms-ui/app/entries/utils/tv";
-import { MENU_STATUS_TEXT_CLASSES } from "#dms-core/app/utils/menu";
 import type { DmsMenuItem } from "#dms-core/app/types/menu";
 import appConfig from "../layers/dms-layout/app/app.config";
 import CollapsedMenuItem from "../layers/dms-layout/app/components/navigation/CollapsedMenuItem.vue";
@@ -263,7 +262,6 @@ describe("the active item of the collapsed rail", () => {
 
   beforeEach(() => {
     vi.stubGlobal("computed", computed);
-    vi.stubGlobal("MENU_STATUS_TEXT_CLASSES", MENU_STATUS_TEXT_CLASSES);
     host = document.createElement("div");
     document.body.append(host);
   });

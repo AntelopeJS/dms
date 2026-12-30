@@ -1,12 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
-import { type Component, createSSRApp, defineComponent, h } from "vue";
-import { renderToString } from "vue/server-renderer";
-import { createI18n } from "vue-i18n";
-import en from "../layers/dms-layout/app/entries/i18n/locales/layout-en-GB.json";
-import fr from "../layers/dms-layout/app/entries/i18n/locales/layout-fr-FR.json";
+import { describe, expect, it } from "vitest";
+import type { Component } from "vue";
 import type { DmsBrandingLogo } from "../layers/dms-core/app/entries/shared/types/app-config";
 import { isString } from "../layers/dms-core/app/utils/type-check";
 import { defined } from "./helpers/defined";
+import { renderEmailTemplate } from "./helpers/email-render";
 
 interface EmailModule {
   default: Component;
@@ -24,29 +21,6 @@ const EMAIL_LOGOS: Partial<DmsBrandingLogo> = {
   default: { light: SVG_LOGO, dark: SVG_LOGO },
   email: { light: "/branding/email.png", dark: "/branding/email-dark.png" },
 };
-const ELEMENTS = {
-  EHtml: "html",
-  EHead: "head",
-  EBody: "body",
-  EContainer: "div",
-  ESection: "section",
-  EHeading: "h1",
-  EText: "p",
-  EButton: "a",
-  EImg: "img",
-  EHr: "hr",
-  EPreview: "span",
-};
-
-function element(tag: string) {
-  return defineComponent({
-    inheritAttrs: false,
-    setup:
-      (_, { attrs, slots }) =>
-      () =>
-        h(tag, { src: attrs.src }, slots.default?.()),
-  });
-}
 
 /** A path stands for `branding.logo.default.light`. */
 function brandingLogo(logo: string | Partial<DmsBrandingLogo>) {
@@ -66,32 +40,16 @@ const EMAIL_PROPS = {
   failedSources: ["media"],
 };
 
-async function renderEmail(
+function renderEmail(
   component: Component,
   logo: string | Partial<DmsBrandingLogo>,
   locale = "en",
 ): Promise<string> {
-  vi.stubGlobal("useDmsAppConfig", () => ({
-    branding: { logo: brandingLogo(logo) },
-  }));
-  vi.stubGlobal("useDmsRuntimeConfig", () => ({
-    public: { dms: { clientBaseUrl: PUBLIC_BASE } },
-  }));
-  const app = createSSRApp(component, EMAIL_PROPS);
-  app.use(
-    createI18n({
-      legacy: false,
-      locale,
-      fallbackLocale: "en",
-      messages: { en, fr },
-    }),
-  );
-  Object.entries(ELEMENTS).forEach(([name, tag]) =>
-    app.component(name, element(tag)),
-  );
-  const html = await renderToString(app);
-  vi.unstubAllGlobals();
-  return html;
+  return renderEmailTemplate(component, EMAIL_PROPS, {
+    locale,
+    appConfig: { branding: { logo: brandingLogo(logo) } },
+    runtimeConfig: { public: { dms: { clientBaseUrl: PUBLIC_BASE } } },
+  });
 }
 
 const templates = Object.entries(emailModules).map(

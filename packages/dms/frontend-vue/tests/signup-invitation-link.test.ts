@@ -10,6 +10,7 @@ import {
   ref,
   watchEffect,
   type App,
+  type Component,
 } from "vue";
 import { z } from "zod";
 import SignupPage from "../layers/dms-auth/app/custom-pages/auth/signup.vue";
@@ -73,24 +74,28 @@ function installRuntime() {
   }));
 }
 
-function mountSignup(query: typeof route.query) {
-  route.query = query;
-  app = createApp(SignupPage);
-  browserRuntime(app);
-  app.config.globalProperties.$t = (key: string) => key;
+function registerSignupComponents(target: App, form: Component = Passthrough) {
+  target.config.globalProperties.$t = (key: string) => key;
   for (const name of [
     "DmsCardPanel",
     "UIcon",
-    "UForm",
     "UFormField",
     "UInput",
     "DmsOAuthButtons",
     "DmsPasswordStrength",
     "DmsLink",
   ]) {
-    app.component(name, Passthrough);
+    target.component(name, Passthrough);
   }
-  app.component("UButton", LinkButton);
+  target.component("UForm", form);
+  target.component("UButton", LinkButton);
+}
+
+function mountSignup(query: typeof route.query) {
+  route.query = query;
+  app = createApp(SignupPage);
+  browserRuntime(app);
+  registerSignupComponents(app);
   app.mount(host);
 }
 
@@ -257,19 +262,7 @@ it("opens the homepage with no validation round, and checks the invitation no mo
   const openDashboard = vi.fn(async () => scopeTo("account-2"));
   vi.stubGlobal("usePostLoginRedirect", openDashboard);
   route.query = { token: "invite-token", email: "new@local.test" };
-  app.config.globalProperties.$t = (key: string) => key;
-  for (const name of [
-    "DmsCardPanel",
-    "UIcon",
-    "UFormField",
-    "UInput",
-    "DmsOAuthButtons",
-    "DmsPasswordStrength",
-    "DmsLink",
-  ])
-    app.component(name, Passthrough);
-  app.component("UForm", Form);
-  app.component("UButton", LinkButton);
+  registerSignupComponents(app, Form);
   app.mount(host);
   await settle();
   expect(authFetch).toHaveBeenCalledTimes(1);
@@ -296,21 +289,7 @@ it("opens the homepage with no validation round, and checks the invitation no mo
 it("renders a refused invitation's notice on the server, and the browser does not check it again", async () => {
   authFetch.mockRejectedValue(refusal("error.invite_revoked"));
   route.query = { token: "stale-token", email: "new@local.test" };
-  const register = (application: App) => {
-    application.config.globalProperties.$t = (key: string) => key;
-    for (const name of [
-      "DmsCardPanel",
-      "UIcon",
-      "UForm",
-      "UFormField",
-      "UInput",
-      "DmsOAuthButtons",
-      "DmsPasswordStrength",
-      "DmsLink",
-    ])
-      application.component(name, Passthrough);
-    application.component("UButton", LinkButton);
-  };
+  const register = (application: App) => registerSignupComponents(application);
   vi.stubEnv("SSR", true);
   const { html, payload } = await serverRender(SignupPage, register);
   vi.stubEnv("SSR", false);

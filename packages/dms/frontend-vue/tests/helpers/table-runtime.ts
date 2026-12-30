@@ -70,6 +70,24 @@ export async function publishTableEvent(
   await settleStream();
 }
 
+export interface TableRowEventFlags {
+  archived?: boolean;
+}
+
+/** Publishes a table row-change event envelope without settling the table. */
+export function publishTableRowEvent(
+  topic: string,
+  type: string,
+  ids: string[],
+  flags: TableRowEventFlags = {},
+) {
+  return publishTableEvent(topic, false, {
+    type,
+    payload: { ids, ...flags },
+    ts: 1,
+  });
+}
+
 export async function stopTableRealtime() {
   loggedIn.value = false;
   await settleStream();

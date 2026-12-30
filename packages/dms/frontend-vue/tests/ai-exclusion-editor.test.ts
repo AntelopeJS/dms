@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { type App, createApp, defineComponent, h, nextTick } from "vue";
+import { type App, createApp, defineComponent, h } from "vue";
 import { defined } from "./helpers/defined";
+import { flushTicks } from "./helpers/flush";
 
 const API = "/dms/pages/settings/workspace/ai-exclusions";
 
@@ -163,10 +164,7 @@ function stubComponents(target: App): void {
   target.component("UIcon", defineComponent({ setup: () => () => h("i") }));
 }
 
-async function flush(): Promise<void> {
-  for (let tick = 0; tick < 8; tick++) await nextTick();
-  await new Promise((resolve) => setTimeout(resolve, 0));
-}
+const flush = () => flushTicks(8);
 
 async function mountEditor(rowData?: { route: string }): Promise<void> {
   const { default: Editor } =

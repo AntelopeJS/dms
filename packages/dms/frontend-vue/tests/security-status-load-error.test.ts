@@ -1,15 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import {
-  computed,
-  createApp,
-  defineComponent,
-  h,
-  nextTick,
-  onMounted,
-  ref,
-  type App,
-} from "vue";
+import { createApp, defineComponent, h, nextTick, ref, type App } from "vue";
 import type DmsEmptyState from "../layers/dms-ui/app/components/empty-state/EmptyState.vue";
 import { browserRuntime, stubApiData } from "./helpers/api-data-runtime";
 import { installAuthSettingsRuntime } from "./helpers/auth-settings-runtime";
@@ -62,8 +53,6 @@ beforeEach(() => {
   installAuthSettingsRuntime();
   stubApiData(authFetch);
   authFetch.mockReset();
-  vi.stubGlobal("computed", computed);
-  vi.stubGlobal("onMounted", onMounted);
   vi.stubGlobal("useI18n", () => ({
     t: (key: string) => key,
     locale: ref("en"),
@@ -95,7 +84,6 @@ it("says a failed summary failed, with a retry, instead of loading forever", asy
     expect(host.textContent).toContain("dms.table.load_error_title"),
   );
   expect(host.querySelector("[data-group]")).toBeNull();
-  expect(host.textContent).toContain("dms.table.load_error_title");
 
   authFetch.mockClear();
   defined(host.querySelector("button")).click();

@@ -29,7 +29,6 @@ function mountDashboardSearch(): () => void {
   vi.stubGlobal("useTranslation", () => ({
     processI18n: (value: string) => value,
   }));
-  vi.stubGlobal("COMMAND_PALETTE_FUSE_OPTIONS", {});
   const search = createApp(DashboardSearch);
   search.component("UDashboardSearch", PaletteStub);
   search.component("UButton", Passthrough);

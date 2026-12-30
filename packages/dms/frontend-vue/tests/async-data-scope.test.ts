@@ -13,13 +13,13 @@ import {
   createSSRApp,
   defineComponent,
   h,
-  nextTick,
   type Ref,
   Suspense,
 } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dmsAppContext, emptyTranslations } from "./fixtures/dmsAppContext";
+import { flushTicks } from "./helpers/flush";
 import type { DmsFrontendRuntime } from "#dms/frontend-module";
 import { asyncDataScopeOf } from "../layers/dms-core/app/entries/utils/asyncDataScope";
 
@@ -61,10 +61,7 @@ async function start(
   });
 }
 
-async function settle(): Promise<void> {
-  await nextTick();
-  await new Promise((done) => setTimeout(done, 0));
-}
+const settle = () => flushTicks(1);
 
 beforeEach(async () => {
   handler.mockClear();

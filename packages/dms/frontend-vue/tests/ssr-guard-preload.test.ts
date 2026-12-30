@@ -31,7 +31,6 @@ for (const name of [
   vi.stubGlobal(name, engine[name]);
 }
 vi.stubGlobal("useDmsRuntimeConfig", () => ({ public: { dms: {} } }));
-vi.stubGlobal("useHomepage", () => "/home");
 
 const session = { loggedIn: { value: true } };
 vi.stubGlobal("useDmsUserSession", () => ({

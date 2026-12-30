@@ -7,19 +7,7 @@
  *
  * @packageDocumentation
  */
-import {
-  computed,
-  defineComponent,
-  h,
-  inject,
-  nextTick,
-  onScopeDispose,
-  ref,
-  shallowReactive,
-  Suspense,
-  watch,
-  type App,
-} from "vue";
+import { defineComponent, h, nextTick, ref, Suspense, type App } from "vue";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { hydrate, serverRender, stubApiData } from "./helpers/api-data-runtime";
 import { useFileReadUrls } from "../layers/dms-ui/app/composables/useFileReadUrls";
@@ -71,16 +59,8 @@ function register(app: App): void {
 
 beforeEach(async () => {
   installAuthSettingsRuntime();
-  vi.stubGlobal("computed", computed);
-  vi.stubGlobal("ref", ref);
-  vi.stubGlobal("watch", watch);
-  vi.stubGlobal("inject", inject);
-  vi.stubGlobal("onScopeDispose", onScopeDispose);
-  vi.stubGlobal("shallowReactive", shallowReactive);
   vi.stubGlobal("useTemplateRef", () => ref(null));
-  vi.stubGlobal("CONTENT_LANGUAGE_HEADER", "x-content-language");
   vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
-  vi.stubGlobal("useToast", () => ({ add: vi.fn() }));
   vi.stubGlobal("useTranslation", () => ({
     processApiMessage: (key: string) => key,
   }));
@@ -88,8 +68,6 @@ beforeEach(async () => {
     user: ref({ name: "Session name", email: "bea@example.test" }),
     refresh: async () => {},
   }));
-  vi.stubGlobal("useProfileAvatar", () => ({ upload: vi.fn() }));
-  vi.stubGlobal("useUploadWithProgress", () => ({}));
   vi.stubGlobal("useFileReadUrls", useFileReadUrls);
   stubApiData(authFetch);
 });

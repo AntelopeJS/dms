@@ -6,7 +6,6 @@ import {
   defineComponent,
   h,
   nextTick,
-  onMounted,
   ref,
   type App,
 } from "vue";
@@ -74,7 +73,6 @@ beforeEach(async () => {
   footerConfig = undefined;
   vi.stubGlobal("ref", ref);
   vi.stubGlobal("computed", computed);
-  vi.stubGlobal("onMounted", onMounted);
   vi.stubGlobal(
     "fetch",
     vi.fn(async () => ({ ok: false })),
@@ -102,8 +100,6 @@ beforeEach(async () => {
   const footerLinks =
     await import("../layers/dms-layout/app/composables/useFooterLinks");
   vi.stubGlobal("useFooterLinks", footerLinks.useFooterLinks);
-  vi.stubGlobal("registerFooterLink", footerLinks.registerFooterLink);
-  vi.stubGlobal("unregisterFooterLink", footerLinks.unregisterFooterLink);
 });
 
 afterEach(() => {

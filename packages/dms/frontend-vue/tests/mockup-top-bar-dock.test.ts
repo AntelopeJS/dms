@@ -5,7 +5,6 @@ import {
   defineComponent,
   h,
   nextTick,
-  onMounted,
   ref,
   type App,
   type Component,
@@ -22,6 +21,7 @@ import type {
   PreviewOutboundMessage,
 } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import { stubDmsState } from "./helpers/dms-state-stub";
+import { MOCKUP_UI_STUBS } from "./helpers/mockup-ui-stubs";
 import {
   HELP,
   INBOX,
@@ -51,11 +51,6 @@ const UButton: FunctionalComponent<{ icon?: string }> = (
     slots.default?.(),
   );
 UButton.props = ["icon"];
-
-/** Nuxt UI's tooltip as its trigger and the text it would show. */
-const UTooltip: FunctionalComponent<{ text?: string }> = (props, { slots }) =>
-  h("span", { "data-tooltip": props.text }, slots.default?.());
-UTooltip.props = ["text"];
 
 /** Nuxt UI's popover: a click on its trigger opens it (or reports it, when `open` is controlled), and its content is drawn only while open. */
 const UPopover = defineComponent({
@@ -94,7 +89,7 @@ const WidgetBody = defineComponent({
 function install(target: App): void {
   target.component("UIcon", UIcon);
   target.component("UButton", UButton);
-  target.component("UTooltip", UTooltip);
+  target.component("UTooltip", MOCKUP_UI_STUBS.UTooltip);
   target.component("UPopover", UPopover);
   target.component("UDashboardNavbar", UDashboardNavbar);
   target.component("UBreadcrumb", UBreadcrumb);
@@ -107,7 +102,6 @@ beforeEach(() => {
   state.set("dms-sidebar-collapsed", ref(false));
   for (const [name, value] of Object.entries({
     computed,
-    onMounted,
     useI18n: () => ({
       t: (key: string, params?: { label?: string }) =>
         params?.label === undefined ? key : `${key}(${params.label})`,

@@ -162,14 +162,15 @@ function clickedValue(state: boolean | "indeterminate"): boolean {
   return state === "indeterminate" ? true : !state;
 }
 
-/** The editor's toggle (`useRoleEditor.toggle`) with everything grantable. */
+/** The editor's toggle (`useRoleEditor.toggle`), defaulting to everything grantable. */
 function editorClick(
   index: PermissionIndex,
   selection: Set<string>,
   id: string,
+  canGrant: (id: string) => boolean = anyone,
 ): Set<string> {
   const checked = clickedValue(checkboxState(index, id, selection));
-  return clickPermission(index, selection, id, checked, anyone).selection;
+  return clickPermission(index, selection, id, checked, canGrant).selection;
 }
 
 /** Deterministic pseudo-random sequence (mulberry32). */

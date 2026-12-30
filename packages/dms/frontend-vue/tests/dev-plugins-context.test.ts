@@ -1,35 +1,17 @@
 // @vitest-environment jsdom
-import * as vue from "vue";
 import { computed, createApp } from "vue";
 import { createI18n } from "vue-i18n";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type {
-  DmsAppContext,
-  DmsFrontendModule,
-  DmsFrontendSdk,
-  DmsPluginSetup,
-} from "#dms/frontend-module";
+import type { DmsAppContext, DmsPluginSetup } from "#dms/frontend-module";
+import { setupDmsFrontendModule } from "./helpers/dms-frontend-setup";
 
 async function clientPlugins(): Promise<DmsPluginSetup[]> {
-  const engine = await import("#dms/frontend-module");
-  Object.entries({ ...vue, ...engine }).forEach(([name, value]) => {
-    vi.stubGlobal(name, value);
-  });
-  const { default: frontendModule } = await import("../dms.frontend");
   const registered: DmsPluginSetup[] = [];
-  const probe: DmsFrontendModule = {
-    async setup(sdk: DmsFrontendSdk) {
-      await frontendModule.setup({
-        ...sdk,
-        registerPlugin: (setup, options) => {
-          if (options?.clientOnly) registered.push(setup);
-        },
-      });
+  await setupDmsFrontendModule({
+    registerPlugin: (setup, options) => {
+      if (options?.clientOnly) registered.push(setup);
     },
-  };
-  await engine.setupFrontendModules([
-    { module: probe, options: { public: {} } },
-  ]);
+  });
   return registered;
 }
 

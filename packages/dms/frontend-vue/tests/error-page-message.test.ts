@@ -1,28 +1,15 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import {
-  computed,
-  createApp,
-  onMounted,
-  provide,
-  ref,
-  toRef,
-  type App,
-} from "vue";
+import { createApp, type App } from "vue";
 import ErrorPage from "../layers/dms-layout/app/error.vue";
 import { UButton } from "./helpers/mockup-ui-stubs";
-import {
-  PAGE_FILL_HEIGHT_CLASSES,
-  providePageFillHeight,
-} from "../layers/dms-layout/app/composables/layout/usePageFillHeight";
-
 import {
   HTTP_FORBIDDEN,
   HTTP_NOT_FOUND,
   HTTP_SERVICE_UNAVAILABLE,
-  HTTP_UNAUTHORIZED,
 } from "../layers/dms-core/app/utils/http-status";
 import { stubCopy } from "./helpers/clipboard-copy";
+import { installErrorPageRuntime } from "./helpers/error-page-runtime";
 import { Passthrough } from "./helpers/passthrough";
 
 const TECHNICAL_MESSAGE = "DMS backend request failed";
@@ -30,41 +17,6 @@ const TECHNICAL_MESSAGE = "DMS backend request failed";
 let app: App;
 let host: HTMLDivElement;
 let restoreCopy: (() => void) | undefined;
-
-function installRuntime() {
-  Object.entries({
-    computed,
-    ref,
-    onMounted,
-    provide,
-    toRef,
-    PAGE_FILL_HEIGHT_CLASSES,
-    providePageFillHeight,
-    HTTP_FORBIDDEN,
-    HTTP_NOT_FOUND,
-    HTTP_SERVICE_UNAVAILABLE,
-    HTTP_UNAUTHORIZED,
-  }).forEach(([key, value]) => vi.stubGlobal(key, value));
-  vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
-  vi.stubGlobal("useDmsRouter", () => ({ back: vi.fn() }));
-  vi.stubGlobal("useHomepage", () => "/");
-  vi.stubGlobal("useColorModePreference", () => ref("light"));
-  vi.stubGlobal("useForcedColorMode", () => ref(undefined));
-  vi.stubGlobal("useForcedColorModeReason", () => ref(undefined));
-  vi.stubGlobal("useDmsUserSession", () => ({ loggedIn: ref(false) }));
-  vi.stubGlobal("useUserLanguage", () => ({ changeLanguage: vi.fn() }));
-  vi.stubGlobal("useUniqueLocales", () => ({ uniqueLocales: ref([]) }));
-  vi.stubGlobal("useFooterLinks", () => ({ links: ref([]) }));
-  vi.stubGlobal("useTranslation", () => ({ processI18n: String }));
-  vi.stubGlobal("useDmsAppConfig", () => ({
-    branding: { footer: { localeSwitcher: false } },
-  }));
-  vi.stubGlobal("useSessionRecovery", () => ({
-    loggedIn: ref(true),
-    reconcileSession: vi.fn(),
-    redirectToAuth: vi.fn(),
-  }));
-}
 
 function mountError(statusCode: number, message = TECHNICAL_MESSAGE) {
   app = createApp(ErrorPage, {
@@ -81,7 +33,7 @@ function mountError(statusCode: number, message = TECHNICAL_MESSAGE) {
 }
 
 beforeEach(() => {
-  installRuntime();
+  installErrorPageRuntime();
   host = document.createElement("div");
 });
 afterEach(() => {

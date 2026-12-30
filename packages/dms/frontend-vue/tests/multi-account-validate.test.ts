@@ -108,7 +108,6 @@ describe("refreshSessionSurfaces", () => {
     const calls: string[] = [];
     vi.stubGlobal("useSiteLayout", () => ({
       resync: vi.fn(async () => calls.push("inertia reload")),
-      refresh: vi.fn(async () => calls.push("site layout fetch")),
     }));
     vi.stubGlobal("usePermissions", () => ({
       clear: () => calls.push("permissions cleared"),

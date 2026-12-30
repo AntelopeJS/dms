@@ -147,7 +147,6 @@ function registerUi(app: App) {
   );
   for (const name of [
     "UIcon",
-    "UBadge",
     "DmsIconWell",
     "DmsEyebrowLabel",
     "DmsKeyValueList",

@@ -7,7 +7,7 @@ import {
   tableViewRuntime,
 } from "./helpers/table-view-runtime";
 import {
-  publishTableEvent,
+  publishTableRowEvent,
   startTableRealtime,
   stopTableRealtime,
 } from "./helpers/table-runtime";
@@ -86,11 +86,7 @@ async function mountTasks() {
 }
 
 const publish = (type: string, ids: string[]) =>
-  publishTableEvent("tableview:row:/api/orders", false, {
-    type,
-    payload: { ids },
-    ts: 1,
-  });
+  publishTableRowEvent("tableview:row:/api/orders", type, ids);
 
 it("saves the row picked up when a colleague's row arrives above it during the drag (fails when the row now at its place moves)", async () => {
   const { pickUp, dropOn, order } = await mountTasks();

@@ -86,7 +86,6 @@ const settle = async (): Promise<void> => {
   }
 };
 
-const realFetch = globalThis.fetch;
 let loggedIn = ref(false);
 let server: FakeServer;
 let user: UserRealtimeApi;
@@ -142,7 +141,6 @@ beforeEach(async () => {
 afterEach(async () => {
   loggedIn.value = false;
   await settle();
-  globalThis.fetch = realFetch;
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
