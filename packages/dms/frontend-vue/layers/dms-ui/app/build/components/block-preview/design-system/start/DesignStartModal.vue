@@ -147,10 +147,7 @@ const summary = computed(() => {
         class="grid h-[min(40rem,calc(100dvh-13rem))] grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-5"
         :data-dms-design-start-modal="start ? startId(start) : ''"
       >
-        <div
-          class="flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto pe-1"
-          data-dms-design-start-source
-        >
+        <div class="flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto pe-1">
           <p class="text-muted text-xs">{{ t(`${K}.start_keeps`) }}</p>
           <DesignImportSource
             v-if="start?.kind === 'import'"
@@ -227,7 +224,6 @@ const summary = computed(() => {
           </div>
           <div
             class="bg-muted ring-default min-h-0 flex-1 overflow-y-auto rounded-lg p-3 ring"
-            data-dms-design-start-preview
           >
             <div class="w-240 origin-top-left" :style="{ zoom: 0.55 }">
               <DesignSpecimenBoard

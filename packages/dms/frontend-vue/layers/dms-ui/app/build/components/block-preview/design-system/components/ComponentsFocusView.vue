@@ -350,11 +350,7 @@ onMounted(async () => {
       :takes-focus="false"
       data-dms-focus-stage
     >
-      <div
-        ref="content"
-        class="relative flex w-max items-center gap-24 p-16"
-        data-dms-focus-content
-      >
+      <div ref="content" class="relative flex w-max items-center gap-24 p-16">
         <svg
           class="pointer-events-none absolute inset-0 size-full overflow-visible"
           aria-hidden="true"

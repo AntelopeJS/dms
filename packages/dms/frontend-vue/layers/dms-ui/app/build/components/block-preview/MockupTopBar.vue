@@ -76,7 +76,6 @@ const buildMenuItems = computed<DropdownMenuItem[][]>(() => [
     {
       label: t("dms.mockup.agent_copy_prompt"),
       icon: "i-ph-copy",
-      "data-dms-mockup-build-copy-prompt": "",
       onSelect: () => copy("build"),
     },
   ],
@@ -346,7 +345,6 @@ function onReselect(value: string | number): void {
         v-if="!isConnected"
         class="text-muted flex w-0 min-w-4 grow items-center gap-1.5 text-xs"
         :title="t('dms.mockup.disconnected')"
-        data-dms-mockup-disconnected
       >
         <UIcon
           name="i-ph-arrows-clockwise"

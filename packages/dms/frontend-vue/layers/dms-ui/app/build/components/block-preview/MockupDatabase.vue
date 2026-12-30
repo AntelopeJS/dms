@@ -145,7 +145,7 @@ const viewItems = computed(() => [
         <MockupDatabaseData
           v-model:table="table"
           :tables="database.tables.value"
-          :rows="database.rows.value"
+          :rows="database.entity.value?.rows"
         />
       </template>
     </div>

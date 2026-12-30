@@ -74,12 +74,7 @@ function onDragLeave(event: DragEvent): void {
   <p v-if="!rows.length" class="text-muted text-xs">
     {{ t("dms.mockup.layers_empty") }}
   </p>
-  <ul
-    v-else
-    class="space-y-0.5"
-    data-dms-mockup-layers
-    @dragleave="onDragLeave"
-  >
+  <ul v-else class="space-y-0.5" @dragleave="onDragLeave">
     <li v-for="row in rows" :key="row.pointer" class="relative">
       <DmsRowButton
         class="gap-1.5 rounded-md py-1 pe-2 text-sm"
@@ -111,7 +106,6 @@ function onDragLeave(event: DragEvent): void {
           v-if="row.heldBy"
           class="text-dimmed text-2xs ms-auto flex shrink-0 items-center gap-1"
           :title="t('dms.mockup.locked_by', { name: row.heldBy })"
-          data-dms-mockup-layer-holder
         >
           <UIcon name="i-ph-lock-simple" class="size-3" />
           {{ row.heldBy }}
@@ -122,7 +116,6 @@ function onDragLeave(event: DragEvent): void {
         class="bg-primary rounded-pill pointer-events-none absolute end-0 h-0.5"
         :class="zoneOf(row) === 'before' ? 'top-0' : 'bottom-0'"
         :style="{ insetInlineStart: indent(landingDepth(drop)) }"
-        data-dms-mockup-layer-line
       />
     </li>
   </ul>

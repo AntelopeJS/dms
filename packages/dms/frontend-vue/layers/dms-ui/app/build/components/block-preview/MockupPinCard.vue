@@ -142,10 +142,7 @@ onBeforeUnmount(() => {
       <p class="text-default text-sm break-words whitespace-pre-wrap">
         {{ note.text }}
       </p>
-      <span
-        class="text-muted flex items-center gap-1 text-xs"
-        :data-dms-mockup-pin-state="note.status"
-      >
+      <span class="text-muted flex items-center gap-1 text-xs">
         <UIcon
           :name="note.status === 'open' ? 'i-ph-circle' : 'i-ph-check-bold'"
           class="size-3.5"

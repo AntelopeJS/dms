@@ -10,7 +10,7 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <section class="space-y-2" data-dms-mockup-issues>
+  <section class="space-y-2">
     <h2 class="text-highlighted text-sm font-semibold">
       {{ t("dms.mockup.issues", { count: issues.length }) }}
     </h2>

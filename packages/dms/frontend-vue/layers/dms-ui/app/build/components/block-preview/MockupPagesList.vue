@@ -140,7 +140,7 @@ function buildOf(page: MockupSpecPage): MockupPageBuild | undefined {
 </script>
 
 <template>
-  <div class="space-y-3" data-dms-mockup-pages @dragend="editing.endDrag">
+  <div class="space-y-3" @dragend="editing.endDrag">
     <section
       v-for="(section, index) in sections"
       :key="section.category?.id ?? ''"
@@ -158,7 +158,6 @@ function buildOf(page: MockupSpecPage): MockupPageBuild | undefined {
         v-if="section.category || hasCategories"
         class="group flex min-h-7 items-center gap-1 pe-1"
         :draggable="!!section.category"
-        :data-dms-mockup-section-header="section.category?.id ?? ''"
         @dragstart="
           section.category &&
           editing.startSectionDrag($event, section.category.id)
@@ -206,7 +205,6 @@ function buildOf(page: MockupSpecPage): MockupPageBuild | undefined {
               variant="ghost"
               icon="i-ph-dots-three"
               :aria-label="t('dms.mockup.section_actions')"
-              data-dms-mockup-section-menu
             />
           </UDropdownMenu>
           <UButton
@@ -215,7 +213,6 @@ function buildOf(page: MockupSpecPage): MockupPageBuild | undefined {
             variant="ghost"
             icon="i-ph-plus"
             :aria-label="t('dms.mockup.add_page')"
-            :data-dms-mockup-section-add-page="section.category?.id ?? ''"
             @click="editing.addPage(section.category?.id)"
           />
         </template>
@@ -242,6 +239,7 @@ function buildOf(page: MockupSpecPage): MockupPageBuild | undefined {
         <li
           v-for="(page, at) in section.pages"
           :key="page.id"
+          class="space-y-0.5"
           draggable="true"
           @dragstart="editing.startPageDrag($event, page.id)"
           @dragover.stop="editing.overPage($event, index, at)"
@@ -252,14 +250,30 @@ function buildOf(page: MockupSpecPage): MockupPageBuild | undefined {
             data-dms-mockup-page-drop
           />
           <div
+            v-for="entry in [
+              { page, depth: 0 },
+              ...forest.descendants(page.id),
+            ]"
+            :key="entry.page.id"
             class="group flex items-center gap-1 rounded-md pe-1"
             :class="
-              page.id === current ? 'bg-elevated' : 'hover:bg-elevated/60'
+              entry.page.id === current ? 'bg-elevated' : 'hover:bg-elevated/60'
             "
-            :data-dms-mockup-page-row="page.id"
+            :style="
+              entry.depth
+                ? { paddingInlineStart: `${entry.depth * 0.75}rem` }
+                : undefined
+            "
+            :data-dms-mockup-page-row="entry.page.id"
+            :data-dms-mockup-page-parent="entry.depth ? page.id : undefined"
           >
+            <UIcon
+              v-if="entry.depth"
+              name="i-ph-arrow-elbow-down-right"
+              class="text-dimmed size-3.5 shrink-0"
+            />
             <UInput
-              v-if="renaming === page.id"
+              v-if="renaming === entry.page.id"
               v-model="draft"
               size="xs"
               class="min-w-0 flex-1"
@@ -271,49 +285,53 @@ function buildOf(page: MockupSpecPage): MockupPageBuild | undefined {
             />
             <DmsRowButton
               v-else
-              class="text-default block w-auto min-w-0 flex-1 truncate px-2 py-1.5 text-sm hover:bg-transparent"
-              :aria-current="page.id === current ? 'page' : undefined"
-              @click="emit('open', page.id)"
-              @dblclick="startRename(page)"
+              class="text-default block w-auto min-w-0 flex-1 truncate py-1.5 text-sm hover:bg-transparent"
+              :class="entry.depth ? 'px-1' : 'px-2'"
+              :aria-current="entry.page.id === current ? 'page' : undefined"
+              @click="emit('open', entry.page.id)"
+              @dblclick="startRename(entry.page)"
             >
               <span class="flex min-w-0 items-center">
-                <span class="truncate">{{ titleOf(page) }}</span>
-                <MockupBuiltIcon :build="buildOf(page)" class="ms-1.5" />
-                <span
-                  v-if="page.id === home"
-                  class="text-dimmed ms-1 shrink-0 text-xs"
-                >
-                  {{ t("dms.mockup.page_home") }}
-                </span>
-                <span
-                  v-if="specPagePlace(page).module"
-                  class="text-dimmed ms-1 inline-flex items-center gap-0.5 text-xs"
-                  :title="t('dms.mockup.store_owner_only')"
-                  data-dms-mockup-page-module
-                >
-                  <code>/modules/{{ specPagePlace(page).module }}</code>
-                  <UIcon name="i-ph-lock-simple" class="size-3" />
-                </span>
-                <code
-                  v-if="specPagePlace(page).extends"
-                  class="text-dimmed ms-1 truncate text-xs"
-                  data-dms-mockup-page-target
-                >
-                  {{
-                    t("dms.mockup.overview_extends", {
-                      target: specPagePlace(page).extends,
-                    })
-                  }}
-                </code>
+                <span class="truncate">{{ titleOf(entry.page) }}</span>
+                <MockupBuiltIcon :build="buildOf(entry.page)" class="ms-1.5" />
+                <template v-if="!entry.depth">
+                  <span
+                    v-if="entry.page.id === home"
+                    class="text-dimmed ms-1 shrink-0 text-xs"
+                  >
+                    {{ t("dms.mockup.page_home") }}
+                  </span>
+                  <span
+                    v-if="specPagePlace(entry.page).module"
+                    class="text-dimmed ms-1 inline-flex items-center gap-0.5 text-xs"
+                    :title="t('dms.mockup.store_owner_only')"
+                  >
+                    <code>/modules/{{ specPagePlace(entry.page).module }}</code>
+                    <UIcon name="i-ph-lock-simple" class="size-3" />
+                  </span>
+                  <code
+                    v-if="specPagePlace(entry.page).extends"
+                    class="text-dimmed ms-1 truncate text-xs"
+                  >
+                    {{
+                      t("dms.mockup.overview_extends", {
+                        target: specPagePlace(entry.page).extends,
+                      })
+                    }}
+                  </code>
+                </template>
                 <UIcon
-                  v-if="isHiddenPage(page)"
+                  v-if="isHiddenPage(entry.page)"
                   name="i-ph-eye-slash"
                   class="text-dimmed ms-1 size-3.5 shrink-0"
                   :aria-label="t('dms.mockup.page_hidden')"
                   data-dms-mockup-page-hidden
                 />
               </span>
-              <MockupPageLayoutLabel :layout="page.layout" class="block" />
+              <MockupPageLayoutLabel
+                :layout="entry.page.layout"
+                class="block"
+              />
             </DmsRowButton>
             <UButton
               size="xs"
@@ -321,109 +339,42 @@ function buildOf(page: MockupSpecPage): MockupPageBuild | undefined {
               variant="ghost"
               icon="i-ph-pencil-simple"
               :aria-label="t('dms.mockup.page_rename')"
-              @click="startRename(page)"
+              @click="startRename(entry.page)"
             />
-            <UButton
-              size="xs"
-              color="neutral"
-              variant="ghost"
-              icon="i-ph-arrow-up"
-              :disabled="at === 0"
-              :aria-label="t('dms.mockup.move_up')"
-              @click="move(page.id, section.category?.id ?? null, at - 1)"
-            />
-            <UButton
-              size="xs"
-              color="neutral"
-              variant="ghost"
-              icon="i-ph-arrow-down"
-              :disabled="at === section.pages.length - 1"
-              :aria-label="t('dms.mockup.move_down')"
-              @click="move(page.id, section.category?.id ?? null, at + 1)"
-            />
+            <template v-if="!entry.depth">
+              <UButton
+                size="xs"
+                color="neutral"
+                variant="ghost"
+                icon="i-ph-arrow-up"
+                :disabled="at === 0"
+                :aria-label="t('dms.mockup.move_up')"
+                @click="
+                  move(entry.page.id, section.category?.id ?? null, at - 1)
+                "
+              />
+              <UButton
+                size="xs"
+                color="neutral"
+                variant="ghost"
+                icon="i-ph-arrow-down"
+                :disabled="at === section.pages.length - 1"
+                :aria-label="t('dms.mockup.move_down')"
+                @click="
+                  move(entry.page.id, section.category?.id ?? null, at + 1)
+                "
+              />
+            </template>
             <UButton
               size="xs"
               color="neutral"
               variant="ghost"
               icon="i-ph-trash"
-              :disabled="isLast"
+              :disabled="!entry.depth && isLast"
               :aria-label="t('dms.mockup.page_remove')"
-              @click="removePage(page)"
+              @click="removePage(entry.page)"
             />
           </div>
-          <ul class="space-y-0.5">
-            <li
-              v-for="child in forest.descendants(page.id)"
-              :key="child.page.id"
-              class="group flex items-center gap-1 rounded-md pe-1"
-              :class="
-                child.page.id === current
-                  ? 'bg-elevated'
-                  : 'hover:bg-elevated/60'
-              "
-              :style="{ paddingInlineStart: `${child.depth * 0.75}rem` }"
-              :data-dms-mockup-page-row="child.page.id"
-              :data-dms-mockup-page-parent="page.id"
-            >
-              <UIcon
-                name="i-ph-arrow-elbow-down-right"
-                class="text-dimmed size-3.5 shrink-0"
-              />
-              <UInput
-                v-if="renaming === child.page.id"
-                v-model="draft"
-                size="xs"
-                class="min-w-0 flex-1"
-                autofocus
-                :aria-label="t('dms.mockup.page_title')"
-                @keydown.enter.prevent="commitRename"
-                @keydown.esc.prevent="renaming = undefined"
-                @blur="commitRename"
-              />
-              <DmsRowButton
-                v-else
-                class="text-default block w-auto min-w-0 flex-1 truncate px-1 py-1.5 text-sm hover:bg-transparent"
-                :aria-current="child.page.id === current ? 'page' : undefined"
-                @click="emit('open', child.page.id)"
-                @dblclick="startRename(child.page)"
-              >
-                <span class="flex min-w-0 items-center">
-                  <span class="truncate">{{ titleOf(child.page) }}</span>
-                  <MockupBuiltIcon
-                    :build="buildOf(child.page)"
-                    class="ms-1.5"
-                  />
-                  <UIcon
-                    v-if="isHiddenPage(child.page)"
-                    name="i-ph-eye-slash"
-                    class="text-dimmed ms-1 size-3.5 shrink-0"
-                    :aria-label="t('dms.mockup.page_hidden')"
-                    data-dms-mockup-page-hidden
-                  />
-                </span>
-                <MockupPageLayoutLabel
-                  :layout="child.page.layout"
-                  class="block"
-                />
-              </DmsRowButton>
-              <UButton
-                size="xs"
-                color="neutral"
-                variant="ghost"
-                icon="i-ph-pencil-simple"
-                :aria-label="t('dms.mockup.page_rename')"
-                @click="startRename(child.page)"
-              />
-              <UButton
-                size="xs"
-                color="neutral"
-                variant="ghost"
-                icon="i-ph-trash"
-                :aria-label="t('dms.mockup.page_remove')"
-                @click="removePage(child.page)"
-              />
-            </li>
-          </ul>
         </li>
         <li
           v-if="isPageDropAt(index, section.pages.length)"
@@ -443,7 +394,6 @@ function buildOf(page: MockupSpecPage): MockupPageBuild | undefined {
         color="neutral"
         variant="ghost"
         icon="i-ph-plus"
-        data-dms-mockup-add-page
         @click="editing.addPage()"
       >
         {{ t("dms.mockup.add_page") }}

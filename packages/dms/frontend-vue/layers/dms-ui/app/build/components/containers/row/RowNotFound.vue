@@ -28,7 +28,6 @@ const actions = computed(() => [
 
 <template>
   <DmsEmptyState
-    data-dms-row-not-found
     variant="no-result"
     :title="title"
     :description="description"

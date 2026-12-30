@@ -67,7 +67,6 @@ const outcome = computed(() => {
           variant="subtle"
           icon="i-ph-warning"
           :title="t('dms.mockup.customer_import.missing')"
-          data-dms-mockup-customer-import-missing
         >
           <template #description>
             <ul class="flex flex-col gap-1">
@@ -102,12 +101,7 @@ const outcome = computed(() => {
           <UIcon name="i-ph-file-arrow-down" class="text-muted size-4" />
           {{ t("dms.mockup.customer_import.drop") }}
         </DmsDropZone>
-        <p
-          v-if="comments.length"
-          class="text-default text-sm"
-          role="status"
-          data-dms-mockup-customer-import-found
-        >
+        <p v-if="comments.length" class="text-default text-sm" role="status">
           {{
             t(
               "dms.mockup.customer_import.found",

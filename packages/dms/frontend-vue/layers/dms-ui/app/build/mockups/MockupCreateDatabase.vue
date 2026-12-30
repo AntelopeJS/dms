@@ -222,12 +222,7 @@ function toggle(relation: string, isTicked: boolean): void {
         </UButton>
       </template>
 
-      <p
-        v-else-if="busy"
-        role="status"
-        class="text-muted text-sm"
-        data-dms-mockup-new-database-busy
-      >
+      <p v-else-if="busy" role="status" class="text-muted text-sm">
         {{ busy }}
       </p>
 

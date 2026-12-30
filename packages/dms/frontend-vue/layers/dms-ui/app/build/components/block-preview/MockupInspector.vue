@@ -229,18 +229,6 @@ function setOption(key: string, value: JsonValue | undefined): void {
           >
             {{ t("dms.mockup.replace_block") }}
           </UButton>
-          <UButton
-            v-if="section"
-            color="neutral"
-            variant="outline"
-            icon="i-ph-cube"
-            block
-            :disabled="!!lockedBy"
-            data-dms-mockup-convert-open
-            @click="emit('convert', selection)"
-          >
-            {{ t("dms.mockup.convert_component") }}
-          </UButton>
         </div>
         <p
           v-if="component"
@@ -304,19 +292,20 @@ function setOption(key: string, value: JsonValue | undefined): void {
           :disabled="!!lockedBy"
           @update="setOption"
         />
-        <UButton
-          v-if="section"
-          color="neutral"
-          variant="outline"
-          icon="i-ph-cube"
-          block
-          :disabled="!!lockedBy"
-          data-dms-mockup-convert-open
-          @click="emit('convert', selection)"
-        >
-          {{ t("dms.mockup.convert_component") }}
-        </UButton>
       </template>
+
+      <UButton
+        v-if="section"
+        color="neutral"
+        variant="outline"
+        icon="i-ph-cube"
+        block
+        :disabled="!!lockedBy"
+        data-dms-mockup-convert-open
+        @click="emit('convert', selection)"
+      >
+        {{ t("dms.mockup.convert_component") }}
+      </UButton>
     </div>
 
     <template v-else>

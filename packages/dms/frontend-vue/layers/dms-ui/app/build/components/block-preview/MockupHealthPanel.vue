@@ -132,7 +132,6 @@ function message(finding: HealthFinding): string {
             <p
               v-if="finding.kind === 'spec-warning' && finding.fix"
               class="text-muted mt-0.5 text-xs break-words"
-              data-dms-health-fix
             >
               {{ t("dms.mockup.warning_fix", { fix: finding.fix }) }}
             </p>

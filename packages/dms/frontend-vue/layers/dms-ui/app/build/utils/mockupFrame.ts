@@ -2,7 +2,6 @@ import { textDigest } from "../../../../dms-core/app/utils/textDigest";
 import {
   isPreviewTheme,
   type PreviewNode,
-  type PreviewSketch,
   type PreviewTheme,
 } from "./blockPreview";
 import {
@@ -16,11 +15,6 @@ import type {
   PreviewDockWidget,
   PreviewTopBarAction,
 } from "./blockPreviewNavigation";
-import type {
-  MockupDockWidgetState,
-  MockupPopoverState,
-  MockupTopBarActionState,
-} from "./mockupChrome";
 import type {
   MockupCategory,
   MockupModule,
@@ -111,9 +105,9 @@ export interface MockupNavigationSource {
   /** Sketches the spec adds among the sidebar's widgets. */
   widgets?: readonly MockupSidebarWidget[];
   /** Buttons the spec adds to the top bar, after the real header actions. */
-  topBarActions?: readonly MockupTopBarActionState[];
+  topBarActions?: readonly PreviewTopBarAction[];
   /** Chips the spec adds to the dock, after the real app widgets. */
-  dockWidgets?: readonly MockupDockWidgetState[];
+  dockWidgets?: readonly PreviewDockWidget[];
   /** The mockup's modules, installed or to install: the Modules button counts them and the store lists them. */
   modules?: readonly MockupModule[];
   /** The catalog modules the mockup lacks: the sidebar, the top bar and the dock draw nothing of theirs. */
@@ -131,36 +125,6 @@ export type MockupSidebarExtras = Pick<
   MockupNavigationSource,
   "widgets" | "workspace" | "topBarActions" | "dockWidgets"
 >;
-
-function chromeSketch(sketch: MockupPopoverState): PreviewSketch {
-  return {
-    html: sketch.html,
-    height: sketch.height,
-    ...(sketch.css !== undefined && { css: sketch.css }),
-  };
-}
-
-function topBarAction(action: MockupTopBarActionState): PreviewTopBarAction {
-  return {
-    id: action.id,
-    icon: action.icon,
-    label: action.label,
-    ...(action.badge !== undefined && { badge: action.badge }),
-    ...(action.page !== undefined && { page: action.page }),
-    ...(action.popover && { popover: chromeSketch(action.popover) }),
-  };
-}
-
-function dockWidget(widget: MockupDockWidgetState): PreviewDockWidget {
-  return {
-    ...chromeSketch(widget),
-    id: widget.id,
-    icon: widget.icon,
-    label: widget.label,
-    ...(widget.badge !== undefined && { badge: widget.badge }),
-    ...(widget.popover && { popover: chromeSketch(widget.popover) }),
-  };
-}
 
 function sidebarWidget(widget: MockupSidebarWidget): PreviewSidebarWidget {
   return {
@@ -263,11 +227,11 @@ export function sidebarExtras(
       }),
     ...(source.topBarActions &&
       source.topBarActions.length > 0 && {
-        topBarActions: source.topBarActions.map(topBarAction),
+        topBarActions: [...source.topBarActions],
       }),
     ...(source.dockWidgets &&
       source.dockWidgets.length > 0 && {
-        dockWidgets: source.dockWidgets.map(dockWidget),
+        dockWidgets: [...source.dockWidgets],
       }),
     ...(source.workspace && { workspace: source.workspace }),
   };

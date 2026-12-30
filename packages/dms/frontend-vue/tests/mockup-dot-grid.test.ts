@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
-import { createApp, h, nextTick, type App } from "vue";
+import { nextTick } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import FlowCanvas from "../layers/dms-ui/app/components/flow-canvas/FlowCanvas.vue";
+import {
+  mountFlowCanvas,
+  type MountedFlowCanvas,
+} from "./helpers/canvas-input-engines";
 import { defined } from "./helpers/defined";
 import { styleLayers, worldDots } from "./helpers/dot-grid";
 import {
@@ -14,13 +17,13 @@ import {
 import { mountOverviewViewer, overviewDriver } from "./helpers/mockup-overview";
 
 let viewer: MountedViewer | undefined;
-let flowApp: App | undefined;
+let flow: MountedFlowCanvas | undefined;
 
 afterEach(() => {
   viewer?.unmount();
   viewer = undefined;
-  flowApp?.unmount();
-  flowApp = undefined;
+  flow?.harness.unmount();
+  flow = undefined;
   document.body.replaceChildren();
   vi.unstubAllGlobals();
 });
@@ -103,24 +106,11 @@ describe("one grid for the flow canvas and the viewer", () => {
     stubMockupRuntime();
     viewer = await mountViewer();
     const flat = find("[data-dms-mockup-canvas]").style;
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        observe() {}
-        unobserve() {}
-        disconnect() {}
-      },
-    );
-    flowApp = createApp({
-      render: () => h(FlowCanvas, { controls: false, fitViewOnInit: false }),
+    flow = await mountFlowCanvas({
+      props: { controls: false, fitViewOnInit: false },
     });
-    flowApp.config.globalProperties.$t = (key: string) => key;
-    const container = document.createElement("div");
-    document.body.append(container);
-    flowApp.mount(container);
-    await nextTick();
 
-    const pattern = defined(container.querySelector("pattern"));
+    const pattern = defined(flow.host.querySelector("pattern"));
     const circle = defined(pattern.querySelector("circle"));
     const dot = tileDot(flat);
 

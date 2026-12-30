@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { downloadFile } from "#dms-core/app/utils/downloadFile";
+import { downloadBlob } from "#dms-core/app/utils/downloadFile";
 import type { DesignSystem } from "../../../composables/block-preview/useDesignSystem";
 import { detach } from "../../../composables/detach";
 import {
@@ -25,12 +25,7 @@ async function save(format: DesignExportFormat): Promise<void> {
   const brand = brandName(props.design.snapshot.value?.document);
   const file = exportFile(files, format, brand);
   if (!file) return;
-  const url = URL.createObjectURL(new Blob([file.text], { type: file.type }));
-  try {
-    downloadFile(url, file.name);
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+  downloadBlob(new Blob([file.text], { type: file.type }), file.name);
 }
 
 const items = computed(() =>

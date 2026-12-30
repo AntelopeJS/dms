@@ -202,7 +202,7 @@ watch(props.tuning.revision, () => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-2" data-dms-tuner-sizing>
+  <div class="flex flex-col gap-2">
     <div class="flex h-6 items-center justify-between">
       <h3 class="text-highlighted text-xs font-semibold">
         {{ t(`${K}.shape`) }}
@@ -240,11 +240,7 @@ watch(props.tuning.revision, () => {
         :reach="inherited.spacing.short"
         @jump="inherited.spacing && emit('reach', inherited.spacing.id)"
       />
-      <p
-        v-if="isIconOnly"
-        class="text-dimmed text-2xs"
-        data-dms-tuner-icon-only
-      >
+      <p v-if="isIconOnly" class="text-dimmed text-2xs">
         {{ t(`${K}.icon_only`) }}
       </p>
       <TunerPad

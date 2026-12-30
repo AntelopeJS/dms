@@ -9,7 +9,7 @@ import type {
 } from "../../../../composables/containers/types";
 import ContainerSkeleton from "../ContainerSkeleton.vue";
 import { CLOSING_OVERLAY_CLASS } from "../constants";
-import { DMS_CONTAINER_KEY } from "../../../composables/containers/context";
+import { useContainerClosing } from "../../../composables/containers/useContainerClosing";
 
 interface DynamicModalProps {
   title: string;
@@ -34,8 +34,6 @@ const props = withDefaults(defineProps<DynamicModalProps>(), {
   color: "primary",
 });
 const emit = defineEmits<DynamicModalEmits>();
-
-provide("dmsFormContainer", true);
 
 const SIZE_ORDER: ModalSize[] = [
   "sm",
@@ -77,59 +75,22 @@ const modalUi = computed(() => ({
   body: "[--dms-form-foot-pb:1.25rem] [--dms-form-foot-px:1.25rem]",
 }));
 
-const { executeGuards, clearGuards } = useLeaveGuard();
-
 const isOpen = defineModel<boolean>("open", { default: true });
 
 const contentProps = computed(() => ({
   disableOutsidePointerEvents: isOpen.value,
 }));
-const isContentLoading = ref(true);
-let closePromise: Promise<void> | null = null;
-
-async function tryClose() {
-  if (isContentLoading.value) return;
-  if (closePromise) return;
-
-  closePromise = (async () => {
-    const canClose = await executeGuards(props.containerId);
-    if (!canClose) {
-      return;
-    }
-    clearGuards(props.containerId);
-    isOpen.value = false;
-    emit("close");
-  })();
-
-  await closePromise;
-  closePromise = null;
-}
-
-provide(DMS_CONTAINER_KEY, { id: props.containerId, close: tryClose, isOpen });
-
-const route = useDmsRoute();
-watch(
-  () => route.path,
-  () => {
-    clearGuards(props.containerId);
-    isOpen.value = false;
-    emit("close");
-  },
-);
-
-function handleSuccess(result?: Parameters<ContainerInstance["close"]>[0]) {
-  clearGuards(props.containerId);
-  isOpen.value = false;
-  emit("close", result);
-}
-
-function onContentPending() {
-  isContentLoading.value = true;
-}
-
-function onContentResolve() {
-  isContentLoading.value = false;
-}
+const {
+  isContentLoading,
+  tryClose,
+  handleSuccess,
+  onContentPending,
+  onContentResolve,
+} = useContainerClosing({
+  containerId: () => props.containerId,
+  isOpen,
+  onClose: (result) => emit("close", result),
+});
 
 const { t } = useI18n();
 </script>

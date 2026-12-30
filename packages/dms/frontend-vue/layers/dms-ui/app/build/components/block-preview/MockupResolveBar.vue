@@ -26,7 +26,6 @@ const menuItems = computed<DropdownMenuItem[][]>(() => [
     {
       label: t("dms.mockup.agent_copy_prompt"),
       icon: "i-ph-copy",
-      "data-dms-mockup-resolve-copy-prompt": "",
       onSelect: () => emit("copyPrompt"),
     },
   ],
@@ -46,7 +45,7 @@ const label = computed(() => {
     class="border-default bg-default rounded-pill border-thin flex items-center gap-3 py-1.5 ps-4 pe-1.5 text-sm shadow-lg"
     data-dms-mockup-resolve-bar
   >
-    <span class="text-default" data-dms-mockup-open-count>
+    <span class="text-default">
       {{ t("dms.mockup.open_comments", { count }, count) }}
     </span>
     <div class="flex items-center">
@@ -68,7 +67,6 @@ const label = computed(() => {
           class="border-inverted/30 rounded-e-pill border-s-thin rounded-s-none"
           icon="i-ph-caret-up"
           :aria-label="t('dms.mockup.agent_copy_prompt')"
-          data-dms-mockup-resolve-menu
         />
       </UDropdownMenu>
     </div>

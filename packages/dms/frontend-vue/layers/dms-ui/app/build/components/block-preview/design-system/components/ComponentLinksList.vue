@@ -40,14 +40,13 @@ const rows = computed(() =>
 </script>
 
 <template>
-  <section class="flex flex-col gap-1.5" data-dms-component-links-list>
+  <section class="flex flex-col gap-1.5">
     <h3 class="text-muted text-xs font-medium">{{ title }}</h3>
     <div class="-mx-2 flex flex-col">
       <DmsRowButton
         v-for="{ card, reach } in rows"
         :key="card.id"
         class="focus-visible:bg-elevated group/link w-auto gap-2.5 rounded-lg px-2 py-1.5"
-        :data-dms-component-link-to="card.id"
         @click="emit('go', card.id)"
       >
         <span

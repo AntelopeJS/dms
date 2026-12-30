@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, type VNode, watch } from "vue";
+import { computed, onBeforeUnmount, type VNode, watch } from "vue";
 import type {
   DrawerLayout,
   DrawerSide,
 } from "../../composables/block-preview/useDrawerLayout";
+import { useResizableSize } from "../../composables/containers/useResizableSize";
 import type { MockupShortcutId } from "../../utils/mockupShortcuts";
 import MockupShortcutTip from "./MockupShortcutTip.vue";
 
@@ -40,9 +41,6 @@ defineSlots<{
   default: () => VNode[];
 }>();
 
-const WIDTH_STEP = 16;
-const isDragging = ref(false);
-let endDrag: (() => void) | undefined;
 const collapsed = computed(() => props.layout.collapsed.value);
 /** Toward the canvas while folded, the way the panel folds while open. */
 const caret = computed(() =>
@@ -50,10 +48,20 @@ const caret = computed(() =>
     ? "i-ph-caret-right"
     : "i-ph-caret-left",
 );
-/** A drag or an arrow toward the canvas widens the drawer. */
-const outward = computed(() => (props.side === "left" ? 1 : -1));
 
-function capture(edge: HTMLElement, pointerId: number): void {
+const { isDragging, startDrag, drag, endDrag, resizeFromKey } =
+  useResizableSize({
+    side: props.side,
+    bounds: () => ({
+      defaultSize: props.layout.bounds.initial,
+      minSize: props.layout.bounds.min,
+      maxSize: props.layout.bounds.max,
+    }),
+    storage: props.layout.storage,
+    liveSize: props.layout.liveSize,
+  });
+
+function capturePointer(edge: HTMLElement, pointerId: number): void {
   try {
     edge.setPointerCapture(pointerId);
   } catch {
@@ -61,47 +69,15 @@ function capture(edge: HTMLElement, pointerId: number): void {
   }
 }
 
-function drag(event: PointerEvent): void {
+function startHandleDrag(event: PointerEvent): void {
   const edge = event.currentTarget;
   if (!(edge instanceof HTMLElement)) return;
-  capture(edge, event.pointerId);
-  isDragging.value = true;
-  const { layout } = props;
-  const start = { x: event.clientX, width: layout.width.value };
-  const move = (next: PointerEvent) =>
-    layout.resize(
-      start.width + outward.value * (next.clientX - start.x),
-      false,
-    );
-  const stop = () => {
-    endDrag = undefined;
-    isDragging.value = false;
-    layout.resize(layout.width.value, true);
-    edge.removeEventListener("pointermove", move);
-    edge.removeEventListener("pointerup", stop);
-    edge.removeEventListener("pointercancel", stop);
-  };
-  endDrag = stop;
-  edge.addEventListener("pointermove", move);
-  edge.addEventListener("pointerup", stop);
-  edge.addEventListener("pointercancel", stop);
+  capturePointer(edge, event.pointerId);
+  startDrag(event, props.layout.width.value);
 }
 
-watch(collapsed, () => endDrag?.());
-onBeforeUnmount(() => endDrag?.());
-
-function nudge(event: KeyboardEvent): void {
-  const toward = new Map([
-    ["ArrowRight", 1],
-    ["ArrowLeft", -1],
-  ]).get(event.key);
-  if (toward === undefined) return;
-  event.preventDefault();
-  props.layout.resize(
-    props.layout.width.value + toward * outward.value * WIDTH_STEP,
-    true,
-  );
-}
+watch(collapsed, () => endDrag());
+onBeforeUnmount(() => endDrag());
 </script>
 
 <template>
@@ -173,14 +149,17 @@ function nudge(event: KeyboardEvent): void {
       :aria-valuemax="layout.bounds.max"
       tabindex="0"
       data-dms-drawer-resize
-      @pointerdown="drag"
-      @keydown="nudge"
+      @pointerdown="startHandleDrag"
+      @pointermove="drag"
+      @pointerup="endDrag"
+      @pointercancel="endDrag"
+      @lostpointercapture="endDrag"
+      @keydown="resizeFromKey"
     >
       <span
         aria-hidden="true"
         class="group-hover/handle:bg-primary group-focus-visible/handle:bg-primary absolute inset-y-0 start-1/2 w-0.5 -translate-x-1/2 transition-colors motion-reduce:transition-none"
         :class="{ 'bg-primary': isDragging }"
-        data-dms-drawer-resize-line
       />
     </div>
   </aside>

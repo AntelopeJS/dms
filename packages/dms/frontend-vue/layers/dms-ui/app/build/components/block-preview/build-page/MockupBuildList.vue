@@ -184,7 +184,6 @@ watch(
         :title="page.title"
         :is-picked="isPicked('page', page.id)"
         :data-dms-mockup-build-page-row="page.id"
-        :data-dms-mockup-build-page-status="page.plan?.build.status"
         :data-dms-mockup-build-run-state="page.run?.state"
         @pick="list.pick"
       >
@@ -208,7 +207,6 @@ watch(
             v-for="{ kind, count } in countsOf(page)"
             :key="kind"
             :class="BUILD_CHANGE_LOOK[kind].text"
-            :data-dms-mockup-build-count="kind"
           >
             {{ t(`${PREFIX}.count_${kind}`, { count }, count) }}
           </span>
@@ -254,7 +252,6 @@ watch(
         v-if="modules.length > 0"
         :title="t(`${PREFIX}.modules`)"
         :count="modules.length"
-        data-dms-mockup-build-modules
       >
         <MockupBuildListEntry
           v-for="module in modules"
@@ -277,7 +274,6 @@ watch(
         :title="t(`${PREFIX}.comments`)"
         :count="comments.length"
         :hint="t(`${PREFIX}.comments_hint`)"
-        data-dms-mockup-build-comments
       >
         <template #actions>
           <UButton
@@ -285,7 +281,6 @@ watch(
             color="neutral"
             variant="outline"
             icon="i-ph-sparkle"
-            data-dms-mockup-build-resolve
             @click="resolveComments"
           >
             {{ t("dms.mockup.resolve_ai") }}
@@ -311,7 +306,6 @@ watch(
     <p
       v-if="leftOut.length > 0"
       class="border-default text-muted border-t-thin p-3 text-xs break-words"
-      data-dms-mockup-build-left-out
     >
       {{
         t(`${PREFIX}.left_out`, {

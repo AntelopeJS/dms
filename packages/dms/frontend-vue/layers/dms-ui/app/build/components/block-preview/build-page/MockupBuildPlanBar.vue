@@ -54,11 +54,7 @@ const facts = computed(() => {
         {{ t(`${PREFIX}.title`, { title }) }}
       </h1>
       <div class="flex flex-wrap items-center gap-x-3 text-sm">
-        <span
-          class="text-muted"
-          role="status"
-          data-dms-mockup-build-summary-line
-        >
+        <span class="text-muted" role="status">
           {{
             buildable.length > 0
               ? t(
@@ -76,7 +72,6 @@ const facts = computed(() => {
           color="neutral"
           variant="link"
           class="px-0 font-normal underline decoration-dotted underline-offset-4"
-          :data-dms-mockup-build-fact="name"
           @click="show"
         >
           {{ t(`${PREFIX}.fact_${name}`, { count }, count) }}

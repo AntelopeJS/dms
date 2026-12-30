@@ -352,7 +352,7 @@ const chipTitle = (filter: TableFilter, label?: string): string =>
           />
           <template #content>
             <div :class="ui.popover()">
-              <TableMenuFilter is-form-only @submit="addFilterOpen = false" />
+              <TableMenuFilter @submit="addFilterOpen = false" />
             </div>
           </template>
         </UPopover>

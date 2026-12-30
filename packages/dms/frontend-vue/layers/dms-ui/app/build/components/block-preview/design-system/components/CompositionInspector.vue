@@ -228,10 +228,7 @@ async function restore(seq: number): Promise<void> {
       </p>
     </section>
 
-    <section
-      class="flex flex-col gap-1.5"
-      data-dms-composition-inspector-history
-    >
+    <section class="flex flex-col gap-1.5">
       <h3 class="text-highlighted text-xs font-semibold">
         {{ t(`${K}.composition_history`) }}
       </h3>

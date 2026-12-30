@@ -80,7 +80,7 @@ function reset(token: AdvancedToken): void {
 </script>
 
 <template>
-  <div class="flex min-h-0 flex-col gap-2" data-dms-design-advanced>
+  <div class="flex min-h-0 flex-col gap-2">
     <p class="text-muted text-xs">
       {{
         t("dms.mockup.design_system.advanced_hint", { count: tokens.length })
@@ -91,7 +91,6 @@ function reset(token: AdvancedToken): void {
       size="sm"
       icon="i-ph-magnifying-glass"
       :placeholder="t('dms.mockup.design_system.advanced_search')"
-      data-dms-design-advanced-search
     />
     <div v-for="[group, rows] in groups" :key="group" class="flex flex-col">
       <code

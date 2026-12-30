@@ -300,7 +300,7 @@ function isSidebarWidget(value: unknown): value is PreviewSidebarWidget {
   return isRecord(value) && isString(value.id) && isPreviewSketch(value);
 }
 
-function isTopBarAction(value: unknown): value is PreviewTopBarAction {
+export function isTopBarAction(value: unknown): value is PreviewTopBarAction {
   return (
     isRecord(value) &&
     isString(value.id) &&
@@ -316,7 +316,7 @@ function isTopBarAction(value: unknown): value is PreviewTopBarAction {
   );
 }
 
-function isDockWidget(value: unknown): value is PreviewDockWidget {
+export function isDockWidget(value: unknown): value is PreviewDockWidget {
   return (
     isRecord(value) &&
     isString(value.id) &&

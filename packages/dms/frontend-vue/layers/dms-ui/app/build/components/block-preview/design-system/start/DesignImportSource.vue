@@ -57,7 +57,7 @@ function readPasted(): void {
 </script>
 
 <template>
-  <div class="flex flex-col gap-2" data-dms-design-import-source>
+  <div class="flex flex-col gap-2">
     <div class="flex items-center gap-2">
       <UButton
         size="sm"
@@ -68,7 +68,6 @@ function readPasted(): void {
           t(isMultiple ? `${K}.import_pick_files` : `${K}.import_pick_file`)
         "
         :loading="isReading"
-        data-dms-design-import-pick
         @click="dialog.open()"
       />
       <span v-if="files.length > 0" class="text-muted min-w-0 truncate text-xs">

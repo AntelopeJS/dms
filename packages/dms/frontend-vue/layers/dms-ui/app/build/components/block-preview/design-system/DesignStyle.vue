@@ -133,7 +133,7 @@ const rows = computed((): StyleRow[] => [
 <template>
   <section class="flex flex-col gap-3">
     <h3 :class="LABEL">{{ t(`${K}.style`) }}</h3>
-    <div class="flex flex-col gap-1.5" data-dms-design-style-presets>
+    <div class="flex flex-col gap-1.5">
       <span :class="ROW_LABEL">{{ t(`${K}.style_preset`) }}</span>
       <div class="flex flex-wrap gap-1.5">
         <UButton

@@ -22,7 +22,6 @@ const steps = computed(() => textSteps(props.values));
       v-for="step in steps"
       :key="step.name"
       class="flex items-baseline gap-3"
-      :data-dms-design-text-step="step.name"
     >
       <span class="text-dimmed text-2xs font-label w-16 shrink-0">
         {{ step.name }}

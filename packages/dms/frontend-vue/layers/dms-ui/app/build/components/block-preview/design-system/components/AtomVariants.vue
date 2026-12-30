@@ -158,7 +158,6 @@ const forced = (state: SampleState): Record<string, string> =>
       <h4
         v-if="family.groups"
         class="text-muted px-2.5 pt-1 text-xs font-medium"
-        data-dms-workshop-group-title
       >
         {{ t(`${K}.group_${family.id}_${group.id}`) }}
       </h4>

@@ -4,44 +4,22 @@ import { atomMarker } from "../../atoms/marker";
 
 import type { Data, TableFilter } from "./TableRoot.vue";
 import { tv } from "../../utils/tv";
-import defu from "defu";
 import type { SelectItem } from "@nuxt/ui";
-import { formatFilterValue as formatFilterValueUtil } from "../../composables/table/utils/formatFilterValue";
-import { clearTableFiltersLabelKey } from "../../composables/table/utils/clearTableFilters";
 import { useTableSharedData } from "../../composables/table/useTableContext";
-
-export interface MenuFilterProps {
-  isFormOnly?: boolean;
-}
 
 const theme = tv({
   slots: {
     root: "divide-default divide-y-thin",
-
-    list: "px-3 py-2",
-    item: "flex items-center justify-between gap-1.5 mt-1.5",
-    filter: "truncate",
-    compareMode: "text-dimmed lowercase",
-
     form: "px-3 py-2",
     input: "mt-2 w-full",
-
     formActions: "flex gap-2 mt-2",
-
-    actions: "text-muted px-1.5 py-1",
-    actionButton: "justify-start",
   },
 });
-
-const props = defineProps<MenuFilterProps>();
 
 const emit = defineEmits<{ submit: [] }>();
 
 const tableSharedData = useTableSharedData<T>();
-const { getDataType } = useDataTypes();
-const { t, locale } = useI18n();
-
-const appConfig = useDmsAppConfig();
+const { t } = useI18n();
 
 const usedAccessorKeys = computed(() => {
   const filtersValue = tableSharedData.value?.columnFiltersState.value || [];
@@ -58,23 +36,15 @@ const columns = computed(() =>
     })),
 );
 
-const availableColumns = computed(() => {
-  const editingKey =
-    formState.value === "edit" ? filterForm.value.accessorKey : null;
-  return columns.value.filter(
-    (col) => col.value === editingKey || !usedAccessorKeys.value.has(col.value),
-  );
-});
+const availableColumns = computed(() =>
+  columns.value.filter((col) => !usedAccessorKeys.value.has(col.value)),
+);
 
 const currentDataType = computed(() => {
   const column = columns.value.find(
     (col) => col.value === filterForm.value.accessorKey,
   );
-  if (!column) {
-    return null;
-  }
-
-  return column.type;
+  return column ? column.type : null;
 });
 
 const tableCompareModes = computed(() =>
@@ -85,31 +55,14 @@ const tableCompareModes = computed(() =>
 );
 
 const currentInputComponent = computed(() => {
-  if (!currentDataType.value) {
-    return null;
-  }
+  if (!currentDataType.value) return null;
 
   const component =
     currentDataType.value.filterComponents?.[filterForm.value.mode] ||
     currentDataType.value.filterComponents?.["default"];
 
-  if (component === "noInput") {
-    return null;
-  }
-
-  return component;
+  return component === "noInput" ? null : component;
 });
-
-const filters = computed(
-  () => tableSharedData.value?.columnFiltersState.value || [],
-);
-
-const clearable = computed(() => tableSharedData.value?.clearableFilters.value);
-const canClear = computed(
-  () => !!clearable.value?.filters || !!clearable.value?.search,
-);
-
-const formState = ref<"idle" | "new" | "edit">("idle");
 
 const filterForm = ref<TableFilter>({
   accessorKey: "",
@@ -118,7 +71,6 @@ const filterForm = ref<TableFilter>({
 });
 
 const resetForm = () => {
-  formState.value = props.isFormOnly ? "new" : "idle";
   filterForm.value = {
     accessorKey: "",
     mode: "",
@@ -132,10 +84,6 @@ const addFilter = () => {
 
   if (!shared || !filtersValue || !currentDataType.value) return;
 
-  const existingFilterIndex = filtersValue.findIndex(
-    (f) => f.accessorKey === filterForm.value.accessorKey,
-  );
-
   const value = unref(filterForm.value);
 
   if (
@@ -146,30 +94,13 @@ const addFilter = () => {
     value.value = "";
   }
 
-  if (existingFilterIndex > -1) {
-    const existing = filtersValue[existingFilterIndex];
-    filtersValue[existingFilterIndex] = {
-      ...value,
-      pinned: existing?.pinned,
-      initialValue: existing?.initialValue,
-      initialMode: existing?.initialMode,
-    };
-  } else {
-    filtersValue.push({ ...value, pinned: false });
-  }
-
-  shared.columnFiltersState.value = [...filtersValue];
+  shared.columnFiltersState.value = [
+    ...filtersValue,
+    { ...value, pinned: false },
+  ];
 
   resetForm();
-
-  if (props.isFormOnly) {
-    emit("submit");
-  }
-};
-
-const editFilter = (filter: TableFilter) => {
-  formState.value = "edit";
-  filterForm.value = defu(filter, {});
+  emit("submit");
 };
 
 watch(
@@ -186,31 +117,8 @@ watch(
   },
 );
 
-watch(
-  () => filters.value.length,
-  (length) => {
-    if (length === 0 && formState.value === "idle") {
-      formState.value = "new";
-    }
-  },
-  { immediate: true },
-);
-
-if (props.isFormOnly) {
-  formState.value = "new";
-}
-
 const uiTableMenuFilterVariant = atomTheme("tableMenuFilter", theme);
 const uiTableMenuFilter = computed(() => uiTableMenuFilterVariant());
-
-const formatFilterValue = (filter: TableFilter): string => {
-  return formatFilterValueUtil(
-    filter,
-    columns.value,
-    getDataType,
-    locale.value,
-  );
-};
 </script>
 
 <template>
@@ -218,47 +126,7 @@ const formatFilterValue = (filter: TableFilter): string => {
     :class="uiTableMenuFilter.root()"
     v-bind="atomMarker({ tableMenuFilter: 'default' })"
   >
-    <ul v-if="!isFormOnly && filters.length" :class="uiTableMenuFilter.list()">
-      <li
-        v-for="(filter, index) in filters"
-        :key="index"
-        :class="uiTableMenuFilter.item()"
-      >
-        <UButton
-          :ui="{ base: uiTableMenuFilter.filter() }"
-          variant="outline"
-          color="neutral"
-          size="sm"
-          @click="editFilter(filter)"
-        >
-          <span>
-            {{ columns.find((x) => x.value === filter.accessorKey)?.label }}
-          </span>
-          <span :class="uiTableMenuFilter.compareMode()">
-            {{ t(`dms.table.compare_mode.${filter.mode}`) }}
-          </span>
-          <span v-if="filter.value" class="truncate">
-            {{ formatFilterValue(filter) }}
-          </span>
-        </UButton>
-
-        <UButton
-          :icon="appConfig.ui.icons.close"
-          :aria-label="t('dms.table.remove_filter')"
-          variant="ghost"
-          color="neutral"
-          size="xs"
-          square
-          @click="tableSharedData?.deleteFilter(index)"
-        />
-      </li>
-    </ul>
-
-    <form
-      v-if="formState !== 'idle'"
-      :class="uiTableMenuFilter.form()"
-      @submit.prevent="addFilter"
-    >
+    <form :class="uiTableMenuFilter.form()" @submit.prevent="addFilter">
       <USelect
         id="filter-key"
         v-model="filterForm.accessorKey"
@@ -302,33 +170,5 @@ const formatFilterValue = (filter: TableFilter): string => {
         />
       </div>
     </form>
-
-    <div
-      v-if="!isFormOnly && (filters.length || formState === 'idle')"
-      :class="uiTableMenuFilter.actions()"
-    >
-      <UButton
-        v-if="formState === 'idle'"
-        :icon="appConfig.ui.icons.plus"
-        :ui="{ base: uiTableMenuFilter.actionButton() }"
-        :label="t('dms.table.add_filter')"
-        color="neutral"
-        variant="ghost"
-        size="sm"
-        block
-        @click="formState = 'new'"
-      />
-      <UButton
-        v-if="canClear && clearable"
-        icon="i-ph-trash"
-        :ui="{ base: uiTableMenuFilter.actionButton() }"
-        :label="t(clearTableFiltersLabelKey(clearable))"
-        color="neutral"
-        variant="ghost"
-        size="sm"
-        block
-        @click="tableSharedData?.resetFilters()"
-      />
-    </div>
   </div>
 </template>

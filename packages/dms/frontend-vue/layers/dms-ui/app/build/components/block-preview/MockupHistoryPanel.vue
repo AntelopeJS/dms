@@ -112,7 +112,6 @@ function pageCounts(version: MockupVersionSummary) {
     <p
       v-else-if="!versions.length && !isLoading"
       class="text-muted px-3 py-2 text-xs"
-      data-dms-mockup-history-empty
     >
       {{ t("dms.mockup.history_empty") }}
     </p>
@@ -129,7 +128,7 @@ function pageCounts(version: MockupVersionSummary) {
         >
           {{ day.title }}
         </h3>
-        <ul data-dms-mockup-versions>
+        <ul>
           <li
             v-for="version in day.versions"
             :key="version.seq"

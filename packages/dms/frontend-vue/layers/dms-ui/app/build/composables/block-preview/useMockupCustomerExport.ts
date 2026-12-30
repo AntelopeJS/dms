@@ -1,5 +1,5 @@
 import { ref, type Ref } from "vue";
-import { downloadFile } from "#dms-core/app/utils/downloadFile";
+import { downloadBlob } from "#dms-core/app/utils/downloadFile";
 import type {
   CustomerFileData,
   CustomerPicture,
@@ -39,9 +39,7 @@ interface CustomerExportOptions {
 
 function saveHtml(html: string, fileName: string): number {
   const blob = new Blob([html], { type: "text/html;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  downloadFile(url, fileName);
-  URL.revokeObjectURL(url);
+  downloadBlob(blob, fileName);
   return blob.size;
 }
 

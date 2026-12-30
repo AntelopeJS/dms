@@ -111,7 +111,6 @@ function reset(keys: readonly ("fill" | "color")[]): void {
           name="i-ph-info"
           class="text-dimmed size-3.5"
           :aria-label="t(`${K}.tuner.defaults_info`, { atoms })"
-          data-dms-tuner-defaults-info
         />
       </UTooltip>
       <UButton

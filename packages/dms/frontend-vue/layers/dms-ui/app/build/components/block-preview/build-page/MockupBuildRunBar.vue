@@ -74,7 +74,7 @@ const givesPrompt = computed(
           {{ t(`${PREFIX}.${isRunning ? "running" : "over"}`, { title }) }}
         </h1>
         <div class="text-muted flex flex-wrap items-center gap-x-3 text-sm">
-          <span role="status" data-dms-mockup-build-progress>
+          <span role="status">
             {{ progress }}
           </span>
           <UButton
@@ -83,7 +83,6 @@ const givesPrompt = computed(
             color="error"
             variant="link"
             class="px-0"
-            data-dms-mockup-build-failures
             @click="list.filterBy('failed')"
           >
             {{ t(`${PREFIX}.failures`, { count: failed }) }}
@@ -134,7 +133,6 @@ const givesPrompt = computed(
           v-if="!isRunning && built > 0"
           icon="i-ph-arrow-square-out"
           :to="appPath"
-          data-dms-mockup-build-app
         >
           {{ t(`${PREFIX}.open_app`) }}
         </UButton>

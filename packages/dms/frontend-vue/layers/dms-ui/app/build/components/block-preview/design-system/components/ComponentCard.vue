@@ -7,14 +7,12 @@ import type {
   SampleState,
 } from "../../../../utils/designRegistry";
 import AtomVariants from "./AtomVariants.vue";
+import CanvasCardFrame from "./CanvasCardFrame.vue";
 import ComponentCardPreview from "./ComponentCardPreview.vue";
 import DesignSurfaceAtoms from "./DesignSurfaceAtoms.vue";
 import ComponentCardTabs from "./ComponentCardTabs.vue";
 import { useCardTitle } from "../../../../composables/block-preview/useCardTitle";
-import { injectDesignSurface } from "../../../../composables/block-preview/useDesignSurface";
 import ProjectCardBody from "./ProjectCardBody.vue";
-import CanvasNameTile from "./CanvasNameTile.vue";
-import ReachTint from "./ReachTint.vue";
 
 /**
  * One card of the Components canvas: its name above it, drawn at its own
@@ -67,7 +65,6 @@ const width = computed(() =>
     ? "w-160"
     : WIDTH[props.card.kind],
 );
-const surface = injectDesignSurface();
 const titleOf = useCardTitle();
 const title = computed(() => titleOf(props.card));
 const hasPreview = computed(
@@ -79,20 +76,16 @@ const isAtom = computed(
 </script>
 
 <template>
-  <article
-    class="dms-component-card relative rounded-2xl"
+  <CanvasCardFrame
     :class="width"
-    :data-dms-component-card="card.id"
-    :data-selected="isSelected || undefined"
-    :data-reached="reach ? true : undefined"
-    :aria-label="title"
-    :aria-current="isSelected || undefined"
-    @click.stop="emit('select')"
+    :card-id="card.id"
+    :title="title"
+    :is-selected="isSelected"
+    :reach="reach"
+    :body-class="isAtom ? 'p-3' : 'p-5'"
+    @select="emit('select')"
   >
-    <div
-      class="dms-component-card-label absolute bottom-full left-0 origin-bottom-left"
-      data-dms-canvas-label
-    >
+    <template #label>
       <div class="flex items-center gap-1.5 pb-2 text-xs">
         <UIcon :name="card.icon" class="text-muted size-3.5 shrink-0" />
         <span
@@ -114,69 +107,25 @@ const isAtom = computed(
           {{ t(`${K}.tuner.used_pages`, { count: pages }, pages) }}
         </span>
       </div>
-    </div>
-    <div class="contents" data-dms-component-card-surface>
-      <div
-        class="dms-component-card-body bg-default text-default ring-default relative isolate overflow-hidden rounded-2xl shadow-sm ring transition-colors duration-300"
-        :class="[isAtom ? 'p-3' : 'p-5', surface.binding.value.class]"
-        data-dms-component-card-body
-        data-dms-design-surface
-      >
-        <DesignSurfaceAtoms>
-          <AtomVariants
-            v-if="isAtom && card.family"
-            :family="card.family"
-            :selected="isSelected ? variant : undefined"
-            :focused="focusedCell"
-            :is-reached="!!reach"
-            @pick="
-              (sample, state) => emit('select', { variant: sample, state })
-            "
-          />
-          <ProjectCardBody v-else-if="card.lane === 'project'" :id="card.id" />
-          <template v-else>
-            <ComponentCardTabs
-              :card="card"
-              :tab="tab"
-              @pick="(sample) => emit('select', { sample })"
-            />
-            <ComponentCardPreview :card="card" :tab="tab" />
-          </template>
-        </DesignSurfaceAtoms>
-        <CanvasNameTile :name="title" />
-        <ReachTint v-if="reach" :reach="reach" />
-      </div>
-    </div>
-    <span
-      class="dms-component-card-frame pointer-events-none absolute inset-0 rounded-2xl"
-      :class="surface.binding.value.class"
-      aria-hidden="true"
-      data-dms-component-card-frame
-    />
-  </article>
+    </template>
+    <DesignSurfaceAtoms>
+      <AtomVariants
+        v-if="isAtom && card.family"
+        :family="card.family"
+        :selected="isSelected ? variant : undefined"
+        :focused="focusedCell"
+        :is-reached="!!reach"
+        @pick="(sample, state) => emit('select', { variant: sample, state })"
+      />
+      <ProjectCardBody v-else-if="card.lane === 'project'" :id="card.id" />
+      <template v-else>
+        <ComponentCardTabs
+          :card="card"
+          :tab="tab"
+          @pick="(sample) => emit('select', { sample })"
+        />
+        <ComponentCardPreview :card="card" :tab="tab" />
+      </template>
+    </DesignSurfaceAtoms>
+  </CanvasCardFrame>
 </template>
-
-<style scoped>
-.dms-component-card-label {
-  width: calc(100% * var(--dms-zoom, 1));
-  transform: scale(calc(1 / var(--dms-zoom, 1)));
-}
-
-.dms-component-card-frame {
-  outline: calc(var(--dms-line, 1px) * 2) solid transparent;
-  outline-offset: calc(var(--dms-line, 1px) * 6);
-}
-
-.dms-component-card:hover .dms-component-card-frame {
-  outline-color: var(--ui-border-accented);
-}
-
-.dms-component-card[data-selected] .dms-component-card-frame {
-  outline-width: calc(var(--dms-line, 1px) * 2.5);
-  outline-color: var(--ui-primary);
-}
-
-.dms-component-card:hover [data-dms-component-card-pages] {
-  opacity: 1;
-}
-</style>

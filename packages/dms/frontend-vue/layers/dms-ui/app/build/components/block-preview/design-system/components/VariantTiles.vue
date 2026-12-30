@@ -181,11 +181,7 @@ function pick(sample: RegistryVariant): void {
           </span>
         </DmsRowButton>
         <template #content>
-          <div
-            class="relative isolate w-72"
-            data-dms-components-variant-list
-            data-dms-canvas-cover
-          >
+          <div class="relative isolate w-72" data-dms-canvas-cover>
             <div
               class="bg-default ring-default absolute inset-0 -z-10 rounded-lg shadow-xl ring"
               aria-hidden="true"
