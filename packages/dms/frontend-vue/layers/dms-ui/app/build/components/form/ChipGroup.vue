@@ -25,11 +25,7 @@ interface ChipGroupProps {
   invalid?: boolean;
 }
 
-const props = withDefaults(defineProps<ChipGroupProps>(), {
-  multiple: false,
-  disabled: false,
-  invalid: false,
-});
+const props = defineProps<ChipGroupProps>();
 
 const emit = defineEmits<{
   /** A chip was pressed: picked, or toggled when `multiple`. */

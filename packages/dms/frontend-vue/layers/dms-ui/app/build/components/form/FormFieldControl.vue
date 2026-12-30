@@ -78,9 +78,7 @@ const { getDataType } = useDataTypes();
 const readonlyValue = computed(() =>
   readonlyFieldValue(
     ownValue(state.value, props.field.id),
-    initialValues.value
-      ? ownValue(initialValues.value, props.field.id)
-      : undefined,
+    ownValue(initialValues.value, props.field.id),
     props.field.type ? getDataType(props.field.type) : undefined,
     props.field.component.options,
   ),
@@ -94,9 +92,7 @@ const rendered = computed(() => (showsDisplay.value ? null : component.value));
 const { isReady, offer } = await useDeclaredFieldProps(rendered);
 const offered = computed(() =>
   offer({
-    initialValue: initialValues.value
-      ? ownValue(initialValues.value, props.field.id)
-      : undefined,
+    initialValue: ownValue(initialValues.value, props.field.id),
     loading: loading.value,
     componentId: context.componentId,
     pageId: context.pageId,

@@ -38,9 +38,7 @@ interface CalendarSidebarProps {
 
 defineOptions({ inheritAttrs: false });
 
-const props = withDefaults(defineProps<CalendarSidebarProps>(), {
-  dragging: false,
-});
+const props = defineProps<CalendarSidebarProps>();
 const emit = defineEmits<{ close: []; fold: [] }>();
 
 const ctx = useCalendarContext();

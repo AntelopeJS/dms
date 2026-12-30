@@ -23,22 +23,15 @@ import TunerSizing from "./TunerSizing.vue";
  * `design/` once it rests, and every instance follows. An atom the design
  * system does not tune yet says so.
  */
-const props = withDefaults(
-  defineProps<{
-    tuning: ComponentsDesign;
-    target: TunerTarget;
-    rungs?: readonly TunerRung[];
-    /** The instance the Tuner reads its readouts on. */
-    element?: () => HTMLElement | undefined;
-    /** How many elements the hovered "Apply to" choice would change are off the canvas. */
-    offscreen?: number;
-  }>(),
-  {
-    rungs: () => [],
-    element: () => () => undefined,
-    offscreen: 0,
-  },
-);
+const props = defineProps<{
+  tuning: ComponentsDesign;
+  target: TunerTarget;
+  rungs: readonly TunerRung[];
+  /** The instance the Tuner reads its readouts on. */
+  element: () => HTMLElement | undefined;
+  /** How many elements the hovered "Apply to" choice would change are off the canvas. */
+  offscreen: number;
+}>();
 const rung = defineModel<number>("rung", { default: 0 });
 const emit = defineEmits<{
   /** The reach a hovered "Apply to" choice would have, or none once the pointer leaves. */

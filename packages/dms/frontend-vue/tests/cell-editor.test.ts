@@ -177,7 +177,6 @@ async function mountEditor(
         label: props.label,
         open: props.open,
         invalid: props.invalid,
-        enterMove: props.enterMove,
         onCommit: events.commit,
         onCancel: events.cancel,
         "onUpdate:modelValue": events.update,
@@ -250,14 +249,10 @@ describe("CellEditor keys", () => {
     expect(events.commit).not.toHaveBeenCalled();
   });
 
-  it("saves a typed value on Enter and sends the keyboard to enterMove", async () => {
+  it("saves a typed value on Enter and keeps the keyboard on the cell", async () => {
     const stays = await mountEditor({ editor: TYPED });
     key(stays.input(), "Enter");
     expect(stays.events.commit.mock.calls).toEqual([["stay"]]);
-    app?.unmount();
-    const moves = await mountEditor({ editor: TYPED, enterMove: "down" });
-    key(moves.input(), "Enter");
-    expect(moves.events.commit.mock.calls).toEqual([["down"]]);
   });
 
   it("saves on ArrowUp and ArrowDown before the input steps its value", async () => {

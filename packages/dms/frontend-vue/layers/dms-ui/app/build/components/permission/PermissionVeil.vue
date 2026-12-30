@@ -24,8 +24,6 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   state: null,
   label: "",
-  detail: undefined,
-  persistent: false,
 });
 
 const veil = tv({

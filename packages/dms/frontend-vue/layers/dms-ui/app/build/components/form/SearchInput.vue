@@ -29,10 +29,7 @@ interface SearchInputProps {
 
 defineOptions({ inheritAttrs: false });
 
-const props = withDefaults(defineProps<SearchInputProps>(), {
-  shortcut: undefined,
-  hintPlatform: undefined,
-});
+const props = defineProps<SearchInputProps>();
 
 const query = defineModel<string>({ default: "" });
 

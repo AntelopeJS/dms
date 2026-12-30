@@ -29,21 +29,34 @@ export function scrollParent(element: HTMLElement): HTMLElement | null {
   return null;
 }
 
-interface ScrollViewport {
+/** Viewport geometry of a scroll container, or the window when `null`. */
+export interface ScrollViewport {
   top: number;
   height: number;
   scrollTop: number;
+  scrollHeight: number;
 }
 
-function viewportOf(scroller: HTMLElement | null): ScrollViewport {
+/**
+ * Reads the viewport geometry of `scroller`, or the window when `null`.
+ *
+ * @internal
+ */
+export function viewportOf(scroller: HTMLElement | null): ScrollViewport {
   if (scroller) {
     return {
       top: scroller.getBoundingClientRect().top,
       height: scroller.clientHeight,
       scrollTop: scroller.scrollTop,
+      scrollHeight: scroller.scrollHeight,
     };
   }
-  return { top: 0, height: window.innerHeight, scrollTop: window.scrollY };
+  return {
+    top: 0,
+    height: window.innerHeight,
+    scrollTop: window.scrollY,
+    scrollHeight: document.documentElement.scrollHeight,
+  };
 }
 
 function scrollMarginTop(element: HTMLElement): number {

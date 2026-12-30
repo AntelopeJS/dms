@@ -7,7 +7,6 @@ import TableMenuRoot from "./MenuRoot.vue";
 import TableMenuColumns from "./MenuColumns.vue";
 import TableMenuPage from "./MenuPage.vue";
 import TableMenuSort from "./MenuSort.vue";
-import TableMenuFilter from "./MenuFilter.vue";
 import TableMenuImport from "./MenuImport.vue";
 import TableMenuViewMode from "./MenuViewMode.vue";
 import TableMenuDensity from "./MenuDensity.vue";
@@ -37,24 +36,12 @@ const { t } = useI18n();
 const appConfig = useDmsAppConfig();
 
 const menuViews: Record<
-  | "root"
-  | "filters"
-  | "columns"
-  | "sort"
-  | "page"
-  | "density"
-  | "import"
-  | "viewMode",
-  { title: string; root?: boolean; component: Component }
+  "root" | "columns" | "sort" | "page" | "density" | "import" | "viewMode",
+  { title: string; component: Component }
 > = {
   root: {
     title: t("dms.table.options_title"),
-    root: true,
     component: TableMenuRoot,
-  },
-  filters: {
-    title: t("dms.table.filters_title"),
-    component: TableMenuFilter,
   },
   columns: {
     title: t("dms.table.columns_title"),
@@ -86,9 +73,7 @@ const viewState = ref<keyof typeof menuViews>(props.defaultView);
 
 const activeView = computed(() => menuViews[viewState.value]);
 
-const canGoBack = computed(
-  () => !activeView.value.root && viewState.value !== props.defaultView,
-);
+const canGoBack = computed(() => viewState.value !== props.defaultView);
 
 const uiTableMenuVariant = atomTheme("tableMenu", theme);
 const uiTableMenu = computed(() => uiTableMenuVariant());
@@ -115,7 +100,6 @@ const uiTableMenu = computed(() => uiTableMenuVariant());
         />
       </div>
       <Transition
-        name="fade-slide"
         mode="out-in"
         enter-active-class="transition ease-out duration-200 transform"
         enter-from-class="-translate-y-full opacity-0"

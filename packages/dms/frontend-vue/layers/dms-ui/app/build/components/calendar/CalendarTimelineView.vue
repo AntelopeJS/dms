@@ -1,13 +1,7 @@
 <script setup lang="ts">
-import {
-  computed,
-  nextTick,
-  onBeforeUnmount,
-  onMounted,
-  ref,
-  watch,
-} from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { useCalendarContext } from "../../composables/calendar/useCalendar";
+import { useCalendarDropSurface } from "../../composables/calendar/useCalendarDropSurface";
 import { useCalendarTimeline } from "../../composables/calendar/useCalendarTimeline";
 import { positionOf } from "../../composables/calendar/calendarTimelineAxis";
 import { zonedEpoch } from "../../composables/calendar/calendarTime";
@@ -39,12 +33,6 @@ const linesStyle = computed(() => ({
   backgroundSize: `${100 / count.value}% 100%`,
   insetInlineStart: `${state.resourceWidth.value}px`,
 }));
-const dayBreakStyles = computed(() =>
-  state.breaks.value.map((index) => ({
-    index,
-    left: percent(index),
-  })),
-);
 const todayRuns = computed(() => {
   const runs: Array<{ from: number; to: number }> = [];
   for (const column of state.columns.value) {
@@ -54,10 +42,6 @@ const todayRuns = computed(() => {
     else runs.push({ from: column.index, to: column.index + 1 });
   }
   return runs;
-});
-const nowStyle = computed(() => {
-  const position = state.nowPosition.value;
-  return position === null ? null : { left: percent(position) };
 });
 
 const cornerLabel = computed(() => t("dms.calendar.timeline.resources"));
@@ -102,31 +86,16 @@ function scrollToStart(): void {
   );
 }
 
-let unregister: (() => void) | undefined;
-onMounted(() => {
-  const scroller = scrollerEl.value;
-  if (scroller)
-    unregister = ctx.drag.registerSurface({
-      el: scroller,
-      scroller,
-      resolve: (x, y) => state.targetAt(x, y, false),
-      viewport: () => {
-        const box = scroller.getBoundingClientRect();
-        const headerBottom =
-          headerEl.value?.getBoundingClientRect().bottom ?? box.top;
-        return {
-          top: Math.max(box.top, headerBottom),
-          left: box.left + state.resourceWidth.value,
-          right: box.right,
-          bottom: box.bottom,
-        };
-      },
-    });
-  scrollToStart();
+useCalendarDropSurface(ctx, {
+  el: scrollerEl,
+  resolve: (x, y) => state.targetAt(x, y, false),
+  header: headerEl,
+  leftInset: () => state.resourceWidth.value,
 });
-onBeforeUnmount(() => unregister?.());
-watch([() => ctx.range.value.from, () => ctx.view.value.id], () =>
-  nextTick(scrollToStart),
+onMounted(scrollToStart);
+watch(
+  () => ctx.range.value.from,
+  () => nextTick(scrollToStart),
 );
 </script>
 
@@ -180,10 +149,10 @@ watch([() => ctx.range.value.from, () => ctx.view.value.id], () =>
               }"
             />
             <div
-              v-for="mark in dayBreakStyles"
-              :key="mark.index"
+              v-for="index in state.breaks.value"
+              :key="index"
               class="absolute inset-y-0 w-px bg-(--ui-border-accented)"
-              :style="{ left: mark.left }"
+              :style="{ left: percent(index) }"
             />
           </div>
           <div
@@ -226,14 +195,14 @@ watch([() => ctx.range.value.from, () => ctx.view.value.id], () =>
             />
           </div>
           <div
-            v-if="nowStyle"
+            v-if="state.nowPosition.value !== null"
             class="pointer-events-none absolute inset-y-0 end-0 z-10"
             :style="{ insetInlineStart: `${state.resourceWidth.value}px` }"
             aria-hidden="true"
           >
             <div
               class="bg-error absolute inset-y-0 w-0.5 -translate-x-1/2"
-              :style="nowStyle"
+              :style="{ left: percent(state.nowPosition.value) }"
               data-calendar-now
             />
           </div>

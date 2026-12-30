@@ -20,10 +20,7 @@ interface CalendarTimelineNameProps {
 }
 
 const props = withDefaults(defineProps<CalendarTimelineNameProps>(), {
-  resource: undefined,
-  group: undefined,
   count: 0,
-  folded: false,
 });
 const emit = defineEmits<{ toggle: [] }>();
 

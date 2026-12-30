@@ -8,6 +8,7 @@ import {
   variantLabel,
 } from "../../../../utils/designComponents";
 import type { AtomUsage } from "../../../../utils/mockupAtomUsage";
+import { plain } from "../../../../utils/mockupSearch";
 import { moveRadio, radioTabindex } from "../../../../utils/radioKeys";
 import DesignAtomSample from "./DesignAtomSample.vue";
 import DesignSurfaceAtoms from "./DesignSurfaceAtoms.vue";
@@ -71,15 +72,10 @@ const tiles = computed(() => {
 
 const isOpen = ref(false);
 const query = ref("");
-const fold = (text: string): string =>
-  text
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLocaleLowerCase();
 const found = computed(() => {
-  const wanted = fold(query.value.trim());
+  const wanted = plain(query.value.trim());
   return props.variants.filter((sample) =>
-    fold(label(sample)).includes(wanted),
+    plain(label(sample)).includes(wanted),
   );
 });
 

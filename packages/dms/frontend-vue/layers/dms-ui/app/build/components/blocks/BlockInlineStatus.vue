@@ -15,9 +15,7 @@ interface BlockInlineStatusEmits {
   (e: "retry"): void;
 }
 
-const props = withDefaults(defineProps<BlockInlineStatusProps>(), {
-  notFound: undefined,
-});
+const props = defineProps<BlockInlineStatusProps>();
 const emit = defineEmits<BlockInlineStatusEmits>();
 
 const NOT_FOUND_ICON = "i-ph-magnifying-glass";

@@ -300,7 +300,7 @@ export function mockupSearchIndex(
 }
 
 /** `text` lowercased and without accents, the form a term is compared in. */
-function plain(text: string): string {
+export function plain(text: string): string {
   return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 }
 

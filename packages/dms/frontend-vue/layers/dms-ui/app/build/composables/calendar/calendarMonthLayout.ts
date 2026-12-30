@@ -128,8 +128,10 @@ function weekItems(
   return items.sort(compareDayItems);
 }
 
-function chipLayout(item: WeekItem): CalendarMonthChipLayout {
-  const { occurrence } = item;
+/** Whether an occurrence is drawn as a bar or a dot in the month view. */
+export function monthChipLayout(
+  occurrence: Pick<CalendarOccurrence, "allDay" | "startDay" | "endDay">,
+): CalendarMonthChipLayout {
   return occurrence.allDay || occurrence.startDay !== occurrence.endDay
     ? "bar"
     : "dot";
@@ -157,7 +159,7 @@ function itemSegments(
         item.occurrence.startDay <= shiftShownDay(first.key, -1, hiddenDays),
       continuesAfter:
         item.occurrence.endDay >= shiftShownDay(last.key, 1, hiddenDays),
-      layout: chipLayout(item),
+      layout: monthChipLayout(item.occurrence),
     });
     runStart = -1;
   };

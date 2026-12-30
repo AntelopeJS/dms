@@ -2,17 +2,12 @@
 import { atomTheme } from "../../atoms/themeOverride";
 import { atomMarker } from "../../atoms/marker";
 import { EYEBROW_CLASS } from "../../utils/eyebrow";
-import { injectLocal } from "@vueuse/core";
 import { tv } from "../../utils/tv";
-import { nextTick, watch, type ShallowRef } from "vue";
+import { nextTick, watch } from "vue";
 import { isJsonObject } from "../../utils/json";
-import type {
-  Data,
-  TableFilter,
-  TableSharedData,
-  TableUrlFilter,
-} from "./TableRoot.vue";
+import type { Data, TableFilter, TableUrlFilter } from "./TableRoot.vue";
 import TableMenuFilter from "./MenuFilter.vue";
+import { useTableSharedData } from "../../composables/table/useTableContext";
 import { resolveDataComponent } from "../../utils/dataComponent";
 import { formatFilterValue } from "../../composables/table/utils/formatFilterValue";
 import { filterEditorValue } from "../../composables/table/utils/filterEditorValue";
@@ -53,8 +48,7 @@ const theme = tv({
 
 const EMPTY_FILTER_VALUE = "—";
 
-const tableSharedData =
-  injectLocal<ShallowRef<TableSharedData<T>>>("tableSharedData");
+const tableSharedData = useTableSharedData<T>();
 const { t } = useI18n();
 const { processI18n } = useTranslation();
 
@@ -64,16 +58,16 @@ const uiVariant = atomTheme("tableFiltersRow", theme);
 const ui = computed(() => uiVariant());
 
 const filters = computed({
-  get: () => tableSharedData?.value?.columnFiltersState.value || [],
+  get: () => tableSharedData.value?.columnFiltersState.value || [],
   set: (val) => {
-    if (tableSharedData?.value) {
+    if (tableSharedData.value) {
       tableSharedData.value.columnFiltersState.value = val;
     }
   },
 });
 
 const columns = computed(() =>
-  (tableSharedData?.value?.labeledColumns.value || []).map((col) => ({
+  (tableSharedData.value?.labeledColumns.value || []).map((col) => ({
     id: col.column.id,
     label: col.label,
     type: col.column.columnDef.type,
@@ -124,11 +118,7 @@ const updateFilterValue = (index: number, value: TableFilter["value"]) => {
   filters.value = updated;
 };
 
-const deleteFilter = (index: number) => {
-  tableSharedData?.value?.deleteFilter(index);
-};
-
-const urlFilters = computed(() => tableSharedData?.value?.urlFilters ?? []);
+const urlFilters = computed(() => tableSharedData.value?.urlFilters ?? []);
 
 const urlFilterLabel = (filter: TableUrlFilter): string =>
   (filter.label && processI18n(filter.label)) ||
@@ -136,18 +126,13 @@ const urlFilterLabel = (filter: TableUrlFilter): string =>
   filter.param;
 
 const removeUrlFilter = (filter: TableUrlFilter) => {
-  tableSharedData?.value?.emits("removeUrlFilter", filter.param);
+  tableSharedData.value?.emits("removeUrlFilter", filter.param);
 };
 
-const clearable = computed(
-  () => tableSharedData?.value?.clearableFilters.value,
-);
+const clearable = computed(() => tableSharedData.value?.clearableFilters.value);
 const canClear = computed(
   () => !!clearable.value?.filters || !!clearable.value?.search,
 );
-const reset = async () => {
-  await tableSharedData?.value?.resetFilters();
-};
 
 const addFilterOpen = ref(false);
 
@@ -350,7 +335,7 @@ const chipTitle = (filter: TableFilter, label?: string): string =>
           variant="ghost"
           :class="ui.remove()"
           :aria-label="t('dms.button.delete')"
-          @click="deleteFilter(index)"
+          @click="tableSharedData?.deleteFilter(index)"
         >
           <UIcon :name="appConfig.ui.icons.close" />
         </UButton>
@@ -381,7 +366,7 @@ const chipTitle = (filter: TableFilter, label?: string): string =>
         color="neutral"
         variant="ghost"
         size="sm"
-        @click="reset"
+        @click="tableSharedData?.resetFilters()"
       />
     </div>
   </div>

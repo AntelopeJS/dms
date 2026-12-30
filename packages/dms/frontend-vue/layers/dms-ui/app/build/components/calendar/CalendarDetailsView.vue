@@ -18,7 +18,6 @@ import {
 } from "../../composables/calendar/calendarPatchFields";
 import { zonedDayKey } from "../../composables/calendar/calendarTime";
 import CalendarRelationValue from "./CalendarRelationValue.vue";
-import type { CalendarEventActionSerialized } from "../../../types/calendar.generated";
 import { useComposedText } from "#dms-core/app/composables/translation/useComposedText";
 import { publicComponent } from "../../registry/publicComponent";
 
@@ -94,8 +93,6 @@ const textOf = (field: CalendarFormField): string => {
   return formText(value);
 };
 const actions = computed(() => props.details.actionsOf(props.occurrence));
-const actionColor = (action: CalendarEventActionSerialized) =>
-  action.tone ?? "neutral";
 const statusLabel = computed(() =>
   event.value.status && event.value.status !== "confirmed"
     ? t(`dms.calendar.details.status_${event.value.status}`)
@@ -217,7 +214,7 @@ const statusLabel = computed(() =>
         :key="action.id"
         size="sm"
         variant="outline"
-        :color="actionColor(action)"
+        :color="action.tone ?? 'neutral'"
         :icon="action.icon"
         :label="processText(action.label)"
         :data-calendar-event-action="action.id"

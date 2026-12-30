@@ -95,10 +95,6 @@ function confidence(row: ImportRow) {
     ? "yours"
     : confidenceLevel(rowConfidence(row, props.analysis.proposal.roles));
 }
-
-function swatch(row: ImportRow): string | undefined {
-  return row.type === "color" ? rowValue(row, "light") : undefined;
-}
 </script>
 
 <template>
@@ -194,7 +190,7 @@ function swatch(row: ImportRow): string | undefined {
               v-for="step in group.rows"
               :key="step.id"
               class="h-3.5 w-2.5"
-              :style="{ background: swatch(step) ?? 'transparent' }"
+              :style="{ background: rowValue(step, 'light') ?? 'transparent' }"
             />
           </span>
           <span class="text-dimmed">

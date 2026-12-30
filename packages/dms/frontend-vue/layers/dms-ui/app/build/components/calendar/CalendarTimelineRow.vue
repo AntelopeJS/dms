@@ -6,7 +6,6 @@ import {
   placeSpan,
   type PlaceSpanOptions,
   type TimelineMetrics,
-  type TimelinePlaced,
   type TimelineResourceRow,
   type TimelineSpan,
 } from "../../composables/calendar/calendarTimelineLayout";
@@ -50,8 +49,6 @@ const ghost = computed(() => {
   );
   return span ? boxStyle(span, 0) : null;
 });
-
-const stylesOf = (item: TimelinePlaced) => boxStyle(item, item.lane);
 </script>
 
 <template>
@@ -60,7 +57,7 @@ const stylesOf = (item: TimelinePlaced) => boxStyle(item, item.lane);
       v-for="item in props.row.items"
       :key="item.key"
       class="absolute p-px"
-      :style="stylesOf(item)"
+      :style="boxStyle(item, item.lane)"
       data-calendar-timeline-item
     >
       <CalendarEventChip

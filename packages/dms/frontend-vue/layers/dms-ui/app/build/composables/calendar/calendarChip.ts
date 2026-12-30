@@ -123,13 +123,6 @@ export function chipLabelExtras(
   return [];
 }
 
-/** The corners of a chip, by layout. */
-export const CHIP_ROUNDED: Record<CalendarChipLayout, string> = {
-  block: "rounded-md",
-  bar: "rounded-md",
-  dot: "rounded-md",
-};
-
 /** How a chip lays out its lines, by layout. */
 export const CHIP_LAYOUT_CLASSES: Record<CalendarChipLayout, string> = {
   block:

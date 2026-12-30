@@ -2,11 +2,12 @@
 import { atomTheme } from "../../atoms/themeOverride";
 import { atomMarker } from "../../atoms/marker";
 import { readableNumberFormat } from "#dms-core/app/utils/formatter";
-import { injectLocal, useIntersectionObserver } from "@vueuse/core";
+import { useIntersectionObserver } from "@vueuse/core";
 import { tv } from "../../utils/tv";
-import { useTemplateRef, type ShallowRef } from "vue";
+import { useTemplateRef } from "vue";
 
-import type { TableSharedData, Data } from "./TableRoot.vue";
+import type { Data } from "./TableRoot.vue";
+import { useTableSharedData } from "../../composables/table/useTableContext";
 import { DEFAULT_PAGE_SIZE } from "../../composables/table/constants";
 import { formatCountLabel } from "../../composables/table/utils/archivedCount";
 import { pageSizeOptions } from "../../composables/table/utils/pageSizeOptions";
@@ -50,9 +51,7 @@ const theme = tv({
 
 const appConfig = useDmsAppConfig();
 
-const tableSharedDataRef =
-  injectLocal<ShallowRef<TableSharedData<T>>>("tableSharedData");
-const tableSharedData = computed(() => tableSharedDataRef?.value);
+const tableSharedData = useTableSharedData<T>();
 
 const { t, locale } = useI18n();
 const numberFormat = computed(() => readableNumberFormat(locale.value));

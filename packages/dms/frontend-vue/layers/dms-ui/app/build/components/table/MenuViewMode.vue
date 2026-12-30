@@ -1,15 +1,15 @@
 <script setup lang="ts" generic="T extends Data">
 import { atomTheme } from "../../atoms/themeOverride";
 import { atomMarker } from "../../atoms/marker";
-import { injectLocal } from "@vueuse/core";
 import ULink from "@nuxt/ui/components/Link.vue";
 import { tv } from "../../utils/tv";
-import type { ModelRef, ShallowRef } from "vue";
+import type { ModelRef } from "vue";
 import type {
   KanbanGroupByOption,
   TableSharedData,
   Data,
 } from "./TableRoot.vue";
+import { useTableSharedData } from "../../composables/table/useTableContext";
 import {
   GROUPED_DISPLAY_ID,
   KANBAN_DISPLAY_ID,
@@ -28,9 +28,7 @@ const theme = tv({
   },
 });
 
-const tableSharedDataRef =
-  injectLocal<ShallowRef<TableSharedData<T>>>("tableSharedData");
-const tableSharedData = computed(() => tableSharedDataRef?.value);
+const tableSharedData = useTableSharedData<T>();
 
 const { t } = useI18n();
 

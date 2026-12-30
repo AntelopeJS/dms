@@ -15,21 +15,18 @@ import type { PageLiveNote } from "#dms-core/app/types/live";
  * in while the user had the rows on screen, or the page paused, says so
  * without pushing them down.
  */
-const props = withDefaults(
-  defineProps<{
-    /** Events the table received since its rows were held or last shown. */
-    count: number;
-    /** Why the table holds by itself, `null` while its page is paused. */
-    reason?: TableLiveHoldReason | null;
-    /** What the new rows are called, given `{count}`; "N new" without. */
-    missedLabel?: string;
-    /** The breakdown of what the paused page missed. */
-    detail?: PageLiveNote | null;
-    /** A pill over the rows, taking no room, in place of the strip. */
-    floating?: boolean;
-  }>(),
-  { reason: null, missedLabel: undefined, detail: null, floating: false },
-);
+const props = defineProps<{
+  /** Events the table received since its rows were held or last shown. */
+  count: number;
+  /** Why the table holds by itself, `null` while its page is paused. */
+  reason?: TableLiveHoldReason | null;
+  /** What the new rows are called, given `{count}`; "N new" without. */
+  missedLabel?: string;
+  /** The breakdown of what the paused page missed. */
+  detail?: PageLiveNote | null;
+  /** A pill over the rows, taking no room, in place of the strip. */
+  floating?: boolean;
+}>();
 
 const STRIP_CLASS =
   "border-b-thin border-(--dms-info-line) bg-(--dms-info-tint) py-1.75 ps-4.5 pe-3.5 text-md";

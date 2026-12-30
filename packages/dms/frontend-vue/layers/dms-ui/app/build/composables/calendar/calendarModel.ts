@@ -119,8 +119,8 @@ export interface CalendarOccurrence {
   /** Whether its details offer the form. */
   canEdit: boolean;
   canDelete: boolean;
-  /** Where a click opens it; `false` nothing. */
-  details: CalendarDetailsContainer | false;
+  /** Where a click opens it. */
+  details: CalendarDetailsContainer;
   /** Set while it has a change staged, being written, or in conflict. */
   state?: CalendarOccurrenceState;
   /** For an occurrence of a recurring event. */

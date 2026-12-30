@@ -66,14 +66,6 @@ const segmentStyle = (segment: CalendarMonthSegment) => ({
 
 const tabIndexOf = (token: string) => (props.entry === token ? 0 : -1);
 
-function openDay(day: CalendarDay): void {
-  ctx.goTo(day.key, "day");
-}
-
-function onPointerDown(pointer: PointerEvent, day: CalendarDay): void {
-  ctx.drag.startEmpty(pointer, { day: day.key });
-}
-
 function onClick(day: CalendarDay, isDouble: boolean): void {
   ctx.clickEmpty({ day: day.key }, isDouble);
 }
@@ -116,7 +108,7 @@ function onClick(day: CalendarDay, isDouble: boolean): void {
         :class="!day.inMonth && 'bg-(--ui-bg-muted)/60'"
         :style="{ gridColumn: index + offset, gridRow: '1 / -1' }"
         :data-calendar-day="day.key"
-        @pointerdown="onPointerDown($event, day)"
+        @pointerdown="ctx.drag.startEmpty($event, { day: day.key })"
         @click="onClick(day, false)"
         @dblclick="onClick(day, true)"
       >
@@ -135,7 +127,7 @@ function onClick(day: CalendarDay, isDouble: boolean): void {
             :tabindex="tabIndexOf(rovingToken.day(day.key))"
             :data-calendar-roving="rovingToken.day(day.key)"
             @pointerdown.stop
-            @click.stop="openDay(day)"
+            @click.stop="ctx.goTo(day.key, 'day')"
             @dblclick.stop
           />
         </div>

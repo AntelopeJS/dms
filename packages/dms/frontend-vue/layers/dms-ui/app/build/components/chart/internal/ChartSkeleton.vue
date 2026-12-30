@@ -11,12 +11,9 @@ interface ChartSkeletonProps {
   circular?: boolean;
 }
 
-const props = withDefaults(defineProps<ChartSkeletonProps>(), {
-  circular: false,
-});
+const props = defineProps<ChartSkeletonProps>();
 
 const GHOST_BAR_HEIGHTS = [38, 52, 46, 64, 58, 72, 66, 80, 74, 88, 70, 92];
-const PERCENT_UNIT = "%";
 
 const RING_SIZE = "min(78%, 16rem)";
 const RING_HOLE_MASK =
@@ -53,7 +50,7 @@ const { t } = useI18n();
       :key="index"
       :aria-label="t('dms.a11y.loading')"
       class="flex-1 rounded-t-sm rounded-b-none"
-      :style="{ height: `${barHeight}${PERCENT_UNIT}` }"
+      :style="{ height: `${barHeight}%` }"
     />
   </div>
 </template>

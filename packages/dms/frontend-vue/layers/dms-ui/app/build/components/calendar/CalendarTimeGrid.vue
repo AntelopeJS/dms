@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import type {
-  CalendarDropTarget,
-  CalendarSurfaceViewport,
-} from "../../composables/calendar/calendarDragModel";
+import { computed, onMounted, ref, watch } from "vue";
+import type { CalendarDropTarget } from "../../composables/calendar/calendarDragModel";
 import { useCalendarContext } from "../../composables/calendar/useCalendar";
-import { useCalendarTimeGrid } from "../../composables/calendar/useCalendarTimeGrid";
+import { useCalendarDropSurface } from "../../composables/calendar/useCalendarDropSurface";
+import {
+  pixelsOf,
+  useCalendarTimeGrid,
+} from "../../composables/calendar/useCalendarTimeGrid";
 import { weekNumberOf } from "../../composables/calendar/calendarMonthLayout";
 import { CALENDAR_SNAP_MINUTES } from "../../composables/calendar/calendarOptions";
 import { startOfWeek } from "../../composables/calendar/calendarTime";
@@ -30,24 +31,11 @@ const {
   linesStyle,
 } = grid;
 
-const MINUTES_PER_HOUR = 60;
 const HOUR_LABEL_CLEARANCE_PX = 8;
 
 const scrollerEl = ref<HTMLElement | null>(null);
 const bodyEl = ref<HTMLElement | null>(null);
 const headerEl = ref<HTMLElement | null>(null);
-
-function bodyViewport(scroller: HTMLElement): CalendarSurfaceViewport {
-  const box = scroller.getBoundingClientRect();
-  const headerBottom =
-    headerEl.value?.getBoundingClientRect().bottom ?? box.top;
-  return {
-    top: Math.max(box.top, headerBottom),
-    left: box.left + GRID_GUTTER_WIDTH,
-    right: box.right,
-    bottom: box.bottom,
-  };
-}
 
 const weekLabel = computed(() => {
   const first = ctx.range.value.days[0];
@@ -82,31 +70,21 @@ function onClick(click: MouseEvent, isDouble: boolean): void {
 function scrollToStart(): void {
   const scroller = scrollerEl.value;
   if (!scroller) return;
-  const { dayStart, dayEnd, hourHeight } = metrics.value;
-  const minutes = Math.min(
-    Math.max(ctx.options.value.scrollMinutes, dayStart),
-    dayEnd,
-  );
   scroller.scrollTop = Math.max(
     0,
-    ((minutes - dayStart) / MINUTES_PER_HOUR) * hourHeight -
+    pixelsOf(ctx.options.value.scrollMinutes, metrics.value) -
       HOUR_LABEL_CLEARANCE_PX,
   );
 }
 
-let unregister: (() => void) | undefined;
-onMounted(() => {
-  scrollToStart();
-  if (!bodyEl.value) return;
-  const scroller = scrollerEl.value;
-  unregister = ctx.drag.registerSurface({
-    el: bodyEl.value,
-    resolve: targetAt,
-    scroller: scroller ?? undefined,
-    viewport: scroller ? () => bodyViewport(scroller) : undefined,
-  });
+useCalendarDropSurface(ctx, {
+  el: bodyEl,
+  resolve: targetAt,
+  scroller: () => scrollerEl.value,
+  header: headerEl,
+  leftInset: () => GRID_GUTTER_WIDTH,
 });
-onBeforeUnmount(() => unregister?.());
+onMounted(scrollToStart);
 watch(() => [metrics.value.hourHeight, metrics.value.dayStart], scrollToStart, {
   flush: "post",
 });

@@ -31,7 +31,7 @@ interface Props {
   compareRange?: CalendarRange | null;
   locale: string;
   weekStartsOn?: number;
-  numberOfMonths?: number;
+  numberOfMonths: number;
   readonly?: boolean;
   /**
    * The longest range, in days, that can be picked: once a start day is
@@ -43,12 +43,7 @@ interface Props {
 const WEEK_STARTS = [0, 1, 2, 3, 4, 5, 6] as const;
 const MONDAY = 1;
 
-const props = withDefaults(defineProps<Props>(), {
-  compareRange: null,
-  weekStartsOn: 1,
-  numberOfMonths: 2,
-  readonly: false,
-});
+const props = defineProps<Props>();
 
 const emit = defineEmits<{
   "update:modelValue": [value: CalendarRange];
@@ -131,7 +126,10 @@ function weekdayLabel(day: string): string {
   return day.replace(".", "").slice(0, WEEKDAY_LABEL_LENGTH);
 }
 
-function within(date: DateValue, range: CalendarRange | null): boolean {
+function within(
+  date: DateValue,
+  range: CalendarRange | null | undefined,
+): boolean {
   if (!range) return false;
   return date.compare(range.start) >= 0 && date.compare(range.end) <= 0;
 }

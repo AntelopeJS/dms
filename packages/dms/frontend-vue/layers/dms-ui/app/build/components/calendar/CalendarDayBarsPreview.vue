@@ -23,10 +23,7 @@ interface CalendarDayBarsPreviewProps {
   includeTimed?: boolean;
 }
 
-const props = withDefaults(defineProps<CalendarDayBarsPreviewProps>(), {
-  includeTimed: false,
-  resourceId: undefined,
-});
+const props = defineProps<CalendarDayBarsPreviewProps>();
 
 const ctx = useCalendarContext();
 

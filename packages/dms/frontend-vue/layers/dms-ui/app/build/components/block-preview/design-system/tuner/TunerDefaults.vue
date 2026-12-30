@@ -36,16 +36,7 @@ const fills = computed(() =>
   })),
 );
 const roles = computed(() => entry.value?.settings.color ?? []);
-const fill = computed({
-  get: () => wide.value.fill ?? entry.value?.defaultFill ?? "",
-  set: (value: string) =>
-    props.writer.pick({
-      atom: props.target.atom,
-      scope: "*",
-      key: "fill",
-      value: fills.value.find((item) => item.value === value)?.value ?? null,
-    }),
-});
+const fill = computed(() => wide.value.fill ?? entry.value?.defaultFill ?? "");
 const role = computed(() => wide.value.color ?? "primary");
 const projectRoleColour = (value: string): string =>
   props.tuning.swatch(value) ?? "transparent";
@@ -85,13 +76,8 @@ const roleIndex = computed(() =>
   roles.value.findIndex((value) => value === role.value),
 );
 
-function pickRole(value: string): void {
-  props.writer.pick({
-    atom: props.target.atom,
-    scope: "*",
-    key: "color",
-    value,
-  });
+function pick(key: "fill" | "color", value: string): void {
+  props.writer.pick({ atom: props.target.atom, scope: "*", key, value });
 }
 
 const atoms = computed(() => t(`${K}.tuner.atoms_${props.target.atom}`));
@@ -178,7 +164,7 @@ function reset(keys: readonly ("fill" | "color")[]): void {
             :tabindex="radioTabindex(index, fillIndex)"
             :aria-label="item.label"
             :data-dms-tuner-fill-value="item.value"
-            @click="fill = item.value"
+            @click="pick('fill', item.value)"
           >
             Aa
           </UButton>
@@ -220,7 +206,7 @@ function reset(keys: readonly ("fill" | "color")[]): void {
             :tabindex="radioTabindex(index, roleIndex)"
             :aria-label="t(`${K}.value_${value}`)"
             :data-dms-tuner-role-value="value"
-            @click="pickRole(value)"
+            @click="pick('color', value)"
           />
         </UTooltip>
       </div>

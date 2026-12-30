@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import CalendarDetails from "./CalendarDetails.vue";
 import { useCalendarCreateLabel } from "../../composables/calendar/useCalendarCreateLabel";
 import { useCalendarContext } from "../../composables/calendar/useCalendar";
@@ -39,12 +39,9 @@ interface PopoverAnchor {
 const anchor = ref<PopoverAnchor | null>(null);
 const ANCHOR_TOP_OFFSET = 48;
 
-const state = computed(() => ctx.details.value);
 const titleOf = (open: CalendarDetailsState) =>
   open.occurrence?.event.title ?? createLabel.value;
-const containerId = computed(
-  () => `${ctx.pageId}-${ctx.componentId}-calendar-details`,
-);
+const containerId = `${ctx.pageId}-${ctx.componentId}-calendar-details`;
 
 function anchorOf(open: CalendarDetailsState): PopoverAnchor | null {
   const key = open.occurrence?.key;
@@ -86,7 +83,7 @@ function openInstance(kind: OverlayKind, open: CalendarDetailsState): void {
     title: titleOf(open),
     component: CalendarDetails,
     componentOptions: { context: ctx, surface: kind },
-    containerId: containerId.value,
+    containerId,
   };
   const opened =
     kind === "drawer"
@@ -135,19 +132,13 @@ function sync(
 }
 
 watch(
-  [state, () => props.container],
+  [ctx.details, () => props.container],
   ([open, container]) => sync(open, container),
   { flush: "post" },
 );
-onMounted(() => sync(state.value, props.container));
+onMounted(() => sync(ctx.details.value, props.container));
 onBeforeUnmount(closeInstance);
 
-const popoverOpen = computed(
-  () =>
-    props.container === "popover" &&
-    Boolean(state.value) &&
-    Boolean(anchor.value),
-);
 const onPopover = (open: boolean) => {
   if (!open) ctx.closeDetails();
 };
@@ -156,7 +147,7 @@ const onPopover = (open: boolean) => {
 <template>
   <UPopover
     v-if="props.container === 'popover'"
-    :open="popoverOpen"
+    :open="Boolean(ctx.details.value && anchor)"
     :reference="anchor ?? undefined"
     :content="{ side: 'right', align: 'start', collisionPadding: 12 }"
     @update:open="onPopover"

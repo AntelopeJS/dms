@@ -6,7 +6,10 @@ import {
   placementSpan,
   type CalendarGridColumnModel,
 } from "../../composables/calendar/calendarTimeGridParts";
-import type { CalendarGridMetrics } from "../../composables/calendar/useCalendarTimeGrid";
+import {
+  pixelsOf,
+  type CalendarGridMetrics,
+} from "../../composables/calendar/useCalendarTimeGrid";
 import CalendarGhost from "./CalendarGhost.vue";
 
 /**
@@ -25,8 +28,6 @@ const props = defineProps<CalendarGridPreviewProps>();
 
 const ctx = useCalendarContext();
 
-const MINUTES_PER_HOUR = 60;
-
 interface PreviewBox {
   column: number;
   top: number;
@@ -37,9 +38,7 @@ const boxes = computed<PreviewBox[]>(() => {
   const preview = ctx.drag.preview.value;
   if (!preview) return [];
   const span = placementSpan(preview, ctx.options.value.timeZone);
-  const { dayStart, dayEnd, hourHeight, minMinutes } = props.metrics;
-  const px = (minutes: number) =>
-    ((minutes - dayStart) / MINUTES_PER_HOUR) * hourHeight;
+  const { dayStart, dayEnd, minMinutes } = props.metrics;
   const found: PreviewBox[] = [];
   props.columns.forEach((column, index) => {
     if (
@@ -54,12 +53,14 @@ const boxes = computed<PreviewBox[]>(() => {
       dayEnd,
       minMinutes,
     );
-    if (segment)
+    if (segment) {
+      const top = pixelsOf(segment.top, props.metrics);
       found.push({
         column: index,
-        top: px(segment.top),
-        height: px(segment.bottom) - px(segment.top),
+        top,
+        height: pixelsOf(segment.bottom, props.metrics) - top,
       });
+    }
   });
   return found;
 });

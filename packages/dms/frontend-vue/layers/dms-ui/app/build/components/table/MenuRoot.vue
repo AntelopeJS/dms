@@ -1,12 +1,11 @@
 <script setup lang="ts" generic="T extends Data">
 import { atomTheme } from "../../atoms/themeOverride";
 import { atomMarker } from "../../atoms/marker";
-import { injectLocal } from "@vueuse/core";
 import ULink from "@nuxt/ui/components/Link.vue";
 import { tv } from "../../utils/tv";
-import type { ShallowRef } from "vue";
-import type { Data, TableSharedData, NavItem } from "./TableRoot.vue";
+import type { Data, NavItem } from "./TableRoot.vue";
 import { useTableConfigClipboard } from "../../composables/table/useTableConfigClipboard";
+import { useTableSharedData } from "../../composables/table/useTableContext";
 
 export interface MenuRootEmits {
   (e: "navigate", view: string): void;
@@ -33,21 +32,21 @@ const { t } = useI18n();
 
 const appConfig = useDmsAppConfig();
 
-const tableSharedData =
-  injectLocal<ShallowRef<TableSharedData<T>>>("tableSharedData");
+const tableSharedData = useTableSharedData<T>();
 
 const { exportConfig } = useTableConfigClipboard();
 
 const navItems = computed((): NavItem[] => {
-  const capabilities = tableSharedData?.value?.activeCapabilities.value;
-  const base: NavItem[] = [
+  const shared = tableSharedData.value;
+  const capabilities = shared?.activeCapabilities.value;
+  return [
     ...(capabilities?.columnManagement
       ? [
           {
             label: t("dms.table.columns_title"),
             icon: "i-ph-columns",
             hasSubMenu: true,
-            showIndicator: !!tableSharedData?.value?.hasCustomColumns.value,
+            showIndicator: !!shared?.hasCustomColumns.value,
             onSelect: () => emits("navigate", "columns"),
           },
         ]
@@ -69,7 +68,7 @@ const navItems = computed((): NavItem[] => {
           },
         ]
       : []),
-    ...(tableSharedData?.value?.hasDisplaySwitcher
+    ...(shared?.hasDisplaySwitcher
       ? [
           {
             label: t("dms.table.view_mode_title"),
@@ -91,16 +90,8 @@ const navItems = computed((): NavItem[] => {
       hasSubMenu: true,
       onSelect: () => emits("navigate", "import"),
     },
+    ...(shared?.customNavItems ?? []),
   ];
-
-  if (
-    tableSharedData?.value?.customNavItems &&
-    tableSharedData.value.customNavItems.length > 0
-  ) {
-    base.push(...tableSharedData.value.customNavItems);
-  }
-
-  return base;
 });
 
 const uiTableMenuRootVariant = atomTheme("tableMenuRoot", theme);

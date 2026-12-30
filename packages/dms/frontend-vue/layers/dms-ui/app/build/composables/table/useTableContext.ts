@@ -1,9 +1,18 @@
 import { injectLocal } from "@vueuse/core";
-import type { ShallowRef } from "vue";
+import { computed, type ComputedRef, type ShallowRef } from "vue";
 import type {
   TableSharedData,
   Data,
 } from "../../components/table/TableRoot.vue";
+
+/** Injects the table's reactive shared data, or `undefined` outside a table. */
+export const useTableSharedData = <T extends Data>(): ComputedRef<
+  TableSharedData<T> | undefined
+> => {
+  const context =
+    injectLocal<ShallowRef<TableSharedData<T>>>("tableSharedData");
+  return computed(() => context?.value);
+};
 
 export const useTableContext = <T extends Data>() => {
   const context =

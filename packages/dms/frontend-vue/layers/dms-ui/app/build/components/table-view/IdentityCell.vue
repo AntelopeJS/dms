@@ -53,13 +53,7 @@ const props = withDefaults(defineProps<IdentityCellProps>(), {
   subtitleClass: "text-dimmed",
   avatar: null,
   avatarFrame: "circle",
-  icon: undefined,
-  selfId: undefined,
-  selfLabel: undefined,
   badges: () => [],
-  storage: undefined,
-  emptyLabel: undefined,
-  emptyIcon: undefined,
 });
 
 const { user } = useCurrentUser();

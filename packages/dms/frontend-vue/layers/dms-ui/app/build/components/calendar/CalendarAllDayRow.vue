@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, ref } from "vue";
 import type { CalendarDropTarget } from "../../composables/calendar/calendarDragModel";
 import { useCalendarContext } from "../../composables/calendar/useCalendar";
+import { useCalendarDropSurface } from "../../composables/calendar/useCalendarDropSurface";
 import {
   layoutAllDayColumns,
   resourceRuns,
@@ -72,16 +73,11 @@ function targetAt(x: number): CalendarDropTarget | null {
   };
 }
 
-let unregister: (() => void) | undefined;
-onMounted(() => {
-  if (!rowEl.value) return;
-  unregister = ctx.drag.registerSurface({
-    el: rowEl.value,
-    resolve: (x) => targetAt(x),
-    scroller: props.scroller ?? undefined,
-  });
+useCalendarDropSurface(ctx, {
+  el: rowEl,
+  resolve: (x) => targetAt(x),
+  scroller: () => props.scroller,
 });
-onBeforeUnmount(() => unregister?.());
 
 function onPointerDown(pointer: PointerEvent): void {
   const target = targetAt(pointer.clientX);

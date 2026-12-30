@@ -95,13 +95,7 @@ const canDelete = computed(
 
 const tabItems = computed<TableTabItem[]>(() =>
   props.items.map((view) => ({
-    id: view.id,
-    label: view.label,
-    icon: view.icon,
-    tone: view.tone,
-    dot: view.dot,
-    count: view.count,
-    countPending: view.countPending,
+    ...view,
     modified: isModified.value && view.id === props.activeId,
   })),
 );

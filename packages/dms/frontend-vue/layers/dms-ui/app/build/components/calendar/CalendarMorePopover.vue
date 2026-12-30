@@ -4,6 +4,7 @@ import type {
   CalendarDay,
   CalendarOccurrence,
 } from "../../composables/calendar/calendarModel";
+import { monthChipLayout } from "../../composables/calendar/calendarMonthLayout";
 import { useCalendarContext } from "../../composables/calendar/useCalendar";
 import CalendarEventChip from "./CalendarEventChip.vue";
 
@@ -19,26 +20,18 @@ interface CalendarMorePopoverProps {
   /** How many of them the cell does not draw. */
   count: number;
   /** In the tab order (the month grid has one roving tab stop). */
-  tabbable?: boolean;
+  tabbable: boolean;
   /** Its name in the month's roving set. */
-  roving?: string;
+  roving: string;
 }
 
-const props = withDefaults(defineProps<CalendarMorePopoverProps>(), {
-  tabbable: true,
-  roving: "",
-});
+const props = defineProps<CalendarMorePopoverProps>();
 
 const ctx = useCalendarContext();
 const { t } = useI18n();
 
 const isOpen = ref(false);
 const dayLabel = computed(() => ctx.format.day(props.day.key, "long"));
-
-const layoutOf = (occurrence: CalendarOccurrence) =>
-  occurrence.allDay || occurrence.startDay !== occurrence.endDay
-    ? "bar"
-    : "dot";
 
 function openDay(): void {
   isOpen.value = false;
@@ -91,7 +84,7 @@ function openDay(): void {
           >
             <CalendarEventChip
               :occurrence="occurrence"
-              :layout="layoutOf(occurrence)"
+              :layout="monthChipLayout(occurrence)"
               :continues-before="occurrence.startDay < props.day.key"
               :continues-after="occurrence.endDay > props.day.key"
             />

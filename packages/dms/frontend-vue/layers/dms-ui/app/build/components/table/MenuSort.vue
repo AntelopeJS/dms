@@ -1,12 +1,11 @@
 <script setup lang="ts" generic="T extends Data">
 import { atomTheme } from "../../atoms/themeOverride";
 import { atomMarker } from "../../atoms/marker";
-import { injectLocal } from "@vueuse/core";
 import ULink from "@nuxt/ui/components/Link.vue";
 import { tv } from "../../utils/tv";
-import type { ShallowRef } from "vue";
 
-import type { TableSharedData, Data } from "./TableRoot.vue";
+import type { Data } from "./TableRoot.vue";
+import { useTableSharedData } from "../../composables/table/useTableContext";
 import {
   sortDirectionLabelKey,
   sortValueKind,
@@ -34,8 +33,7 @@ const theme = tv({
   },
 });
 
-const tableSharedData =
-  injectLocal<ShallowRef<TableSharedData<T>>>("tableSharedData");
+const tableSharedData = useTableSharedData<T>();
 
 const { t } = useI18n();
 
@@ -46,7 +44,7 @@ interface SortableColumnItem {
 }
 
 const columns = computed<SortableColumnItem[]>(() =>
-  (tableSharedData?.value?.labeledColumns.value || [])
+  (tableSharedData.value?.labeledColumns.value || [])
     .filter((col) => col.column.getCanSort())
     .map((col) => ({
       id: col.column.id,
@@ -55,20 +53,18 @@ const columns = computed<SortableColumnItem[]>(() =>
     })),
 );
 
-const sorting = computed(
-  () => tableSharedData?.value?.sortingState.value || [],
-);
+const sorting = computed(() => tableSharedData.value?.sortingState.value || []);
 
 const currentSort = computed(() => sorting.value[0]);
 
 const isUsingDefaultSort = computed(
-  () => !!tableSharedData?.value?.isUsingDefaultSort.value,
+  () => !!tableSharedData.value?.isUsingDefaultSort.value,
 );
 
 const sortStatus = computed(() => {
   const active = currentSort.value;
   if (!active) return undefined;
-  const shared = tableSharedData?.value;
+  const shared = tableSharedData.value;
   const column = columns.value.find((col) => col.id === active.id);
   const isDefaultField = shared?.defaultSort?.field === active.id;
   const label =
@@ -88,7 +84,7 @@ const sortStatus = computed(() => {
 
 const canResetToDefault = computed(
   () =>
-    !!tableSharedData?.value?.defaultSort &&
+    !!tableSharedData.value?.defaultSort &&
     !!tableSharedData.value.hasCustomSort.value,
 );
 
@@ -103,7 +99,7 @@ function getSortIcon(columnId: string): string | undefined {
 }
 
 function toggleSort(columnId: string) {
-  if (!tableSharedData?.value) return;
+  if (!tableSharedData.value) return;
 
   const active = currentSort.value;
   const isSameColumn = active?.id === columnId;

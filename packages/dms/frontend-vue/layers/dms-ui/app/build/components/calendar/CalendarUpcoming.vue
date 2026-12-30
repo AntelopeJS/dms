@@ -31,7 +31,6 @@ const whenOf = (occurrence: CalendarOccurrence) => {
       <li v-for="occurrence in items" :key="occurrence.key">
         <DmsRowButton
           class="items-start gap-2 rounded-md px-1.5 py-1"
-          :disabled="occurrence.details === false"
           @click="ctx.open(occurrence)"
         >
           <span

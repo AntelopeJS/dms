@@ -29,11 +29,7 @@ interface CalendarFieldInputProps {
   allDay?: boolean;
 }
 
-const props = withDefaults(defineProps<CalendarFieldInputProps>(), {
-  id: undefined,
-  invalid: false,
-  allDay: false,
-});
+const props = defineProps<CalendarFieldInputProps>();
 const emit = defineEmits<{
   "update:modelValue": [value: CalendarPatchValue];
 }>();
@@ -43,51 +39,37 @@ const { processText } = useComposedText();
 const DRAWER_TEXT_ROWS = 4;
 const MAX_TEXT_ROWS = 12;
 
-interface FieldEditorItem {
-  label: string;
-  value: string;
-  icon?: string;
-}
-
-type FieldEditorOption = number | boolean | readonly FieldEditorItem[];
-
-interface FieldEditor {
-  component: Component;
-  options: (
-    field: CalendarFormValueField,
-  ) => Readonly<Record<string, FieldEditorOption>>;
-}
-
 type EditedKind = Exclude<CalendarValueFieldKind, "datetime">;
 
-const EDITORS: Record<EditedKind, FieldEditor> = {
-  text: { component: publicComponent("DmsInputText"), options: () => ({}) },
-  longText: {
-    component: publicComponent("DmsInputTextarea"),
-    options: () => ({
+const EDITORS: Record<EditedKind, Component> = {
+  text: publicComponent("DmsInputText"),
+  longText: publicComponent("DmsInputTextarea"),
+  boolean: publicComponent("DmsInputSwitch"),
+  date: publicComponent("DmsDatePicker"),
+  select: publicComponent("DmsInputSelect"),
+  richText: publicComponent("DmsRichText"),
+};
+
+function editorOptions(field: CalendarFormValueField) {
+  if (field.kind === "longText") {
+    return {
       autoresize: true,
       rows: DRAWER_TEXT_ROWS,
       maxrows: MAX_TEXT_ROWS,
-    }),
-  },
-  boolean: {
-    component: publicComponent("DmsInputSwitch"),
-    options: () => ({}),
-  },
-  date: { component: publicComponent("DmsDatePicker"), options: () => ({}) },
-  select: {
-    component: publicComponent("DmsInputSelect"),
-    options: (field) => ({
+    };
+  }
+  if (field.kind === "select") {
+    return {
       items: field.options.map((option) => ({
         label: processText(option.label),
         value: option.value,
         icon: option.icon,
       })),
       ...(field.multiple && { multiple: true }),
-    }),
-  },
-  richText: { component: publicComponent("DmsRichText"), options: () => ({}) },
-};
+    };
+  }
+  return {};
+}
 
 const RelationInput = publicComponent("DmsInputRelation");
 
@@ -102,8 +84,7 @@ const isMoment = computed(() => props.field.kind === "datetime");
 const editor = computed(() => {
   const { field } = props;
   if (field.kind === "datetime" || field.kind === "relation") return undefined;
-  const { component, options } = EDITORS[field.kind];
-  return { component, options: options(field) };
+  return { component: EDITORS[field.kind], options: editorOptions(field) };
 });
 const showsTime = computed(() => !(props.field.builtIn && props.allDay));
 

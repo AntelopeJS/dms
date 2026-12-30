@@ -118,11 +118,6 @@ function stateLabel(state: FormSectionState | undefined): string | undefined {
   }
   return state?.dirty ? t("dms.form.sections.changed") : undefined;
 }
-
-function onSelect(event: MouseEvent, sectionId: string): void {
-  event.preventDefault();
-  emit("select", sectionId);
-}
 </script>
 
 <template>
@@ -155,7 +150,7 @@ function onSelect(event: MouseEvent, sectionId: string): void {
             :aria-current="
               section.id === props.activeId ? 'location' : undefined
             "
-            @click="onSelect($event, section.id)"
+            @click.prevent="emit('select', section.id)"
           >
             <UIcon
               v-if="section.icon && props.variant === 'list'"

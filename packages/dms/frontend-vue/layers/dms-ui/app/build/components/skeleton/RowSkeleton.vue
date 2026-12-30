@@ -12,7 +12,6 @@ interface RowSkeletonProps {
 
 const props = withDefaults(defineProps<RowSkeletonProps>(), {
   linesClass: "space-y-1.5",
-  isCentered: false,
 });
 
 const { t } = useI18n();

@@ -31,7 +31,6 @@ export function useTableComponentPreferences<T extends Data>(
     const merged = mergeColumnOrder(order, declaredColumnOrder);
     if (!isSameColumnList(merged, order)) columnOrderState.value = merged;
   });
-  const baselineColumnOrder = declaredColumnOrder;
 
   function isSameColumnList(a: readonly unknown[], b: readonly unknown[]) {
     return a.length === b.length && a.every((item, index) => item === b[index]);
@@ -41,12 +40,11 @@ export function useTableComponentPreferences<T extends Data>(
     right: [...(columnPinningState.value.right ?? [])],
   };
 
-  const hasCustomSort = computed(() => {
-    const sorting = sortingState.value;
-    if (!props.defaultSort) return sorting.length > 0;
-    if (sorting.length === 0) return true;
-    return !isUsingDefaultSort.value;
-  });
+  const hasCustomSort = computed(() =>
+    props.defaultSort
+      ? !isUsingDefaultSort.value
+      : sortingState.value.length > 0,
+  );
 
   const resetSorting = () => {
     sortingState.value = defaultSortingState(props.defaultSort);
@@ -63,7 +61,7 @@ export function useTableComponentPreferences<T extends Data>(
   };
 
   const hasCustomColumns = computed(() => {
-    if (!isSameColumnList(columnOrderState.value, baselineColumnOrder))
+    if (!isSameColumnList(columnOrderState.value, declaredColumnOrder))
       return true;
     if (!arePinningEqual(columnPinningState.value, baselineColumnPinning))
       return true;

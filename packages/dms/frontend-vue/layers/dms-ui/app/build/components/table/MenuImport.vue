@@ -1,8 +1,7 @@
-<script setup lang="ts" generic="T extends Data">
+<script setup lang="ts">
 import { atomTheme } from "../../atoms/themeOverride";
 import { atomMarker } from "../../atoms/marker";
 import { tv } from "../../utils/tv";
-import type { Data } from "./TableRoot.vue";
 import { useTableConfigClipboard } from "../../composables/table/useTableConfigClipboard";
 
 export interface MenuImportEmits {
