@@ -18,7 +18,8 @@ defineOptions({
  * included (`useStudioAtoms`). The mockup's viewer draws its own header. The list and the
  * New mockup page set `place`, which makes the layout draw the Studio's header
  * with the path to that page, bind it as the side panel's header, and scroll the
- * page under it, under the page's `description` when it has one.
+ * page under it. The list's `description` heads its page; the New mockup page
+ * draws its own title and description.
  */
 const props = defineProps<{
   place?: "list" | "new";
@@ -60,7 +61,7 @@ useStudioAtoms();
         data-dms-page-content
       >
         <p
-          v-if="props.description"
+          v-if="props.description && props.place !== 'new'"
           class="text-muted mb-4 text-sm"
           data-dms-studio-description
         >

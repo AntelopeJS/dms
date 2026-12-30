@@ -139,9 +139,9 @@ it("offers one page with the description, the title, the files and the create bu
   }
 });
 
-it("asks for the description first and the title after it, then the files (fails on a title field above the description)", async () => {
+it("asks for the title first, then the request, then the files (fails on a request field above the title)", async () => {
   const root = await mountNewPage({ assistant: availableAssistant() });
-  const order = [DESCRIPTION, TITLE, "[data-dms-mockup-new-files]"].map(
+  const order = [TITLE, DESCRIPTION, "[data-dms-mockup-new-files]"].map(
     (selector) => root.querySelector(selector),
   );
   const follows = (earlier: Element | null, later: Element | null) =>

@@ -11,7 +11,7 @@ export interface MockupPromptDatabase {
   /** The dms-database connection id. */
   connection: string;
   access: ConnectionAccess;
-  /** The relations the user ticked as screens of a connection made for this mockup; none for an existing one. */
+  /** The relations the user ticked as the tables to draw screens from; none when the tables were not read. */
   screens: readonly string[];
 }
 

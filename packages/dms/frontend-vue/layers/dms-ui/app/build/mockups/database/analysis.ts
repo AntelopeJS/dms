@@ -1,10 +1,20 @@
 import type { MappingProposal, OpenItem, ProposedResource } from "./types";
 
-/** A screen the analysis proposes for a table of the database. */
+/** A table of the database to tick as a screen of the mockup. */
 export interface ProposedScreen {
   relation: string;
   title: string;
-  /** The analysis proposes it; a relation it only asks about starts unticked. */
+  /** It starts ticked: a relation the analysis only asks about starts unticked. */
+  ticked: boolean;
+  /** How many of its columns a field type reads. */
+  fields: number;
+  /** The relations its columns refer to and those whose columns refer to it, sorted. */
+  links: string[];
+}
+
+/** A relation to offer as a screen, and whether it starts ticked. */
+interface Offered {
+  resource: ProposedResource;
   ticked: boolean;
 }
 
@@ -15,9 +25,14 @@ function askedResources(proposal: MappingProposal): ProposedResource[] {
   );
 }
 
+/** Every relation the analysis read: the ones it settled and the ones it asks about. */
+function readBy(proposal: MappingProposal): ProposedResource[] {
+  return [...proposal.resources, ...askedResources(proposal)];
+}
+
 /** How many tables the analysis read: the ones it settled and the ones it asks about. */
 export function tableCount(proposal: MappingProposal): number {
-  return proposal.resources.length + askedResources(proposal).length;
+  return readBy(proposal).length;
 }
 
 /**
@@ -33,8 +48,50 @@ function keptFromPages(proposal: MappingProposal): Set<string> {
   );
 }
 
-/** The screens the analysis proposes, pre-ticked, then those it asks about, unticked. */
-export function screensOf(proposal: MappingProposal): ProposedScreen[] {
+/** Each relation's links: the relations its columns refer to, and those whose columns refer to it. */
+function linksOf(
+  resources: readonly ProposedResource[],
+): Map<string, Set<string>> {
+  const links = new Map<string, Set<string>>();
+  const link = (from: string, to: string) => {
+    if (from !== to) links.set(from, (links.get(from) ?? new Set()).add(to));
+  };
+  for (const { relation, fields } of resources) {
+    for (const field of fields) {
+      const target = field.relation?.value;
+      if (target === undefined) continue;
+      link(relation, target);
+      link(target, relation);
+    }
+  }
+  return links;
+}
+
+/** The offered relations as screens, each once; their links count every relation of `linked`. */
+function screensFrom(
+  offered: readonly Offered[],
+  linked: readonly ProposedResource[],
+): ProposedScreen[] {
+  const links = linksOf(linked);
+  const seen = new Set<string>();
+  return offered.flatMap(({ resource, ticked }) => {
+    const { relation } = resource;
+    if (seen.has(relation)) return [];
+    seen.add(relation);
+    return [
+      {
+        relation,
+        title: resource.title.value.trim() || relation,
+        ticked,
+        fields: resource.fields.length,
+        links: [...(links.get(relation) ?? [])].sort(),
+      },
+    ];
+  });
+}
+
+/** The relations the proposal offers as screens, the ones it proposes ticked, the ones it asks about not. */
+function offeredBy(proposal: MappingProposal): Offered[] {
   const kept = keptFromPages(proposal);
   return [
     ...proposal.resources.map((resource) => ({ resource, ticked: true })),
@@ -42,13 +99,30 @@ export function screensOf(proposal: MappingProposal): ProposedScreen[] {
       resource,
       ticked: false,
     })),
-  ]
-    .filter(({ resource }) => !kept.has(resource.relation))
-    .map(({ resource, ticked }) => ({
-      relation: resource.relation,
-      title: resource.title.value.trim() || resource.relation,
-      ticked,
-    }));
+  ].filter(({ resource }) => !kept.has(resource.relation));
+}
+
+/** The screens the analysis proposes, pre-ticked, then those it asks about, unticked. */
+export function screensOf(proposal: MappingProposal): ProposedScreen[] {
+  return screensFrom(offeredBy(proposal), readBy(proposal));
+}
+
+/**
+ * The tables of a connection the project already has, every one ticked: the
+ * relations its tables modules map, then those its latest analysis offers,
+ * when it has one.
+ */
+export function connectionScreens(
+  mapped: readonly ProposedResource[],
+  proposal: MappingProposal | undefined,
+): ProposedScreen[] {
+  const analysed = proposal ? offeredBy(proposal) : [];
+  return screensFrom(
+    [...mapped, ...analysed.map(({ resource }) => resource)].map(
+      (resource) => ({ resource, ticked: true }),
+    ),
+    [...mapped, ...(proposal ? readBy(proposal) : [])],
+  );
 }
 
 /** The schemas a question pre-checks: `public`, or else the one with the most tables. */

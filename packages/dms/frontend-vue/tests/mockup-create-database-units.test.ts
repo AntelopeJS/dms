@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { preferredSchemas } from "../layers/dms-ui/app/entries/mockups/database/analysis";
+import {
+  connectionScreens,
+  preferredSchemas,
+  screensOf,
+} from "../layers/dms-ui/app/entries/mockups/database/analysis";
 import {
   connectionId,
   connectionUrl,
@@ -19,7 +23,7 @@ import {
   RESTART_AFTER_MS,
   type BuildAnswers,
 } from "../layers/dms-ui/app/entries/mockups/database/follow";
-import { PROPOSAL } from "./helpers/fake-builder";
+import { field, PROPOSAL, resource } from "./helpers/fake-builder";
 
 function target(engine: Parameters<typeof connectTarget>[0], url: string) {
   const answer = connectTarget(engine, url);
@@ -204,6 +208,50 @@ describe("what is written into the project", () => {
 });
 
 describe("the screens of an analysis", () => {
+  const facts = (screens: ReturnType<typeof screensOf>) =>
+    screens.map(({ relation, ticked, fields, links }) => ({
+      relation,
+      ticked,
+      fields,
+      links,
+    }));
+
+  it("counts each screen's fields and links it both ways, through a table no screen shows (fails on links read one way only, or a field count of another table)", () => {
+    expect(facts(screensOf(PROPOSAL))).toEqual([
+      {
+        relation: "orders",
+        ticked: true,
+        fields: 3,
+        links: ["customers", "order_items"],
+      },
+      { relation: "customers", ticked: true, fields: 2, links: ["orders"] },
+      { relation: "audit_log", ticked: false, fields: 1, links: [] },
+    ]);
+  });
+
+  it("offers an existing connection's mapped tables first, then its analysis's, each once and every one ticked, without the tables a page leaves out (fails on a table listed twice, one left unticked, or a link table offered)", () => {
+    const invoices = resource("invoices", true, "fact", "Invoices", [
+      field("id"),
+      field("order_id", "orders"),
+    ]);
+    const orders = resource("orders", true, "fact", "Orders", [field("id")]);
+
+    expect(facts(connectionScreens([invoices, orders], PROPOSAL))).toEqual([
+      { relation: "invoices", ticked: true, fields: 2, links: ["orders"] },
+      {
+        relation: "orders",
+        ticked: true,
+        fields: 1,
+        links: ["customers", "invoices", "order_items"],
+      },
+      { relation: "customers", ticked: true, fields: 2, links: ["orders"] },
+      { relation: "audit_log", ticked: true, fields: 1, links: [] },
+    ]);
+    expect(facts(connectionScreens([invoices], undefined))).toEqual([
+      { relation: "invoices", ticked: true, fields: 2, links: ["orders"] },
+    ]);
+  });
+
   it("pre-checks public, or else the schema with the most tables (fails on a schema picked by order)", () => {
     const options = (...titles: string[]) =>
       titles.map((title) => ({ value: title.split(" ")[0], title }));

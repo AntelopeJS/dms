@@ -165,3 +165,128 @@ export function summarizeNewMockup(form: NewMockupForm): NewMockupSummary {
     tip: tipOf(form.description, words, form.pageWords),
   };
 }
+
+/** Whether the file is an image, from the extension of its name. */
+export function isImageFile({ name }: { name: string }): boolean {
+  return IMAGE_EXTENSIONS.includes(extensionOf(name));
+}
+
+/** The database part of the request: none, a new one not ready, or what was read of the ticked tables of the chosen one. */
+export type ReceivedDatabase =
+  | { kind: "none" }
+  | { kind: "waiting" }
+  | { kind: "reading" }
+  | { kind: "failed" }
+  | { kind: "read"; tables: number };
+
+/** What "What the AI will receive" reads of the form. */
+export interface ReceivedForm {
+  title: string;
+  description: string;
+  files: readonly { name: string }[];
+  database: ReceivedDatabase;
+}
+
+/** The parts of the request "What the AI will receive" lists, by their text key suffix. */
+export type ReceivedPart = "title" | "request" | "files" | "database";
+
+/** What a part of the request holds now, by its text key suffix. */
+export type ReceivedStatus =
+  | "ready"
+  | "missing"
+  | "short"
+  | "none"
+  | "waiting"
+  | "reading"
+  | "not_read"
+  | "no_table";
+
+const DATABASE_STATUS: Record<
+  Exclude<ReceivedDatabase["kind"], "read">,
+  ReceivedStatus
+> = {
+  none: "none",
+  waiting: "waiting",
+  reading: "reading",
+  failed: "not_read",
+};
+
+function requestStatus(description: string): ReceivedStatus {
+  const words = wordsOf(description).length;
+  if (words === 0) return "missing";
+  return words < SHORT_DESCRIPTION_WORDS ? "short" : "ready";
+}
+
+function databaseStatus(database: ReceivedDatabase): ReceivedStatus {
+  if (database.kind !== "read") return DATABASE_STATUS[database.kind];
+  return database.tables > 0 ? "ready" : "no_table";
+}
+
+/**
+ * Each part of the request the AI will receive and what it holds now, from
+ * the form alone: the title, the request (`short` under
+ * {@link SHORT_DESCRIPTION_WORDS} words), the files and the database.
+ */
+export function receivedChecks(
+  form: ReceivedForm,
+): { part: ReceivedPart; status: ReceivedStatus }[] {
+  return [
+    { part: "title", status: form.title.trim() === "" ? "missing" : "ready" },
+    { part: "request", status: requestStatus(form.description) },
+    { part: "files", status: form.files.length > 0 ? "ready" : "none" },
+    { part: "database", status: databaseStatus(form.database) },
+  ];
+}
+
+const CSV_DELIMITERS = [",", ";", "\t"] as const;
+
+/** The records of a CSV text, each as its cells; quotes hold delimiters, line breaks and doubled quotes. */
+function csvRecords(text: string, delimiter: string): string[][] {
+  const records: string[][] = [];
+  let record: string[] = [];
+  let cell = "";
+  let isQuoted = false;
+  for (let at = 0; at < text.length; at += 1) {
+    const char = text[at];
+    if (isQuoted) {
+      if (char === '"' && text[at + 1] === '"') {
+        cell += char;
+        at += 1;
+      } else if (char === '"') isQuoted = false;
+      else cell += char;
+    } else if (char === '"') isQuoted = true;
+    else if (char === delimiter) {
+      record.push(cell);
+      cell = "";
+    } else if (char === "\n" || char === "\r") {
+      if (char === "\r" && text[at + 1] === "\n") at += 1;
+      records.push([...record, cell]);
+      record = [];
+      cell = "";
+    } else cell += char;
+  }
+  records.push([...record, cell]);
+  return records.filter((cells) => cells.some((value) => value !== ""));
+}
+
+/** How many rows and columns a CSV text holds. */
+export interface CsvDimensions {
+  rows: number;
+  columns: number;
+}
+
+/**
+ * How many rows and columns a CSV text holds: its first record is the header
+ * and gives the columns, the others are the rows. The delimiter is the one of
+ * `,`, `;` and tab its first line holds most of.
+ */
+export function csvDimensions(text: string): CsvDimensions {
+  const [firstLine = ""] = text.split(/\r?\n/, 1);
+  const delimiter = CSV_DELIMITERS.reduce((best, candidate) =>
+    firstLine.split(candidate).length > firstLine.split(best).length
+      ? candidate
+      : best,
+  );
+  const [header, ...rows] = csvRecords(text, delimiter);
+  return { rows: rows.length, columns: header?.length ?? 0 };
+}

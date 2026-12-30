@@ -1,117 +1,189 @@
 <script setup lang="ts">
-import { computed } from "vue";
-import type { NewMockupSummary } from "./newMockupSummary";
+import { computed, onBeforeUnmount, shallowReactive, watch } from "vue";
+import type { ProposedScreen } from "./database/analysis";
+import {
+  csvDimensions,
+  isImageFile,
+  receivedChecks,
+  type ReceivedDatabase,
+} from "./newMockupSummary";
+import { extensionOf, formatReferenceSize } from "./references";
 
 /**
- * The "What you will get" column of the New mockup page: what the form as it
- * stands will make, with no request. It draws `summary` as rows (the mockup, its
- * folder, what it is drawn from, its data, who draws it), the steps that
- * follow the create, and a tip when the description could say more.
+ * The "What the AI will receive" column of the New mockup page, from the form
+ * alone: whether the title, the request, the files and the database are
+ * ready, then a preview of the images, the documents (the rows and columns
+ * of a CSV) and the ticked tables by the names the request gives them, each
+ * with its field count and links.
  */
-const props = defineProps<{ summary: NewMockupSummary }>();
+const props = defineProps<{
+  title: string;
+  description: string;
+  files: readonly File[];
+  database: ReceivedDatabase;
+  tables: readonly ProposedScreen[];
+}>();
 
 const { t } = useI18n();
-const PREFIX = "dms.mockup.new_summary";
+const PREFIX = "dms.mockup.new_received";
+const SHEET_EXTENSIONS: readonly string[] = ["csv", "xls", "xlsx"];
 
-const sources = computed(() => {
-  const { words, images, pdfs, others } = props.summary.drawnFrom;
-  return [
-    { key: "words", count: words },
-    { key: "images", count: images },
-    { key: "pdfs", count: pdfs },
-    { key: "others", count: others },
-  ]
-    .filter(({ count }) => count > 0)
-    .map(({ key, count }) => ({
-      key,
-      text: t(`${PREFIX}.source_${key}`, { count }, count),
-    }));
-});
+const imageUrls = shallowReactive(new Map<File, string>());
+const csvNotes = shallowReactive(new Map<File, string>());
 
-const dataText = computed(() => {
-  const { data } = props.summary;
-  if (data.kind === "none") return t(`${PREFIX}.data_none`);
-  return data.tables === undefined
-    ? data.connection
-    : t(
-        `${PREFIX}.data_tables`,
-        { connection: data.connection, count: data.tables },
-        data.tables,
-      );
+const checks = computed(() =>
+  receivedChecks({
+    title: props.title,
+    description: props.description,
+    files: props.files,
+    database: props.database,
+  }),
+);
+const images = computed(() => props.files.filter(isImageFile));
+const documents = computed(() =>
+  props.files.filter((file) => !isImageFile(file)),
+);
+async function readCsv(file: File): Promise<void> {
+  let note: string;
+  try {
+    const { rows, columns } = csvDimensions(await file.text());
+    note = t(`${PREFIX}.csv_dimensions`, {
+      rows: t(`${PREFIX}.csv_rows`, { count: rows }, rows),
+      columns: t(`${PREFIX}.csv_columns`, { count: columns }, columns),
+    });
+  } catch {
+    return;
+  }
+  if (props.files.includes(file)) csvNotes.set(file, note);
+}
+
+watch(
+  () => props.files,
+  (files) => {
+    for (const [file, url] of imageUrls) {
+      if (files.includes(file)) continue;
+      URL.revokeObjectURL(url);
+      imageUrls.delete(file);
+    }
+    for (const file of csvNotes.keys()) {
+      if (!files.includes(file)) csvNotes.delete(file);
+    }
+    for (const file of files) {
+      if (isImageFile(file) && !imageUrls.has(file)) {
+        imageUrls.set(file, URL.createObjectURL(file));
+      } else if (extensionOf(file.name) === "csv" && !csvNotes.has(file)) {
+        void readCsv(file);
+      }
+    }
+  },
+  { immediate: true },
+);
+
+onBeforeUnmount(() => {
+  for (const url of imageUrls.values()) URL.revokeObjectURL(url);
 });
 </script>
 
 <template>
   <aside
-    class="border-default bg-elevated border-thin space-y-4 rounded-md p-4"
+    class="border-default bg-elevated border-thin space-y-5 rounded-md p-5"
     data-dms-mockup-new-summary
   >
-    <h2 class="text-highlighted text-sm font-semibold">
+    <h2 class="text-highlighted text-base font-semibold">
       {{ t(`${PREFIX}.title`) }}
     </h2>
-    <dl class="space-y-3 text-sm">
-      <div data-dms-mockup-new-summary-name>
-        <dt class="text-muted text-xs">{{ t(`${PREFIX}.name`) }}</dt>
-        <dd class="text-highlighted break-words">
-          {{ summary.name ?? t(`${PREFIX}.name_blank`) }}
-        </dd>
-      </div>
-      <div v-if="summary.folder" data-dms-mockup-new-summary-folder>
-        <dt class="text-muted text-xs">{{ t(`${PREFIX}.folder`) }}</dt>
-        <dd class="text-default break-words">
-          <code>{{ summary.folder }}</code>
-          <span class="text-muted block text-xs">
-            {{ t(`${PREFIX}.folder_note`) }}
-          </span>
-        </dd>
-      </div>
-      <div data-dms-mockup-new-summary-source>
-        <dt class="text-muted text-xs">{{ t(`${PREFIX}.source`) }}</dt>
-        <dd>
-          <ul v-if="sources.length > 0" class="text-default">
-            <li
-              v-for="source in sources"
-              :key="source.key"
-              :data-dms-mockup-new-summary-source-kind="source.key"
-            >
-              {{ source.text }}
-            </li>
-          </ul>
-          <span
-            v-else
-            class="text-muted"
-            data-dms-mockup-new-summary-source-none
-          >
-            {{ t(`${PREFIX}.source_none`) }}
-          </span>
-        </dd>
-      </div>
-      <div data-dms-mockup-new-summary-data>
-        <dt class="text-muted text-xs">{{ t(`${PREFIX}.data`) }}</dt>
-        <dd class="text-default break-words">{{ dataText }}</dd>
-      </div>
-      <div data-dms-mockup-new-summary-by>
-        <dt class="text-muted text-xs">{{ t(`${PREFIX}.by`) }}</dt>
-        <dd class="text-default">
-          {{ t(`${PREFIX}.by_${summary.drawnBy}`) }}
-        </dd>
-      </div>
-    </dl>
-    <div data-dms-mockup-new-summary-next>
-      <h3 class="text-muted text-xs">{{ t(`${PREFIX}.next`) }}</h3>
-      <ol class="text-default mt-1 list-decimal space-y-1 ps-5 text-sm">
-        <li v-for="step in summary.next" :key="step">
-          {{ t(`${PREFIX}.next_${step}`) }}
+    <ul class="divide-default divide-y-thin text-sm">
+      <li
+        v-for="check in checks"
+        :key="check.part"
+        class="flex items-center justify-between gap-3 py-2"
+        :data-dms-mockup-new-summary-part="check.part"
+        :data-dms-mockup-new-summary-status="check.status"
+      >
+        <span class="text-default">
+          {{ t(`${PREFIX}.part_${check.part}`) }}
+        </span>
+        <UBadge
+          :color="check.status === 'ready' ? 'success' : 'neutral'"
+          variant="soft"
+          size="sm"
+        >
+          {{ t(`${PREFIX}.status_${check.status}`) }}
+        </UBadge>
+      </li>
+    </ul>
+
+    <section v-if="images.length" data-dms-mockup-new-summary-images>
+      <h3 class="text-muted mb-2 text-xs">{{ t(`${PREFIX}.images`) }}</h3>
+      <ul class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <li
+          v-for="(file, index) in images"
+          :key="`${index}:${file.name}`"
+          class="border-default border-thin overflow-hidden rounded-md"
+          data-dms-mockup-new-summary-image
+        >
+          <img
+            :src="imageUrls.get(file)"
+            alt=""
+            class="h-20 w-full object-cover object-top"
+          />
+          <p class="flex justify-between gap-2 px-2 py-1 text-xs">
+            <span class="text-default truncate">{{ file.name }}</span>
+            <span class="text-muted shrink-0 tabular-nums">
+              {{ formatReferenceSize(file.size) }}
+            </span>
+          </p>
         </li>
-      </ol>
-    </div>
-    <p
-      v-if="summary.tip"
-      class="text-muted text-xs"
-      data-dms-mockup-new-summary-tip
-      :data-dms-mockup-new-summary-tip-kind="summary.tip"
-    >
-      {{ t(`${PREFIX}.tip_${summary.tip}`) }}
-    </p>
+      </ul>
+    </section>
+
+    <section v-if="documents.length" data-dms-mockup-new-summary-documents>
+      <h3 class="text-muted mb-2 text-xs">{{ t(`${PREFIX}.documents`) }}</h3>
+      <ul class="space-y-2">
+        <li
+          v-for="(file, index) in documents"
+          :key="`${index}:${file.name}`"
+          class="border-default border-thin flex items-center gap-3 rounded-md px-3 py-2 text-sm"
+          data-dms-mockup-new-summary-document
+        >
+          <UIcon
+            :name="
+              SHEET_EXTENSIONS.includes(extensionOf(file.name))
+                ? 'i-lucide-file-spreadsheet'
+                : 'i-lucide-file-text'
+            "
+            class="text-muted size-5 shrink-0"
+          />
+          <span class="min-w-0 flex-1">
+            <span class="text-default block truncate">{{ file.name }}</span>
+            <span class="text-muted block text-xs">
+              {{ csvNotes.get(file) ?? formatReferenceSize(file.size) }}
+            </span>
+          </span>
+        </li>
+      </ul>
+    </section>
+
+    <section v-if="tables.length" data-dms-mockup-new-summary-tables>
+      <h3 class="text-muted mb-2 text-xs">{{ t(`${PREFIX}.tables`) }}</h3>
+      <ul class="grid gap-2 sm:grid-cols-2">
+        <li
+          v-for="table in tables"
+          :key="table.relation"
+          class="border-default border-thin min-w-0 rounded-md px-3 py-2 text-xs"
+          :data-dms-mockup-new-summary-table="table.relation"
+        >
+          <p class="text-highlighted truncate text-sm font-medium">
+            {{ table.relation }}
+          </p>
+          <p class="text-muted">
+            {{ t(`${PREFIX}.fields`, { count: table.fields }, table.fields) }}
+          </p>
+          <p v-if="table.links.length" class="text-muted">
+            {{ t(`${PREFIX}.links`, { tables: table.links.join(", ") }) }}
+          </p>
+        </li>
+      </ul>
+    </section>
   </aside>
 </template>

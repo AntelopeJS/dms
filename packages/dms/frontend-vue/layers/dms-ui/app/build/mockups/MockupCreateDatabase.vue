@@ -17,6 +17,7 @@ import {
   NEW_DATABASE,
   NO_DATABASE,
   useMockupCreateDatabase,
+  type DatabaseTables,
 } from "./useMockupCreateDatabase";
 import type { MockupPromptDatabase } from "./createPrompt";
 
@@ -25,15 +26,18 @@ import type { MockupPromptDatabase } from "./createPrompt";
  * database, over one the project already connects, or, in development, over a
  * new one connected here. A new one is checked live, written into the project,
  * analysed, and the screens the analysis proposes are listed to tick. The
- * section is absent while the builder's routes do not answer. `choice` holds
- * the database the create request carries, and `pending` is true while a new
- * database is not ready. `tables` holds how many tables the analysis of a new
- * database read, and is undefined for any other choice: a connection that
- * already existed is not read here.
+ * tables of one the project connects are read, without a row, and listed to
+ * tick, every one ticked at first; a read that fails says so and blocks
+ * nothing. The section is absent while the builder's routes do not answer.
+ * `choice` holds the database the create request carries, and `pending` is
+ * true while a new database is not ready. `tables` holds the ticked tables of
+ * the chosen database, or whether they are still read or failed to be.
  */
 const choice = defineModel<MockupPromptDatabase | undefined>("choice");
 const pending = defineModel<boolean>("pending", { default: false });
-const tables = defineModel<number | undefined>("tables");
+const tables = defineModel<DatabaseTables>("tables", {
+  default: () => ({ kind: "none" }),
+});
 
 const { t } = useI18n();
 const { $authFetch } = useAuthFetch();
@@ -69,6 +73,9 @@ const accessItems = computed(
 
 const isNew = computed(() => source.value === NEW_DATABASE);
 const isExisting = computed(() => source.value !== NO_DATABASE && !isNew.value);
+const existingTables = computed(() =>
+  isExisting.value ? section.tables.value : undefined,
+);
 const connectionAccess = computed(() => {
   const { access: current } =
     section.connections.value.find(
@@ -100,7 +107,17 @@ const problemText = computed(() =>
 watch(section.choice, (next) => (choice.value = next), { immediate: true });
 watch(section.isPending, (next) => (pending.value = next), { immediate: true });
 watch(
-  () => (isNew.value ? analysed.value?.tables : undefined),
+  (): DatabaseTables => {
+    const current = section.tables.value;
+    return current.kind === "read"
+      ? {
+          kind: "read",
+          screens: current.screens.filter((screen) =>
+            ticked.value.includes(screen.relation),
+          ),
+        }
+      : current;
+  },
   (next) => (tables.value = next),
   { immediate: true },
 );
@@ -143,29 +160,68 @@ function toggle(relation: string, isTicked: boolean): void {
       />
     </UFormField>
 
-    <UFormField
-      v-if="isExisting"
-      :label="t('dms.mockup.new_database_mockup_access')"
-    >
-      <div class="text-muted mb-2 space-y-1 text-xs">
-        <p v-if="connectionAccess" data-dms-mockup-new-database-access-now>
+    <template v-if="existingTables">
+      <UFormField :label="t('dms.mockup.new_database_mockup_access')">
+        <div class="text-muted mb-2 space-y-1 text-xs">
+          <p v-if="connectionAccess" data-dms-mockup-new-database-access-now>
+            {{
+              t("dms.mockup.new_database_access_now", {
+                access: connectionAccess,
+              })
+            }}
+          </p>
+          <p data-dms-mockup-new-database-access-effect>
+            {{ t("dms.mockup.new_database_access_effect") }}
+          </p>
+        </div>
+        <URadioGroup
+          v-model="access"
+          :items="accessItems"
+          orientation="horizontal"
+          data-dms-mockup-new-database-access
+        />
+      </UFormField>
+      <p
+        v-if="existingTables.kind === 'reading'"
+        role="status"
+        class="text-muted text-sm"
+        data-dms-mockup-new-database-tables-reading
+      >
+        {{ t("dms.mockup.new_database_tables_reading") }}
+      </p>
+      <p
+        v-else-if="existingTables.kind === 'failed'"
+        role="alert"
+        class="text-warning text-sm"
+        data-dms-mockup-new-database-tables-failed
+      >
+        {{ t("dms.mockup.new_database_tables_failed") }}
+      </p>
+      <fieldset
+        v-else-if="existingTables.kind === 'read'"
+        class="space-y-2"
+        data-dms-mockup-new-database-screens
+      >
+        <legend class="text-muted text-xs">
           {{
-            t("dms.mockup.new_database_access_now", {
-              access: connectionAccess,
-            })
+            existingTables.screens.length
+              ? t("dms.mockup.new_database_tables_pick")
+              : t("dms.mockup.new_database_tables_none")
           }}
-        </p>
-        <p data-dms-mockup-new-database-access-effect>
-          {{ t("dms.mockup.new_database_access_effect") }}
-        </p>
-      </div>
-      <URadioGroup
-        v-model="access"
-        :items="accessItems"
-        orientation="horizontal"
-        data-dms-mockup-new-database-access
-      />
-    </UFormField>
+        </legend>
+        <UCheckbox
+          v-for="screen in existingTables.screens"
+          :key="screen.relation"
+          :model-value="ticked.includes(screen.relation)"
+          :label="screen.title"
+          :description="
+            screen.title === screen.relation ? undefined : screen.relation
+          "
+          :data-dms-mockup-new-database-screen="screen.relation"
+          @update:model-value="toggle(screen.relation, $event === true)"
+        />
+      </fieldset>
+    </template>
 
     <div
       v-else-if="isNew"
@@ -268,7 +324,9 @@ function toggle(relation: string, isTicked: boolean): void {
           :key="screen.relation"
           :model-value="ticked.includes(screen.relation)"
           :label="screen.title"
-          :description="screen.relation"
+          :description="
+            screen.title === screen.relation ? undefined : screen.relation
+          "
           :data-dms-mockup-new-database-screen="screen.relation"
           @update:model-value="toggle(screen.relation, $event === true)"
         />

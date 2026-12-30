@@ -1,18 +1,40 @@
 import { computed, onScopeDispose, ref, shallowRef, watch } from "vue";
 import { detach } from "../composables/detach";
 import type { MockupPromptDatabase } from "./createPrompt";
-import { createDatabaseApi, type DatabaseFetch } from "./database/api";
+import { connectionScreens, type ProposedScreen } from "./database/analysis";
+import {
+  createDatabaseApi,
+  isNotFound,
+  type DatabaseApi,
+  type DatabaseFetch,
+} from "./database/api";
 import {
   useDatabaseConnect,
   type DatabaseConnect,
 } from "./database/connectFlow";
-import type { ConnectionAccess, DatabaseConnection } from "./database/types";
+import type {
+  ConnectionAccess,
+  DatabaseConnection,
+  MappingProposal,
+  ProposedResource,
+} from "./database/types";
 
 /** The `source` of a form that draws the mockup over no database. */
 export const NO_DATABASE = "none";
 /** The `source` of a form that connects a new database for the mockup. */
 export const NEW_DATABASE = "new";
 const EXISTING_PREFIX = "existing:";
+
+/**
+ * What the section read of the chosen database's tables: their names, fields
+ * and links, never a row. `none` for no database, or a new one whose analysis
+ * has not ended.
+ */
+export type DatabaseTables =
+  | { kind: "none" }
+  | { kind: "reading" }
+  | { kind: "read"; screens: readonly ProposedScreen[] }
+  | { kind: "failed" };
 
 /** What `useMockupCreateDatabase` offers the Database section of the create form. */
 export interface MockupDatabaseSection {
@@ -25,7 +47,9 @@ export interface MockupDatabaseSection {
   /** The access the mockup is drawn with over an existing connection, whose own access it leaves as it is. */
   access: Ref<ConnectionAccess>;
   connect: DatabaseConnect;
-  /** The relations ticked as screens of a connection made for the mockup. */
+  /** The tables of the chosen database, to tick. */
+  tables: Readonly<Ref<DatabaseTables>>;
+  /** The relations ticked as the tables the mockup is drawn from. */
   ticked: Ref<readonly string[]>;
   /** What the create request and the prompt carry; `undefined` for no database, or while a new one is not ready. */
   choice: Readonly<Ref<MockupPromptDatabase | undefined>>;
@@ -38,13 +62,68 @@ export function existingSource(id: string): string {
   return `${EXISTING_PREFIX}${id}`;
 }
 
+/** What `read` answers, or undefined when it failed with a 404: the builder has no such connection or analysis. */
+async function unlessNotFound<T>(read: Promise<T>): Promise<T | undefined> {
+  try {
+    return await read;
+  } catch (error) {
+    if (isNotFound(error)) return undefined;
+    throw error;
+  }
+}
+
+/** The relations the connection's tables modules map, read from their code and the catalog. */
+async function mappedBy(
+  api: DatabaseApi,
+  connection: string,
+): Promise<ProposedResource[]> {
+  const answer = await unlessNotFound(api.wiring(connection));
+  if (!answer) return [];
+  const { modules, unrecorded } = answer.wiring;
+  const results = await Promise.all(
+    (modules.length > 0 ? modules : unrecorded).map(({ id }) =>
+      api.mapping(connection, id),
+    ),
+  );
+  return results.flatMap((result) => {
+    if (!result.ok) throw new Error(result.error.code);
+    return result.data.map(({ resource }) => resource);
+  });
+}
+
+/** The proposal of the connection's latest analysis, when one ended. */
+async function latestProposal(
+  api: DatabaseApi,
+  connection: string,
+): Promise<MappingProposal | undefined> {
+  const result = await unlessNotFound(api.latestAnalysis(connection));
+  return result?.ok && result.data.status === "done"
+    ? result.data.proposal
+    : undefined;
+}
+
+/**
+ * The tables of a connection the project has already, from what its modules
+ * map and what its latest analysis proposed. It starts no analysis.
+ */
+async function readConnectionTables(
+  api: DatabaseApi,
+  connection: string,
+): Promise<ProposedScreen[]> {
+  const [mapped, proposal] = await Promise.all([
+    mappedBy(api, connection),
+    latestProposal(api, connection),
+  ]);
+  return connectionScreens(mapped, proposal);
+}
+
 /**
  * The state of the Database section of the create form: the project's
- * connections to draw the mockup over, or a new database to connect, with the
- * screens the analysis proposes and the user ticks. Outside development, it
- * sends no request at all and shows nothing. A builder that does not answer
- * the connections list (it is not installed, or its routes are off) hides the
- * section.
+ * connections to draw the mockup over, with their tables read and all ticked,
+ * or a new database to connect, with the screens the analysis proposes and the
+ * user ticks. Outside development, it sends no request at all and shows
+ * nothing. A builder that does not answer the connections list (it is not
+ * installed, or its routes are off) hides the section.
  */
 export function useMockupCreateDatabase(
   fetch: DatabaseFetch,
@@ -56,6 +135,7 @@ export function useMockupCreateDatabase(
   const source = ref(NO_DATABASE);
   const access = ref<ConnectionAccess>("read");
   const ticked = ref<readonly string[]>([]);
+  const existing = shallowRef<DatabaseTables>({ kind: "none" });
   let isDisposed = false;
 
   async function load(): Promise<void> {
@@ -70,8 +150,31 @@ export function useMockupCreateDatabase(
   }
 
   if (import.meta.env.DEV) detach(load());
+  async function readExisting(chosen: string, connection: string) {
+    existing.value = { kind: "reading" };
+    let read: DatabaseTables;
+    try {
+      read = {
+        kind: "read",
+        screens: await readConnectionTables(api, connection),
+      };
+    } catch {
+      read = { kind: "failed" };
+    }
+    if (isDisposed || source.value !== chosen) return;
+    existing.value = read;
+    if (read.kind === "read") {
+      ticked.value = read.screens.map((screen) => screen.relation);
+    }
+  }
+
   watch(source, (next, previous) => {
     if (previous === NEW_DATABASE && next !== NEW_DATABASE) connect.reset();
+    existing.value = { kind: "none" };
+    ticked.value = [];
+    if (next.startsWith(EXISTING_PREFIX)) {
+      detach(readExisting(next, next.slice(EXISTING_PREFIX.length)));
+    }
   });
   watch(connect.phase, (phase) => {
     if (phase.kind === "analysed") {
@@ -84,24 +187,38 @@ export function useMockupCreateDatabase(
     isDisposed = true;
   });
 
+  const tables = computed((): DatabaseTables => {
+    if (source.value !== NEW_DATABASE) return existing.value;
+    const { phase } = connect;
+    return phase.value.kind === "analysed"
+      ? { kind: "read", screens: phase.value.screens }
+      : { kind: "none" };
+  });
+  const tickedRelations = computed(() => {
+    const current = tables.value;
+    return current.kind === "read"
+      ? current.screens
+          .map((screen) => screen.relation)
+          .filter((relation) => ticked.value.includes(relation))
+      : [];
+  });
+
   const choice = computed((): MockupPromptDatabase | undefined => {
     const current = source.value;
     if (current.startsWith(EXISTING_PREFIX)) {
       const connection = current.slice(EXISTING_PREFIX.length);
-      return { connection, access: access.value, screens: [] };
+      return {
+        connection,
+        access: access.value,
+        screens: tickedRelations.value,
+      };
     }
     const { phase } = connect;
     if (current !== NEW_DATABASE || phase.value.kind !== "analysed") {
       return undefined;
     }
-    const { connection, access: chosen, screens } = phase.value;
-    return {
-      connection,
-      access: chosen,
-      screens: screens
-        .map((screen) => screen.relation)
-        .filter((relation) => ticked.value.includes(relation)),
-    };
+    const { connection, access: chosen } = phase.value;
+    return { connection, access: chosen, screens: tickedRelations.value };
   });
 
   return {
@@ -110,6 +227,7 @@ export function useMockupCreateDatabase(
     source,
     access,
     connect,
+    tables,
     ticked,
     choice,
     isPending: computed(
