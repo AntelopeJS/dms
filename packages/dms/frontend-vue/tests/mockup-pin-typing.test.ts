@@ -2,13 +2,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MockupAnnotation } from "../layers/dms-ui/app/entries/utils/mockupAnnotations";
 import { defined } from "./helpers/defined";
+import { mountPinViewer, pressPin } from "./helpers/mockup-pin-viewer";
 import {
   annotation,
   flush,
   mockupPage,
   mockupState,
-  mountPinViewer,
-  pressPin,
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";

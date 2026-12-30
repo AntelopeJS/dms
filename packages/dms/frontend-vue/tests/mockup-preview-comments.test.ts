@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MockupAnnotation } from "../layers/dms-ui/app/entries/utils/mockupAnnotations";
+import { mountPinViewer } from "./helpers/mockup-pin-viewer";
 import {
   annotation,
   flush,
   mockupPage,
   mockupState,
-  mountPinViewer,
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";

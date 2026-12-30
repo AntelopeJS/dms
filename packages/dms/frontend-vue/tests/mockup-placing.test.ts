@@ -6,10 +6,10 @@ import {
   ORDER_DESK_STATE as STATE,
   orderDeskSpec as spec,
 } from "./helpers/mockup-order-desk";
+import { pointer } from "./helpers/mockup-pin-viewer";
 import {
   flush,
   mountViewer,
-  pointer,
   stubMockupRuntime,
   written as saved,
   type MockupRuntime,

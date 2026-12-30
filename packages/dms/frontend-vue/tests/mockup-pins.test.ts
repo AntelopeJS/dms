@@ -5,15 +5,13 @@ import { resizeAll, stubObservers } from "./helpers/fake-observers";
 import { MENU_ITEM, menuItem } from "./helpers/mockup-menu";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MockupAnnotation } from "../layers/dms-ui/app/entries/utils/mockupAnnotations";
+import { mountPinViewer, pointer, pressPin } from "./helpers/mockup-pin-viewer";
 import {
   annotation,
   flush,
   mockupPage,
   mockupState,
-  mountPinViewer,
   mountViewer,
-  pointer,
-  pressPin,
   stubMockupRuntime,
   type MockupRuntime,
   type MountedViewer,
