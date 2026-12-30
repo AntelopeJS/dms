@@ -36,6 +36,21 @@ export interface UploadFieldOptions {
   uploadToken?: unknown;
 }
 
+/** @internal */
+export interface UploadFieldNode {
+  type: string;
+  disabled?: unknown;
+  component: { options?: unknown };
+}
+
+/** @internal */
+export function isNativeUploadField(value: unknown): value is UploadFieldNode {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const node: { type?: unknown; component?: unknown } = value;
+  if (node.type !== "file" && node.type !== "image") return false;
+  return !!node.component && typeof node.component === "object";
+}
+
 /** Whether component options are an object a token can be stamped into; an array is not. */
 function isStampableOptions(options: unknown): options is object {
   return (

@@ -27,10 +27,7 @@ export class UserInviteModel extends BasicDataModel(
 ) {
   /**
    * Get the oldest invite sent to the email. While a replacement is being
-   * created, both invites are stored, and the replaced one is the one to act on
-   *
-   * @param email The email the invite was sent to
-   * @returns The invite or undefined if not found
+   * created, both invites are stored, and the replaced one is the one to act on.
    */
   getByEmail(email: string): Promise<UserInvite | undefined> {
     return this.table
@@ -42,13 +39,7 @@ export class UserInviteModel extends BasicDataModel(
       .then((res) => (res ? UserInviteModel.fromDatabase(res) : undefined));
   }
 
-  /**
-   * Get an invite sent to the email other than the one with the given id
-   *
-   * @param email The email the invite was sent to
-   * @param exceptId The id of the invite to leave out
-   * @returns The invite or undefined if not found
-   */
+  /** Get an invite sent to the email other than the one with `exceptId`. */
   getOtherByEmail(
     email: string,
     exceptId: string,
@@ -62,23 +53,13 @@ export class UserInviteModel extends BasicDataModel(
       .then((res) => (res ? UserInviteModel.fromDatabase(res) : undefined));
   }
 
-  /**
-   * Get every invite sent to the email
-   *
-   * @param email The email the invites were sent to
-   * @returns The stored invites of the email
-   */
+  /** Get every invite sent to the email. */
   async listByEmail(email: string): Promise<UserInvite[]> {
     const rows = await this.table.getAll(normalizeEmail(email), "email").run();
     return rows.flatMap((row) => UserInviteModel.fromDatabase(row) ?? []);
   }
 
-  /**
-   * Whether the invite is stored and is the only invite sent to its email
-   *
-   * @param invite The invite to look for
-   * @returns True when the email's invites are exactly this one
-   */
+  /** Whether the invite is stored and is the only invite sent to its email. */
   async isOnlyInviteOfEmail(invite: UserInvite): Promise<boolean> {
     const rows = await this.table
       .getAll(normalizeEmail(invite.email), "email")
@@ -90,8 +71,6 @@ export class UserInviteModel extends BasicDataModel(
    * Settles an invite created without a replacement as kept or withdrawn,
    * unless it is settled already: the first outcome written stands.
    *
-   * @param inviteId The invite to settle
-   * @param outcome The outcome to write
    * @returns The invite's outcome after this call, or undefined when it is no longer stored
    */
   async settleFresh(
@@ -112,10 +91,9 @@ export class UserInviteModel extends BasicDataModel(
   }
 
   /**
-   * Get an invite by its token
+   * Get an invite by its token.
    *
    * @param token The token its link carries
-   * @returns The invite or undefined if not found
    */
   getByToken(token: string): Promise<UserInvite | undefined> {
     return this.table
@@ -133,7 +111,6 @@ export class UserInviteModel extends BasicDataModel(
    * carry the tenant id, and the call throws.
    *
    * @param token The token its link carries
-   * @returns The invite and its tenant id, or undefined if not found
    */
   async getByTokenWithTenant(
     token: string,

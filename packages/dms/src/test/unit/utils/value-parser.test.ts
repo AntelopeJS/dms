@@ -5,7 +5,6 @@ import {
   isStringJSON,
   isStringKeyword,
   isStringNumber,
-  parseObject,
   parseValue,
 } from "@antelopejs/interface-dms/utils/internal/value-parser";
 
@@ -129,41 +128,6 @@ function registerParsingCases(): void {
 
     it("returns the original string when no parser matches", () => {
       expect(parseValue(PLAIN_STRING)).to.equal(PLAIN_STRING);
-    });
-  });
-
-  describe("parseObject", () => {
-    it("returns an empty object for an empty array", () => {
-      expect(parseObject([])).to.deep.equal({});
-    });
-
-    it("preserves function strings without executing them", () => {
-      for (const value of FUNCTION_STRINGS) {
-        expect(parseObject([{ key: "filter", value }])).to.deep.equal({
-          filter: value,
-        });
-      }
-    });
-
-    it("parses key-value pairs into typed values", () => {
-      const result = parseObject([
-        { key: "enabled", value: KEYWORD_TRUE },
-        { key: "count", value: INTEGER_STRING },
-        { key: "name", value: PLAIN_STRING },
-      ]);
-      expect(result).to.deep.equal({
-        enabled: true,
-        count: 42,
-        name: PLAIN_STRING,
-      });
-    });
-
-    it("overwrites duplicate keys with the latest value", () => {
-      const result = parseObject([
-        { key: "count", value: "1" },
-        { key: "count", value: "2" },
-      ]);
-      expect(result).to.deep.equal({ count: 2 });
     });
   });
 

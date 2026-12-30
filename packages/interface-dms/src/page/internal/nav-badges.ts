@@ -74,13 +74,6 @@ export function combineNavBadgeCounts(
   return tone ? { count, tone } : { count };
 }
 
-const NEUTRAL_TONE: Tone = "neutral";
-
-interface PublishedNavBadge {
-  pageFullId: string;
-  sources: NavBadgeSource[];
-}
-
 /** The badges of what the page mounts, extensions included, each component once. */
 function navBadgeSourcesOf(page: PageMetadata): NavBadgeSource[] {
   const mounted = [...metadataOwner(page).componentMap.values()]
@@ -100,18 +93,20 @@ function targetPageFullId(
 }
 
 /** Every badge the registered pages publish, with all the counts for a page. */
-function publishedNavBadges(pageFullIds: Set<string>): PublishedNavBadge[] {
-  const published = new Map<string, PublishedNavBadge>();
+function publishedNavBadges(
+  pageFullIds: Set<string>,
+): Map<string, NavBadgeSource[]> {
+  const published = new Map<string, NavBadgeSource[]>();
   for (const [ownPageFullId, meta] of pageMetadataByFullId) {
     for (const source of navBadgeSourcesOf(meta)) {
       const pageFullId = targetPageFullId(source, ownPageFullId);
       if (!pageFullId || !pageFullIds.has(pageFullId)) continue;
-      const entry = published.get(pageFullId) ?? { pageFullId, sources: [] };
-      entry.sources.push(source);
-      published.set(pageFullId, entry);
+      const sources = published.get(pageFullId) ?? [];
+      sources.push(source);
+      published.set(pageFullId, sources);
     }
   }
-  return [...published.values()];
+  return published;
 }
 
 /** The counts of `sources` the caller may read; one that throws counts none. */
@@ -145,7 +140,7 @@ export async function ResolveNavBadgeEntries(
   pageFullIds: Set<string>,
 ): Promise<ResolvedNavBadges> {
   const counted = await Promise.all(
-    publishedNavBadges(pageFullIds).map(async ({ pageFullId, sources }) => {
+    [...publishedNavBadges(pageFullIds)].map(async ([pageFullId, sources]) => {
       const { count, tone } = await countSources(sources, ctx, user);
       return { pageFullId, count, tone };
     }),
@@ -155,7 +150,7 @@ export async function ResolveNavBadgeEntries(
     if (count <= 0) continue;
     const badge = String(count);
     badges[pageFullId] =
-      tone && tone !== NEUTRAL_TONE ? { badge, tone } : { badge };
+      tone && tone !== "neutral" ? { badge, tone } : { badge };
   }
   return badges;
 }

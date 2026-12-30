@@ -90,64 +90,18 @@ export function parseValue(value: string): Primitive {
   return value;
 }
 
-/**
- * Parse an array of key-value pairs, converting values to appropriate types
- * @param items Array of key-value pairs with string values
- * @returns Object with parsed values in their appropriate types
- * @example
- * parseObject([
- *   {key: 'enabled', value: 'true'},
- *   {key: 'count', value: '42'}
- * ]) // returns {enabled: true, count: 42}
- *
- * @internal
- */
-export function parseObject(
-  items: Array<{ key: string; value: string }>,
-): Record<string, Primitive> {
-  return Object.fromEntries(
-    items.map((item) => [item.key, parseValue(item.value)]),
-  );
-}
-
-/**
- * Check if a value is a string representation of a keyword
- * @param value String value to check
- * @returns True if value is a keyword ('true', 'false', 'null', 'undefined'), false otherwise
- * @example
- * isStringKeyword('null') // returns true
- * isStringKeyword('unknown') // returns false
- *
- * @internal
- */
+/** @internal */
 export function isStringKeyword(value: string): boolean {
   return Object.keys(KEYWORD_VALUES).includes(value);
 }
 
-/**
- * Check if a value is a string representation of a number
- * @param value String value to check
- * @returns True if value can be parsed as a valid number, false otherwise
- * @example
- * isStringNumber('42') // returns true
- * isStringNumber('3.14') // returns true
- * isStringNumber('abc') // returns false
- *
- * @internal
- */
+/** @internal */
 export function isStringNumber(value: string): boolean {
   return value.trim() !== "" && !Number.isNaN(Number(value));
 }
 
 /**
- * Check if a value is a string representation of a date
- * @param value String value to check (ISO 8601 format)
- * @returns True if value is a valid ISO 8601 date string on a day of the calendar, false otherwise
- * @example
- * isStringDate('2024-01-01') // returns true
- * isStringDate('2024-01-01T12:00:00Z') // returns true
- * isStringDate('invalid-date') // returns false
- * isStringDate('2024-02-30') // returns false
+ * Whether `value` is a valid ISO 8601 date string on a day of the calendar.
  *
  * @internal
  */
@@ -161,15 +115,7 @@ export function isStringDate(value: string): boolean {
 }
 
 /**
- * Check if a value is a string representation of JSON
- * @param value String value to check
- * @returns True if value is valid JSON of any kind, including scalars, false otherwise
- * @example
- * isStringJSON('{"key": "value"}') // returns true
- * isStringJSON('[1, 2, 3]') // returns true
- * isStringJSON('42') // returns true
- * isStringJSON('not json') // returns false
- *
+ * @returns True if value is valid JSON of any kind, including scalars
  * @internal
  */
 export function isStringJSON(value: string): boolean {

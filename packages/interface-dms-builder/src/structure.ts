@@ -150,31 +150,14 @@ export interface PageStructure {
 }
 
 /** A lightweight page listing entry. */
-export interface PageSummary {
-  ref: PageRef;
-  /** The first argument of the page's `PageController`. */
-  id: string;
-  /** The label the menu shows; the page id when the page declares none. */
-  displayName: string;
-  /** Empty when the builder cannot resolve the page's category. */
-  category: CategoryRef;
+export interface PageSummary extends Omit<
+  PageMeta,
+  "description" | "permission" | "live"
+> {
   /** The page's `module` option, when it declares one. */
   moduleId?: string;
-  /** Absolute path of the file that declares the page. */
-  filepath: string;
-  /** The icon the menu shows beside the page. */
-  icon?: string;
-  /**
-   * Sorts the page among the others of its category, lowest first. A page
-   * without one sorts as 0, and equal orders sort by display name.
-   */
-  order?: number;
-  /** Whether the menu leaves the page out; its route still answers. */
-  hidden?: boolean;
   /** The project module the page lives in, when it is not the project's own. */
   sourceModule?: string;
-  /** As `PageMeta.section`. */
-  section?: CategoryRef;
 }
 
 /** A lightweight category listing entry. */

@@ -1,21 +1,21 @@
 import type { ControllerClass } from "@antelopejs/interface-api";
-import { Action, type ComponentInfo } from "../../component";
+import { Action } from "../../component";
 import {
   MarkModuleScopedPermission,
   type Permission,
   RegisterPermission,
   UnmarkModuleScopedPermission,
 } from "../../permissions";
-import * as resolution from "./category-resolution";
+import { resolveCategoryInfo } from "./category-resolution";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { fireAndForget } from "../../utils/fire-and-forget";
 import {
   acceptsPageExtensions,
-  isSamePageRegistration,
   moduleDefaultCategories,
   moduleRootCategories,
   pageExtensionIdentity,
   pageExtensions,
+  pageIdentity,
   pageMetadataByFullId,
   syncTargetExtensions,
 } from "./registry";
@@ -27,36 +27,14 @@ import type {
 } from "../types";
 import { categoryOwnPermissionId } from "./category-permission";
 import { opensToMembers } from "./member-access";
-import { ROOT_SLUG } from "./types";
 import { internal, isOwnerOnly } from "../categories";
 
-/**
- * Resolve a category to CategoryInfo
- * @param category A CategoryInfo object or a ControllerClass
- * @returns The resolved CategoryInfo
- *
- * @internal
- */
-export function resolveCategoryInfo(
-  category: CategoryInfo | ControllerClass | undefined,
-): CategoryInfo | undefined {
-  return resolution.resolveCategoryInfo(category);
-}
+export {
+  resolveCategoryInfo,
+  resolveInheritedLayout,
+} from "./category-resolution";
 
-/**
- * The default layout a page or category declared under `category` inherits:
- * the `layout` of the nearest ancestor that declares one.
- *
- * @param category The parent the entry is declared under
- * @returns That layout, or undefined when no ancestor declares one
- *
- * @internal
- */
-export function resolveInheritedLayout(
-  category: CategoryInfo | ControllerClass | undefined,
-): ComponentInfo | undefined {
-  return resolution.resolveInheritedLayout(category);
-}
+const ROOT_SLUG = "/";
 
 /**
  * Calculate the full slug for a page or category
@@ -161,15 +139,6 @@ export function validateNotInsideSettings(
 /** @internal */
 export function createCategoryFunction(
   id: string,
-  options: RootCategoryOptions,
-): CategoryInfo;
-/** @internal */
-export function createCategoryFunction(
-  id: string,
-  options: MenuOptions,
-): CategoryInfo;
-export function createCategoryFunction(
-  id: string,
   options: MenuOptions | RootCategoryOptions,
 ): CategoryInfo {
   const hasModuleField = "module" in options && options.module !== undefined;
@@ -225,7 +194,8 @@ export function createCategoryFunction(
   return categoryInfo;
 }
 
-function ownPermission(
+/** @internal */
+export function ownPermission(
   permission: CategoryInfo["permission"],
 ): Partial<Permission> | undefined {
   return permission instanceof Action ? undefined : permission;
@@ -293,7 +263,7 @@ export function revokePageExtension(info: PageExtensionInfo): void {
 export function clearPageMetadata(fullId: string, expected?: PageInfo): void {
   const metadata = pageMetadataByFullId.get(fullId);
   if (!metadata) return;
-  if (expected && !isSamePageRegistration(metadata.pageInfo, expected)) return;
+  if (expected && !pageIdentity.isSame(metadata.pageInfo, expected)) return;
   metadata.Dispose();
 }
 
@@ -301,12 +271,4 @@ export function clearPageMetadata(fullId: string, expected?: PageInfo): void {
 export interface RootCategoryOptions extends Omit<MenuOptions, "category"> {
   category?: CategoryInfo | ControllerClass;
   isModuleRoot?: boolean;
-}
-
-/** @internal */
-export function RootCategory(
-  id: string,
-  options: RootCategoryOptions,
-): CategoryInfo {
-  return createCategoryFunction(id, options);
 }

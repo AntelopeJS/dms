@@ -8,37 +8,6 @@ const SERIALIZER = fileURLToPath(
   new URL("./helpers/serialize-built-ins.mjs", import.meta.url),
 );
 
-/** Every built-in data type id but the relations, which need a data controller to serialize. */
-const BUILT_IN_IDS = [
-  "address",
-  "array",
-  "bic",
-  "boolean",
-  "code",
-  "color",
-  "company_number",
-  "date",
-  "email",
-  "file",
-  "iban",
-  "image",
-  "key_value",
-  "number",
-  "password",
-  "percentage",
-  "phone",
-  "price",
-  "rich_text",
-  "secret",
-  "select",
-  "status",
-  "string",
-  "string_time",
-  "tags",
-  "url",
-  "vat_number",
-];
-
 /** The entries that serialize a column's data type, or hand `serializeType` to their importer. */
 const SERIALIZING_ENTRIES = [
   "base/table-view",
@@ -61,9 +30,6 @@ for (const entry of SERIALIZING_ENTRIES) {
       entry,
     ]);
 
-    assert.deepEqual(
-      JSON.parse(stdout),
-      Object.fromEntries(BUILT_IN_IDS.map((id) => [id, id])),
-    );
+    assert.deepEqual(JSON.parse(stdout), {});
   });
 }

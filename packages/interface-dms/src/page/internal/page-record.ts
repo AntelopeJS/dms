@@ -14,7 +14,6 @@ import {
 
 const RECORD_TOKEN = /\{\{\s*record\.([\w.-]+)\s*\}\}/g;
 const NAMES_RECORD = /\{\{\s*record\./;
-const PATH_SEPARATOR = ".";
 const URL_OPTION = /(?:url|^to|^href)$/i;
 const ROOT_KEY = "";
 
@@ -52,7 +51,7 @@ function leafAt(
   path: string,
 ): string | number | undefined {
   const value = path
-    .split(PATH_SEPARATOR)
+    .split(".")
     .reduce<unknown>(
       (current, key) => (isRecordNode(current) ? current[key] : undefined),
       record,

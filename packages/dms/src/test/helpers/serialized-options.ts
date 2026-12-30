@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { FormPropsSerialized } from "@antelopejs/interface-dms/base/form";
 import type { TableViewOptionsSerialized } from "@antelopejs/interface-dms/base/table-view";
 
-import type { PageHeaderButtonSerialized } from "@antelopejs/interface-dms/base/internal/layouts";
+import type { PageHeaderButtonSerialized } from "@antelopejs/interface-dms/component-options/internal/page-layout";
 
 export interface ServedComponent {
   options?: unknown;

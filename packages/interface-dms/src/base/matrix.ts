@@ -2,6 +2,7 @@ import { HTTPResult } from "@antelopejs/interface-api";
 import { z } from "zod";
 import { Action, ComponentBuilder } from "../component";
 import { limitBodyDepth } from "../utils/internal/body-depth";
+import { isKeyedObject } from "../utils/internal/type-check";
 import type { BlockSaveOptions } from "./block-save";
 import { MATRIX_COMPONENT_NAME, MATRIX_ICON } from "./internal/matrix";
 import {
@@ -232,10 +233,6 @@ export function readSaveRequest(
   return parsed.data;
 }
 
-function isJsonObject(value: JsonValue): value is { [key: string]: JsonValue } {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function sameJson(a: JsonValue, b: JsonValue): boolean {
   if (Array.isArray(a) || Array.isArray(b)) {
     return (
@@ -245,7 +242,7 @@ function sameJson(a: JsonValue, b: JsonValue): boolean {
       a.every((item, index) => sameJson(item, b[index] ?? null))
     );
   }
-  if (isJsonObject(a) && isJsonObject(b)) {
+  if (isKeyedObject(a) && isKeyedObject(b)) {
     const keys = Object.keys(a);
     return (
       keys.length === Object.keys(b).length &&

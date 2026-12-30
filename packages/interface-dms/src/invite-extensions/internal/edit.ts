@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { inviteExtensionFieldId } from "./field-ids";
 import type { InviteExtensionJson } from "../../invite-extension-payloads";
-import { isNull, isObject } from "../../utils/internal/type-check";
+import { isKeyedObject } from "../../utils/internal/type-check";
 import {
   assertSliceValid,
   isInviteFieldValues,
@@ -12,12 +12,6 @@ import {
 import { listInviteExtensions, logInviteExtensionFailure } from "./registry";
 import type { InviteExtensionContext, InviteExtensionPayloads } from "../types";
 import type { InviteExtensionInfo, InviteFieldValues } from "./types";
-
-function isStoredSlice(
-  value: InviteExtensionJson | undefined,
-): value is InviteFieldValues {
-  return isObject(value) && !isNull(value) && !Array.isArray(value);
-}
 
 function isSamePayload(
   a: InviteExtensionJson | undefined,
@@ -43,7 +37,7 @@ export function ReadInviteExtensionFields(
   const values: InviteFieldValues = {};
   for (const info of listInviteExtensions()) {
     const stored = payloadOf(payloads, info.key);
-    if (!isStoredSlice(stored)) continue;
+    if (!isKeyedObject(stored)) continue;
     for (const [fieldId, value] of Object.entries(stored)) {
       values[inviteExtensionFieldId(info.key, fieldId)] = value;
     }
@@ -78,7 +72,7 @@ export function CollectInviteExtensionEdits(
     const submitted = sliceOf(info.key, source);
     if (Object.keys(submitted).length === 0) continue;
     const held = payloadOf(stored, info.key);
-    const slice = isStoredSlice(held) ? { ...held, ...submitted } : submitted;
+    const slice = isKeyedObject(held) ? { ...held, ...submitted } : submitted;
     assertSliceValid(info, slice);
     edits[info.key] = slice;
   }

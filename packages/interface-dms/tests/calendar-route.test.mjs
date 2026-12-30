@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { IsHTTPResult } from "@antelopejs/interface-api";
 import {
   applyCalendarPatch,
   applyCalendarRecurringChange,
@@ -8,8 +7,8 @@ import {
   readCalendarQuery,
   readCalendarSaveRequest,
 } from "../dist/base/calendar-route.js";
+import { assertRefusal } from "./helpers/refusal.mjs";
 
-const BAD_REQUEST = 400;
 const ZONE = "Europe/Brussels";
 
 /** @param {Record<string, string> | string} query */
@@ -18,22 +17,10 @@ const read = (query) => readCalendarQuery(new URLSearchParams(query));
 /**
  * @param {() => unknown} attempt
  * @param {string} key
- * @param {unknown} params
+ * @param {unknown} [params]
  */
-function assertRefused(attempt, key, params) {
-  let error;
-  try {
-    attempt();
-  } catch (thrown) {
-    error = thrown;
-  }
-  assert.ok(IsHTTPResult(error), "The input was accepted");
-  assert.equal(error.getStatus(), BAD_REQUEST);
-  assert.deepEqual(JSON.parse(error.getBody()), {
-    message: `$dms.refusals.calendar.${key}`,
-    ...(params && { params }),
-  });
-}
+const assertRefused = (attempt, key, params) =>
+  assertRefusal(attempt, `$dms.refusals.calendar.${key}`, params);
 
 const request = {
   changes: [],
@@ -273,6 +260,7 @@ await test("moves a series by days with its weekdays, exceptions and last day (f
     allDay: true,
     recurrence: {
       frequency: "weekly",
+      weekdays: [1],
       exceptions: ["2026-11-09"],
       until: "2026-12-28",
       timeZone: ZONE,
@@ -292,6 +280,7 @@ await test("moves a series by days with its weekdays, exceptions and last day (f
   ).events;
 
   assert.equal(moved.start, "2026-11-04");
+  assert.deepEqual(moved.recurrence.weekdays, [3]);
   assert.deepEqual(moved.recurrence.exceptions, ["2026-11-11"]);
   assert.equal(moved.recurrence.until, "2026-12-30");
 });

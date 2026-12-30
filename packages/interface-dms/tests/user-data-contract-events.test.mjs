@@ -7,13 +7,8 @@ import {
 } from "@antelopejs/interface-core";
 import { internal } from "@antelopejs/interface-event-store";
 import { DEFAULT_TENANT_ID } from "../dist/constants.js";
-import {
-  Hook,
-  RegisterHook,
-  RegisterTenantDataExportContributor,
-  UnregisterHook,
-} from "../dist/hooks.js";
 import { assertUserDataContract } from "../dist/user-data-contract.js";
+import { exportsTenant, onUserDeleted } from "./helpers/user-data-hooks.mjs";
 
 /** @typedef {import("../dist/user-data-contract.js").UserDataSubject} Subject */
 /** @typedef {import("@antelopejs/interface-event-store").EventPartition} Partition */
@@ -23,9 +18,6 @@ const READABLE_AFTER_MS = 4_000;
 const TICK_MS = 100;
 const LARGEST_PAGE = 2_000;
 
-/** @type {Array<() => void>} */
-let releases = [];
-
 /** @type {import("@antelopejs/interface-event-store").EventStreamDefinition[]} */
 let streams = [];
 
@@ -33,19 +25,9 @@ let streams = [];
 let events = [];
 
 afterEach(() => {
-  for (const release of releases) release();
-  releases = [];
   streams = [];
   events = [];
 });
-
-/**
- * @param {(payload: import("../dist/hooks.js").UserDeletedHookPayload) => unknown} handler
- */
-function onUserDeleted(handler) {
-  RegisterHook(Hook.USER_DELETED, handler);
-  releases.push(() => UnregisterHook(Hook.USER_DELETED, handler));
-}
 
 /** @param {Partition} partition */
 const readableEvents = ({ stream, tenantId }) =>
@@ -57,12 +39,9 @@ const readableEvents = ({ stream, tenantId }) =>
   );
 
 /**
- * @param {import("../dist/hooks.js").HookHandler<Hook.TENANT_DATA_EXPORT>} handler
+ * @param {import("../dist/hooks.js").HookHandler<import("../dist/hooks.js").Hook.TENANT_DATA_EXPORT>} handler
  */
-function onTenantExport(handler) {
-  RegisterTenantDataExportContributor("member-logs", handler);
-  releases.push(() => UnregisterHook(Hook.TENANT_DATA_EXPORT, handler));
-}
+const onTenantExport = (handler) => exportsTenant("member-logs", handler);
 
 /** @param {string} stream */
 function exportStream(stream) {

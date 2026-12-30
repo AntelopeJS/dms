@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));
 const require = createRequire(import.meta.url);
 
-const LANDMARKS = new Set([
+const EXPECTED = [
   "page/metadata",
   "page/internal/metadata-lifecycle",
   "page/internal/metadata-info",
@@ -18,7 +18,7 @@ const LANDMARKS = new Set([
   "page/categories",
   "page/internal/metadata-publish",
   "tenant-access",
-]);
+];
 
 /** The interface-dms modules in the order they first load when `entry` is required into a fresh module cache. */
 function loadOrder(entry) {
@@ -43,19 +43,8 @@ function loadOrder(entry) {
 
 await test("page/metadata, loaded first as the DMS module loads it, evaluates permissions before the category proxies and the proxies before tenant-access", () => {
   const order = loadOrder("page/metadata").filter((file) =>
-    LANDMARKS.has(file),
+    EXPECTED.includes(file),
   );
 
-  assert.deepEqual(order, [
-    "page/metadata",
-    "page/internal/metadata-lifecycle",
-    "page/internal/metadata-info",
-    "page/internal/categories",
-    "permissions",
-    "page/internal/category-resolution",
-    "page/internal/registry",
-    "page/categories",
-    "page/internal/metadata-publish",
-    "tenant-access",
-  ]);
+  assert.deepEqual(order, EXPECTED);
 });

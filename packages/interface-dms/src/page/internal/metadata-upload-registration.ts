@@ -28,13 +28,13 @@ export function prepareUploadOptions(
 }
 
 /** @internal */
-export function prepareUploadRegistration(
+export async function registerNativeUploadField(
   page: PageMetadata,
   node: UploadFieldNode,
   componentName: string,
   componentId: string,
   path: string[],
-) {
+): Promise<void> {
   const owner = metadataOwner(page);
   const mount = owner.componentMap.get(componentId);
   if (owner.detached || mount?.access !== "own") return;
@@ -63,42 +63,10 @@ export function prepareUploadRegistration(
         : [],
     constraints: readUploadConstraints(options),
   };
-  return { mount, options, registration, componentId };
-}
-
-/** @internal */
-export function finishUploadRegistration(
-  page: PageMetadata,
-  phase: NonNullable<ReturnType<typeof prepareUploadRegistration>>,
-): void {
-  const owner = metadataOwner(page);
-  if (
-    owner.detached ||
-    owner.componentMap.get(phase.componentId) !== phase.mount
-  )
-    return;
-  uploadInternal.RegisterNativeUploadField.register(phase.registration);
-  const fields = owner.nativeUploadFields.get(phase.componentId) ?? [];
-  fields.push(phase.registration);
-  owner.nativeUploadFields.set(phase.componentId, fields);
-}
-
-/** @internal */
-export async function registerNativeUploadField(
-  page: PageMetadata,
-  node: UploadFieldNode,
-  componentName: string,
-  componentId: string,
-  path: string[],
-): Promise<void> {
-  const phase = prepareUploadRegistration(
-    page,
-    node,
-    componentName,
-    componentId,
-    path,
-  );
-  if (!phase) return;
-  phase.options.uploadToken = await SignUploadToken(phase.registration);
-  finishUploadRegistration(page, phase);
+  options.uploadToken = await SignUploadToken(registration);
+  if (owner.detached || owner.componentMap.get(componentId) !== mount) return;
+  uploadInternal.RegisterNativeUploadField.register(registration);
+  const fields = owner.nativeUploadFields.get(componentId) ?? [];
+  fields.push(registration);
+  owner.nativeUploadFields.set(componentId, fields);
 }

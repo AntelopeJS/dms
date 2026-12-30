@@ -7,11 +7,11 @@ import { AuthUserWithPermission } from "../../guards";
 import {
   MarkModuleScopedPermission,
   RegisterPermission,
-  type Permission,
 } from "../../permissions";
 import { TenantScopedModel } from "../../tenant-scoped-model";
 import type { PageMetadata } from "../metadata";
 import type { PageInfo } from "../types";
+import { ownPermission } from "./categories";
 import { opensToMembers } from "./member-access";
 import { pageController } from "./page-controller";
 import {
@@ -47,12 +47,6 @@ export function registerPagePermission(
     setRegistered(true);
   }
   return pagePermission.id;
-}
-
-function ownPermission(
-  permission: PageInfo["permission"],
-): Partial<Permission> | undefined {
-  return permission instanceof Action ? undefined : permission;
 }
 
 /**

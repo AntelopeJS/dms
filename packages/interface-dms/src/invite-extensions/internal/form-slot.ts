@@ -18,6 +18,7 @@ import {
   logInviteExtensionFailure,
 } from "./registry";
 import type { InviteExtensionInfo, InviteFieldContribution } from "./types";
+import { pushGrouped } from "../../utils/internal/push-grouped";
 import { isObject, isString } from "../../utils/internal/type-check";
 
 /**
@@ -253,16 +254,6 @@ interface PlacementBuckets {
   before: Map<string, InviteFieldContribution[]>;
   after: Map<string, InviteFieldContribution[]>;
   end: InviteFieldContribution[];
-}
-
-function pushGrouped(
-  groups: Map<string, InviteFieldContribution[]>,
-  key: string,
-  contribution: InviteFieldContribution,
-): void {
-  const existing = groups.get(key) ?? [];
-  existing.push(contribution);
-  groups.set(key, existing);
 }
 
 function bucketContributions(

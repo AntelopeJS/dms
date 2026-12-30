@@ -18,6 +18,7 @@ import {
   LocalizationModifier,
 } from "@antelopejs/interface-database-decorators";
 import type { Component, ComponentBuilder } from "../../component";
+import { ownEntry } from "../../internal/own-entry";
 import { isString } from "../../utils/internal/type-check";
 import { decoratedClass } from "../../utils/internal/decorated-class";
 import { buildTableConfig, decorateColumn } from "./internal/meta-helpers";
@@ -397,9 +398,7 @@ export class TableViewMeta {
         }
         processedGroups.add(options.group);
 
-        const groupConfig = Object.hasOwn(this.groups, options.group)
-          ? this.groups[options.group]
-          : undefined;
+        const groupConfig = ownEntry(this.groups, options.group);
         const groupFields = sortedEntries
           .filter(([, opts]) => opts.group === options.group)
           .map(([k, opts]) =>

@@ -1,4 +1,5 @@
 import type { ChildSerialized, ComponentInfoSerialized } from "../../component";
+import { ownEntry } from "../../internal/own-entry";
 import type { PageExtensionComponent, PageExtensionInfo } from "../types";
 
 /**
@@ -27,7 +28,7 @@ function resolveAnchor(
 ): ComponentInfoSerialized | undefined {
   const [rootKey, ...childIds] = path;
   const root = rootKey ?? "";
-  let current = Object.hasOwn(components, root) ? components[root] : undefined;
+  let current = ownEntry(components, root);
   for (const id of childIds) {
     current = childrenOf(current).find((child) => child.id === id)?.component;
   }

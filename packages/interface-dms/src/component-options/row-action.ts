@@ -1,20 +1,15 @@
 import type { ButtonPlacement } from "./button";
 import type { ActionConfirm, ActionConfirmSerialized } from "./confirm-dialog";
 
-type FieldComparatorSingle = <T>(fieldValue: T, ruleValue: T) => boolean;
-type FieldComparatorArray = <T>(fieldValue: T, ruleValue: T[]) => boolean;
-
-interface FieldOperatorDefSingle {
-  isArray: false;
-  compare: FieldComparatorSingle;
-}
-
-interface FieldOperatorDefArray {
-  isArray: true;
-  compare: FieldComparatorArray;
-}
-
-type FieldOperatorDef = FieldOperatorDefSingle | FieldOperatorDefArray;
+type FieldOperatorDef =
+  | {
+      isArray: false;
+      compare: <T>(fieldValue: T, ruleValue: T) => boolean;
+    }
+  | {
+      isArray: true;
+      compare: <T>(fieldValue: T, ruleValue: T[]) => boolean;
+    };
 
 /**
  * The comparisons a {@link FieldRule} can make, by the key it writes them

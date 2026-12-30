@@ -16,11 +16,9 @@ import {
 import {
   categoryIdentity,
   dynamicMenuProviderIdentity,
-  isSamePageRegistration,
   moduleRootCategories,
   pageExtensions,
   pageIdentity,
-  stampPageRegistration,
 } from "@antelopejs/interface-dms/page/internal/registry";
 import { RegisterModule } from "@antelopejs/interface-dms/page/roots";
 import type {
@@ -62,35 +60,35 @@ function viewOf<T extends object>(value: T): T {
 describe("[unit] interface-dms/page/registry — registration identity", () => {
   it("recognises a registration through a view of it", () => {
     const pageInfo = buildPageInfo("pri-viewed");
-    stampPageRegistration(pageInfo);
-    expect(isSamePageRegistration(pageInfo, viewOf(pageInfo))).to.equal(true);
+    pageIdentity.stamp(pageInfo);
+    expect(pageIdentity.isSame(pageInfo, viewOf(pageInfo))).to.equal(true);
   });
 
   it("tells two registrations of the same page apart", () => {
     const first = buildPageInfo("pri-same-id");
     const second = buildPageInfo("pri-same-id");
-    stampPageRegistration(first);
-    stampPageRegistration(second);
-    expect(isSamePageRegistration(first, second)).to.equal(false);
+    pageIdentity.stamp(first);
+    pageIdentity.stamp(second);
+    expect(pageIdentity.isSame(first, second)).to.equal(false);
   });
 
   it("matches an unstamped registration only by reference", () => {
     const pageInfo = buildPageInfo("pri-unstamped");
-    expect(isSamePageRegistration(pageInfo, pageInfo)).to.equal(true);
-    expect(isSamePageRegistration(pageInfo, viewOf(pageInfo))).to.equal(false);
+    expect(pageIdentity.isSame(pageInfo, pageInfo)).to.equal(true);
+    expect(pageIdentity.isSame(pageInfo, viewOf(pageInfo))).to.equal(false);
   });
 
   it("refuses to call two absent registrations the same one", () => {
-    expect(isSamePageRegistration(undefined, undefined)).to.equal(false);
-    expect(
-      isSamePageRegistration(buildPageInfo("pri-one"), undefined),
-    ).to.equal(false);
+    expect(pageIdentity.isSame(undefined, undefined)).to.equal(false);
+    expect(pageIdentity.isSame(buildPageInfo("pri-one"), undefined)).to.equal(
+      false,
+    );
   });
 
   it("keeps the token out of the serialized page", () => {
     const pageInfo = buildPageInfo("pri-serialized");
     const before = Reflect.ownKeys(buildPageInfo("pri-serialized"));
-    stampPageRegistration(pageInfo);
+    pageIdentity.stamp(pageInfo);
     expect(Object.keys(pageInfo)).to.deep.equal(before);
     expect(JSON.stringify(pageInfo)).to.equal(
       JSON.stringify(buildPageInfo("pri-serialized")),
@@ -127,7 +125,7 @@ describe("[unit] implementations/dms/page — teardown across the boundary", () 
   it("leaves a page alone when a different registration claims its id", async () => {
     const pageInfo = await registerPage("pri-superseded");
     const stale = buildPageInfo("pri-superseded");
-    stampPageRegistration(stale);
+    pageIdentity.stamp(stale);
 
     clearPageMetadata(pageInfo.fullId, viewOf(stale));
 

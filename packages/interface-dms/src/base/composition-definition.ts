@@ -17,6 +17,7 @@ import {
   MAX_COMPOSITION_DEPTH,
   MAX_COMPOSITION_TEXT,
 } from "./composition-atoms";
+import { isKeyedObject } from "../utils/internal/type-check";
 
 type Json = z.core.util.JSONType;
 
@@ -133,10 +134,6 @@ function referencedProp(value: Json): string | undefined {
     .data?.slice(COMPOSITION_PROP_REFERENCE.length);
 }
 
-function isObject(value: Json): value is { [key: string]: Json } {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function substitute(
   value: Json,
   propOf: (prop: string) => Json | undefined,
@@ -146,7 +143,7 @@ function substitute(
   if (Array.isArray(value)) {
     return value.flatMap((entry) => substitute(entry, propOf) ?? []);
   }
-  if (!isObject(value)) return value;
+  if (!isKeyedObject(value)) return value;
   return Object.fromEntries(
     Object.entries(value).flatMap(([key, entry]) => {
       const replaced = substitute(entry, propOf);

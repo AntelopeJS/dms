@@ -1,5 +1,6 @@
 import { Logging } from "@antelopejs/interface-core/logging";
 import type { ChildSerialized, ComponentInfoSerialized } from "../../component";
+import { pushGrouped } from "../../utils/internal/push-grouped";
 import type { PageExtensionComponent } from "../types";
 
 /** @internal */
@@ -31,16 +32,6 @@ function compareExtensionEntries(
     a.declarationIndex - b.declarationIndex ||
     compareText(a.key, b.key)
   );
-}
-
-function pushGrouped(
-  groups: Map<string, PageExtensionEntry[]>,
-  key: string,
-  entry: PageExtensionEntry,
-): void {
-  const existing = groups.get(key) ?? [];
-  existing.push(entry);
-  groups.set(key, existing);
 }
 
 function groupExtensionEntries(

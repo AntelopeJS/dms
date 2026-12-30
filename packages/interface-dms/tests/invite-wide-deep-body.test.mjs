@@ -2,25 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { setFlagsFromString } from "node:v8";
 import { runInNewContext } from "node:vm";
-import { IsHTTPResult } from "@antelopejs/interface-api";
 import { z } from "zod";
-import {
-  RegisterInviteExtension,
-  internal,
-} from "../dist/invite-extensions/registry.js";
-import {
-  applyInviteExtension,
-  revokeInviteExtension,
-  clearInviteExtensions,
-} from "../dist/invite-extensions/internal/registry.js";
 import { CollectInviteExtensionPayloads } from "../dist/invite-extensions/internal/delivery.js";
 import { CollectInviteExtensionEdits } from "../dist/invite-extensions/internal/edit.js";
 import { startCpuClock } from "./helpers/cpu-clock.mjs";
-
-internal.RegisterInviteExtension.onHandlers(
-  applyInviteExtension,
-  revokeInviteExtension,
-);
+import { registerBilling } from "./helpers/invite-extensions.mjs";
+import { assertRefusal } from "./helpers/refusal.mjs";
 
 const BOUND = 64;
 const BODY_BYTES = 1024 * 1024;
@@ -107,15 +94,9 @@ function collectGarbage() {
 
 const WIDE_ENTRIES = 200_000;
 
-function registerBilling() {
+function registerUnknownBilling() {
   collectGarbage();
-  clearInviteExtensions();
-  RegisterInviteExtension({
-    key: "billing",
-    component: {},
-    schema: z.unknown(),
-    onAccept() {},
-  });
+  registerBilling(z.unknown());
 }
 
 /**
@@ -133,12 +114,13 @@ function timed(run) {
 
 /** @param {{ failure: unknown, ms: number }} outcome */
 function assertRefusedInTime({ failure, ms }) {
-  assert.ok(IsHTTPResult(failure), `got ${String(failure)}`);
-  assert.equal(failure.status, 400);
-  assert.deepEqual(JSON.parse(String(failure.body)), {
-    message: "$dms.refusals.body.too_deep",
-    params: { maxDepth: BOUND },
-  });
+  assertRefusal(
+    () => {
+      throw failure;
+    },
+    "$dms.refusals.body.too_deep",
+    { maxDepth: BOUND },
+  );
   assertWithinBounds(ms);
 }
 
@@ -168,7 +150,7 @@ const flows = [
 for (const { flow, collect } of flows) {
   for (const kind of /** @type {const} */ (["array", "object"])) {
     await test(`${flow}: a ${BODY_BYTES}-byte body of ${BOUND}-deep ${kind} elements, ${BOUND} levels with the body counted, is accepted whole in time and in memory`, () => {
-      registerBilling();
+      registerUnknownBilling();
       const note = parse(wideArray({ kind, containers: BOUND - 2 }));
 
       const outcome = timed(() => collect({ billing__note: note }));
@@ -180,7 +162,7 @@ for (const { flow, collect } of flows) {
   }
 
   await test(`${flow}: one ${BOUND + 1}-deep element met after every ${BOUND}-deep one answers 400 in time and in memory`, () => {
-    registerBilling();
+    registerUnknownBilling();
     const body = {
       billing__note: parse(
         wideArray({
@@ -196,7 +178,7 @@ for (const { flow, collect } of flows) {
 
   for (const kind of /** @type {const} */ (["array", "object"])) {
     await test(`${flow}: one ${BOUND + 1}-deep ${kind} element last among ${BOUND}-deep siblings answers 400 in time and in memory`, () => {
-      registerBilling();
+      registerUnknownBilling();
       const body = {
         billing__note: parse(
           wideArray({
@@ -212,7 +194,7 @@ for (const { flow, collect } of flows) {
   }
 
   await test(`${flow}: a ${BODY_BYTES}-byte body of many fields ${BOUND} levels deep is accepted and ${BOUND + 1} levels answer 400, in time and in memory`, () => {
-    registerBilling();
+    registerUnknownBilling();
     const allowed = parse(
       manyFieldsBody({ kind: "array", containers: BOUND - 1 }),
     );
@@ -225,7 +207,7 @@ for (const { flow, collect } of flows) {
   });
 
   await test(`${flow}: the same wide and deep body under a field no extension owns is walked just as fast`, () => {
-    registerBilling();
+    registerUnknownBilling();
     const allowed = {
       unrelated: parse(wideArray({ kind: "array", containers: BOUND - 2 })),
     };
@@ -240,7 +222,7 @@ for (const { flow, collect } of flows) {
   });
 
   await test(`${flow}: ${WIDE_ENTRIES} entries in one array are accepted in time and in memory`, () => {
-    registerBilling();
+    registerUnknownBilling();
     const note = parse(`[${Array(WIDE_ENTRIES).fill("1").join(",")}]`);
 
     const outcome = timed(() => collect({ billing__note: note }));
@@ -251,7 +233,7 @@ for (const { flow, collect } of flows) {
   });
 
   await test(`${flow}: ${WIDE_ENTRIES} entries in one object are accepted in time and in memory`, () => {
-    registerBilling();
+    registerUnknownBilling();
     const entries = Array.from(
       { length: WIDE_ENTRIES },
       (_, index) => `"k${index}":1`,
@@ -266,7 +248,7 @@ for (const { flow, collect } of flows) {
   });
 
   await test(`${flow}: ${WIDE_ENTRIES} fields in the body itself are accepted in time and in memory`, () => {
-    registerBilling();
+    registerUnknownBilling();
     const entries = Array.from(
       { length: WIDE_ENTRIES },
       (_, index) => `"billing__f${index}":[${index}]`,

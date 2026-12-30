@@ -24,15 +24,6 @@ const HTTP_FORBIDDEN_STATUS = 403;
 const TENANT_OWNER_REQUIRED_MESSAGE = "error.tenant_owner_required";
 const TENANT_MEMBER_REQUIRED_MESSAGE = "error.tenant_member_required";
 
-async function getTenantMembership(
-  userId: string,
-  tenantId: string,
-): Promise<{ isTenantOwner: boolean } | undefined> {
-  const memberModel = GetModel(TenantMemberModel, tenantId);
-  const membership = await memberModel.getByUser(userId);
-  return membership ?? undefined;
-}
-
 /**
  * @internal
  */
@@ -121,7 +112,9 @@ export async function authenticateTenantRequest(
     ctx,
     options.authenticators,
   );
-  const membership = await getTenantMembership(user._id, tenantId);
+  const membership = await GetModel(TenantMemberModel, tenantId).getByUser(
+    user._id,
+  );
   if (!membership || (options.requireOwner && !membership.isTenantOwner)) {
     throw new HTTPResult(
       HTTP_FORBIDDEN_STATUS,

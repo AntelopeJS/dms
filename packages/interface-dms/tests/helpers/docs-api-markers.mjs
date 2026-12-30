@@ -84,7 +84,7 @@ export function docsApiExports(text) {
  * @param {string} directory
  * @returns {string[]}
  */
-function sourceFiles(directory) {
+export function sourceFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const path = join(directory, entry.name);
     if (entry.isDirectory()) return sourceFiles(path);

@@ -111,8 +111,9 @@ await test("a JSON body that is not an object is refused with 400, as text or by
   }
 });
 
-await test("a confirmation body that is not an object is refused before the guard runs", async () => {
+function confirmDelete() {
   class GuardedController {}
+  /** @type {string[]} */
   const calls = [];
   GetMetadata(GuardedController, TableViewMeta).setControllerGuards({
     delete: () => void calls.push("guard"),
@@ -121,17 +122,23 @@ await test("a confirmation body that is not an object is refused before the guar
     { func: async () => calls.push("write"), args: [], method: "delete" },
     "delete",
   );
-  for (const body of NOT_OBJECTS) {
-    await assert.rejects(
+  return {
+    calls,
+    /** @param {string} body */
+    run: (body) =>
       guarded.func.call(
         new GuardedController(),
         {},
         { id: ["row-1"] },
         Buffer.from(body),
       ),
-      NOT_AN_OBJECT,
-      body,
-    );
+  };
+}
+
+await test("a confirmation body that is not an object is refused before the guard runs", async () => {
+  const { calls, run } = confirmDelete();
+  for (const body of NOT_OBJECTS) {
+    await assert.rejects(run(body), NOT_AN_OBJECT, body);
   }
   assert.deepEqual(calls, []);
 });
@@ -231,23 +238,7 @@ for (const container of ["array", "object"]) {
 }
 
 await test("a confirmation body nested too deep answers 400 before the guard runs", async () => {
-  class GuardedController {}
-  const calls = [];
-  GetMetadata(GuardedController, TableViewMeta).setControllerGuards({
-    delete: () => void calls.push("guard"),
-  });
-  const guarded = createGuardedConfirmRoute(
-    { func: async () => calls.push("write"), args: [], method: "delete" },
-    "delete",
-  );
-  /** @param {string} body */
-  const run = (body) =>
-    guarded.func.call(
-      new GuardedController(),
-      {},
-      { id: ["row-1"] },
-      Buffer.from(body),
-    );
+  const { calls, run } = confirmDelete();
   await assert.rejects(run(nestedBody(TOO_DEEP, "array")), (error) => {
     assertRefusedAs400(error, "deep confirmation");
     return true;
@@ -276,10 +267,10 @@ await test("a nested JSON key named __proto__ is dropped, as the top-level one i
  * capped. The time limits bound the CPU time the decoder spends, which a loaded
  * host does not inflate the way it inflates wall time. Measured on a 32-core
  * machine at load 10 to 15: the decoder takes 0.02 to 0.7 s and peaks under
- * 215 MB on these bodies. Through the real API server, the recursive schema
- * this branch started from took 3.3 s on a valid 64-deep body of 1 MiB, and the
- * level-by-level schema of the first fix took 11 s on it and overran a 4 GB
- * heap on a 65-deep one, so these limits fail on both.
+ * 215 MB on these bodies. Through the real API server, a recursive Zod decoder
+ * took 3.3 s on a valid 64-deep body of 1 MiB, and a level-by-level Zod decoder
+ * took 11 s on it and overran a 4 GB heap on a 65-deep one, so these limits
+ * fail on both.
  */
 const LOAD_LIMITS = {
   heapMb: 256,

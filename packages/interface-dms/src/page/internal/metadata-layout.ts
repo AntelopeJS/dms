@@ -61,15 +61,14 @@ export function registerLayoutRoute(
   target: () => ControllerClass,
   pageInfo: PageInfo,
   registration: () => PageRegistration,
-  resolvePageLayout: (request: PageLayoutRequest) => Promise<PageLayout>,
-  resolveGatedPageLayout: (
+  resolvePageLayout: (
     request: PageLayoutRequest,
     options?: { enforceTenantAccessGate?: boolean },
   ) => Promise<PageLayout>,
 ): void {
   const apimeta = GetMetadata(target(), ControllerMeta);
   const handler: PageLayoutHandler = (request) =>
-    resolveGatedPageLayout(request, { enforceTenantAccessGate: true });
+    resolvePageLayout(request, { enforceTenantAccessGate: true });
   pageLayoutHandlers.set(pageInfo.fullSlug, handler);
   const routeId = RegisterRoute({
     location: pageInfo.layoutUrl,

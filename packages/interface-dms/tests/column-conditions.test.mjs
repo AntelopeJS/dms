@@ -64,38 +64,31 @@ const storedRow = (row) =>
     { fetchRowForGuard: async () => row },
   );
 
+/**
+ * @param {ReturnType<typeof controllerWith>} controller
+ * @param {object} body
+ */
+const editWritten = async (controller, body) => {
+  const { written, route } = recordingRoute();
+  await withColumnConditions(route, "edit").func.call(
+    controller,
+    {},
+    { id: "deal-1" },
+    body,
+  );
+  return written;
+};
+
 await test("a column hidden by its condition leaves the body, and a stored value it held is cleared on edit", async () => {
   const controller = controllerWith({
     stage: {},
     reason: { visibleWhen: WHEN_LOST },
   });
   storedRow({ stage: "lost", reason: "price" });
-  const { written, route } = recordingRoute();
-  await withColumnConditions(route, "edit").func.call(
-    controller,
-    {},
-    { id: "deal-1" },
-    { stage: "open", reason: "ignored" },
+  assert.deepEqual(
+    await editWritten(controller, { stage: "open", reason: "ignored" }),
+    [{ stage: "open", reason: null }],
   );
-  assert.deepEqual(written, [{ stage: "open", reason: null }]);
-});
-
-await test("a visible mandatory column left empty is reported as missing", async () => {
-  const controller = controllerWith(
-    { stage: {}, reason: { visibleWhen: WHEN_LOST } },
-    ["reason"],
-  );
-  const { written, route } = recordingRoute();
-  await assert.rejects(
-    withColumnConditions(route, "new").func.call(
-      controller,
-      {},
-      {},
-      { stage: "lost" },
-    ),
-    refusesFields(["reason"]),
-  );
-  assert.deepEqual(written, []);
 });
 
 /** A deal's `rival` shows under its `cause`, which shows under its `stage`. */
@@ -155,14 +148,7 @@ await test("a condition reads the value a disabled column keeps, not the one sen
     approver: { visibleWhen: { field: "amount", atLeast: 100 } },
   });
   storedRow({ stage: "lost", amount: 500, approver: "Ada" });
-  const { written, route } = recordingRoute();
-  await withColumnConditions(route, "edit").func.call(
-    controller,
-    {},
-    { id: "deal-1" },
-    { amount: 1 },
-  );
-  assert.deepEqual(written, [{}]);
+  assert.deepEqual(await editWritten(controller, { amount: 1 }), [{}]);
 });
 
 await test("columns that each show while the other is empty are read on the row as sent (fails when the count of columns decides which reading wins)", async () => {
@@ -180,8 +166,8 @@ await test("columns that each show while the other is empty are read on the row 
   }
 });
 
-for (const name of INHERITED) {
-  await test(`a column named ${name} that the body lacks counts as empty when it is mandatory under a condition`, async () => {
+for (const name of ["reason", ...INHERITED]) {
+  await test(`a visible mandatory column named ${name} left empty is reported as missing`, async () => {
     const controller = controllerWith(
       { stage: {}, [name]: { visibleWhen: WHEN_LOST } },
       [name],
@@ -198,7 +184,9 @@ for (const name of INHERITED) {
     );
     assert.deepEqual(written, []);
   });
+}
 
+for (const name of INHERITED) {
   await test(`a condition reading ${name} sees a field the row lacks as empty`, async () => {
     const controller = controllerWith({
       stage: {},
@@ -220,31 +208,11 @@ for (const name of INHERITED) {
       [name]: { visibleWhen: WHEN_LOST },
     });
     storedRow({ stage: "lost" });
-    const { written, route } = recordingRoute();
-    await withColumnConditions(route, "edit").func.call(
-      controller,
-      {},
-      { id: "deal-1" },
+    assert.deepEqual(await editWritten(controller, { stage: "open" }), [
       { stage: "open" },
-    );
-    assert.deepEqual(written, [{ stage: "open" }]);
+    ]);
   });
 }
-
-/**
- * @param {ReturnType<typeof controllerWith>} controller
- * @param {object} body
- */
-const editWritten = async (controller, body) => {
-  const { written, route } = recordingRoute();
-  await withColumnConditions(route, "edit").func.call(
-    controller,
-    {},
-    { id: "deal-1" },
-    body,
-  );
-  return written;
-};
 
 await test("an edit leaves a condition on a computed or joined column to the form (fails when the column reads as empty, which erases the field it shows)", async () => {
   const controller = controllerWith({

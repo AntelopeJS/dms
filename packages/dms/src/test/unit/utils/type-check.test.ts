@@ -5,7 +5,6 @@ import {
   isNull,
   isNumber,
   isObject,
-  isPrimitive,
   isUndefined,
 } from "@antelopejs/interface-dms/utils/internal/type-check";
 
@@ -72,35 +71,6 @@ function registerSpecialTypeCheckCases(): void {
     it("returns false for non-Date values", () => {
       expect(isDate("2024-01-01")).to.equal(false);
       expect(isDate(0)).to.equal(false);
-    });
-  });
-
-  describe("isPrimitive", () => {
-    it("returns true for primitive values", () => {
-      const primitives: unknown[] = [
-        SAMPLE_STRING,
-        SAMPLE_NUMBER,
-        true,
-        undefined,
-        SAMPLE_BIGINT,
-        Symbol("s"),
-      ];
-      for (const value of primitives) {
-        expect(isPrimitive(value), `value=${String(value)}`).to.equal(true);
-      }
-    });
-
-    it("returns false for objects and functions", () => {
-      const nonPrimitives: unknown[] = [{}, [], () => undefined, new Date()];
-      for (const value of nonPrimitives) {
-        expect(isPrimitive(value), `value=${String(value)}`).to.equal(false);
-      }
-    });
-
-    it('narrows a number to a number, not to a tag-name string (fails to compile when the predicate narrows to the typeof tag names ("string" | "number" | ...) instead of the primitive values themselves)', () => {
-      const format = (input: number | Date): string =>
-        isPrimitive(input) ? input.toFixed(1) : input.toISOString();
-      expect(format(SAMPLE_NUMBER)).to.equal("42.0");
     });
   });
 

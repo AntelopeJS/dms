@@ -116,7 +116,7 @@ export function valuelessQuickFilters(
   quickFilters: readonly TableViewQuickFilter[] | undefined,
 ): ValuelessQuickFilter[] {
   return (quickFilters ?? []).flatMap(({ field }, index) => {
-    const column = Object.hasOwn(columns, field) ? columns[field] : undefined;
+    const column = ownEntry(columns, field);
     if (!column || offersQuickFilterValues(column.type)) return [];
     return [
       {

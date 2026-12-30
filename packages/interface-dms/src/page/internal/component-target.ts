@@ -15,7 +15,6 @@ export interface ResolvedComponentTarget {
   rootKey: string;
   path: readonly string[];
   component: Component;
-  parent?: Component;
 }
 
 /**
@@ -49,26 +48,19 @@ function targetParts(target: ComponentTargetInput): ComponentTarget {
     : new ComponentTarget(target, []);
 }
 
-interface ResolvedDescendant {
-  component: Component;
-  parent?: Component;
-}
-
 function resolveDescendant(
   root: Component,
   path: readonly string[],
-): ResolvedDescendant | undefined {
+): Component | undefined {
   let component = root;
-  let parent: Component | undefined;
   for (const id of path) {
     const child = getDeclaredComponentChildren(component).find(
       (entry) => entry.id === id,
     );
     if (!child) return undefined;
-    parent = component;
     component = child.component;
   }
-  return { component, parent };
+  return component;
 }
 
 /**
@@ -83,9 +75,9 @@ export function resolveComponentTarget(
   const { root, path } = targetParts(target);
   const rootEntry = [...roots].find(([, component]) => component === root);
   if (!rootEntry) return undefined;
-  const descendant = resolveDescendant(root, path);
-  if (!descendant) return undefined;
-  return { rootKey: rootEntry[0], path, ...descendant };
+  const component = resolveDescendant(root, path);
+  if (!component) return undefined;
+  return { rootKey: rootEntry[0], path, component };
 }
 
 /**

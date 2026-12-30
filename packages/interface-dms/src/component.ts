@@ -306,8 +306,8 @@ export class ComponentBuilder<T = unknown> extends Component<T> {
   override get componentInfo(): ComponentInfoPromise<T> {
     return builderInfo(
       this._componentName,
-      this.mergeWatchesIntoOptions(this._options, this._watches),
-      () => this._children,
+      mergeWatchesIntoOptions(this._options, this._watches),
+      this._children,
       this._refreshName,
     );
   }
@@ -335,7 +335,7 @@ export class ComponentBuilder<T = unknown> extends Component<T> {
    * the builder fills at serialization time.
    */
   options(opts?: T): this {
-    this._options = this.stripWatchActions(opts);
+    this._options = stripWatchActions(opts);
     return this;
   }
 
@@ -345,17 +345,13 @@ export class ComponentBuilder<T = unknown> extends Component<T> {
    */
   mergeOptions(opts: Partial<T>): this {
     mergeBuilderOptions(
-      () => this._options,
+      this._options,
       (value) => {
         this._options = value;
       },
-      () => this.stripWatchActions(opts),
+      stripWatchActions(opts),
     );
     return this;
-  }
-
-  private stripWatchActions<O>(opts: O): O {
-    return stripWatchActions(opts);
   }
 
   /**
@@ -375,15 +371,11 @@ export class ComponentBuilder<T = unknown> extends Component<T> {
     // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published child metadata accepts arbitrary keys which are forwarded during serialization.
     metadata?: { slot?: string; [key: string]: unknown },
   ): this {
-    appendChild(
-      () => this._children,
-      () => this._metadata.name,
-      {
-        id,
-        component,
-        metadata,
-      },
-    );
+    appendChild(this._children, this._metadata.name, {
+      id,
+      component,
+      metadata,
+    });
     return this;
   }
 
@@ -497,9 +489,9 @@ export class ComponentBuilder<T = unknown> extends Component<T> {
     functionId: F,
     opts?: WatchOptions<F>,
   ): this {
-    warnUnknownChild(this._children, childId, () => this._metadata.name);
+    warnUnknownChild(this._children, childId, this._metadata.name);
     appendChildWatch(
-      () => this._childWatches,
+      this._childWatches,
       childId,
       buildWatchAction(event, functionId, opts),
     );
@@ -569,12 +561,7 @@ export class ComponentBuilder<T = unknown> extends Component<T> {
    * repeated `id` logs a warning and replaces the first button.
    */
   button(id: string, info: Omit<ComponentButton, "id">): this {
-    setButton(
-      () => this._buttons,
-      () => this._metadata.name,
-      id,
-      info,
-    );
+    setButton(this._buttons, this._metadata.name, id, info);
     return this;
   }
 
@@ -600,19 +587,6 @@ export class ComponentBuilder<T = unknown> extends Component<T> {
     return this;
   }
 
-  private mergeWatchesIntoOptions(
-    options: T | undefined,
-    watches: WatchAction[],
-  ): T | undefined {
-    return mergeWatchesIntoOptions(options, watches);
-  }
-
-  private spliceChildWatches(
-    result: ComponentInfoSerialized<T>,
-  ): ComponentInfoSerialized<T> {
-    return spliceChildWatches(result, () => this._childWatches);
-  }
-
   private async applyOptionTransforms(
     options: T | undefined,
   ): Promise<T | undefined> {
@@ -626,12 +600,13 @@ export class ComponentBuilder<T = unknown> extends Component<T> {
   override async serialize(): Promise<ComponentInfoSerialized<T>> {
     const componentInfo = await this.componentInfo;
     const options = await this.applyOptionTransforms(componentInfo.options);
-    return this.spliceChildWatches(
+    return spliceChildWatches(
       await serializedInfo(componentInfo, options),
+      this._childWatches,
     );
   }
 
   override serializeSync(): ComponentInfoSerialized<T> {
-    return this.spliceChildWatches(super.serializeSync());
+    return spliceChildWatches(super.serializeSync(), this._childWatches);
   }
 }

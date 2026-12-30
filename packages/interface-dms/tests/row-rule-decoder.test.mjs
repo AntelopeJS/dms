@@ -125,12 +125,14 @@ await test("a rule nests at most 64 levels, however it nests", () => {
   );
 });
 
-await test("a rule nested far deeper, or looping back on itself, is refused rather than exhausting the stack", () => {
+await test("a rule nested far deeper, or looping back on itself, is refused quickly rather than exhausting the stack", () => {
   const refusal = /nests rules deeper than 64 levels$/;
+  const cpuMilliseconds = startCpuClock();
   assert.match(
     problemOf(nested(100_000, (inner) => ({ not: inner }))) ?? "",
     refusal,
   );
+  assert.ok(cpuMilliseconds() < 1000);
   /** @type {{ not?: unknown }} */
   const loop = {};
   loop.not = loop;
@@ -144,15 +146,6 @@ await test("the subject and the path prefix every refusal", () => {
       "A summary has a malformed rule: where.not must be a rule object",
     ),
   );
-});
-
-await test("a rule 10,000 levels deep is refused quickly", () => {
-  const cpuMilliseconds = startCpuClock();
-  assert.match(
-    problemOf(nested(10_000, (inner) => ({ not: inner }))) ?? "",
-    /nests rules deeper than 64 levels$/,
-  );
-  assert.ok(cpuMilliseconds() < 1000);
 });
 
 await test("a list of 200,000 rules is walked within a time bound", () => {

@@ -29,7 +29,7 @@ import {
 } from "./internal/display-schemas";
 import { groupedSchema } from "./internal/grouped-schema";
 import { inlineEditSchema } from "./internal/inline-edit-schema";
-import { TABLE_VIEW_COMPONENT_NAME } from "./internal/options";
+import { TABLE_VIEW_COMPONENT_NAME } from "../../component-options/internal/page-layout";
 import { rowActionsSchema } from "./internal/row-actions-schema";
 import { TABLE_VIEW_SAMPLE } from "./internal/sample";
 import { tabFilterSchema, tabSchema } from "./internal/tab-schema";

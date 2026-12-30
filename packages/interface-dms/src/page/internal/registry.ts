@@ -117,18 +117,6 @@ export function runAsPageExtensionOwner<T>(
 }
 
 /** @internal */
-export function stampPageRegistration(pageInfo: PageInfo): void {
-  pageIdentity.stamp(pageInfo);
-}
-
-/** @internal */
-export function isSamePageRegistration(
-  left: PageInfo | undefined,
-  right: PageInfo | undefined,
-): boolean {
-  return pageIdentity.isSame(left, right);
-}
-/** @internal */
 export const pageExtensions = new Map<string, PageExtensionInfo[]>();
 
 /**

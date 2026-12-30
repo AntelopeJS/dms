@@ -3,17 +3,8 @@ import type { NativeUploadFieldRegistration } from "../../internal/uploads";
 import type { ComponentTreeNode } from "../component-tree";
 import type { ComponentNodeMap } from "../layout-filter";
 import type { PageMetadata } from "../metadata";
-import type {
-  PageExtensionComponent,
-  PageExtensionInfo,
-  PageInfo,
-  PageLayout,
-} from "../types";
+import type { PageExtensionInfo, PageInfo, PageLayout } from "../types";
 import type { PageExtensionEntry } from "./extension-assembly";
-import type {
-  actionPermissions,
-  prepareComponent,
-} from "./metadata-components";
 import type { PageRegistration } from "./page-registration";
 
 /** @internal */
@@ -37,23 +28,8 @@ export interface MetadataOwner {
   auth(info: PageInfo): void;
   route(info: PageInfo): void;
   permissionId(key: string): string;
-  unregister(component: Component, key: string): void;
-  register(node: ComponentTreeNode): void;
-  unregisterNode(node: ComponentTreeNode): void;
   registersPermissions(): boolean;
-  actions(component: Component): ReturnType<typeof actionPermissions>;
-  actionsForNode(node: ComponentTreeNode): ReturnType<typeof actionPermissions>;
-  notify(node: ComponentTreeNode): void;
   bind(serialized: ComponentInfoSerialized, key: string): Promise<void>;
-  takenKeys(): Map<string, string>;
-  path(contribution: PageExtensionComponent): string;
-  prepareExtension(
-    contribution: PageExtensionComponent,
-    path: string,
-  ): ReturnType<typeof prepareComponent>;
-  unregisterExtension(contribution: PageExtensionComponent): void;
-  drop(info: PageExtensionInfo): void;
-  rebuild(): void;
   releaseGate(): void;
 }
 

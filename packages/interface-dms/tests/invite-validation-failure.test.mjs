@@ -1,39 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { IsHTTPResult } from "@antelopejs/interface-api";
-import {
-  RegisterInviteExtension,
-  internal,
-} from "../dist/invite-extensions/registry.js";
-import {
-  applyInviteExtension,
-  revokeInviteExtension,
-  clearInviteExtensions,
-} from "../dist/invite-extensions/internal/registry.js";
+import { RegisterInviteExtension } from "../dist/invite-extensions/registry.js";
 import { CollectInviteExtensionPayloads } from "../dist/invite-extensions/internal/delivery.js";
 import { CollectInviteExtensionEdits } from "../dist/invite-extensions/internal/edit.js";
 import * as z from "zod";
-
-internal.RegisterInviteExtension.onHandlers(
-  applyInviteExtension,
-  revokeInviteExtension,
-);
+import { registerBilling } from "./helpers/invite-extensions.mjs";
 
 /** @param {unknown} thrown */
 function rejectedWith(thrown) {
-  clearInviteExtensions();
-  RegisterInviteExtension({
-    key: "billing",
-    component: {},
-    schema: {
-      parse() {
-        throw thrown;
-      },
-      safeParse() {
-        return { success: false, error: thrown };
-      },
+  registerBilling({
+    parse() {
+      throw thrown;
     },
-    onAccept() {},
+    safeParse() {
+      return { success: false, error: thrown };
+    },
   });
 }
 
@@ -107,13 +89,7 @@ for (const { flow, collect, body } of submissions) {
 
 for (const { flow, collect } of submissions) {
   await test(`${flow}: a field named __proto__ is checked as a field, and gives the slice no value it does not store`, () => {
-    clearInviteExtensions();
-    RegisterInviteExtension({
-      key: "billing",
-      component: {},
-      schema: z.object({ costCenter: z.string() }),
-      onAccept() {},
-    });
+    registerBilling(z.object({ costCenter: z.string() }));
     const body = { ["billing____proto__"]: { costCenter: "unstored" } };
 
     const failure = failureOf(collect, body);
@@ -134,5 +110,4 @@ await test("an extension key that ends in an underscore is refused (fails when i
     });
   assert.throws(() => register("seat_"), /"seat_"/);
   assert.doesNotThrow(() => register("_seat_plan"));
-  clearInviteExtensions();
 });

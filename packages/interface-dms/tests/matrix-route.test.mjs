@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { IsHTTPResult } from "@antelopejs/interface-api";
 import { StringType } from "../dist/base/data-types/default/numbers.js";
 import {
   isMatrixConflict,
@@ -8,39 +7,18 @@ import {
   readMatrixQuery,
   readSaveRequest,
 } from "../dist/base/matrix.js";
-
-const BAD_REQUEST = 400;
+import { assertRefusal } from "./helpers/refusal.mjs";
 
 /** @param {Record<string, string> | string} query */
 const read = (query) => readMatrixQuery(new URLSearchParams(query));
 
 /**
  * @param {() => unknown} attempt
- * @returns {{ getStatus(): number, getBody(): string }}
- */
-function refusal(attempt) {
-  try {
-    attempt();
-  } catch (error) {
-    if (IsHTTPResult(error)) return error;
-    throw error;
-  }
-  throw new Error("The input was accepted");
-}
-
-/**
- * @param {() => unknown} attempt
  * @param {string} key
- * @param {unknown} params
+ * @param {unknown} [params]
  */
-function assertRefused(attempt, key, params) {
-  const error = refusal(attempt);
-  assert.equal(error.getStatus(), BAD_REQUEST);
-  assert.deepEqual(JSON.parse(error.getBody()), {
-    message: `$dms.refusals.matrix.${key}`,
-    ...(params && { params }),
-  });
-}
+const assertRefused = (attempt, key, params) =>
+  assertRefusal(attempt, `$dms.refusals.matrix.${key}`, params);
 
 const change = { rowId: "r1", columnId: "qty", value: 3, previous: 2 };
 

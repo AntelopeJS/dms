@@ -109,8 +109,6 @@ export interface DefaultLayoutOptions {
   record?: PageRecordLoader;
 }
 
-const HEADER_BUTTON_ID_PREFIX = "header-";
-
 function declareHeaderButton(
   button: PageHeaderButton,
   index: number,
@@ -118,7 +116,7 @@ function declareHeaderButton(
   const { id, target, confirm, placement: _placement, ...rest } = button;
   const declared: PageHeaderButtonDeclared = {
     ...rest,
-    id: id ?? `${HEADER_BUTTON_ID_PREFIX}${index}`,
+    id: id ?? `header-${index}`,
     target: serializeActionTarget(target),
   };
   if (confirm) declared.confirm = serializeActionConfirm(confirm);
