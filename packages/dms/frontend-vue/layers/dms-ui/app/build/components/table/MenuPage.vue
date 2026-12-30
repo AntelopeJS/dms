@@ -1,10 +1,9 @@
 <script setup lang="ts" generic="T extends Data">
 import { atomTheme } from "../../atoms/themeOverride";
 import { atomMarker } from "../../atoms/marker";
-import { injectLocal } from "@vueuse/core";
 import { tv } from "../../utils/tv";
-import type { ShallowRef } from "vue";
-import type { TableSharedData, Data } from "./TableRoot.vue";
+import type { Data } from "./TableRoot.vue";
+import { useTableSharedData } from "../../composables/table/useTableContext";
 import {
   MAX_PAGE_SIZE,
   MIN_PAGE_SIZE,
@@ -16,9 +15,7 @@ const theme = tv({
   },
 });
 
-const tableSharedDataRef =
-  injectLocal<ShallowRef<TableSharedData<T>>>("tableSharedData");
-const tableSharedData = computed(() => tableSharedDataRef?.value);
+const tableSharedData = useTableSharedData<T>();
 
 const pageSize = computed({
   get() {

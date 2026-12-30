@@ -5,7 +5,6 @@ import type { CalendarOccurrence } from "../../composables/calendar/calendarMode
 import { useCalendarContext } from "../../composables/calendar/useCalendar";
 import {
   CHIP_LAYOUT_CLASSES as LAYOUT_CLASSES,
-  CHIP_ROUNDED as ROUNDED,
   STATE_ICONS,
   blockLinesThatFit,
   chipLabelExtras,
@@ -45,11 +44,7 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<CalendarEventChipProps>(), {
   layout: "block",
-  continuesBefore: false,
-  continuesAfter: false,
-  height: undefined,
   tabbable: true,
-  resourceId: undefined,
 });
 
 const ctx = useCalendarContext();
@@ -115,18 +110,14 @@ const wantedLines = computed<BlockLine[]>(() => {
 const shownLines = computed(
   () =>
     new Set(
-      props.layout === "block"
-        ? blockLinesThatFit(
-            props.height ?? Number.POSITIVE_INFINITY,
-            wantedLines.value,
-          )
-        : [],
+      blockLinesThatFit(
+        props.height ?? Number.POSITIVE_INFINITY,
+        wantedLines.value,
+      ),
     ),
 );
 const showAvatar = computed(
-  () =>
-    props.layout === "block" &&
-    (props.height ?? Number.POSITIVE_INFINITY) >= AVATAR_FROM,
+  () => (props.height ?? Number.POSITIVE_INFINITY) >= AVATAR_FROM,
 );
 const canResize = computed(
   () => props.occurrence.canResize && props.layout !== "dot",
@@ -143,9 +134,8 @@ const hasEdgeBar = computed(
 );
 
 const rootClasses = computed(() => [
-  "group/chip relative size-full min-w-0 cursor-pointer overflow-hidden select-none",
+  "group/chip relative size-full min-w-0 cursor-pointer overflow-hidden rounded-md select-none",
   "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--ui-primary)",
-  ROUNDED[props.layout],
   LAYOUT_CLASSES[props.layout],
   ...chipClasses(props.occurrence, props.layout),
   hasEdgeBar.value && !props.continuesBefore
@@ -205,18 +195,11 @@ function onFocusOut(): void {
   if (isFocusedKey.value) ctx.focusedKey.value = null;
 }
 
-function onPointerDown(pointer: PointerEvent): void {
-  pointer.stopPropagation();
-  if (pointer.pointerType === "mouse" && pointer.button !== 0) return;
-  ctx.drag.startOccurrence(pointer, props.occurrence, "move", props.resourceId);
-}
-
-function onResizeDown(
+function onPointerDown(
   pointer: PointerEvent,
-  kind: "resizeStart" | "resizeEnd",
+  kind: "move" | "resizeStart" | "resizeEnd" = "move",
 ): void {
   pointer.stopPropagation();
-  if (pointer.pointerType === "mouse" && pointer.button !== 0) return;
   ctx.drag.startOccurrence(pointer, props.occurrence, kind, props.resourceId);
 }
 
@@ -364,7 +347,7 @@ function onKeydown(key: KeyboardEvent): void {
               : 'inset-y-0 start-0 w-1.5 cursor-ew-resize'
           "
           data-calendar-resize="start"
-          @pointerdown="onResizeDown($event, 'resizeStart')"
+          @pointerdown="onPointerDown($event, 'resizeStart')"
         />
         <span
           v-if="!props.continuesAfter"
@@ -376,7 +359,7 @@ function onKeydown(key: KeyboardEvent): void {
               : 'inset-y-0 end-0 w-1.5 cursor-ew-resize'
           "
           data-calendar-resize="end"
-          @pointerdown="onResizeDown($event, 'resizeEnd')"
+          @pointerdown="onPointerDown($event, 'resizeEnd')"
         />
       </template>
     </DmsRowButton>

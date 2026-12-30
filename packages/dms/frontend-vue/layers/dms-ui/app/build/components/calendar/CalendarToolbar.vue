@@ -34,11 +34,7 @@ interface CalendarToolbarProps {
 }
 
 const props = defineProps<CalendarToolbarProps>();
-const emit = defineEmits<{
-  "toggle-sidebar": [];
-  create: [];
-  "export-ics": [];
-}>();
+const emit = defineEmits<{ "toggle-sidebar": [] }>();
 
 const ctx = useCalendarContext();
 const anchorDate = computed(() => parseDate(ctx.anchor.value));
@@ -179,7 +175,7 @@ const setQuickFilter = (
           size="sm"
           :label="createLabel"
           data-calendar-create
-          @click="emit('create')"
+          @click="ctx.createNew()"
         />
       </div>
     </div>
@@ -326,14 +322,11 @@ const setQuickFilter = (
               color="neutral"
               variant="ghost"
               :aria-label="t('dms.calendar.toolbar.export_ics')"
-              @click="emit('export-ics')"
+              @click="ctx.exportIcs()"
             />
           </UTooltip>
         </div>
       </div>
-    </div>
-    <div class="contents" :inert="props.sheetOpen || undefined">
-      <slot />
     </div>
   </div>
 </template>

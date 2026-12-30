@@ -17,20 +17,17 @@ export function useTableComponentPinning<T>(
     const keepRight = left >= right && right <= budget;
     return { left: keepLeft, right: keepRight };
   });
-  const stickyLeft = computed(() => stickyPinnedSides.value.left);
-  const stickyRight = computed(() => stickyPinnedSides.value.right);
-
-  const getStickyPin = (column: Pick<Column<T>, "getIsPinned">) => {
+  const getPinnedVariant = (column: Pick<Column<T>, "getIsPinned">) => {
     const pinned = column.getIsPinned();
-    if (pinned === "left" && stickyLeft.value) return "left";
-    if (pinned === "right" && stickyRight.value) return "right";
+    if (pinned === "left" && stickyPinnedSides.value.left) return "left";
+    if (pinned === "right" && stickyPinnedSides.value.right) return "right";
     return undefined;
   };
 
   const getPinnedLeftOffset = (
     column: Pick<Column<T>, "getIsPinned" | "getStart">,
   ) => {
-    if (getStickyPin(column) !== "left") return undefined;
+    if (getPinnedVariant(column) !== "left") return undefined;
     const base = column.getStart("left");
     const rail = hasPresenceRail.value ? PRESENCE_RAIL_WIDTH : 0;
     return `${base + rail}px`;
@@ -39,11 +36,9 @@ export function useTableComponentPinning<T>(
   const getPinnedRightOffset = (
     column: Pick<Column<T>, "getIsPinned" | "getAfter">,
   ) => {
-    if (getStickyPin(column) !== "right") return undefined;
+    if (getPinnedVariant(column) !== "right") return undefined;
     return `${column.getAfter("right")}px`;
   };
-
-  const getPinnedVariant = getStickyPin;
 
   const MIN_SCROLLING_COLUMN_WIDTH = 120;
   const scrollingColumnMaxWidth = computed(() => {
@@ -59,7 +54,7 @@ export function useTableComponentPinning<T>(
 
   const getHeaderWidth = (header: Header<T, unknown>): string => {
     const size = header.getSize();
-    if (getStickyPin(header.column)) return `${size}px`;
+    if (getPinnedVariant(header.column)) return `${size}px`;
     return `${Math.min(size, scrollingColumnMaxWidth.value)}px`;
   };
 

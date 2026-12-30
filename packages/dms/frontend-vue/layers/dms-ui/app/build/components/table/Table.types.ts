@@ -75,9 +75,6 @@ export interface TableAccumulation {
   load: () => void;
 }
 
-/** Rows ordered by hand (backend `reorder`): a handle moves a row. */
-export type TableReorder = TableViewDisplayReorder;
-
 /** Where a table draws its views (see `TableProps.viewsPlacement`). */
 export type TableViewsPlacement = "band" | "header";
 
@@ -231,7 +228,7 @@ export interface TableProps<T> {
   /** The list grows by pages instead of paging. */
   accumulation?: TableAccumulation;
   /** Rows ordered by hand: a drag handle in front of each row. */
-  reorder?: TableReorder;
+  reorder?: TableViewDisplayReorder;
   /** Custom actions the selection bar offers (backend `bulk`). */
   bulkActions?: CustomRowAction[];
   /** What the empty body says, per reason it is empty. */

@@ -1,11 +1,10 @@
 <script setup lang="ts" generic="T extends Data">
 import { atomTheme } from "../../atoms/themeOverride";
 import { atomMarker } from "../../atoms/marker";
-import { injectLocal } from "@vueuse/core";
 import ULink from "@nuxt/ui/components/Link.vue";
 import { tv } from "../../utils/tv";
-import type { ShallowRef } from "vue";
-import type { Data, TableDensity, TableSharedData } from "./TableRoot.vue";
+import type { Data, TableDensity } from "./TableRoot.vue";
+import { useTableSharedData } from "../../composables/table/useTableContext";
 
 const theme = tv({
   slots: {
@@ -36,9 +35,7 @@ const DENSITY_ITEMS: DensityItem[] = [
   },
 ];
 
-const tableSharedDataRef =
-  injectLocal<ShallowRef<TableSharedData<T>>>("tableSharedData");
-const tableSharedData = computed(() => tableSharedDataRef?.value);
+const tableSharedData = useTableSharedData<T>();
 
 const { t } = useI18n();
 

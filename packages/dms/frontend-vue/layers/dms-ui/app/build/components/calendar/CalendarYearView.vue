@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from "vue";
+import { ref } from "vue";
 import { useCalendarContext } from "../../composables/calendar/useCalendar";
+import { useCalendarDropSurface } from "../../composables/calendar/useCalendarDropSurface";
 import { useCalendarYear } from "../../composables/calendar/useCalendarYear";
 import {
   PLANNER_DAYS,
@@ -65,16 +66,7 @@ function onKeydown(key: KeyboardEvent, cell: YearPlannerCell): void {
   key.stopPropagation();
 }
 
-let unregister: (() => void) | undefined;
-onMounted(() => {
-  if (!scroller.value) return;
-  unregister = ctx.drag.registerSurface({
-    el: scroller.value,
-    resolve: year.resolve,
-    scroller: scroller.value,
-  });
-});
-onBeforeUnmount(() => unregister?.());
+useCalendarDropSurface(ctx, { el: scroller, resolve: year.resolve });
 </script>
 
 <template>

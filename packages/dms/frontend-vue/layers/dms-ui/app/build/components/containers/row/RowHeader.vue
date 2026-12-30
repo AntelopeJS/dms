@@ -23,15 +23,7 @@ interface RowHeaderProps {
 }
 
 const props = withDefaults(defineProps<RowHeaderProps>(), {
-  heading: undefined,
-  positionLabel: undefined,
-  navigation: undefined,
   headingClass: "text-sm leading-tight font-semibold tracking-tight",
-  headingBreakAfter: undefined,
-  subtitle: undefined,
-  subtitleClass: undefined,
-  component: undefined,
-  componentOptions: undefined,
 });
 
 const DEFAULT_POSITION_KEY = "side_panel.position";

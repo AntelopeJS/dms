@@ -80,12 +80,6 @@ const isEmpty = computed(
 );
 const { layout } = shell;
 const sidebarRight = computed(() => shell.sidebar.value?.position === "right");
-const sidebarMode = computed(() =>
-  layout.value.sidebar === "overlay" ? "overlay" : "column",
-);
-const showSidebar = computed(
-  () => layout.value.sidebar === "column" || layout.value.sidebar === "overlay",
-);
 const legendAbove = computed(() => shell.legend.value === "above");
 const showSidebarButton = computed(
   () =>
@@ -122,8 +116,6 @@ const emptyText = useCalendarEmpty(ctx, () => Boolean(shell.toolbar.value));
       :has-sidebar="Boolean(shell.sidebar.value)"
       :sidebar-shown="shell.sidebarShown.value"
       @toggle-sidebar="shell.toggleSidebar()"
-      @create="ctx.createNew()"
-      @export-ics="ctx.exportIcs()"
     />
     <CalendarLegend
       v-if="legendAbove"
@@ -152,11 +144,11 @@ const emptyText = useCalendarEmpty(ctx, () => Boolean(shell.toolbar.value));
 
     <div class="relative flex min-h-0 flex-1">
       <CalendarSidebar
-        v-if="showSidebar && shell.sidebar.value"
+        v-if="shell.sidebarShown.value && shell.sidebar.value"
         :sidebar="shell.sidebar.value"
         :sections="shell.sections.value"
         :has-legend="shell.legend.value === 'sidebar'"
-        :mode="sidebarMode"
+        :mode="outsideSheet ? 'overlay' : 'column'"
         :dragging="ctx.drag.active.value"
         @close="shell.overlayOpen.value = false"
         @fold="ctx.sidebarOpen.value = false"

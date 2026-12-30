@@ -60,7 +60,6 @@ const pick = (day: CalendarDayPick) => {
   >
     <DmsInputCalendar
       size="sm"
-      :calendar-label="t('dms.calendar.sidebar.mini_calendar')"
       :model-value="anchorDate"
       :week-starts-on="ctx.options.value.weekStartsOn"
       :week-numbers="Boolean(ctx.options.value.raw.time?.weekNumbers)"

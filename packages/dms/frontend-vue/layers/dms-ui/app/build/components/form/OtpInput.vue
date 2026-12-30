@@ -35,11 +35,6 @@ const props = withDefaults(defineProps<OtpInputProps>(), {
   length: DEFAULT_CODE_LENGTH,
   type: "text",
   size: "md",
-  disabled: false,
-  isOtp: false,
-  isSplit: false,
-  isCentered: false,
-  error: undefined,
 });
 
 const emit = defineEmits<{

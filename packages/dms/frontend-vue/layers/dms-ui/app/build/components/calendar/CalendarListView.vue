@@ -46,11 +46,6 @@ function ariaLabel(row: CalendarListRow, dayKey: string): string {
     .join(", ");
 }
 
-function activate(row: CalendarListRow): void {
-  if (row.occurrence.details === false) return;
-  ctx.open(row.occurrence);
-}
-
 const dayTitle = (key: string, isToday: boolean) =>
   isToday ? t("dms.calendar.list.today") : ctx.format.day(key, "weekday");
 const dayDate = (key: string, isToday: boolean) =>
@@ -96,7 +91,7 @@ const dayDate = (key: string, isToday: boolean) =>
             ]"
             :aria-label="ariaLabel(row, entry.day.key)"
             :data-calendar-occurrence="row.occurrence.key"
-            @click="activate(row)"
+            @click="ctx.open(row.occurrence)"
           >
             <span
               class="text-muted w-24 shrink-0 pt-0.5 text-xs tabular-nums sm:w-32"

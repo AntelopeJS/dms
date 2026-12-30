@@ -12,9 +12,7 @@ interface FormLoadErrorEmits {
   (e: "retry"): void;
 }
 
-const props = withDefaults(defineProps<FormLoadErrorProps>(), {
-  retrying: false,
-});
+const props = defineProps<FormLoadErrorProps>();
 const emit = defineEmits<FormLoadErrorEmits>();
 
 const { t } = useI18n();

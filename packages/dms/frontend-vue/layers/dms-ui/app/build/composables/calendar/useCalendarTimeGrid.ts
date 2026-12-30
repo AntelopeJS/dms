@@ -84,7 +84,8 @@ function gridMetrics(options: ResolvedCalendarOptions): CalendarGridMetrics {
   };
 }
 
-const pixelsOf = (minutes: number, metrics: CalendarGridMetrics) =>
+/** Pixel offset of `minutes` from the top of a time-grid column. */
+export const pixelsOf = (minutes: number, metrics: CalendarGridMetrics) =>
   ((minutes - metrics.dayStart) / MINUTES_PER_HOUR) * metrics.hourHeight;
 
 function columnItems(

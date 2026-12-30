@@ -30,11 +30,8 @@ import {
   useResizableSize,
 } from "../../../composables/containers/useResizableSize";
 import { currentInstanceProvides } from "../../../composables/containers/instanceProvides";
-import {
-  CLOSING_OVERLAY_CLASS,
-  CONTAINER_SKELETON_CLASS,
-  CONTAINER_SKELETON_FIELDS,
-} from "../constants";
+import ContainerSkeleton from "../ContainerSkeleton.vue";
+import { CLOSING_OVERLAY_CLASS } from "../constants";
 import { DMS_CONTAINER_KEY } from "../../../composables/containers/context";
 
 interface DynamicDrawerProps {
@@ -70,16 +67,8 @@ interface DynamicDrawerEmits {
 }
 
 const props = withDefaults(defineProps<DynamicDrawerProps>(), {
-  description: undefined,
-  componentOptions: undefined,
-  headerComponent: undefined,
-  headerComponentOptions: undefined,
   direction: "bottom",
-  size: undefined,
-  sizeKey: undefined,
-  icon: undefined,
   color: "primary",
-  callerProvides: undefined,
 });
 const emit = defineEmits<DynamicDrawerEmits>();
 
@@ -383,22 +372,7 @@ const { t } = useI18n();
             @success="handleSuccess"
           />
           <template #fallback>
-            <div :class="CONTAINER_SKELETON_CLASS" aria-busy="true">
-              <div
-                v-for="field in CONTAINER_SKELETON_FIELDS"
-                :key="field"
-                class="flex flex-col gap-2"
-              >
-                <USkeleton
-                  :aria-label="t('dms.a11y.loading')"
-                  class="h-3 w-24"
-                />
-                <USkeleton
-                  :aria-label="t('dms.a11y.loading')"
-                  class="h-8 w-full"
-                />
-              </div>
-            </div>
+            <ContainerSkeleton />
           </template>
         </Suspense>
       </UContainer>

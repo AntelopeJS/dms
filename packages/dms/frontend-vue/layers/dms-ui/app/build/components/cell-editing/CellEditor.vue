@@ -28,7 +28,7 @@ import { whenFocusable } from "../../utils/whenFocusable";
  *
  * Escape cancels, also from an open picker. The input then draws the host's
  * value again, and keeps the keyboard when it had it. Enter saves a typed
- * value and sends the keyboard to `enterMove`. ArrowUp and ArrowDown save a
+ * value and keeps the keyboard on the cell. ArrowUp and ArrowDown save a
  * typed value and move to the row above or below, so a number never steps by
  * one. After Enter or an arrow, the input takes the keyboard back while it is
  * still drawn and nothing else has the focus, so a refused value stays
@@ -59,16 +59,9 @@ export interface CellEditorProps {
    */
   invalid?: boolean;
   disabled?: boolean;
-  /** Where Enter sends the keyboard once it saved. */
-  enterMove?: Exclude<CellMove, "leave">;
 }
 
-const props = withDefaults(defineProps<CellEditorProps>(), {
-  open: false,
-  invalid: false,
-  disabled: false,
-  enterMove: "stay",
-});
+const props = defineProps<CellEditorProps>();
 
 const emit = defineEmits<{
   "update:modelValue": [value: FormFieldValue | undefined];
@@ -222,7 +215,7 @@ const onKeydown = (event: KeyboardEvent) => {
   if (event.key !== "Enter" || props.editor.commit !== "type") return;
   if (event.altKey || event.shiftKey) return;
   event.preventDefault();
-  end(props.enterMove, event.target);
+  end("stay", event.target);
 };
 
 const leave = () => {

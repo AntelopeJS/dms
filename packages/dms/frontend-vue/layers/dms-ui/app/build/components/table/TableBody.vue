@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T extends Data">
-import { computed, h, onBeforeUpdate, useSlots, type Slot } from "vue";
+import { h, onBeforeUpdate, useSlots, type Slot } from "vue";
 import type { Row } from "@tanstack/vue-table";
 import ULink from "@nuxt/ui/components/Link.vue";
 import { normalizeActionConfig } from "#dms-core/app/utils/row-action-rule-evaluator";
@@ -8,24 +8,6 @@ import TableEmpty from "./TableEmpty.vue";
 import type { Data } from "./Table.types";
 import type { TableBodyContext } from "./TableBody.types";
 const props = defineProps<{ context: TableBodyContext<T> }>();
-const t = computed(() => props.context.t);
-const uiTable = computed(() => props.context.uiTable);
-const table = computed(() => props.context.table);
-const bodyEntries = computed(() => props.context.bodyEntries);
-const leadingCellCount = computed(() => props.context.row.leadingCellCount);
-const collapsedGroups = computed(() => props.context.collapsedGroups);
-const toggleGroup = computed(() => props.context.toggleGroup);
-const hasPresenceRail = computed(() => props.context.row.hasPresenceRail);
-const isFirstPageLoading = computed(() => props.context.isFirstPageLoading);
-const skeletonRowCount = computed(() => props.context.skeletonRowCount);
-const skeletonRowOpacity = computed(() => props.context.skeletonRowOpacity);
-const skeletonWidth = computed(() => props.context.skeletonWidth);
-const isShowingArchived = computed(() => props.context.isShowingArchived);
-const grouping = computed(() => props.context.grouping);
-const reorder = computed(() => props.context.row.reorder);
-const rowActions = computed(() => props.context.rowActions);
-const loadError = computed(() => props.context.loadError);
-const emptyStates = computed(() => props.context.emptyStates);
 
 const slots = useSlots();
 const ROW_SLOT = /-cell$|^expanded$/;
@@ -64,29 +46,32 @@ const drawRow = (row: Row<T>) =>
 </script>
 
 <template>
-  <template v-if="table.getRowModel().rows?.length">
-    <template v-for="{ kind, id, row, key, header } in bodyEntries" :key="id">
-      <tr v-if="kind === 'group' && grouping">
+  <template v-if="context.table.getRowModel().rows?.length">
+    <template
+      v-for="{ kind, id, row, key, header } in context.bodyEntries"
+      :key="id"
+    >
+      <tr v-if="kind === 'group' && context.grouping">
         <td
-          :colspan="row.getVisibleCells().length + leadingCellCount"
-          :class="uiTable.groupCell()"
+          :colspan="row.getVisibleCells().length + context.row.leadingCellCount"
+          :class="context.uiTable.groupCell()"
         >
-          <div :class="uiTable.groupHeader()">
+          <div :class="context.uiTable.groupHeader()">
             <component
-              :is="grouping.collapsible ? ULink : 'span'"
-              v-bind="grouping.collapsible ? { raw: true } : {}"
+              :is="context.grouping.collapsible ? ULink : 'span'"
+              v-bind="context.grouping.collapsible ? { raw: true } : {}"
               :aria-expanded="
-                grouping.collapsible
-                  ? !collapsedGroups.includes(key!)
+                context.grouping.collapsible
+                  ? !context.collapsedGroups.includes(key!)
                   : undefined
               "
-              :class="uiTable.groupToggle()"
-              @click="grouping.collapsible && toggleGroup(key!)"
+              :class="context.uiTable.groupToggle()"
+              @click="context.grouping.collapsible && context.toggleGroup(key!)"
             >
               <UIcon
-                v-if="grouping.collapsible"
+                v-if="context.grouping.collapsible"
                 :name="
-                  collapsedGroups.includes(key!)
+                  context.collapsedGroups.includes(key!)
                     ? 'i-ph-caret-right'
                     : 'i-ph-caret-down'
                 "
@@ -95,10 +80,10 @@ const drawRow = (row: Row<T>) =>
               <component :is="header" />
             </component>
             <span
-              v-if="grouping.countOf?.(key!) !== undefined"
-              :class="uiTable.groupCount()"
+              v-if="context.grouping.countOf?.(key!) !== undefined"
+              :class="context.uiTable.groupCount()"
             >
-              {{ grouping.countOf(key!) }}
+              {{ context.grouping.countOf(key!) }}
             </span>
           </div>
         </td>
@@ -108,44 +93,49 @@ const drawRow = (row: Row<T>) =>
   </template>
   <!-- First load: skeleton rows keep the column rhythm instead of
                 flashing the empty state. -->
-  <template v-else-if="isFirstPageLoading">
+  <template v-else-if="context.isFirstPageLoading">
     <tr
-      v-for="rowIndex in skeletonRowCount"
+      v-for="rowIndex in context.skeletonRowCount"
       :key="`skeleton-${rowIndex}`"
       aria-hidden="true"
-      :class="uiTable.skeletonRow()"
-      :style="{ opacity: skeletonRowOpacity(rowIndex) }"
+      :class="context.uiTable.skeletonRow()"
+      :style="{ opacity: context.skeletonRowOpacity(rowIndex) }"
     >
       <td
-        v-if="hasPresenceRail"
+        v-if="context.row.hasPresenceRail"
         class="border-b-muted border-b-thin p-0 in-[tr:last-child]:border-b-0"
       />
-      <td v-if="reorder" :class="uiTable.handleCell()" />
+      <td v-if="context.row.reorder" :class="context.uiTable.handleCell()" />
       <td
-        v-for="(column, columnIndex) in table.getVisibleLeafColumns()"
+        v-for="(column, columnIndex) in context.table.getVisibleLeafColumns()"
         :key="column.id"
-        :class="uiTable.rowCell()"
+        :class="context.uiTable.rowCell()"
       >
         <USkeleton
           v-if="column.columnDef.meta"
-          :aria-label="t('dms.a11y.loading')"
-          :class="uiTable.skeletonCell()"
-          :style="{ width: skeletonWidth(rowIndex, columnIndex) }"
+          :aria-label="context.t('dms.a11y.loading')"
+          :class="context.uiTable.skeletonCell()"
+          :style="{ width: context.skeletonWidth(rowIndex, columnIndex) }"
         />
       </td>
     </tr>
   </template>
   <tr v-else>
     <td
-      :colspan="table.getVisibleLeafColumns().length + leadingCellCount"
+      :colspan="
+        context.table.getVisibleLeafColumns().length +
+        context.row.leadingCellCount
+      "
       class="p-0"
     >
-      <div :class="uiTable.emptyBody()">
+      <div :class="context.uiTable.emptyBody()">
         <TableEmpty
-          :can-add-row="normalizeActionConfig(rowActions?.add).isEnabled"
-          :load-error="loadError"
-          :archived="isShowingArchived"
-          :empty-states="emptyStates"
+          :can-add-row="
+            normalizeActionConfig(context.rowActions?.add).isEnabled
+          "
+          :load-error="context.loadError"
+          :archived="context.isShowingArchived"
+          :empty-states="context.emptyStates"
         />
       </div>
     </td>

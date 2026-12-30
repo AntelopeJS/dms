@@ -7,7 +7,6 @@ import type {
   ColumnPinningState,
   ColumnSizingState,
   ExpandedState,
-  Header,
   PaginationState,
   RowSelectionState,
   SortingState,
@@ -160,13 +159,6 @@ const isFirstPageLoading = computed(
 );
 const { skeletonRowCount, skeletonRowOpacity, skeletonWidth } =
   useTableComponentSkeleton(paginationState);
-
-const onResize = (
-  event: MouseEvent | TouchEvent,
-  header: Header<T, unknown>,
-) => {
-  header.getResizeHandler()?.(event);
-};
 
 const PRESENCE_RAIL_WIDTH = 2;
 const PRESENCE_RAIL_WIDTH_PX = `${PRESENCE_RAIL_WIDTH}px`;
@@ -494,11 +486,7 @@ defineShortcuts({
         <slot v-if="hasViewsInHeader" name="views" />
 
         <TableActions
-          v-model:global-filter="globalFilterState"
-          v-model:column-visibility="columnVisibilityState"
-          v-model:sorting="sortingState"
           v-model:show-archived="showArchivedState"
-          :table
           :can-add-row="canAddFromToolbar"
           :add-label="addLabel"
           :add-icon="addIcon"
@@ -654,8 +642,8 @@ defineShortcuts({
                           })
                         "
                         @dblclick="header.column.resetSize()"
-                        @mousedown="onResize($event, header)"
-                        @touchstart="onResize($event, header)"
+                        @mousedown="header.getResizeHandler()?.($event)"
+                        @touchstart="header.getResizeHandler()?.($event)"
                       />
                     </slot>
                   </th>

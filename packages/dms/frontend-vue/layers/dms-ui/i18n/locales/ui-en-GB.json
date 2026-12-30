@@ -2526,8 +2526,7 @@
         "new_event": "New event",
         "day_range": "{start} to {end}",
         "tentative": "tentative",
-        "cancelled": "cancelled",
-        "now": "Now"
+        "cancelled": "cancelled"
       },
       "month": {
         "more": "+{count} more",

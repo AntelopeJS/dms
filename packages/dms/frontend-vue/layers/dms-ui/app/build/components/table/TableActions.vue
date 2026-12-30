@@ -1,16 +1,19 @@
 <script setup lang="ts" generic="T extends Data">
 import { atomTheme } from "../../atoms/themeOverride";
 import { atomMarker } from "../../atoms/marker";
-import { injectLocal, useFocusWithin } from "@vueuse/core";
+import { useFocusWithin } from "@vueuse/core";
 import { moveRadio, radioTabindex } from "../../utils/radioKeys";
 import { tv } from "../../utils/tv";
-import { nextTick, type ShallowRef } from "vue";
+import { nextTick } from "vue";
 
 import TableMenu from "./TableMenu.vue";
-import type { Data, TableSharedData } from "./TableRoot.vue";
+import type { Data } from "./TableRoot.vue";
 import { KANBAN_DISPLAY_ID } from "../../../composables/table-view/types";
 import type { CustomButton } from "../../../composables/table-view/types/custom-button";
-import { useTableContext } from "../../composables/table/useTableContext";
+import {
+  useTableContext,
+  useTableSharedData,
+} from "../../composables/table/useTableContext";
 import {
   createTableViewShiftFShortcut,
   tableSearchShortcuts,
@@ -283,7 +286,6 @@ const hasCustomFilterConfig = computed(
 );
 
 const toggleFiltersRow = () => {
-  if (!tableSharedData) return;
   tableSharedData.filtersRowOpenState.value =
     !tableSharedData.filtersRowOpenState.value;
 };
@@ -292,29 +294,28 @@ const sortOpen = ref(false);
 const menuOpen = ref(false);
 
 const filtersRowOpen = computed(
-  () => !!tableSharedData?.filtersRowOpenState.value,
+  () => !!tableSharedData.filtersRowOpenState.value,
 );
 
-const hasCustomSort = computed(() => !!tableSharedData?.hasCustomSort.value);
+const hasCustomSort = computed(() => !!tableSharedData.hasCustomSort.value);
 
-const sharedDataRef =
-  injectLocal<ShallowRef<TableSharedData<T>>>("tableSharedData");
-const displays = computed(() => sharedDataRef?.value?.displays ?? []);
+const sharedDataRef = useTableSharedData<T>();
+const displays = computed(() => sharedDataRef.value?.displays ?? []);
 const activeDisplay = computed(
-  () => sharedDataRef?.value?.activeDisplayState.value,
+  () => sharedDataRef.value?.activeDisplayState.value,
 );
 const activeDisplayIndex = computed(() =>
   displays.value.findIndex((display) => display.id === activeDisplay.value),
 );
 const setActiveDisplay = (id: string) => {
-  if (sharedDataRef?.value) sharedDataRef.value.activeDisplayState.value = id;
+  if (sharedDataRef.value) sharedDataRef.value.activeDisplayState.value = id;
 };
 
 const groupByOptions = computed(
-  () => sharedDataRef?.value?.kanbanGroupByOptions ?? [],
+  () => sharedDataRef.value?.kanbanGroupByOptions ?? [],
 );
 const groupByField = computed(
-  () => sharedDataRef?.value?.kanbanGroupByState.value,
+  () => sharedDataRef.value?.kanbanGroupByState.value,
 );
 const showGroupBy = computed(
   () =>
@@ -332,7 +333,7 @@ const groupByItems = computed(() =>
     type: "checkbox" as const,
     checked: option.value === groupByField.value,
     onSelect: () => {
-      if (sharedDataRef?.value) {
+      if (sharedDataRef.value) {
         sharedDataRef.value.kanbanGroupByState.value = option.value;
       }
     },

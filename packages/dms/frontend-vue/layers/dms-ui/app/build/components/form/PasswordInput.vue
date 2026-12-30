@@ -16,11 +16,7 @@ interface PasswordInputProps {
 
 defineOptions({ inheritAttrs: false });
 
-const props = withDefaults(defineProps<PasswordInputProps>(), {
-  invalid: false,
-  hasLockIcon: false,
-  disabled: false,
-});
+const props = defineProps<PasswordInputProps>();
 
 /** `trailing` is drawn before the button that shows the value, not in its place. */
 const slots = defineSlots<InputSlots>();

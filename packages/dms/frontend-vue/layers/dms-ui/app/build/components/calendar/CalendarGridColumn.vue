@@ -70,9 +70,7 @@ function itemStyle(item: CalendarGridItem) {
     <CalendarNowLine
       v-if="props.layout.day.isToday"
       :day-key="props.layout.day.key"
-      :day-start="props.metrics.dayStart"
-      :day-end="props.metrics.dayEnd"
-      :hour-height="props.metrics.hourHeight"
+      :metrics="props.metrics"
     />
   </div>
 </template>

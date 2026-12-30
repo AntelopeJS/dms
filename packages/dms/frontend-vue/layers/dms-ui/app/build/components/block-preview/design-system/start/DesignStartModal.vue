@@ -80,11 +80,6 @@ const schemes = computed(() =>
       fixedScheme.value !== undefined && item.value !== fixedScheme.value,
   })),
 );
-const sideModel = computed({
-  get: () => side.value,
-  set: (value: string | number | undefined) =>
-    (side.value = value === "before" ? "before" : "after"),
-});
 const schemeModel = computed({
   get: () => shownScheme.value,
   set: (value: string | number | undefined) =>
@@ -208,7 +203,7 @@ const summary = computed(() => {
         <div class="flex min-h-0 min-w-0 flex-col gap-2">
           <div class="flex items-center gap-2">
             <DmsSegmentedControl
-              v-model="sideModel"
+              v-model="side"
               :items="sides"
               size="xs"
               :aria-label="t(`${K}.start_side`)"

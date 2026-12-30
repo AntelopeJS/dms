@@ -7,6 +7,7 @@ import {
   type CalendarResourceHeaderCell,
 } from "../../composables/calendar/calendarTimeGridParts";
 import { useComposedText } from "#dms-core/app/composables/translation/useComposedText";
+import CalendarDayLabel from "./CalendarDayLabel.vue";
 
 /**
  * The header of a time grid: in a `resources` view a cell per resource over
@@ -17,16 +18,13 @@ import { useComposedText } from "#dms-core/app/composables/translation/useCompos
 interface CalendarGridHeaderProps {
   columns: CalendarGridColumnModel[];
   /** The resource cells of a `resources` view; none in the others. */
-  resourceCells?: CalendarResourceHeaderCell[];
+  resourceCells: CalendarResourceHeaderCell[];
   template: string;
   /** "W44" in the corner, or nothing. */
-  weekLabel?: string;
+  weekLabel: string;
 }
 
-const props = withDefaults(defineProps<CalendarGridHeaderProps>(), {
-  resourceCells: () => [],
-  weekLabel: "",
-});
+const props = defineProps<CalendarGridHeaderProps>();
 
 const ctx = useCalendarContext();
 const { processText } = useComposedText();
@@ -106,34 +104,22 @@ const dayRowCorner = computed(() =>
         :aria-label="ctx.format.day(column.day.key, 'long')"
         @click="ctx.goTo(column.day.key, 'day')"
       >
-        <span class="text-muted">
-          {{ ctx.format.day(column.day.key, "weekdayShort") }}
-        </span>
-        <span
-          class="rounded-pill flex size-6 items-center justify-center font-semibold tabular-nums"
-          :class="
-            column.day.isToday ? 'bg-primary text-inverted' : 'text-highlighted'
-          "
-        >
-          {{ column.day.dayOfMonth }}
-        </span>
+        <CalendarDayLabel
+          :day="column.day.key"
+          :day-of-month="column.day.dayOfMonth"
+          :is-today="column.day.isToday"
+        />
       </UButton>
       <div
         v-else
         class="flex items-center gap-1 text-xs"
         :aria-label="ctx.format.day(column.day.key, 'long')"
       >
-        <span class="text-muted">
-          {{ ctx.format.day(column.day.key, "weekdayShort") }}
-        </span>
-        <span
-          class="rounded-pill flex size-6 items-center justify-center font-semibold tabular-nums"
-          :class="
-            column.day.isToday ? 'bg-primary text-inverted' : 'text-highlighted'
-          "
-        >
-          {{ column.day.dayOfMonth }}
-        </span>
+        <CalendarDayLabel
+          :day="column.day.key"
+          :day-of-month="column.day.dayOfMonth"
+          :is-today="column.day.isToday"
+        />
       </div>
     </div>
   </div>

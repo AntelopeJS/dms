@@ -155,7 +155,6 @@ export function useCalendarInteractions(setup: CalendarInteractionSetup) {
     writeCalendarUrlEntries({ [calendarEventUrlKey(setup.componentId)]: key });
 
   function open(occurrence: CalendarOccurrence): void {
-    if (occurrence.details === false) return;
     const direct =
       raw.editing?.details?.editDirectly === true && occurrence.canEdit;
     details.value = {

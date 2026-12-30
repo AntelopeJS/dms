@@ -6,9 +6,7 @@ interface UnsavedStatusProps {
   isBand?: boolean;
 }
 
-const props = withDefaults(defineProps<UnsavedStatusProps>(), {
-  isBand: false,
-});
+const props = defineProps<UnsavedStatusProps>();
 </script>
 
 <template>

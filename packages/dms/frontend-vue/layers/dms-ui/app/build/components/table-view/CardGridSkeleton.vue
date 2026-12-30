@@ -2,7 +2,6 @@
 import { MAX_PAGE_SIZE } from "../../composables/table/constants";
 import {
   CARD_GRID_CLASS,
-  DEFAULT_CARD_MIN_WIDTH,
   cardGridStyle,
 } from "../../composables/table-view/utils/card";
 import { cssLength } from "../../utils/renderSafety";
@@ -29,13 +28,11 @@ interface CardGridSkeletonProps {
 }
 
 const props = withDefaults(defineProps<CardGridSkeletonProps>(), {
-  minWidth: DEFAULT_CARD_MIN_WIDTH,
   labelClass: "text-2xs leading-tight",
 });
 
-const MAX_CARD_COUNT = MAX_PAGE_SIZE;
 const cardCount = computed(() =>
-  Math.max(1, Math.min(props.count, MAX_CARD_COUNT)),
+  Math.max(1, Math.min(props.count, MAX_PAGE_SIZE)),
 );
 
 const { t } = useI18n();

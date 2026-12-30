@@ -28,50 +28,40 @@ const ICONS = new Map([
   ["import-figma", "i-ph-figma-logo"],
   ["import-tokens-studio", "i-ph-brackets-curly"],
 ]);
-const STARTS = DESIGN_STARTS.map((start) => ({
-  start,
-  id: startId(start),
-  key: startId(start).replace(/-/g, "_"),
-}));
+const ROWS = [
+  { id: "logo", key: "logo", icon: "i-ph-image", start: undefined },
+  ...DESIGN_STARTS.map((start) => {
+    const id = startId(start);
+    return {
+      id,
+      key: id.replace(/-/g, "_"),
+      icon: ICONS.get(id) ?? "i-ph-palette",
+      start,
+    };
+  }),
+];
 </script>
 
 <template>
   <ul class="flex flex-col gap-0.5" data-dms-design-starts>
-    <li>
+    <li v-for="row in ROWS" :key="row.id">
       <DmsRowButton
         class="rounded-md px-2 py-1.5"
         :disabled="disabled"
-        data-dms-design-from-logo
-        @click="emit('logo')"
+        :data-dms-design-from-logo="row.start ? undefined : ''"
+        :data-dms-design-start="row.start ? row.id : undefined"
+        @click="row.start ? emit('pick', row.start) : emit('logo')"
       >
-        <UIcon name="i-ph-image" class="text-muted size-4 shrink-0" />
+        <UIcon :name="row.icon" class="text-muted size-4 shrink-0" />
         <span class="min-w-0 flex-1">
           <span class="text-highlighted block text-sm font-medium">
-            {{ t(`${K}.start_logo`) }}
+            {{ t(`${K}.start_${row.key}`) }}
           </span>
-          <span class="text-muted block text-xs">
-            {{ t(`${K}.start_logo_hint`) }}
-          </span>
-        </span>
-      </DmsRowButton>
-    </li>
-    <li v-for="{ start, id, key } in STARTS" :key="id">
-      <DmsRowButton
-        class="rounded-md px-2 py-1.5"
-        :disabled="disabled"
-        :data-dms-design-start="id"
-        @click="emit('pick', start)"
-      >
-        <UIcon
-          :name="ICONS.get(id) ?? 'i-ph-palette'"
-          class="text-muted size-4 shrink-0"
-        />
-        <span class="min-w-0 flex-1">
-          <span class="text-highlighted block text-sm font-medium">
-            {{ t(`${K}.start_${key}`) }}
-          </span>
-          <span class="text-muted block truncate text-xs">
-            {{ t(`${K}.start_${key}_hint`) }}
+          <span
+            class="text-muted block text-xs"
+            :class="{ truncate: Boolean(row.start) }"
+          >
+            {{ t(`${K}.start_${row.key}_hint`) }}
           </span>
         </span>
       </DmsRowButton>

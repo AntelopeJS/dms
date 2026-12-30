@@ -1,9 +1,8 @@
 <script setup lang="ts" generic="T extends Data">
-import { injectLocal } from "@vueuse/core";
-import type { ShallowRef } from "vue";
 import type { EmptyStateVariant } from "../../../components/empty-state/EmptyState.vue";
 
-import type { TableSharedData, Data } from "./TableRoot.vue";
+import type { Data } from "./TableRoot.vue";
+import { useTableSharedData } from "../../composables/table/useTableContext";
 import { clearTableFiltersLabelKey } from "../../composables/table/utils/clearTableFilters";
 import type {
   TableViewEmptyStateConfig,
@@ -36,9 +35,7 @@ const props = defineProps<TableEmptyProps>();
 const { t, te } = useI18n();
 const { processI18n } = useTranslation();
 
-const tableSharedDataRef =
-  injectLocal<ShallowRef<TableSharedData<T>>>("tableSharedData");
-const tableSharedData = computed(() => tableSharedDataRef?.value);
+const tableSharedData = useTableSharedData<T>();
 
 const isFiltered = computed(() => !!tableSharedData.value?.isFiltered?.value);
 

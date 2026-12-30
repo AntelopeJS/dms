@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, useId } from "vue";
 import CalendarFieldInput from "./CalendarFieldInput.vue";
 import {
   formError,
@@ -21,27 +21,23 @@ import { useComposedText } from "#dms-core/app/composables/translation/useCompos
  */
 interface CalendarEventFormProps {
   details: CalendarDetailsApi;
-  /** Ids prefix, unique per open form. */
-  formId: string;
 }
 
 const props = defineProps<CalendarEventFormProps>();
 const { t } = useI18n();
 const { processText } = useComposedText();
 
+const formId = `calendar-form-${useId()}`;
 const values = ref<CalendarFormValues>(props.details.initialValues());
-const inputId = (field: CalendarFormField) => `${props.formId}-${field.id}`;
-const errorOf = (field: CalendarFormField) => {
-  const error = formError(props.details.errors.value, field.id);
+const inputId = (field: CalendarFormField) => `${formId}-${field.id}`;
+const errorOf = (id: string) => {
+  const error = formError(props.details.errors.value, id);
   return error ? processText(error) : "";
 };
 const setValue = (field: CalendarFormField, value: CalendarPatchValue) => {
   values.value = props.details.pick(field.id, value, values.value);
 };
-const refusal = computed(() => {
-  const error = formError(props.details.errors.value, CALENDAR_FORM_REFUSED);
-  return error ? processText(error) : "";
-});
+const refusal = computed(() => errorOf(CALENDAR_FORM_REFUSED));
 const isAllDay = computed(() => Boolean(values.value.allDay));
 </script>
 
@@ -57,7 +53,7 @@ const isAllDay = computed(() => Boolean(values.value.allDay));
       :key="field.id"
       :label="processText(field.label)"
       :required="field.required"
-      :error="errorOf(field) || undefined"
+      :error="errorOf(field.id) || undefined"
       :name="field.id"
       :data-calendar-field="field.id"
     >
@@ -66,7 +62,7 @@ const isAllDay = computed(() => Boolean(values.value.allDay));
         :field="field"
         :model-value="values[field.id]"
         :all-day="isAllDay"
-        :invalid="Boolean(errorOf(field))"
+        :invalid="Boolean(errorOf(field.id))"
         @update:model-value="setValue(field, $event)"
       />
     </UFormField>

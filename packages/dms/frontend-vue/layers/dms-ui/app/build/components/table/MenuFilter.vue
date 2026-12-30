@@ -1,15 +1,14 @@
 <script setup lang="ts" generic="T extends Data">
 import { atomTheme } from "../../atoms/themeOverride";
 import { atomMarker } from "../../atoms/marker";
-import { injectLocal } from "@vueuse/core";
 
-import type { Data, TableFilter, TableSharedData } from "./TableRoot.vue";
+import type { Data, TableFilter } from "./TableRoot.vue";
 import { tv } from "../../utils/tv";
-import type { ShallowRef } from "vue";
 import defu from "defu";
 import type { SelectItem } from "@nuxt/ui";
 import { formatFilterValue as formatFilterValueUtil } from "../../composables/table/utils/formatFilterValue";
 import { clearTableFiltersLabelKey } from "../../composables/table/utils/clearTableFilters";
+import { useTableSharedData } from "../../composables/table/useTableContext";
 
 export interface MenuFilterProps {
   isFormOnly?: boolean;
@@ -34,15 +33,11 @@ const theme = tv({
   },
 });
 
-const props = withDefaults(defineProps<MenuFilterProps>(), {
-  isFormOnly: false,
-});
+const props = defineProps<MenuFilterProps>();
 
 const emit = defineEmits<{ submit: [] }>();
 
-const tableSharedDataRef =
-  injectLocal<ShallowRef<TableSharedData<T>>>("tableSharedData");
-const tableSharedData = computed(() => tableSharedDataRef?.value);
+const tableSharedData = useTableSharedData<T>();
 const { getDataType } = useDataTypes();
 const { t, locale } = useI18n();
 
@@ -82,29 +77,12 @@ const currentDataType = computed(() => {
   return column.type;
 });
 
-const getCompareModesForColumn = (columnId: string) => {
-  const column = columns.value.find((col) => col.value === columnId);
-
-  if (!column || !column.type) {
-    return [];
-  }
-
-  if (!column.type.compareModes) {
-    return [];
-  }
-
-  return column.type.compareModes.map((compareMode: string) => ({
+const tableCompareModes = computed(() =>
+  (currentDataType.value?.compareModes ?? []).map((compareMode: string) => ({
     value: compareMode,
     label: t(`dms.table.compare_mode.${compareMode}`),
-  }));
-};
-
-const tableCompareModes = computed(() => {
-  if (!filterForm.value.accessorKey) {
-    return [];
-  }
-  return getCompareModesForColumn(filterForm.value.accessorKey);
-});
+  })),
+);
 
 const currentInputComponent = computed(() => {
   if (!currentDataType.value) {
@@ -197,32 +175,14 @@ const editFilter = (filter: TableFilter) => {
 watch(
   () => filterForm.value.accessorKey,
   (newAccessor) => {
-    if (newAccessor) {
-      const availableModes = getCompareModesForColumn(newAccessor);
-      const currentMode = filterForm.value.mode;
-      const modeExists = availableModes.some(
-        (mode: { value: string }) => mode.value === currentMode,
-      );
-
-      if (!modeExists && availableModes.length > 0) {
-        const column = columns.value.find((col) => col.value === newAccessor);
-        if (column && column.type) {
-          const defaultMode = column.type.defaultCompareMode;
-          if (
-            defaultMode &&
-            availableModes.some(
-              (mode: { value: string }) => mode.value === defaultMode,
-            )
-          ) {
-            filterForm.value.mode = defaultMode;
-          } else {
-            filterForm.value.mode = availableModes[0]?.value || "";
-          }
-        } else {
-          filterForm.value.mode = availableModes[0]?.value || "";
-        }
-      }
-    }
+    if (!newAccessor) return;
+    const modes = currentDataType.value?.compareModes ?? [];
+    if (!modes.length || modes.includes(filterForm.value.mode)) return;
+    const defaultMode = currentDataType.value?.defaultCompareMode;
+    filterForm.value.mode =
+      defaultMode && modes.includes(defaultMode)
+        ? defaultMode
+        : (modes[0] ?? "");
   },
 );
 

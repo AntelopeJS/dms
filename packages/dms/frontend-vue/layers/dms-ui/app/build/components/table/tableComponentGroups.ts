@@ -3,14 +3,12 @@ import { computed, ref, type VNodeChild } from "vue";
 import type { Data, TableProps } from "./Table.types";
 import { groupRows } from "../../composables/table-view/utils/groupedRows";
 
-type TableRow<T> = Row<T>;
-
 /** A line of the table body: a row, or the header of the group it opens. */
 interface BodyEntry<T> {
   kind: "row" | "group";
   id: string;
   /** The row, or the first row of the group a header opens. */
-  row: TableRow<T>;
+  row: Row<T>;
   /** Group key, on a group header. */
   key?: string;
   /**
@@ -26,8 +24,8 @@ interface BodyEntry<T> {
  * draws again when its Row does.
  */
 function createDrawnRows<T extends Data>() {
-  const drawnRows = new WeakMap<T, TableRow<T>>();
-  return (row: TableRow<T>): TableRow<T> => {
+  const drawnRows = new WeakMap<T, Row<T>>();
+  return (row: Row<T>): Row<T> => {
     const drawn = drawnRows.get(row.original);
     if (drawn?.id === row.id && drawn.index === row.index) return drawn;
     drawnRows.set(row.original, row);

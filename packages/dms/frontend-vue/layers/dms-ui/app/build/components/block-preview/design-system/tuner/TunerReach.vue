@@ -51,12 +51,9 @@ function fit(): void {
 }
 
 function leaveFocus(event: FocusEvent): void {
-  const next = event.relatedTarget;
-  const control = event.currentTarget;
   if (
-    next instanceof Node &&
-    control instanceof Node &&
-    control.contains(next)
+    event.relatedTarget instanceof Node &&
+    root.value?.contains(event.relatedTarget)
   ) {
     return;
   }

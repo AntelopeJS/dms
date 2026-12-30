@@ -6,6 +6,7 @@ import type {
   TimelineColumn,
   TimelineDayCell,
 } from "../../composables/calendar/calendarTimelineAxis";
+import CalendarDayLabel from "./CalendarDayLabel.vue";
 
 /**
  * The header of a timeline, sticky on top: a cell per day over its hours or
@@ -67,19 +68,11 @@ const todayOf = (index: number) => dayOf(index)?.isToday ?? false;
             :aria-label="ctx.format.day(cell.day, 'long')"
             @click="ctx.goTo(cell.day, 'day')"
           >
-            <span class="text-muted">
-              {{ ctx.format.day(cell.day, "weekdayShort") }}
-            </span>
-            <span
-              class="rounded-pill flex size-6 items-center justify-center font-semibold tabular-nums"
-              :class="
-                todayOf(cell.dayIndex)
-                  ? 'bg-primary text-inverted'
-                  : 'text-highlighted'
-              "
-            >
-              {{ dayOf(cell.dayIndex)?.dayOfMonth }}
-            </span>
+            <CalendarDayLabel
+              :day="cell.day"
+              :day-of-month="dayOf(cell.dayIndex)?.dayOfMonth"
+              :is-today="todayOf(cell.dayIndex)"
+            />
           </UButton>
         </div>
       </div>

@@ -2,6 +2,10 @@
 import { computed, onMounted, ref } from "vue";
 import { useCalendarContext } from "../../composables/calendar/useCalendar";
 import {
+  pixelsOf,
+  type CalendarGridMetrics,
+} from "../../composables/calendar/useCalendarTimeGrid";
+import {
   zonedDayKey,
   zonedMinutes,
 } from "../../composables/calendar/calendarTime";
@@ -13,18 +17,12 @@ import {
  */
 interface CalendarNowLineProps {
   dayKey: string;
-  /** Minutes the column starts and ends at. */
-  dayStart: number;
-  dayEnd: number;
-  hourHeight: number;
+  metrics: CalendarGridMetrics;
 }
 
 const props = defineProps<CalendarNowLineProps>();
 
 const ctx = useCalendarContext();
-const { t } = useI18n();
-
-const MINUTES_PER_HOUR = 60;
 
 const isMounted = ref(false);
 onMounted(() => {
@@ -37,8 +35,9 @@ const top = computed(() => {
   const epoch = ctx.now.value;
   if (zonedDayKey(epoch, timeZone) !== props.dayKey) return null;
   const minutes = zonedMinutes(epoch, timeZone);
-  if (minutes < props.dayStart || minutes > props.dayEnd) return null;
-  return ((minutes - props.dayStart) / MINUTES_PER_HOUR) * props.hourHeight;
+  if (minutes < props.metrics.dayStart || minutes > props.metrics.dayEnd)
+    return null;
+  return pixelsOf(minutes, props.metrics);
 });
 </script>
 
@@ -48,7 +47,6 @@ const top = computed(() => {
     class="bg-error pointer-events-none absolute inset-x-0 z-20 h-0.5"
     :style="{ top: `${top}px` }"
     role="presentation"
-    :title="t('dms.calendar.grid.now')"
     data-calendar-now
   >
     <span

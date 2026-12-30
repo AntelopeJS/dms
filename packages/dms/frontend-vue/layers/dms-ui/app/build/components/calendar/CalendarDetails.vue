@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useId } from "vue";
+import { computed } from "vue";
 import CalendarDetailsView from "./CalendarDetailsView.vue";
 import CalendarEventForm from "./CalendarEventForm.vue";
 import { useCalendarContext } from "../../composables/calendar/useCalendar";
@@ -22,16 +22,13 @@ interface CalendarDetailsProps {
 }
 
 const props = withDefaults(defineProps<CalendarDetailsProps>(), {
-  context: undefined,
   surface: "drawer",
-  containerId: undefined,
 });
 
 const ctx = props.context ?? useCalendarContext();
 const details = useCalendarDetails(ctx);
 const { t } = useI18n();
 const createLabel = useCalendarCreateLabel(ctx);
-const formId = `calendar-form-${useId()}`;
 
 const hasHeader = computed(() => props.surface === "popover");
 const title = computed(() =>
@@ -70,12 +67,7 @@ const formKey = computed(() => details.occurrence.value?.key ?? "new");
       />
     </div>
     <div :class="hasHeader ? 'min-h-0 overflow-y-auto p-4' : ''">
-      <CalendarEventForm
-        v-if="isEditing"
-        :key="formKey"
-        :details="details"
-        :form-id="formId"
-      />
+      <CalendarEventForm v-if="isEditing" :key="formKey" :details="details" />
       <CalendarDetailsView
         v-else-if="details.occurrence.value"
         :ctx="ctx"

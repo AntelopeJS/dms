@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { ownValue } from "#dms-core/app/utils/own-value";
 import type {
   ComponentsDesign,
   TunerWriter,
@@ -81,8 +82,8 @@ const isIconOnly = ref(false);
 const picked = ref<Partial<Record<MetricKey, number>>>({});
 
 function own(key: TunerKey): string | undefined {
-  const components = props.tuning.settings.value ?? {};
-  return effectiveSetting(components, props.target, key)?.value;
+  return effectiveSetting(props.tuning.settings.value, props.target, key)
+    ?.value;
 }
 
 function index(key: MetricKey): number {
@@ -128,26 +129,23 @@ function moveTo(x: number, y: number): void {
   if (y !== index("padY")) set("padY", y);
 }
 
-const isSet = (key: MetricKey): boolean => {
-  const atom = settingsOf(props.tuning.settings.value, props.target.atom);
-  const scoped =
-    atom !== undefined && Object.hasOwn(atom, props.scope)
-      ? atom[props.scope]
-      : undefined;
-  return (
-    scoped !== undefined &&
-    Object.hasOwn(scoped, key) &&
-    scoped[key] !== undefined
-  );
-};
+const isSet = (key: MetricKey): boolean =>
+  ownValue(
+    settingsOf(props.tuning.settings.value, props.target.atom),
+    props.scope,
+  )?.[key] !== undefined;
 const hasOwn = computed(() => TUNER_METRIC_KEYS.some(isSet));
 
 function inheritedFrom(keys: readonly MetricKey[]): TunerRung | undefined {
   const { level, rungs = [] } = props;
-  const components = props.tuning.settings.value ?? {};
   if (!level) return undefined;
   for (const key of keys) {
-    const wider = widerSource(components, props.target, key, level);
+    const wider = widerSource(
+      props.tuning.settings.value,
+      props.target,
+      key,
+      level,
+    );
     const rung = rungs.find((entry) => entry.id === wider);
     if (rung) return rung;
   }

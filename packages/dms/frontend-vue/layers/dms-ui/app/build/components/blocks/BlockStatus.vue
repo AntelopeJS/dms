@@ -34,8 +34,6 @@ interface BlockStatusEmits {
 }
 
 const props = withDefaults(defineProps<BlockStatusProps>(), {
-  empty: undefined,
-  notFound: undefined,
   card: true,
 });
 const emit = defineEmits<BlockStatusEmits>();

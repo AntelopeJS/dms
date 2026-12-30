@@ -1,12 +1,11 @@
 <script setup lang="ts" generic="T extends Data">
-import { injectLocal } from "@vueuse/core";
 import type { Column } from "@tanstack/vue-table";
 import { tv } from "../../utils/tv";
-import type { ShallowRef } from "vue";
 
-import type { TableSharedData, Data } from "./TableRoot.vue";
+import type { Data } from "./TableRoot.vue";
 import SortableList from "../sortable/SortableList.vue";
 import { columnLabel } from "../../composables/table/types";
+import { useTableSharedData } from "../../composables/table/useTableContext";
 import { atomTheme } from "../../atoms/themeOverride";
 import { atomMarker } from "../../atoms/marker";
 
@@ -25,45 +24,29 @@ const theme = tv({
   },
 });
 
-const tableSharedData =
-  injectLocal<ShallowRef<TableSharedData<T>>>("tableSharedData");
+const tableSharedData = useTableSharedData<T>();
 
 const { t } = useI18n();
 
 const order = computed(
-  () => tableSharedData?.value?.columnOrderState.value || [],
+  () => tableSharedData.value?.columnOrderState.value || [],
 );
 const rawColumns = computed(
-  () => tableSharedData?.value?.table.getAllColumns() || [],
+  () => tableSharedData.value?.table.getAllColumns() || [],
 );
 
-const columns = computed(() => mapColumns());
-type ListedColumn = (typeof columns.value)[number];
-
-function applyColumnOrder(ordered: ListedColumn[]) {
-  if (!tableSharedData?.value) return;
-  tableSharedData.value.columnOrderState.value = [
-    "select",
-    ...ordered.map((col) => col.id),
-    "actions",
-  ];
-}
-
-const columnKey = (column: ListedColumn) => column.id;
-
-function mapColumns() {
-  return order.value.flatMap((id) => {
+const columns = computed(() =>
+  order.value.flatMap((id) => {
     const col = rawColumns.value.find((candidate) => candidate.id === id);
     const label = col && columnLabel(col);
     return label ? [{ label, id: col.id, column: col }] : [];
-  });
-}
+  }),
+);
+type ListedColumn = (typeof columns.value)[number];
 
-function toggleColumnVisibility(
-  column: Column<T>,
-  visibility?: boolean | "indeterminate",
-) {
-  column.toggleVisibility(!!visibility);
+function applyColumnOrder(ordered: ListedColumn[]) {
+  if (!tableSharedData.value) return;
+  tableSharedData.value.columnOrderState.value = ordered.map((col) => col.id);
 }
 
 const PIN_ICONS = {
@@ -76,7 +59,7 @@ function togglePin(column: Column<T>) {
 }
 
 function resetColumns() {
-  if (!tableSharedData?.value) return;
+  if (!tableSharedData.value) return;
 
   tableSharedData.value.columnOrderState.value =
     tableSharedData.value.table.getAllColumns().map((col) => col.id) || [];
@@ -93,7 +76,7 @@ const uiTableMenuColumn = computed(() => uiTableMenuColumnVariant());
   >
     <SortableList
       :list="columns"
-      :item-key="columnKey"
+      :item-key="(column) => column.id"
       :class="uiTableMenuColumn.list()"
       handle="#column-handler"
       @update:list="applyColumnOrder"
@@ -114,7 +97,7 @@ const uiTableMenuColumn = computed(() => uiTableMenuColumnVariant());
             :model-value="column.column.getIsVisible()"
             :ui="{ base: uiTableMenuColumn.checkbox() }"
             :label="column.label"
-            @update:model-value="toggleColumnVisibility(column.column, $event)"
+            @update:model-value="column.column.toggleVisibility(!!$event)"
           />
           <UButton
             v-if="column.column.getCanPin()"

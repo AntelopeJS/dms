@@ -31,16 +31,12 @@ type RecordName =
 const name = ref<RecordName>({ state: "reading" });
 
 async function readName(): Promise<RecordName> {
-  const source = {
-    searchUrl: props.relation.searchUrl,
-    keyMapping: props.relation.keyMapping,
-  };
-  const rows = await readRelationRows(source, [props.recordId]);
+  const rows = await readRelationRows(props.relation, [props.recordId]);
   const row = rows.find(
     (candidate) =>
-      String(relationRowValue(source, candidate)) === props.recordId,
+      String(relationRowValue(props.relation, candidate)) === props.recordId,
   );
-  const label = row ? relationRowLabel(source, row) : undefined;
+  const label = row ? relationRowLabel(props.relation, row) : undefined;
   return label === undefined || label === null
     ? { state: "missing" }
     : { state: "known", label: String(label) };

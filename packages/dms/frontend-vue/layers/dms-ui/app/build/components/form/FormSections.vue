@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTimeoutFn } from "@vueuse/core";
 import type { FormSectionNav } from "../../../composables/form/types/field";
 import {
   currentSectionId,
@@ -7,7 +8,11 @@ import {
 } from "../../composables/form/formSections";
 import DmsFormEntries from "./FormEntries.vue";
 import DmsFormSectionNav from "./FormSectionNav.vue";
-import { scrollParent, scrollWithin } from "../../utils/scrollWithin";
+import {
+  scrollParent,
+  scrollWithin,
+  viewportOf,
+} from "../../utils/scrollWithin";
 
 interface FormSectionsProps {
   layout: FormSectionsLayout;
@@ -32,75 +37,35 @@ function anchorId(sectionId: string): string {
   return `${props.formId}-section-${sectionId}`;
 }
 
-let pickedTimer: ReturnType<typeof setTimeout> | undefined;
-let isPicked = false;
-
-function holdPicked(): void {
-  clearTimeout(pickedTimer);
-  pickedTimer = setTimeout(() => {
-    isPicked = false;
-  }, SCROLL_SETTLE_MS);
-}
+const { isPending: isPicked, start: holdPicked } = useTimeoutFn(
+  () => {},
+  SCROLL_SETTLE_MS,
+  { immediate: false },
+);
 
 function scrollToSection(sectionId: string): void {
   activeId.value = sectionId;
-  isPicked = true;
   holdPicked();
   const section = document.getElementById(anchorId(sectionId));
   if (section) scrollWithin(section, { behavior: "smooth", block: "start" });
   history.replaceState(history.state, "", `#${anchorId(sectionId)}`);
 }
 
-interface SpyViewport {
-  top: number;
-  height: number;
-  isAtEnd: boolean;
-}
-
-function isScrolledToEnd(
-  scrollTop: number,
-  height: number,
-  scrollHeight: number,
-): boolean {
-  return scrollTop > 0 && scrollTop + height >= scrollHeight - END_TOLERANCE_PX;
-}
-
-function spyViewport(scroller: HTMLElement | null): SpyViewport {
-  if (scroller) {
-    return {
-      top: scroller.getBoundingClientRect().top,
-      height: scroller.clientHeight,
-      isAtEnd: isScrolledToEnd(
-        scroller.scrollTop,
-        scroller.clientHeight,
-        scroller.scrollHeight,
-      ),
-    };
-  }
-  const root = document.documentElement;
-  return {
-    top: 0,
-    height: window.innerHeight,
-    isAtEnd: isScrolledToEnd(
-      window.scrollY,
-      window.innerHeight,
-      root.scrollHeight,
-    ),
-  };
-}
-
 function updateActiveSection(): void {
   const elements = sectionElements.value ?? [];
   const first = elements[0];
   if (!first) return;
-  const viewport = spyViewport(scrollParent(first));
+  const viewport = viewportOf(scrollParent(first));
   const id = currentSectionId({
     sections: elements.map((element) => ({
       id: element.dataset.section ?? "",
       top: element.getBoundingClientRect().top - viewport.top,
     })),
     readingLine: viewport.height * READING_LINE_RATIO,
-    isAtEnd: viewport.isAtEnd,
+    isAtEnd:
+      viewport.scrollTop > 0 &&
+      viewport.scrollTop + viewport.height >=
+        viewport.scrollHeight - END_TOLERANCE_PX,
   });
   if (id) activeId.value = id;
 }
@@ -108,7 +73,7 @@ function updateActiveSection(): void {
 let frame: number | undefined;
 
 function onScroll(): void {
-  if (isPicked) {
+  if (isPicked.value) {
     holdPicked();
     return;
   }
@@ -134,7 +99,6 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   document.removeEventListener("scroll", onScroll, { capture: true });
-  clearTimeout(pickedTimer);
   if (frame !== undefined) cancelAnimationFrame(frame);
 });
 </script>
