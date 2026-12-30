@@ -246,7 +246,6 @@ export async function saveCodex(
   }
 }
 
-/** Unlinks the member's subscription. */
 export async function unlink(user: User): Promise<{ unlinked: boolean }> {
   assertMemberSubscription();
   return { unlinked: await unlinkMemberAi(String(user._id)) };

@@ -1,7 +1,7 @@
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import fc from "fast-check";
 import { z } from "zod";
-import { JsonObjectSchema, JsonValueSchema } from "./json";
+import { JsonObjectSchema, JsonValueSchema } from "../../../mcp/json";
 
 const MAX_DEPTH = 3;
 const CUT_DEPTH = MAX_DEPTH + 2;

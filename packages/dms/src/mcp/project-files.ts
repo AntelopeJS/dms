@@ -6,7 +6,7 @@ import { parse as parseToml } from "smol-toml";
 import { z } from "zod";
 import { writeOwnerOnlyFile } from "../utils";
 import { resolveBridgeOrigin } from "./backend-url";
-import { JsonObjectSchema } from "./json";
+import { type JsonObject, JsonObjectSchema } from "./json";
 
 const CACHE_DIR_SEGMENTS = ["node_modules", ".cache", "dms"];
 const BRIDGE_CONFIG_FILE_NAME = "mcp.json";
@@ -52,8 +52,6 @@ export interface BridgeFiles {
   writeMcpJson: boolean;
   writeCodexConfig: boolean;
 }
-
-type JsonObject = { [key: string]: JsonValue };
 
 function displayWidth(text: string): number {
   let width = 0;
@@ -182,12 +180,7 @@ async function ensureCodexConfigEntry(projectPath: string): Promise<void> {
   await writeFile(filePath, next);
 }
 
-/** What `publishMcpBridge` needs to write the bridge for one start. */
-export interface McpBridgeTarget {
-  projectPath: string;
-  token: string;
-  writeMcpJson: boolean;
-  writeCodexConfig: boolean;
+export interface McpBridgeTarget extends Omit<BridgeFiles, "url"> {
   backendUrl: string | undefined;
   apiBaseUrl: string;
   routePath: string;
@@ -204,14 +197,14 @@ export async function publishMcpBridge(target: McpBridgeTarget): Promise<void> {
     Logging.Warn(resolved.refusal);
     return;
   }
+  const {
+    backendUrl: _backend,
+    apiBaseUrl: _api,
+    routePath,
+    ...files
+  } = target;
   try {
-    await publishBridge({
-      projectPath: target.projectPath,
-      url: `${resolved.origin}${target.routePath}`,
-      token: target.token,
-      writeMcpJson: target.writeMcpJson,
-      writeCodexConfig: target.writeCodexConfig,
-    });
+    await publishBridge({ ...files, url: `${resolved.origin}${routePath}` });
   } catch (error) {
     Logging.Error(
       "[DMS] The MCP bridge files could not be written, so coding agents cannot reach the MCP server:",

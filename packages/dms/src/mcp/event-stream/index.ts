@@ -28,12 +28,7 @@ function eventOf(message: JsonValue): string {
 }
 
 /** How one message's answer may reach the client. */
-export interface StreamOptions {
-  canElicit: boolean;
-  canStream: boolean;
-  showsUserContent: boolean;
-  /** Aborted once the request closes. */
-  signal: AbortSignal;
+export interface StreamOptions extends Omit<McpChannel, "send" | "open"> {
   heartbeatMs?: number;
 }
 
@@ -81,10 +76,7 @@ export async function streamedAnswer(
     return stream;
   };
   const channel: McpChannel = {
-    canElicit: options.canElicit,
-    canStream: options.canStream,
-    showsUserContent: options.showsUserContent,
-    signal: options.signal,
+    ...options,
     send(message) {
       opened().write(eventOf(message));
     },

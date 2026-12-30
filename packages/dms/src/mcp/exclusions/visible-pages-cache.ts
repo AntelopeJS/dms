@@ -27,7 +27,6 @@ export class VisiblePagesCache<V> {
 
   constructor(
     private readonly clock: VisiblePagesClock,
-    private readonly ttlMs = VISIBLE_PAGES_TTL_MS,
     private readonly maxMembers = VISIBLE_PAGES_MAX_MEMBERS,
   ) {}
 
@@ -47,7 +46,7 @@ export class VisiblePagesCache<V> {
       return kept.value;
     }
     const value = load();
-    const entry = { expiresAt: now + this.ttlMs, structure, value };
+    const entry = { expiresAt: now + VISIBLE_PAGES_TTL_MS, structure, value };
     this.entries.set(key, entry);
     value.catch(() => {
       if (this.entries.get(key) === entry) this.entries.delete(key);
@@ -57,10 +56,9 @@ export class VisiblePagesCache<V> {
   }
 
   private evict(): void {
-    while (this.entries.size > this.maxMembers) {
-      const oldest = this.entries.keys().next().value;
-      if (oldest === undefined) return;
-      this.entries.delete(oldest);
+    for (const key of this.entries.keys()) {
+      if (this.entries.size <= this.maxMembers) return;
+      this.entries.delete(key);
     }
   }
 }

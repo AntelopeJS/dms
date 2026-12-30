@@ -32,7 +32,7 @@ import { type McpToolResult, textResult } from "../tool";
 
 const BYTES_PER_MEGABYTE = 1024 * 1024;
 
-function megabytes(bytes: number): number {
+export function megabytes(bytes: number): number {
   return bytes / BYTES_PER_MEGABYTE;
 }
 

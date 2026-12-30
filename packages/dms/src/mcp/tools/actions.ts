@@ -121,11 +121,12 @@ const proposeActionTool = defineTool({
       if (args.actionId === undefined) {
         return textResult("Pass actionId (with input), or undoOf.", true);
       }
-      const proposed =
-        args.input === undefined
-          ? { actionId: args.actionId }
-          : { actionId: args.actionId, input: args.input };
-      return proposalAnswer(await propose(actor, reader, proposed));
+      return proposalAnswer(
+        await propose(actor, reader, {
+          actionId: args.actionId,
+          input: args.input,
+        }),
+      );
     }),
 });
 

@@ -23,7 +23,6 @@ import {
   EXECUTES_PER_HOUR,
   FlagCalls,
   HOSTILE_LABEL,
-  HOUR_MS,
   idOf,
   isArchived,
   MAX_ROWS,
@@ -32,6 +31,7 @@ import {
   proposed,
   refusalCode,
   SalesList,
+  seedExecutedProposals,
   TEST_TIMEOUT_MS,
   world,
   freshWorld,
@@ -126,7 +126,7 @@ async function archivesTwoRowsOnTheClientS(): Promise<void> {
   const w = await world();
   const chat = await actionTokenOf(w.archiver, "read-write", CHAT_CLIENT);
   const archive = await actionId(chat.token, AGENT_TASKS_PAGE, "archive");
-  const rowIds = [idOf(w, "T-one"), idOf(w, "T-two")];
+  const rowIds: [string, string] = [idOf(w, "T-one"), idOf(w, "T-two")];
   const preview = await proposed(chat.token, {
     actionId: archive,
     input: { rowIds },
@@ -135,7 +135,7 @@ async function archivesTwoRowsOnTheClientS(): Promise<void> {
     (await execute(chat.token, preview.proposalId)).body,
   );
   expect(outcome.ok).to.equal(true);
-  expect(await isArchived(w, rowIds[0] ?? "")).to.equal(true);
+  expect(await isArchived(w, rowIds[0])).to.equal(true);
   const events = await tenantEventsOnce(
     w.tenant,
     2,
@@ -156,7 +156,7 @@ async function archivesTwoRowsOnTheClientS(): Promise<void> {
   expect(
     OutcomeAnswer.parse((await execute(chat.token, undo.proposalId)).body).ok,
   ).to.equal(true);
-  expect(await isArchived(w, rowIds[0] ?? "")).to.equal(false);
+  expect(await isArchived(w, rowIds[0])).to.equal(false);
 }
 
 async function refusesASecondExecuteAMadeUp(): Promise<void> {
@@ -250,25 +250,12 @@ async function spendsAProposalWhoseRunFails(): Promise<void> {
 async function refusesThe31stExecuteInAnHour(): Promise<void> {
   const w = await world();
   const first = await actionTokenOf(w.lister, "read-write", CHAT_CLIENT);
-  const model = GetModel(McpActionProposalModel, w.tenant);
-  const now = new Date();
-  for (let index = 0; index < EXECUTES_PER_HOUR; index += 1) {
-    await model.insert({
-      _id: `used-${index}-${now.getTime()}`,
-      revision: "r",
-      userId: w.lister.userId,
-      rateKey: `${CHAT_CLIENT}:${w.lister.userId}`,
-      actionId: "x",
-      kind: "archive",
-      canonicalInput: "{}",
-      requests: [],
-      preview: {},
-      createdAt: now,
-      expiresAt: new Date(now.getTime() + HOUR_MS),
-      usedAt: now,
-      ranAt: now,
-    });
-  }
+  await seedExecutedProposals(w.tenant, {
+    count: EXECUTES_PER_HOUR,
+    idPrefix: `used-${Date.now()}`,
+    userId: w.lister.userId,
+    rateKey: `${CHAT_CLIENT}:${w.lister.userId}`,
+  });
   const second = await actionTokenOf(w.lister, "read-write", CHAT_CLIENT);
   expect(second.id).to.not.equal(first.id);
   const flag = await actionId(second.token, AGENT_TASKS_PAGE, "custom:flag");
@@ -370,9 +357,9 @@ async function undoesOnlyTheEditsThatSucceeded(): Promise<void> {
   );
   const preview = await proposed(w.ownerToken.token, {
     actionId: edit,
-    input: { rowIds: [kept ?? "", gone ?? ""], values: { amount: 9 } },
+    input: { rowIds: [kept, gone], values: { amount: 9 } },
   });
-  await GetModel(SaleModel, w.tenant).delete(gone ?? "");
+  await GetModel(SaleModel, w.tenant).delete(gone);
   const outcome = OutcomeAnswer.parse(
     (await execute(w.ownerToken.token, preview.proposalId)).body,
   );
@@ -400,7 +387,7 @@ async function restoresOnlyTheArchivedRows(): Promise<void> {
     AGENT_TASKS_PAGE,
     "archive",
   );
-  const rowIds = [idOf(w, "T-one"), idOf(w, "T-two")];
+  const rowIds: [string, string] = [idOf(w, "T-one"), idOf(w, "T-two")];
   const preview = await proposed(w.ownerToken.token, {
     actionId: archive,
     input: { rowIds },
@@ -416,8 +403,8 @@ async function restoresOnlyTheArchivedRows(): Promise<void> {
       outcome: {
         ok: false,
         results: [
-          { rowId: rowIds[0] ?? "", ok: true, status: 200 },
-          { rowId: rowIds[1] ?? "", ok: false, status: 403 },
+          { rowId: rowIds[0], ok: true, status: 200 },
+          { rowId: rowIds[1], ok: false, status: 403 },
         ],
         undoRef: preview.proposalId,
       },
@@ -428,8 +415,8 @@ async function restoresOnlyTheArchivedRows(): Promise<void> {
   });
   expect(undo.rows.named.map((row) => row.id)).to.deep.equal([rowIds[0]]);
   await execute(w.ownerToken.token, undo.proposalId);
-  expect(await isArchived(w, rowIds[0] ?? "")).to.equal(false);
-  expect(await isArchived(w, rowIds[1] ?? "")).to.equal(true);
+  expect(await isArchived(w, rowIds[0])).to.equal(false);
+  expect(await isArchived(w, rowIds[1])).to.equal(true);
   const restore = await actionId(
     w.ownerToken.token,
     AGENT_TASKS_PAGE,
@@ -440,7 +427,7 @@ async function restoresOnlyTheArchivedRows(): Promise<void> {
     (
       await proposed(w.ownerToken.token, {
         actionId: restore,
-        input: { rowIds: [rowIds[1] ?? ""] },
+        input: { rowIds: [rowIds[1]] },
       })
     ).proposalId,
   );

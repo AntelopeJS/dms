@@ -2,7 +2,7 @@ import { GetModel } from "@antelopejs/interface-database-decorators";
 import { expect } from "chai";
 import { z } from "zod";
 import { McpActionProposalModel } from "../../db";
-import { JsonObjectSchema } from "../formal/helpers/json";
+import { JsonObjectSchema } from "../../mcp/json";
 import {
   generateMemberAccessToken,
   verifyMemberToken,

@@ -1,6 +1,7 @@
 import { expect } from "chai";
 import { z } from "zod";
 import { resetDatabase } from "../helpers/db";
+import { pagePath } from "../helpers/action-world";
 import { defined } from "../helpers/defined";
 import { createClient } from "../helpers/http";
 import {
@@ -29,9 +30,6 @@ const HTTP_BAD_REQUEST = 400;
 const HTTP_FORBIDDEN = 403;
 const TEST_TIMEOUT_MS = 30_000;
 
-const PagesAnswer = z.object({
-  pages: z.array(z.object({ path: z.string() })),
-});
 const Column = z.object({
   field: z.string(),
   sortable: z.boolean(),
@@ -93,12 +91,7 @@ function seeded(): Promise<Seeded> {
 }
 
 async function tablesOf(token: string, pageId: string) {
-  const pages = PagesAnswer.parse(
-    (await callTool(token, "data_list_pages")).body,
-  );
-  const page = pages.pages.find((p) => p.path.includes(pageId));
-  expect(page, `${pageId} is not readable`).to.not.equal(undefined);
-  const path = page?.path ?? "";
+  const path = await pagePath(token, pageId);
   const described = await callTool(token, "data_describe_page", {
     page: path,
   });

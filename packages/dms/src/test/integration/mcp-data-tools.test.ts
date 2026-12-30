@@ -3,6 +3,7 @@ import { expect } from "chai";
 import { z } from "zod";
 import { revokeMemberToken } from "../../implementations/dms-auth/services";
 import { resetDatabase } from "../helpers/db";
+import { pagePath } from "../helpers/action-world";
 import { createClient } from "../helpers/http";
 import {
   addSales,
@@ -31,9 +32,6 @@ const EXPIRED_TTL_MS = 1;
 const PAST_EXPIRY_MS = 20;
 const TEST_TIMEOUT_MS = 30_000;
 
-const PagesAnswer = z.object({
-  pages: z.array(z.object({ path: z.string() })),
-});
 const TablesAnswer = z.object({
   tables: z.array(
     z.object({
@@ -101,15 +99,7 @@ async function seed(): Promise<People> {
 }
 
 async function salesTables(token: string) {
-  const pages = await callTool(token, "data_list_pages");
-  expect(pages.isError, pages.text).to.equal(false);
-  const page = PagesAnswer.parse(pages.body).pages.find((p) =>
-    p.path.includes(SALES_PAGE),
-  );
-  expect(page, `the sales page is not readable: ${pages.text}`).to.not.equal(
-    undefined,
-  );
-  const path = page?.path ?? "";
+  const path = await pagePath(token, SALES_PAGE);
   const tables = await callTool(token, "data_describe_page", { page: path });
   expect(tables.isError, tables.text).to.equal(false);
   return { page: path, tables: TablesAnswer.parse(tables.body).tables };

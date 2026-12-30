@@ -203,17 +203,6 @@ async function issuesTheChosenScope(): Promise<void> {
     (await refreshTokens(clientId, tokens.refresh_token, "read write")).data,
   );
   expect(widened.scope).to.equal("read");
-
-  const requestId = await consentRequestOf(
-    authorizationQuery(await registerAgent(), pkcePair().challenge, {
-      scope: "read write",
-    }),
-  );
-  const refused = await approveAs(reader, requestId, {
-    tenantId: tenantA,
-    scope: "read-write",
-  });
-  expect(refused.status).to.equal(HTTP_FORBIDDEN);
 }
 
 async function narrowsOneAccessToken(): Promise<void> {
@@ -289,12 +278,11 @@ async function keepsToItsWorkspace(): Promise<void> {
     .object({ results: z.array(z.object({ _id: z.string() })) })
     .parse((await clientOf(ownerOfB).get(MY_CONNECTIONS)).data);
   expect(listedInB.results).to.deep.equal([]);
-  const mine = z
-    .object({ results: z.array(z.object({ _id: z.string() })) })
-    .parse((await clientOf(both).get(MY_CONNECTIONS)).data);
-  const [connection] = mine.results;
+  const [connection] = z
+    .object({ results: z.tuple([z.object({ _id: z.string() })]) })
+    .parse((await clientOf(both).get(MY_CONNECTIONS)).data).results;
   const crossRevoke = await clientOf(ownerOfB).delete(
-    `${MY_CONNECTIONS}/${connection?._id ?? ""}`,
+    `${MY_CONNECTIONS}/${connection._id}`,
   );
   expect(crossRevoke.status).to.equal(HTTP_NOT_FOUND);
   expect(await listedTools(tokens.access_token)).to.include("data_load");

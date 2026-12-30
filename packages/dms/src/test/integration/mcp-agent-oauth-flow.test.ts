@@ -2,19 +2,15 @@ import { expect } from "chai";
 import { z } from "zod";
 import { getAuthConfig } from "../../config";
 import { MEMBER_CALL_BURST } from "../../mcp/data";
-import { resetDatabase } from "../helpers/db";
 import {
-  addSales,
   callTool,
   clientOf,
-  freshTenantId,
   listedTools,
   mcpPost,
-  newMember,
   type Person,
-  readerOf,
   SALES_PAGE,
 } from "../helpers/data-tools";
+import { useReader } from "../helpers/metadata-document-fixtures";
 import {
   approveAs,
   authorizationQuery,
@@ -186,30 +182,22 @@ const registerFrom = (address: string) =>
 
 describe("[integration] an agent connects to /dms/mcp through OAuth", function () {
   this.timeout(60_000);
-  let reader: Person;
-
-  before(async () => {
-    await resetDatabase();
-    const tenantId = freshTenantId("agent-flow");
-    const owner = await newMember(tenantId, "owner");
-    await addSales(owner, [{ label: "A-north", amount: 120, costPrice: 70 }]);
-    reader = await newMember(tenantId, readerOf(SALES_PAGE));
-  });
+  const reader = useReader();
 
   it("walks discovery, registration, consent, the token, a data call, a refresh and a revoke to a 401 (fails if any step of the MCP authorization flow is missing, the resource metadata makes a plain sign-in ask for write, or the consent request of a registered client carries a clientIdHost)", async () => {
     const discovered = await discover();
-    const first = await consentAndExchange(reader, discovered);
+    const first = await consentAndExchange(reader(), discovered);
     await expectDataCall(first.tokens.access_token);
-    const [listed] = await myConnections(reader);
+    const [listed] = await myConnections(reader());
     expect(listed).to.deep.include({
       clientName: "Claude Code (dms)",
       scope: "read",
     });
-    await refreshThenRevoke(reader, first, listed?._id ?? "");
+    await refreshThenRevoke(reader(), first, listed?._id ?? "");
   });
 
   it("revokes the whole connection when a replaced refresh token comes back (fails if refresh tokens do not rotate or a replay is not caught)", async () => {
-    const { clientId, tokens } = await connectAgent(reader);
+    const { clientId, tokens } = await connectAgent(reader());
     const rotated = parseTokens(
       (await refreshTokens(clientId, tokens.refresh_token)).data,
     );
@@ -225,7 +213,7 @@ describe("[integration] an agent connects to /dms/mcp through OAuth", function (
   });
 
   it("revokes the connection when a refresh token replaced several rotations ago comes back (fails if only the last replaced one is recognized)", async () => {
-    const { clientId, tokens } = await connectAgent(reader);
+    const { clientId, tokens } = await connectAgent(reader());
     let current = tokens;
     for (let rotation = 0; rotation < 3; rotation++)
       current = parseTokens(
@@ -237,7 +225,7 @@ describe("[integration] an agent connects to /dms/mcp through OAuth", function (
   });
 
   it("revokes the connection through the revocation endpoint, and only for the client that holds it (fails if RFC 7009 revocation ignores the refresh token or the client)", async () => {
-    const { clientId, tokens } = await connectAgent(reader);
+    const { clientId, tokens } = await connectAgent(reader());
     const stranger = await registerAgent("Someone else");
     await createClient().post(
       OAUTH_REVOKE,
@@ -255,8 +243,8 @@ describe("[integration] an agent connects to /dms/mcp through OAuth", function (
   });
 
   it("counts calls per connection, so one agent past its budget leaves the member's other agent served (fails if the budget is shared per member)", async () => {
-    const busy = await connectAgent(reader);
-    const quiet = await connectAgent(reader);
+    const busy = await connectAgent(reader());
+    const quiet = await connectAgent(reader());
     let status = HTTP_OK;
     for (
       let call = 0;

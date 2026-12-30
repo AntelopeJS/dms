@@ -6,6 +6,7 @@ import {
   drawsForItsChildren,
   type PeriodSelectors,
   periodSelectorOf,
+  type ServedBlock,
 } from "./blocks";
 import {
   QUERY_MARK,
@@ -60,12 +61,13 @@ export function readablePages(siteLayout: z.infer<typeof SiteLayoutSchema>) {
   return pages;
 }
 
-const ColumnSchema = z.object({
+export const ColumnSchema = z.object({
   id: z.string(),
   accessorKey: z.string().optional().catch(undefined),
   header: z.string().optional().catch(undefined),
   localized: z.boolean().optional().catch(undefined),
   listable: z.boolean().optional().catch(undefined),
+  encrypted: z.boolean().optional().catch(undefined),
   enableSorting: z.boolean().optional().catch(undefined),
   enableColumnFilter: z.boolean().optional().catch(undefined),
   ai: z.boolean().optional().catch(undefined),
@@ -82,7 +84,6 @@ const SourceCapabilitiesSchema = z.object({
   search: z.boolean().optional().catch(undefined),
   sort: z.boolean().optional().catch(undefined),
   paginate: z.boolean().optional().catch(undefined),
-  filter: z.boolean().optional().catch(undefined),
 });
 
 const SourceSchema = z.object({
@@ -104,12 +105,6 @@ const TableViewOptionsSchema = z.object({
     .catch(undefined),
   source: SourceSchema.optional(),
 });
-
-interface SerializedComponent {
-  componentName?: unknown;
-  options?: unknown;
-  children?: unknown;
-}
 
 const ChildSchema = z.object({ id: z.string(), component: z.unknown() });
 const ComponentSchema = z.looseObject({
@@ -147,7 +142,6 @@ export interface DataSource {
   search: boolean;
   sort: boolean;
   paginate: boolean;
-  filter: boolean;
   /** The `PeriodSelector` the rows follow; the data tools send only a period the agent gives. */
   periodScope?: string;
 }
@@ -196,7 +190,6 @@ function sourceOf(source: z.infer<typeof SourceSchema>): DataSource {
     search: capabilities.search === true,
     sort: capabilities.sort === true,
     paginate: capabilities.paginate === true,
-    filter: capabilities.filter === true,
     periodScope: source.periodScope,
   };
 }
@@ -282,7 +275,7 @@ function tableOf(
 
 interface ServedComponent {
   id: string;
-  component: SerializedComponent;
+  component: ServedBlock;
 }
 
 /**

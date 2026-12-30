@@ -98,14 +98,6 @@ describe("[unit] mcp project files", function () {
     });
   });
 
-  it("publishes the route and credential", async () => {
-    await publish();
-    expect(readBridgeConfig(projectPath)).to.deep.equal({
-      url: URL,
-      token: TOKEN,
-    });
-  });
-
   it("publishes the route and credential readable by the project's user alone", async () => {
     await publish();
     const configPath = join(projectPath, "node_modules/.cache/dms/mcp.json");

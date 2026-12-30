@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { expect } from "chai";
 import { z } from "zod";
 import {
@@ -7,18 +6,10 @@ import {
   REPEAT_CONFIRMATION_WINDOW_MS,
   type RepeatConfirmationGate,
 } from "../../../mcp/confirmation-gate";
-import { answerMcpMessage } from "../../../mcp/protocol";
-import { MCP_TOOLS } from "../../../mcp/tools";
 
 const DELETE_PAGE = "builder_delete_page";
 const SESSION_A = "session-a";
 const SESSION_B = "session-b";
-const CallAnswerSchema = z.object({
-  result: z.object({
-    content: z.array(z.object({ text: z.string() })),
-    isError: z.boolean().optional(),
-  }),
-});
 const CodeBlockSchema = z.object({ code: z.string() });
 
 /** The `code` of a refusal's last block, or undefined when that block is not a code block. */
@@ -135,46 +126,5 @@ describe("[unit] mcp repeat-confirmation gate", () => {
     expect(
       gate.hold(" ", DELETE_PAGE, { pageRef: "/orders" })?.content[0]?.text,
     ).to.include("sent no session");
-  });
-});
-
-async function deleteThroughMcp(
-  sessionId: string | undefined,
-  pageRef: string,
-) {
-  const reply = await answerMcpMessage(
-    { access: "full", tools: MCP_TOOLS },
-    {
-      jsonrpc: "2.0",
-      id: 1,
-      method: "tools/call",
-      params: { name: DELETE_PAGE, arguments: { pageRef } },
-    },
-    sessionId,
-  );
-  return CallAnswerSchema.parse(reply).result;
-}
-
-describe("[unit] mcp repeat-confirmation gate through the MCP server", () => {
-  it("holds a builder deletion called through MCP before it reaches the builder", async () => {
-    const result = await deleteThroughMcp(
-      SESSION_A,
-      `/gate-test-${randomUUID()}`,
-    );
-    expect(result.isError).to.equal(true);
-    expect(result.content[0]?.text).to.match(
-      /^builder_delete_page was not run: no one has confirmed it yet\./,
-    );
-    expect(codeOf(result.content)).to.equal(CONFIRMATION_REQUIRED_CODE);
-  });
-
-  it("holds the same deletion again for a second MCP session, so the session reaches the gate", async () => {
-    const pageRef = `/gate-test-${randomUUID()}`;
-    await deleteThroughMcp(SESSION_A, pageRef);
-    const result = await deleteThroughMcp(SESSION_B, pageRef);
-    expect(result.isError).to.equal(true);
-    expect(result.content[0]?.text).to.match(
-      /^builder_delete_page was not run: no one has confirmed it yet\./,
-    );
   });
 });

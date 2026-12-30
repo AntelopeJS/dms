@@ -23,11 +23,8 @@ export function readBridgeConfig(
 }
 
 /** Points the bridge config at a new process token, as a fresh start would. */
-export function rewriteBridgeToken(
-  token: string,
-  projectPath: string = MODULE_ROOT,
-): void {
-  const path = join(projectPath, BRIDGE_CONFIG);
+export function rewriteBridgeToken(token: string): void {
+  const path = join(MODULE_ROOT, BRIDGE_CONFIG);
   const config = z
     .record(z.string(), z.unknown())
     .parse(JSON.parse(readFileSync(path, "utf8")));

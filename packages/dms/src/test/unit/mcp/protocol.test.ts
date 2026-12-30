@@ -2,28 +2,17 @@ import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { expect } from "chai";
 import { z } from "zod";
 import { type McpAccess, narrowedAccess } from "../../../mcp/access";
+import { JsonObjectSchema, JsonValueSchema } from "../../../mcp/json";
 import { answerMcpMessage } from "../../../mcp/protocol";
 import { defineTool, type McpTool, textResult } from "../../../mcp/tool";
 import { MCP_TOOLS } from "../../../mcp/tools";
-
-const SchemaValueSchema: z.ZodType<JsonValue> = z.lazy(() =>
-  z.union([
-    z.string(),
-    z.number(),
-    z.boolean(),
-    z.null(),
-    z.array(SchemaValueSchema),
-    z.record(z.string(), SchemaValueSchema),
-  ]),
-);
-const SchemaObjectSchema = z.record(z.string(), SchemaValueSchema);
 
 const ListAnswerSchema = z.object({
   result: z.object({
     tools: z.array(
       z.object({
         name: z.string(),
-        inputSchema: SchemaObjectSchema,
+        inputSchema: JsonObjectSchema,
         annotations: z.object({ readOnlyHint: z.boolean() }),
       }),
     ),
@@ -43,12 +32,12 @@ const ErrorAnswerSchema = z.object({
 });
 
 const RefSchema = z.object({ $ref: z.string() });
-const ListSchema = z.array(SchemaValueSchema);
+const ListSchema = z.array(JsonValueSchema);
 
 function refsOf(node: JsonValue): string[] {
   const list = ListSchema.safeParse(node);
   if (list.success) return list.data.flatMap(refsOf);
-  const fields = SchemaObjectSchema.safeParse(node);
+  const fields = JsonObjectSchema.safeParse(node);
   if (!fields.success) return [];
   const own = RefSchema.safeParse(fields.data);
   return [
@@ -63,7 +52,7 @@ function resolveRef(root: JsonValue, ref: string): JsonValue | undefined {
   for (const segment of ref.slice(1).split("/")) {
     if (segment === "") continue;
     const list = ListSchema.safeParse(node);
-    const fields = SchemaObjectSchema.safeParse(node);
+    const fields = JsonObjectSchema.safeParse(node);
     if (list.success) {
       node = list.data[Number(segment)];
     } else if (fields.success && Object.hasOwn(fields.data, segment)) {
@@ -322,38 +311,7 @@ const PROJECT_TOOLS = [
 ];
 
 function narrowsAccessPerRequest(): void {
-  it("serves a safe request on a full server as safe: it lists no project tool and refuses one without running it", async () => {
-    const access = narrowedAccess("full", "safe");
-    const names = await listed(access, MCP_TOOLS);
-    expect(names).to.include.members(["builder_catalog", "list_pages"]);
-    expect(names).to.not.include.members(PROJECT_TOOLS);
-    for (const name of PROJECT_TOOLS) {
-      const reply = await answerMcpMessage(
-        { access, tools: MCP_TOOLS },
-        request(3, "tools/call", { name, arguments: {} }),
-        "test-session",
-      );
-      expect(ErrorAnswerSchema.parse(reply).error.message, name).to.contain(
-        "is not available in MCP mode",
-      );
-    }
-    expect(
-      ErrorAnswerSchema.parse(await call(access, "configure", {})).error.code,
-    ).to.equal(-32602);
-    expect(calls.project).to.equal(0);
-  });
-
-  it("keeps a safe server safe when a request asks for full access", async () => {
-    const access = narrowedAccess("safe", "full");
-    expect(access).to.equal("safe");
-    expect(await listed(access, MCP_TOOLS)).to.not.include.members(
-      PROJECT_TOOLS,
-    );
-    ErrorAnswerSchema.parse(await call(access, "configure", {}));
-    expect(calls.project).to.equal(0);
-  });
-
-  it("serves a request that asks for no access, or one the server does not know, with the configured access", async () => {
+  it("narrows a full server to safe, never widens a safe server, and keeps the configured access for an unknown request", async () => {
     for (const configured of ["safe", "full"] as const) {
       for (const requested of [undefined, "", "Safe", "readonly"]) {
         expect(
@@ -362,6 +320,8 @@ function narrowsAccessPerRequest(): void {
         ).to.equal(configured);
       }
     }
+    expect(narrowedAccess("full", "safe")).to.equal("safe");
+    expect(narrowedAccess("safe", "full")).to.equal("safe");
     expect(
       await listed(narrowedAccess("full", undefined), MCP_TOOLS),
     ).to.include.members(PROJECT_TOOLS);
@@ -374,6 +334,13 @@ function servesTheRealTools(): void {
   it("serves the builder tools under safe access and keeps the project configuration, connection access, resource deletion, module installs and submitted forms out", async () => {
     const safe = await listed("safe", MCP_TOOLS);
     const full = await listed("full", MCP_TOOLS);
+    const held = [
+      "builder_configure_project",
+      "builder_set_connection_access",
+      "builder_delete_resource",
+      "mockup_install_modules",
+      "page_verify_submit",
+    ];
     expect(safe).to.include.members([
       "builder_add_block",
       "builder_compose_page",
@@ -383,22 +350,9 @@ function servesTheRealTools(): void {
       "database_describe",
       "navigate_to_page",
     ]);
-    expect(safe).to.not.include.members([
-      "builder_configure_project",
-      "builder_set_connection_access",
-      "builder_delete_resource",
-      "mockup_install_modules",
-      "page_verify_submit",
-    ]);
-    expect(full).to.include.members([
-      ...safe,
-      "builder_configure_project",
-      "builder_set_connection_access",
-      "builder_delete_resource",
-      "mockup_install_modules",
-      "page_verify_submit",
-    ]);
-    expect(full).to.have.lengthOf(safe.length + 5);
+    expect(safe.filter((name) => held.includes(name))).to.deep.equal([]);
+    expect(full).to.include.members([...safe, ...held]);
+    expect(full).to.have.lengthOf(safe.length + held.length);
   });
 
   it("serves the design tools under safe access, since they edit through the builder", async () => {

@@ -2,18 +2,11 @@ import type { RowActionRule } from "@antelopejs/interface-dms/base/types/row-act
 import { z } from "zod";
 import { ownValue } from "../../utils/own-value";
 import { dataRouteOf, type ExcludedFields } from "../data/exclusions";
+import { ColumnSchema } from "../data/layouts";
 import { type JsonObject, JsonObjectSchema } from "../json";
 import { ActionRefusal } from "./refusal";
 
 const PATH_SEPARATOR = ".";
-
-const ColumnSchema = z.object({
-  id: z.string(),
-  accessorKey: z.string().optional().catch(undefined),
-  ai: z.boolean().optional().catch(undefined),
-  listable: z.boolean().optional().catch(undefined),
-  encrypted: z.boolean().optional().catch(undefined),
-});
 
 const RequiredSchema = z.array(z.string());
 

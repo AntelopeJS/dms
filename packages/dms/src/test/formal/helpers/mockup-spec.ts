@@ -1,9 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
-import { JsonObjectSchema } from "./json";
+import { type JsonObject, JsonObjectSchema } from "../../../mcp/json";
 import { defaultMockupsDir } from "../../../mockup";
-import type { JsonObject } from "./json";
 
 /** Sets `options` over the options of the node `id` in `mockups/<mockup>/spec.json`, as a person editing the mockup would. */
 export function editNodeOptions(

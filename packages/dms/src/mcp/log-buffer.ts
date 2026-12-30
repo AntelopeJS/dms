@@ -5,7 +5,6 @@ import { z } from "zod";
 
 const BUFFER_CAP = 500;
 const DEFAULT_LIMIT = 100;
-const MAX_LIMIT = 500;
 
 export interface BufferedLog {
   time: number;
@@ -23,7 +22,6 @@ export interface LogQuery {
 
 const Text = z.string();
 const entries: BufferedLog[] = [];
-let isCapturing = false;
 
 function messageOf(log: Log): string {
   return log.args
@@ -53,8 +51,6 @@ function capture(log: Log): void {
 
 /** Keeps the newest log entries of every module from now on. interface-core's EventProxy unregisters the listener when the DMS unloads. */
 export function startLogCapture(): void {
-  if (isCapturing) return;
-  isCapturing = true;
   logListener.register(capture);
 }
 
@@ -67,9 +63,7 @@ function matches(entry: BufferedLog, query: LogQuery): boolean {
 /** The captured entries that match, newest first. */
 export function queryLogs(query: LogQuery): BufferedLog[] {
   const limit =
-    query.limit === undefined || query.limit <= 0
-      ? DEFAULT_LIMIT
-      : Math.min(Math.floor(query.limit), MAX_LIMIT);
+    query.limit === undefined || query.limit <= 0 ? DEFAULT_LIMIT : query.limit;
   return entries
     .filter((entry) => matches(entry, query))
     .slice(-limit)

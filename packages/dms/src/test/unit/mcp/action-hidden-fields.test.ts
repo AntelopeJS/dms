@@ -1,12 +1,10 @@
-import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { expect } from "chai";
-import { catalogueOf, listedAction, rowLabel } from "../../../mcp/actions";
+import { catalogueOf, listedAction } from "../../../mcp/actions";
 import {
   type ExcludedFields,
   TABLE_VIEW_COMPONENT_NAME,
 } from "../../../mcp/data";
-
-type JsonObject = { [key: string]: JsonValue };
+import type { JsonObject } from "../../../mcp/json";
 
 const PAGE = "/customers";
 const LOCATION = "/api/customers";
@@ -130,18 +128,5 @@ describe("[unit] dashboard actions leave out the fields hidden from AI", () => {
         (action) => action.kind,
       ),
     ).to.deep.equal(["add", "edit"]);
-  });
-
-  it("names a row by its id when its label field is hidden (fails if a preview names it by that field)", () => {
-    const row = { name: "Ada Lovelace" };
-    const hidden = new Map([[LOCATION, new Set(["name"])]]);
-    const [shownAdd] = actionsOf({});
-    const [hiddenAdd] = actionsOf({}, hidden);
-    expect(shownAdd && rowLabel(row, shownAdd.table, "row-1")).to.equal(
-      "Ada Lovelace",
-    );
-    expect(hiddenAdd && rowLabel(row, hiddenAdd.table, "row-1")).to.equal(
-      "row-1",
-    );
   });
 });

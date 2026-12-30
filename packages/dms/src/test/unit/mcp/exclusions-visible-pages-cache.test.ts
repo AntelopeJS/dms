@@ -13,7 +13,6 @@ function world() {
   let loads = 0;
   const cache = new VisiblePagesCache<number>(
     { now: () => clock.time, structure: () => clock.version },
-    VISIBLE_PAGES_TTL_MS,
     MAX_MEMBERS,
   );
   const read = (tenant = TENANT, user = USER) =>

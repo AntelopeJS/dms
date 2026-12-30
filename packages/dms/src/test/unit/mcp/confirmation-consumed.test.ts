@@ -15,8 +15,7 @@ import {
   CONFIRMATION_CONSUMED_CODE,
   CONFIRMATION_REQUIRED_CODE,
 } from "../../../mcp/confirmation-gate";
-import { answerMcpMessage } from "../../../mcp/protocol";
-import { MCP_TOOLS } from "../../../mcp/tools";
+import { callTool } from "../../helpers/design-tools";
 
 const MAP = "builder_map_resources";
 const CONFIGURE = "builder_configure_project";
@@ -29,12 +28,6 @@ const NOT_FOUND = {
   error: { code: "not_found", ref: "erp" },
 } as const;
 
-const CallAnswerSchema = z.object({
-  result: z.object({
-    content: z.array(z.object({ text: z.string() })),
-    isError: z.boolean().optional(),
-  }),
-});
 const CodeBlockSchema = z.object({ code: z.string() });
 
 /** What the faked builder answers; each test sets the step it makes fail. */
@@ -67,19 +60,8 @@ function codeOf(content: readonly { text: string }[]) {
   }
 }
 
-async function call(sessionId: string, name: string, args: JsonValue) {
-  const reply = await answerMcpMessage(
-    { access: "full", tools: MCP_TOOLS },
-    {
-      jsonrpc: "2.0",
-      id: 1,
-      method: "tools/call",
-      params: { name, arguments: args },
-    },
-    sessionId,
-  );
-  return CallAnswerSchema.parse(reply).result;
-}
+const call = (sessionId: string, name: string, args: JsonValue) =>
+  callTool(name, args, { access: "full", sessionId });
 
 describe("[unit] a held MCP tool marks a failure after the confirmation gate", () => {
   let scenario = defaultScenario();
@@ -152,7 +134,7 @@ describe("[unit] a held MCP tool marks a failure after the confirmation gate", (
 
   it("answers a confirmed builder_map_resources that writes with the builder's answer alone", async () => {
     const result = await confirmed(MAP, MAP_ARGS);
-    expect(result.isError).to.equal(undefined);
+    expect(result.isError).to.equal(false);
     expect(result.content).to.have.length(1);
   });
 
@@ -190,7 +172,7 @@ describe("[unit] a held MCP tool marks a failure after the confirmation gate", (
 
   it("answers a confirmed builder_configure_project that writes with the builder's answer alone", async () => {
     const result = await confirmed(CONFIGURE, CONFIGURE_ARGS);
-    expect(result.isError).to.equal(undefined);
+    expect(result.isError).to.equal(false);
     expect(result.content).to.have.length(1);
   });
 });

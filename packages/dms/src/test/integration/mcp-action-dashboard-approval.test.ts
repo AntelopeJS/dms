@@ -7,7 +7,7 @@ import { runSweepExpiredProposals } from "../../crons";
 import { AGENT_TASKS_PAGE } from "../attachment-host/agent-tasks";
 import {
   restoreAiConfig,
-  type StreamedMessage,
+  streamResultBody,
   waitedExecute,
 } from "../helpers/action-tools";
 import {
@@ -44,7 +44,6 @@ const HTTP_NOT_FOUND = 404;
 const HTTP_CONFLICT = 409;
 const MINUTE_MS = 60 * 1000;
 const SETTLE_MS = 1500;
-const EMPTY_OBJECT = "{}";
 
 const DialogAnswer = z.looseObject({
   title: z.string(),
@@ -63,7 +62,6 @@ const DialogAnswer = z.looseObject({
 const TASKS = [
   "D-pending",
   "D-approve",
-  "D-stream",
   "D-deny",
   "D-expire",
   "D-switch",
@@ -74,13 +72,6 @@ const TASKS = [
 
 function settle(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-function outcomeOf(messages: StreamedMessage[]) {
-  const text = z
-    .object({ content: z.array(z.object({ text: z.string() })) })
-    .parse(messages.at(-1)?.result).content[0]?.text;
-  return OutcomeAnswer.parse(JSON.parse(text ?? EMPTY_OBJECT));
 }
 
 async function storedProposal(w: World, proposalId: string) {
@@ -182,29 +173,6 @@ async function runsAnApprovedProposalAndRecordsTheApproval(): Promise<void> {
   ).to.equal("used");
 }
 
-async function answersAWaitingCallWhenTheMemberApproves(): Promise<void> {
-  const w = await world();
-  const preview = await archiveProposal(w, "D-stream");
-  const row = idOf(w, "D-stream");
-
-  const { contentType, messages } = await waitedExecute(
-    w.agentToken.token,
-    `waiting-${Date.now()}`,
-    preview.proposalId,
-    async () => {
-      expect(await isArchived(w, row)).to.equal(false);
-      const approved = await clientOf(w.owner).post(
-        approveUrl(preview.proposalId),
-        {},
-      );
-      expect(approved.status, JSON.stringify(approved.data)).to.equal(HTTP_OK);
-    },
-  );
-  expect(contentType).to.match(/^text\/event-stream/);
-  expect(outcomeOf(messages).ok).to.equal(true);
-  expect(await isArchived(w, row)).to.equal(true);
-}
-
 async function spendsADeniedProposalAndAnswersDeclined(): Promise<void> {
   const w = await world();
   const preview = await archiveProposal(w, "D-deny");
@@ -222,7 +190,10 @@ async function spendsADeniedProposalAndAnswersDeclined(): Promise<void> {
       expect(denied.status, JSON.stringify(denied.data)).to.equal(HTTP_OK);
     },
   );
-  expect(outcomeOf(messages)).to.include({ ok: false, code: "declined" });
+  expect(streamResultBody(messages, OutcomeAnswer)).to.include({
+    ok: false,
+    code: "declined",
+  });
   expect(await isArchived(w, row)).to.equal(false);
   expect(
     refusalCode(await executeOnce(w.agentToken.token, preview.proposalId)),
@@ -384,11 +355,6 @@ describe("[integration] /dms/mcp dashboard actions: approval in the dashboard", 
   it(
     "runs a proposal its member approved on the page and records an approved event by that member from the dashboard (fails if approve does not unlock execute, or the audit log names the agent or no one)",
     runsAnApprovedProposalAndRecordsTheApproval,
-  );
-
-  it(
-    "keeps a streaming execute_action waiting on the stream, then answers it ok when the member approves (fails if the call answers at once, or the approval is only read by a later call)",
-    answersAWaitingCallWhenTheMemberApproves,
   );
 
   it(

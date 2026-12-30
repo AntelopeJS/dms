@@ -31,7 +31,6 @@ const WHOLE_SOURCE: DataTable = {
     search: false,
     sort: false,
     paginate: false,
-    filter: false,
   },
 };
 

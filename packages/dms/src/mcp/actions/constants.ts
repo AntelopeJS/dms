@@ -1,11 +1,6 @@
-import { ASSISTANT_TOKEN_CLIENT } from "@antelopejs/interface-dms/ai";
-
 export const LIST_ACTIONS_TOOL_NAME = "list_actions";
 export const PROPOSE_ACTION_TOOL_NAME = "propose_action";
 export const EXECUTE_ACTION_TOOL_NAME = "execute_action";
-
-/** The `client` the dashboard chat's member tokens are issued to: all of a member's count as one. */
-export const CHAT_TOKEN_CLIENT = ASSISTANT_TOKEN_CLIENT;
 
 const MILLISECONDS_PER_MINUTE = 60_000;
 export const PROPOSAL_TTL_MS = 10 * MILLISECONDS_PER_MINUTE;
@@ -19,7 +14,7 @@ export const ANSWER_POLL_MS = 500;
 /** How far a row that `get` does not answer is looked for in the list: ten pages. */
 export const LIST_SCAN_ROWS = 1000;
 
-/** The refusal code of an `execute_action` that cannot wait for the member's decision on their Agent approvals page. */
+/** The refusal code of an `execute_action` that cannot wait for the member's decision. */
 export const APPROVAL_PENDING_CODE = "approval_pending";
 
 export const ELICITATION_ID_PREFIX = "dms-elicit:";

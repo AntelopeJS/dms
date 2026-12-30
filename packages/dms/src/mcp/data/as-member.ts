@@ -64,14 +64,6 @@ function parseBody<T>(text: string, schema: z.ZodType<T>): T | undefined {
   }
 }
 
-function parseJson(text: string): JsonValue | undefined {
-  try {
-    return JsonValueSchema.safeParse(JSON.parse(text)).data;
-  } catch {
-    return undefined;
-  }
-}
-
 async function fetchAs(
   url: URL,
   token: string,
@@ -135,7 +127,10 @@ export function memberReader(member: McpMember): MemberClient {
       const url = urlOf(pathAndQuery);
       token ??= memberAccessToken(member);
       const answer = await fetchAs(url, token, { method, body, headers });
-      return { status: answer.status, body: parseJson(answer.text) };
+      return {
+        status: answer.status,
+        body: parseBody(answer.text, JsonValueSchema),
+      };
     },
     async get(pathAndQuery, schema, headers) {
       const url = urlOf(pathAndQuery);

@@ -8,6 +8,7 @@ import { canonicalJson } from "./canonical";
 import {
   type CatalogueAction,
   type ConfirmDialog,
+  type CustomCall,
   isDestructiveDialog,
   readConfirmDialog,
 } from "./catalogue";
@@ -94,10 +95,13 @@ function validValues(
   return values;
 }
 
-function staticDialog(action: CatalogueAction): ConfirmDialog | undefined {
-  return action.confirm !== undefined && !("from" in action.confirm)
-    ? action.confirm
-    : undefined;
+function refuseIfBlocked(dialog: ConfirmDialog | undefined): void {
+  if (dialog?.blocked !== true) return;
+  throw new ActionRefusal(
+    "blocked",
+    [dialog.title, dialog.description].filter(Boolean).join(" ") ||
+      "The action is blocked.",
+  );
 }
 
 /** The input's dialog field values, checked against the dialog the member would be shown, fetched one included. */
@@ -207,11 +211,11 @@ async function fetchedDialog(
   rowIds: readonly string[],
 ): Promise<ConfirmDialog | undefined> {
   if (action.confirm === undefined || !("from" in action.confirm))
-    return staticDialog(action);
+    return action.confirm;
   const { from } = action.confirm;
   const urls = new RegExp(ROW_TOKEN.source).test(from)
     ? rowIds.map((id) => fillRowTokens(from, rows.get(id) ?? {}, id))
-    : [rowIds.length > 0 ? withIds(from, rowIds) : from];
+    : [withIds(from, rowIds)];
   let first: ConfirmDialog | undefined;
   for (const url of urls) {
     const answer = await reader.send("GET", url);
@@ -222,13 +226,7 @@ async function fetchedDialog(
         `The action's confirmation route answered ${answer.status}.`,
       );
     }
-    if (dialog.blocked === true) {
-      throw new ActionRefusal(
-        "blocked",
-        [dialog.title, dialog.description].filter(Boolean).join(" ") ||
-          "The action is blocked.",
-      );
-    }
+    refuseIfBlocked(dialog);
     if (action.kind === "custom" && isDestructiveDialog(dialog)) {
       throw new ActionRefusal(
         "destructive",
@@ -279,13 +277,11 @@ function filledDialog(
 }
 
 function customRequests(
-  action: CatalogueAction,
+  call: CustomCall,
   rows: Map<string, ActionRow>,
   rowIds: readonly string[],
   fields: JsonObject | undefined,
 ): McpProposalRequest[] {
-  const call = action.custom;
-  if (call === undefined) return [];
   const body = { ...call.body, ...fields };
   const withBody = (request: McpProposalRequest): McpProposalRequest =>
     call.method === "GET" || Object.keys(body).length === 0
@@ -423,17 +419,11 @@ export async function draft(
     action,
     rows,
   );
-  if (dialog?.blocked === true) {
-    throw new ActionRefusal(
-      "blocked",
-      [dialog.title, dialog.description].filter(Boolean).join(" ") ||
-        "The action is blocked.",
-    );
-  }
+  refuseIfBlocked(dialog);
   const fields = validFields(dialog, input.fields);
   const requests =
-    action.kind === "custom"
-      ? customRequests(action, rows, rowIds, fields)
+    action.custom !== undefined
+      ? customRequests(action.custom, rows, rowIds, fields)
       : [
           {
             method: "PUT",

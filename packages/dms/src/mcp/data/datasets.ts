@@ -139,16 +139,11 @@ function overBudget(
   );
 }
 
-function evictFor(
-  state: DatasetPool,
-  added: DatasetSize,
-  keep: PooledDataset,
-): void {
+function evictFor(state: DatasetPool, added: DatasetSize): void {
   while (overBudget(state.held(), added, state.budget)) {
-    const index = state.entries.findIndex((entry) => entry !== keep);
-    if (index === -1) return;
-    const [gone] = state.entries.splice(index, 1);
-    gone?.owner.evicted().push(gone.name);
+    const gone = state.entries.shift();
+    if (gone === undefined) return;
+    gone.owner.evicted().push(gone.name);
   }
 }
 
@@ -212,7 +207,7 @@ export function createSessionDatasets(
         json,
         size,
       };
-      evictFor(pool, size, entry);
+      evictFor(pool, size);
       pool.entries.push(entry);
       evicted.splice(0, evicted.length, ...evicted.filter((n) => n !== name));
       return size.rows;

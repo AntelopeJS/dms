@@ -1,5 +1,5 @@
 import fc from "fast-check";
-import type { JsonObject } from "./json";
+import type { JsonObject } from "../../../mcp/json";
 import type { ShopBlock } from "./shop-project";
 
 const FOREIGN_ROOTS = [

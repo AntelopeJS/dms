@@ -222,7 +222,7 @@ function sourceRefusal(
   return undefined;
 }
 
-interface ServedBlock {
+export interface ServedBlock {
   componentName?: unknown;
   options?: unknown;
   children?: unknown;
@@ -274,7 +274,6 @@ export function blockTables(
         search: false,
         sort: false,
         paginate: false,
-        filter: false,
         periodScope: period && shown.periodScope,
       },
       block: {
