@@ -8,6 +8,7 @@ import type {
 } from "@antelopejs/interface-dms-builder";
 import { HttpMethod } from "@antelopejs/interface-dms/base/types";
 import { z } from "zod";
+import { isLiteralObject } from "./guards";
 import { listResourceSummaries } from "./resource-index";
 
 /**
@@ -133,10 +134,6 @@ const LinkSchema = z.string().transform((url) => {
   return kept.slice(start);
 });
 
-function isOptions(value: ConfigValue): value is ConfigObject {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 /** A value of options as plain data, the way the builder reads it back. */
 const PlainValueSchema: z.ZodType<ConfigValue> = z.lazy(() =>
   z.union([
@@ -173,7 +170,7 @@ function urlTargets(
       urlTargets(item, `${pointer}/${index}`, [...owner, String(index)]),
     );
   }
-  if (!isOptions(value)) return [];
+  if (!isLiteralObject(value)) return [];
   const own = URL_RULES.filter(
     (rule) => holds(value, rule.key) && rule.applies(value),
   ).map((rule) => ({
@@ -197,7 +194,7 @@ function urlTargets(
  * such as a route object, names no scheme.
  */
 function isSafeLink(url: ConfigValue): boolean {
-  if (isOptions(url) && Object.hasOwn(url, "$expr")) return false;
+  if (isLiteralObject(url) && Object.hasOwn(url, "$expr")) return false;
   const parsed = LinkSchema.safeParse(url);
   if (!parsed.success) return true;
   const scheme = URL_SCHEME.exec(parsed.data)?.[1]?.toLowerCase();

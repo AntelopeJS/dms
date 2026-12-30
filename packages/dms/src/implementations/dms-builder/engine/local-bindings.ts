@@ -7,6 +7,7 @@ import {
   SyntaxKind,
   type VariableDeclaration,
 } from "ts-morph";
+import { hasReadableName } from "./literal-overrides";
 
 /**
  * A name the file binds at top level and keeps to itself: nothing else can
@@ -79,12 +80,7 @@ function literalMember(
     element.getPropertyNameNode() ?? element.getNameNode()
   ).getText();
   const properties = initializer.getProperties();
-  const plain = properties.every(
-    (property) =>
-      (Node.isPropertyAssignment(property) ||
-        Node.isShorthandPropertyAssignment(property)) &&
-      !Node.isComputedPropertyName(property.getNameNode()),
-  );
+  const plain = properties.every(hasReadableName);
   const matches = properties.filter(
     (property) =>
       (Node.isPropertyAssignment(property) ||

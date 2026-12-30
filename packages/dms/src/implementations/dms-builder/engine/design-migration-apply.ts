@@ -1,4 +1,3 @@
-import fs from "node:fs";
 import {
   DesignError,
   type DesignIssue,
@@ -13,17 +12,10 @@ import type {
 import type { DesignFiles } from "./design-layout";
 import {
   planThemeMigration,
+  readText,
   type ThemeMigrationPlan,
 } from "./design-migration";
 import type { FileBatch } from "./file-batch";
-
-function readText(filePath: string): string | undefined {
-  try {
-    return fs.readFileSync(filePath, "utf8");
-  } catch {
-    return undefined;
-  }
-}
 
 export async function pendingThemeLayer(
   directory: string,

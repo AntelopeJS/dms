@@ -19,13 +19,14 @@ import {
 import { MODULE, OP_TIMEOUT } from "./mapped-database";
 
 async function createSection(name: string): Promise<string> {
-  const created = await CreateCategory({
-    name,
-    displayName: name.toUpperCase(),
-    module: MODULE,
-  });
-  expectOk(created, `CreateCategory ${name}`);
-  return created.ok ? created.data.ref : "";
+  return expectOk(
+    await CreateCategory({
+      name,
+      displayName: name.toUpperCase(),
+      module: MODULE,
+    }),
+    `CreateCategory ${name}`,
+  ).ref;
 }
 
 async function ordersPages() {

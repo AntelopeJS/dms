@@ -3,6 +3,7 @@ import type {
   DatabaseEngine,
 } from "@antelopejs/interface-dms-builder";
 import { z } from "zod";
+import { decoded } from "./connection-server";
 
 /**
  * The engines `CheckDatabaseConnection` takes, as the values of the interface's `DatabaseEngine`.
@@ -33,14 +34,6 @@ const NO_ANSWER_REASONS: readonly (readonly [RegExp, string])[] = [
 /** No server answered: the host, the port or the network is wrong. */
 export function unanswered(reason: string): DatabaseAccess {
   return { reachable: false, canRead: false, canWrite: false, reason };
-}
-
-function decoded(text: string): string {
-  try {
-    return decodeURIComponent(text);
-  } catch {
-    return text;
-  }
 }
 
 function secretsOf(url: string): string[] {

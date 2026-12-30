@@ -5,11 +5,8 @@ import type {
   MapResourcesInput,
   OpWarning,
 } from "@antelopejs/interface-dms-builder";
+import { relationName } from "./analysis-input";
 import { mappedRecordsOf } from "./resource-index";
-
-function nameOf(description: RelationDescription): string {
-  return `${description.schema}.${description.name}`;
-}
 
 /** The relation a column's declared single-column foreign key points at, with the key it uses. */
 function declaredTarget(
@@ -36,7 +33,7 @@ export function declaredTargetsOutside(
   const found = new Set<string>();
   for (const resource of input.resources) {
     const description = descriptions.find(
-      (candidate) => nameOf(candidate) === resource.relation,
+      (candidate) => relationName(candidate) === resource.relation,
     );
     for (const field of resource.fields) {
       const target =
@@ -61,11 +58,11 @@ function canShowTarget(
   from: RelationDescription,
   target: { relation: string; key: string },
 ): boolean {
-  if (target.relation === nameOf(from)) {
+  if (target.relation === relationName(from)) {
     return false;
   }
   const described = descriptions.find(
-    (candidate) => nameOf(candidate) === target.relation,
+    (candidate) => relationName(candidate) === target.relation,
   );
   if (
     described?.key?.columns.length !== 1 ||
@@ -92,7 +89,7 @@ function resolved(
   resource: MappedResource,
 ): MappedField[] {
   const description = descriptions.find(
-    (candidate) => nameOf(candidate) === resource.relation,
+    (candidate) => relationName(candidate) === resource.relation,
   );
   return resource.fields.map((field) => {
     if (field.relation === null) {

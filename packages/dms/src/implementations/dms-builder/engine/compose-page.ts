@@ -31,10 +31,11 @@ import { resolveBlockTarget } from "./block-target";
 import { errorText } from "./map-resources-pages";
 import {
   blockNameIssue,
-  checkVersion,
   commit,
+  invalidIssues,
   isError,
-  openPage,
+  notFound,
+  openPageClass,
   stageBlock,
 } from "./ops";
 import { moduleOfFile } from "./modules";
@@ -53,10 +54,6 @@ import { literalString } from "./constant-value";
 import { findPageClass, openWritableProject, Transaction } from "./writable";
 
 const DEFAULT_ROUTE_KEY = "fetchUrl";
-
-function invalid<T = never>(issues: ValidationIssue[]): OpResult<T> {
-  return { ok: false, error: { code: "invalid_config", issues } };
-}
 
 /** One block of the input with the JSON pointer that names it. */
 interface Entry {
@@ -207,7 +204,7 @@ function siblingNames(
   const parsed = parseBlockPath(parent);
   const resolved = parsed && resolveBlockTarget(target.cls, parsed.segments);
   if (!resolved?.ok || !resolved.target.editable) {
-    return invalid([
+    return invalidIssues([
       { pointer: "/parent", message: `${parent} is not an editable container` },
     ]);
   }
@@ -231,7 +228,7 @@ function startIndex(
   }
   const at = names.indexOf(anchor);
   if (at < 0) {
-    return invalid([
+    return invalidIssues([
       {
         pointer: input.placement?.before
           ? "/placement/before"
@@ -373,10 +370,7 @@ function openTarget(
     const cls = findPageClass(staged.sourceFile, input.create.name);
     if (!cls) {
       transaction.rollback();
-      return {
-        ok: false,
-        error: { code: "not_found", ref: staged.ref },
-      };
+      return notFound(staged.ref);
     }
     return {
       page: staged.ref,
@@ -386,21 +380,13 @@ function openTarget(
     };
   }
   const page = input.page ?? "";
-  const context = openPage(page);
-  if (isError(context)) {
-    return context;
+  const opened = openPageClass(page, opts);
+  if (isError(opened)) {
+    return opened;
   }
-  const stale = checkVersion(context.sourceFile, opts);
-  if (stale) {
-    return stale;
-  }
-  const cls = findPageClass(context.sourceFile, context.page.id);
-  if (!cls) {
-    return { ok: false, error: { code: "not_found", ref: page } };
-  }
-  const transaction = new Transaction(context.sourceFile.getProject());
-  transaction.track(context.sourceFile);
-  return { page, sourceFile: context.sourceFile, cls, transaction };
+  const transaction = new Transaction(opened.sourceFile.getProject());
+  transaction.track(opened.sourceFile);
+  return { page, sourceFile: opened.sourceFile, cls: opened.cls, transaction };
 }
 
 function write(
@@ -438,7 +424,7 @@ function write(
   }
   if (staging.issues.length > 0) {
     target.transaction.rollback();
-    return invalid(staging.issues);
+    return invalidIssues(staging.issues);
   }
   return commit(
     target.transaction,
@@ -455,10 +441,6 @@ function write(
 async function preview(
   input: ComposePageInput,
 ): Promise<OpResult<ComposePageData>> {
-  const issues = structureIssues(input);
-  if (issues.length > 0) {
-    return invalid(issues);
-  }
   const entries = walk(input.blocks, "/blocks").flatMap((entry) => {
     const query = queryInput(entry.block);
     return query ? [{ ...entry, query }] : [];
@@ -507,12 +489,9 @@ export async function composePage(
   input: ComposePageInput,
   opts?: BlockWriteOpts,
 ): Promise<OpResult<ComposePageData>> {
-  if (input.preview) {
-    return preview(input);
-  }
   const issues = structureIssues(input);
   if (issues.length > 0) {
-    return invalid(issues);
+    return invalidIssues(issues);
   }
-  return write(input, opts);
+  return input.preview ? preview(input) : write(input, opts);
 }

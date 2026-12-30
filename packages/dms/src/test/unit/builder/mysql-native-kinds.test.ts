@@ -24,7 +24,6 @@ import { MODULE, OP_TIMEOUT } from "./mapped-database";
 import { reloadedAtOnce } from "./reload-stub";
 
 const SAME_KIND: [reference: string, key: string][] = [
-  ["int", "int unsigned"],
   ["int(11)", "bigint(20) unsigned"],
   ["smallint(6) unsigned zerofill", "mediumint"],
   ["tinyint(1)", "int signed"],

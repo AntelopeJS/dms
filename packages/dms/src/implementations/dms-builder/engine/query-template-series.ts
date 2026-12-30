@@ -22,6 +22,7 @@ import {
   AGGREGATE_OPS,
   aggregateMeasure,
   checkField,
+  checkNumericField,
   issue,
   type ParsedParams,
   type QueryParams,
@@ -101,18 +102,7 @@ function checkMeasure(
       ),
     ];
   }
-  const resolved = checkField(fields, params.field, "/field");
-  if ("pointer" in resolved) {
-    return [resolved];
-  }
-  return resolved.ts === "number"
-    ? []
-    : [
-        issue(
-          "/field",
-          `field ${describeValue(params.field)} is not numeric; ${params.op} needs a number field`,
-        ),
-      ];
+  return checkNumericField(fields, params.field, "/field", params.op);
 }
 
 /** Whether a zone is one the runtime knows; an empty one asks for none. */

@@ -1,6 +1,7 @@
 import type { FilterOp } from "@antelopejs/interface-dms-builder";
 import {
   type CallExpression,
+  type Expression,
   type MethodDeclaration,
   Node,
   SyntaxKind,
@@ -66,10 +67,10 @@ export function isThisTable(node: Node): boolean {
   );
 }
 
-/** The single `return <call>;` of a method body, or `undefined` for any other shape. */
-export function returnedCall(
+/** The single `return <expr>;` of a method body, or `undefined` for any other shape. */
+export function returnedExpression(
   method: MethodDeclaration,
-): CallExpression | undefined {
+): Expression | undefined {
   const body = method.getBody();
   if (!body || !Node.isBlock(body)) {
     return undefined;
@@ -79,10 +80,16 @@ export function returnedCall(
     return undefined;
   }
   const [statement] = statements;
-  if (!Node.isReturnStatement(statement)) {
-    return undefined;
-  }
-  const expr = statement.getExpression();
+  return Node.isReturnStatement(statement)
+    ? statement.getExpression()
+    : undefined;
+}
+
+/** The single `return <call>;` of a method body, or `undefined` for any other shape. */
+export function returnedCall(
+  method: MethodDeclaration,
+): CallExpression | undefined {
+  const expr = returnedExpression(method);
   return expr && Node.isCallExpression(expr) ? expr : undefined;
 }
 

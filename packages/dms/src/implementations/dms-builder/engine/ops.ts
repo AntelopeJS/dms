@@ -25,12 +25,17 @@ import {
   type TargetResult,
 } from "./block-target";
 import { blockStatics, memberPosition } from "./block-statics";
-import { buildCatalog } from "./catalog";
+import { blockDescriptor } from "./catalog";
 import { ContainerChildren } from "./chain-parts";
 import { assertBlockAccess, formGuard } from "./connection-access";
 import { editableOptions } from "./config-literal";
 import { literalString } from "./constant-value";
-import { applyImportRef, blockCallText, childArgText } from "./emit";
+import {
+  applyImportRef,
+  applyImportRefs,
+  blockCallText,
+  childArgText,
+} from "./emit";
 import { markSourcesWritten } from "./indexed-project";
 
 import { contentVersion, pageVersion } from "./page-structure";
@@ -80,11 +85,18 @@ export function moduleError(
   return mismatch ? invalidConfig<never>(mismatch) : undefined;
 }
 
+export function succeeded<T>(data: T): OpResult<T> {
+  return { ok: true, data, changes: [] };
+}
+
+export function invalidIssues<T = void>(
+  issues: ValidationIssue[],
+): OpResult<T> {
+  return { ok: false, error: { code: "invalid_config", issues } };
+}
+
 export function invalidConfig<T = void>(message: string): OpResult<T> {
-  return {
-    ok: false,
-    error: { code: "invalid_config", issues: [{ pointer: "", message }] },
-  };
+  return invalidIssues<T>([{ pointer: "", message }]);
 }
 
 /** The refusal for an author's value that cannot be serialized. */
@@ -137,6 +149,29 @@ export function checkVersion(
   return version === opts.expectedVersion
     ? undefined
     : stale(sourceFile.getFilePath(), version);
+}
+
+export interface OpenPageClass extends PageContext {
+  cls: ClassDeclaration;
+}
+
+export function openPageClass(
+  ref: string,
+  opts?: MutationOpts,
+): OpenPageClass | OpResult<never> {
+  const context = openPage(ref);
+  if (isError(context)) {
+    return context;
+  }
+  const staleResult = checkVersion(context.sourceFile, opts);
+  if (staleResult) {
+    return staleResult;
+  }
+  const cls = findPageClass(context.sourceFile, context.page.id);
+  if (!cls) {
+    return notFound<never>(ref);
+  }
+  return { ...context, cls };
 }
 
 /** The refusal for a file that is not the one the caller, or the operation itself, read. */
@@ -257,18 +292,12 @@ export function configureBlock(
   if (!parsed) {
     return notFound(targetPath);
   }
-  const context = openPage(parsed.pageRef);
-  if (isError(context)) {
-    return context;
+  const opened = openPageClass(parsed.pageRef, opts);
+  if (isError(opened)) {
+    return opened;
   }
-  const stale = checkVersion(context.sourceFile, opts);
-  if (stale) {
-    return stale;
-  }
-  const cls = findPageClass(context.sourceFile, context.page.id);
-  if (!cls) {
-    return notFound(parsed.pageRef);
-  }
+  const { cls } = opened;
+  const context = opened;
   const resolved = resolveBlockTarget(cls, parsed.segments);
   const refused =
     opts?.agent === true
@@ -332,9 +361,7 @@ export function configureBlock(
     }
     throw error;
   }
-  for (const importRef of imports) {
-    applyImportRef(context.sourceFile, importRef);
-  }
+  applyImportRefs(context.sourceFile, imports);
   return commit(transaction, undefined);
 }
 
@@ -413,9 +440,7 @@ export function stageBlock(
   input: AddBlockInput,
   transaction: Transaction,
 ): StagedBlock | OpResult<never> {
-  const descriptor = buildCatalog().blocks.find(
-    (block) => block.type === input.type,
-  );
+  const descriptor = blockDescriptor(input.type);
   if (!descriptor) {
     return unsupported<never>(`unknown block type "${input.type}"`);
   }
@@ -451,9 +476,7 @@ export function stageBlock(
   }
   transaction.track(sourceFile);
   applyImportRef(sourceFile, descriptor.import);
-  for (const importRef of imports) {
-    applyImportRef(sourceFile, importRef);
-  }
+  applyImportRefs(sourceFile, imports);
   if (parentTarget && childText !== undefined) {
     const children = new ContainerChildren(parentTarget);
     const clamped = clampIndex(input.index ?? children.count, children.count);
@@ -501,18 +524,11 @@ export function addBlock(
   if (misnamed) {
     return { ok: false, error: { code: "invalid_config", issues: [misnamed] } };
   }
-  const context = openPage(input.page);
-  if (isError(context)) {
-    return context;
+  const opened = openPageClass(input.page, opts);
+  if (isError(opened)) {
+    return opened;
   }
-  const stale = checkVersion(context.sourceFile, opts);
-  if (stale) {
-    return stale;
-  }
-  const cls = findPageClass(context.sourceFile, context.page.id);
-  if (!cls) {
-    return notFound<{ path: BlockPath }>(input.page);
-  }
+  const { sourceFile, cls } = opened;
   const refused =
     opts?.agent === true
       ? blockWriteRefusal(
@@ -522,8 +538,8 @@ export function addBlock(
   if (refused) {
     return refused;
   }
-  const transaction = new Transaction(context.sourceFile.getProject());
-  const staged = stageBlock(context.sourceFile, cls, input, transaction);
+  const transaction = new Transaction(sourceFile.getProject());
+  const staged = stageBlock(sourceFile, cls, input, transaction);
   if ("ok" in staged) {
     return staged;
   }

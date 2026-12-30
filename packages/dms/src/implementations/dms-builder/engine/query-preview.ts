@@ -27,7 +27,7 @@ import type {
   ResourceFieldStructure,
 } from "@antelopejs/interface-dms-builder";
 import { isCallable, isIndexable } from "./guards";
-import { invalidConfig, notFound, unsupported } from "./ops";
+import { invalidConfig, notFound, succeeded, unsupported } from "./ops";
 import {
   answersNull,
   answersThroughKpiValue,
@@ -177,7 +177,7 @@ function arrange(
 ): OpResult<QueryPreview> {
   const points = read.points;
   if (output === "scalar" && answersThroughKpiValue(comparison)) {
-    return preview({
+    return succeeded({
       output,
       response: "value",
       body: kpiValueData(read.value ?? null, {
@@ -187,7 +187,7 @@ function arrange(
     });
   }
   if (output === "scalar" || !points) {
-    return preview({
+    return succeeded({
       output,
       body: { [RESPONSE_KEYS.scalar]: read.value },
       truncated: false,
@@ -196,7 +196,7 @@ function arrange(
   const arrangement = requested ?? "series";
   const arranged = RESPONSE_ARRANGERS.get(arrangement);
   if (!arranged) {
-    return preview({
+    return succeeded({
       output,
       body: { [RESPONSE_KEYS.series]: points },
       truncated: read.truncated,
@@ -206,7 +206,7 @@ function arrange(
   if (comparison.previous?.points) {
     options.previous = comparison.previous.points;
   }
-  return preview({
+  return succeeded({
     output,
     response: arrangement,
     body: arranged(points, options),
@@ -233,11 +233,6 @@ function precedingArguments(
     preceding[routeName] = value;
   }
   return preceding;
-}
-
-/** A preview writes nothing, so there is nothing for a caller to diff. */
-function preview(data: QueryPreview): OpResult<QueryPreview> {
-  return { ok: true, data, changes: [] };
 }
 
 /** The refusal of parameters the template cannot plan, the ones `AddQuery` refuses. */
@@ -345,11 +340,7 @@ export function previewRequestFromSearch(
   const args: ConfigObject = Object.fromEntries(
     [...search].filter(([name]) => name !== queryParameter),
   );
-  return {
-    ok: true,
-    data: { query, args, tenant },
-    changes: [],
-  };
+  return succeeded({ query, args, tenant });
 }
 
 /**

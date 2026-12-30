@@ -29,7 +29,7 @@ import { currencyOfColumn } from "./price-currency";
 const LISTABLE_TEXT_LENGTH = 80;
 /** An implied reference below full containment but above this is a question rather than nothing (F5). */
 const OPEN_CONTAINMENT = 0.95;
-const FULL_CONTAINMENT = 1;
+export const FULL_CONTAINMENT = 1;
 const PERCENT = 100;
 const ID_COLUMN = "_id";
 const NUMBER_DECLARATION = "number";
@@ -354,10 +354,8 @@ function labelOf(
  * so a number column with no value repeated 5 times has neither.
  */
 function isWholeProfile(profile: ColumnProfile): boolean | undefined {
-  const range =
-    profile.range?.status === "ok" ? profile.range.value : undefined;
-  const categories =
-    profile.categories?.status === "ok" ? profile.categories.value : undefined;
+  const range = valueOf(profile.range);
+  const categories = valueOf(profile.categories);
   const wholeCategories =
     categories?.values.every(({ value }) => Number.isInteger(value)) ?? true;
   if (!range) {

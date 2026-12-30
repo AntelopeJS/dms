@@ -15,14 +15,12 @@ import type {
   ViewsSetting,
 } from "@antelopejs/interface-dms-builder";
 import { changesPerFile } from "./changes-per-file";
+import { isLiteralObject } from "./guards";
 import { configureBlock, invalidConfig, unsupported } from "./ops";
 import { configureField } from "./resource-ops-delete";
+import { isString } from "./scalar-guards";
 import { Check, type Column, columnOf } from "./table-view-checks";
-import {
-  isRecord,
-  optionsOf,
-  removedDisplaysPatch,
-} from "./table-view-removed-displays";
+import { optionsOf, removedDisplaysPatch } from "./table-view-removed-displays";
 import { buildPageStructure } from "./page-structure";
 import { mountSummaryRoute } from "./resource-summary-route";
 import { buildResourceStructure } from "./resource-structure";
@@ -46,10 +44,6 @@ function findTableViews(blocks: BlockNode[]): BlockNode[] {
     ...(block.type === TABLE_VIEW ? [block] : []),
     ...findTableViews(block.children ?? []),
   ]);
-}
-
-function isString(value: unknown): value is string {
-  return typeof value === "string";
 }
 
 /** The ids of the displays listed in a `displays` option. */
@@ -197,7 +191,7 @@ function displaysAfter(
 /** The entries of the `displays` option the table holds, when the builder reads it. */
 function listedDisplays(current: Config): Config[] | undefined {
   return Array.isArray(current.displays)
-    ? current.displays.filter(isRecord)
+    ? current.displays.filter(isLiteralObject)
     : undefined;
 }
 
@@ -302,7 +296,9 @@ function displayPatch(
   }
   if (settings.cards?.fields) {
     check.cardFields(settings.cards.fields);
-    const card: Config = isRecord(current.card) ? { ...current.card } : {};
+    const card: Config = isLiteralObject(current.card)
+      ? { ...current.card }
+      : {};
     card.fields = settings.cards.fields;
     patch.card = card;
   }
@@ -369,7 +365,7 @@ function footerPatch(
   summary.forEach((entry, index) =>
     check.summary(entry, `/footer/summary/${index}`),
   );
-  const { summary: _previous, ...kept } = isRecord(current.footer)
+  const { summary: _previous, ...kept } = isLiteralObject(current.footer)
     ? current.footer
     : {};
   const footer: Config =

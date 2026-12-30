@@ -6,7 +6,7 @@ import type {
   MapResourcesInput,
   OpWarning,
 } from "@antelopejs/interface-dms-builder";
-import { relationName } from "./map-resources-plan";
+import { relationName } from "./analysis-input";
 
 /** A batch as it is mapped, and a warning for each relation it maps read-only though asked writable. */
 interface RowWritesBatch {

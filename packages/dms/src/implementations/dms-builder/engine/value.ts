@@ -3,7 +3,7 @@ import type {
   ConfigValue,
   ImportRef,
 } from "@antelopejs/interface-dms-builder";
-import { buildCatalog } from "./catalog";
+import { blockDescriptor, buildCatalog } from "./catalog";
 import { isLiteralObject } from "./guards";
 import { propertyKey } from "./paths";
 
@@ -106,9 +106,7 @@ function isBlockSentinel(value: ConfigObject): value is BlockSentinel {
  */
 function blockText(value: BlockSentinel, ctx: EmitContext): string {
   const block = value.$block;
-  const descriptor = buildCatalog().blocks.find(
-    (candidate) => candidate.type === block.type,
-  );
+  const descriptor = blockDescriptor(block.type);
   if (!descriptor) {
     throw new UnknownBlockTypeError(block.type);
   }

@@ -80,7 +80,6 @@ function resolveDmsBaseDir(): string {
 
 function loadBaseProject(baseDir: string): SourceFile[] {
   const project = new Project({
-    useInMemoryFileSystem: false,
     compilerOptions: { allowJs: true, skipLibCheck: true },
     skipAddingFilesFromTsConfig: true,
   });

@@ -12,7 +12,6 @@ import {
   type LogoProject,
   OTHER_PNG,
   PNG_LOGO,
-  stagedText,
   SVG_LOGO,
   upload,
 } from "./helpers/design-logos-harness";
@@ -99,9 +98,9 @@ function stagesUploads(): void {
       ],
     });
     expect(staged.writes).to.have.length(1);
-    expect(stagedText(staged.writes[0]?.bytes ?? Buffer.alloc(0))).not.to.match(
-      /script|onclick/,
-    );
+    expect(
+      (staged.writes[0]?.bytes ?? Buffer.alloc(0)).toString("utf8"),
+    ).not.to.match(/script|onclick/);
     expect(staged.warnings.map((warning) => warning.message)).to.deep.equal([
       "The logo (default light, favicon light) held scripts, event handlers or references to other files: they were taken out of the saved SVG.",
     ]);

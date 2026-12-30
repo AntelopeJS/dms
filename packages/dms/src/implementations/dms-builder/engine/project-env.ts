@@ -19,6 +19,7 @@ import {
   withoutEnvLine,
 } from "./env-lines";
 import { replaceFile, writeFileAtomically } from "./atomic-write";
+import { ancestors } from "./file-paths";
 import { shadowing } from "./inherited-variables";
 import { configObject, findConfigFile, propertyNamed } from "./modules";
 import { invalidConfig } from "./ops";
@@ -61,15 +62,12 @@ const GIT_NOT_IGNORED = 1;
 const GIT_DIRECTORY = ".git";
 
 function insideRepository(directory: string): boolean {
-  let current = path.resolve(directory);
-  while (!fs.existsSync(path.join(current, GIT_DIRECTORY))) {
-    const parent = path.dirname(current);
-    if (parent === current) {
-      return false;
+  for (const current of ancestors(path.resolve(directory))) {
+    if (fs.existsSync(path.join(current, GIT_DIRECTORY))) {
+      return true;
     }
-    current = parent;
   }
-  return true;
+  return false;
 }
 
 /**

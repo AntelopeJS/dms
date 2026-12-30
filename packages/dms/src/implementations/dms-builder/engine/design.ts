@@ -49,11 +49,8 @@ import {
   readDocument,
   TOKEN_DIRECTORY,
 } from "./design-layout";
-import {
-  BRAND_DIRECTORY,
-  designLogoFiles,
-  type StagedDesignLogos,
-} from "./design-logos";
+import { designLogoFiles, type StagedDesignLogos } from "./design-logos";
+import { BRAND_DIRECTORY } from "./design-system-files";
 import { stageBrand, updatesLogos } from "./design-brand";
 import type { ThemeMigrationPlan } from "./design-migration";
 import {
@@ -68,9 +65,10 @@ import {
 import { patchedDocument, updatedDocument } from "./design-document";
 import { type DesignSystem, systemFolder } from "./design-systems";
 import { COLOR_MODES, designUpdateIssues } from "./design-update";
-import { FileBatch, removeIfEmpty } from "./file-batch";
+import { FileBatch } from "./file-batch";
 import { unsupported } from "./ops";
 import { isString } from "./scalar-guards";
+import { removeIfEmpty } from "./writable";
 
 const SHADES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] as const;
 const NUXT_UI_NEUTRAL_PALETTE = "old-neutral";

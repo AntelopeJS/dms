@@ -6,7 +6,7 @@ import type {
 } from "@antelopejs/interface-dms-builder";
 import { pageRoutePath } from "@antelopejs/interface-dms/page";
 import type { ClassDeclaration, SourceFile } from "ts-morph";
-import { applyImportRef } from "./emit";
+import { applyImportRef, applyImportRefs } from "./emit";
 import { CHAIN_IMPORT_NAMES } from "./query-plan";
 import {
   checkVersion,
@@ -78,9 +78,7 @@ export function emitQuery({
       target.name,
       queryModelMethodText(spec, target.name),
     );
-    for (const symbol of spec.chain.imports ?? []) {
-      applyImportRef(opened.databaseFile, symbol);
-    }
+    applyImportRefs(opened.databaseFile, spec.chain.imports ?? []);
     pruneUnusedImports(opened.databaseFile, CHAIN_IMPORT_NAMES);
   }
   const pageClassName = pageClass.getName();
@@ -97,9 +95,7 @@ export function emitQuery({
     pageClassName,
   );
   pageClass.addMember(route.text);
-  for (const symbol of route.symbols) {
-    applyImportRef(pageFile, symbol);
-  }
+  applyImportRefs(pageFile, route.symbols);
   applyImportRef(pageFile, {
     name: opened.record.modelName,
     targetFile: opened.record.databaseFile,
@@ -200,13 +196,7 @@ export function addQuery(
   return commit(transaction, staged.data, staged.warnings);
 }
 
-/**
- * Walks a query ref down to the route it names and the structure currently
- * written there, refusing anything the builder cannot describe: a ref that does
- * not parse, a page or route that is gone, a stale version, or a route whose
- * body was hand-edited past what the templates can express.
- */
-function locateQuery(query: QueryRef, opts: MutationOpts | undefined) {
+function openQueryRoute(query: QueryRef, opts: MutationOpts | undefined) {
   const parsed = parseQueryRef(query);
   if (!parsed) {
     return notFound(query);
@@ -224,15 +214,26 @@ function locateQuery(query: QueryRef, opts: MutationOpts | undefined) {
   if (!pageClass || !route) {
     return notFound(query);
   }
-  const current = buildQueryStructure(route);
+  return { parsed, context, pageClass, route };
+}
+
+/**
+ * Walks a query ref down to the route it names and the structure currently
+ * written there, refusing anything the builder cannot describe: a ref that does
+ * not parse, a page or route that is gone, a stale version, or a route whose
+ * body was hand-edited past what the templates can express.
+ */
+function locateQuery(query: QueryRef, opts: MutationOpts | undefined) {
+  const opened = openQueryRoute(query, opts);
+  if ("ok" in opened) {
+    return opened;
+  }
+  const current = buildQueryStructure(opened.route);
   if (current.opaque || !current.template || !current.resource) {
     return opaque(query);
   }
   return {
-    parsed,
-    context,
-    pageClass,
-    route,
+    ...opened,
     current,
     resource: current.resource,
     template: current.template,
@@ -348,23 +349,11 @@ function modelClassNames(resource: string): string[] {
  * route's backing method is recovered from its body.
  */
 export function removeQuery(query: QueryRef, opts?: MutationOpts): OpResult {
-  const parsed = parseQueryRef(query);
-  if (!parsed) {
-    return notFound(query);
+  const opened = openQueryRoute(query, opts);
+  if ("ok" in opened) {
+    return opened;
   }
-  const context = openPage(parsed.page);
-  if (isError(context)) {
-    return context;
-  }
-  const stale = checkVersion(context.sourceFile, opts);
-  if (stale) {
-    return stale;
-  }
-  const pageClass = findPageClass(context.sourceFile, context.page.id);
-  const route = pageClass ? findQueryRoute(pageClass, parsed.name) : undefined;
-  if (!route) {
-    return notFound(query);
-  }
+  const { context, route } = opened;
   const binding = routeModelBinding(route.method);
   const transaction = new Transaction(getWritableProject());
   transaction.track(context.sourceFile);

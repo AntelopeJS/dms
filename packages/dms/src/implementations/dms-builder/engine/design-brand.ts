@@ -18,10 +18,7 @@ const slotFiles = z.strictObject({
   dark: z.string().optional(),
 });
 
-const wantedSlotFiles = z.strictObject({
-  light: z.string().optional(),
-  dark: z.string().optional(),
-});
+const wantedSlotFiles = slotFiles.partial();
 
 function logoSchema<Files extends z.ZodType>(files: Files) {
   return z.strictObject({

@@ -6,11 +6,6 @@ export function fileText(filepath: string): string {
   return fs.readFileSync(filepath, "utf8");
 }
 
-/** A file's bytes by its absolute path. */
-export function fileBytes(filepath: string): Buffer {
-  return fs.readFileSync(filepath);
-}
-
 /** Whether a path exists. */
 export function pathExists(filepath: string): boolean {
   return fs.existsSync(filepath);

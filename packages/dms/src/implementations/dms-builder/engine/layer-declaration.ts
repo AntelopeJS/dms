@@ -62,11 +62,10 @@ export function compiledModulePath(
   sourceFromEntry: string,
 ): string {
   const compiledDirectory = path.posix.dirname(main.split(path.sep).join("/"));
-  const compiled = sourceFromEntry
-    .split(path.sep)
-    .join("/")
-    .replace(TYPESCRIPT_EXTENSION, ".js");
-  return path.posix.join(compiledDirectory, compiled);
+  return path.posix.join(
+    compiledDirectory,
+    sourceFromEntry.replace(TYPESCRIPT_EXTENSION, ".js"),
+  );
 }
 
 export function manifestWithDeclaration(

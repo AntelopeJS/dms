@@ -10,6 +10,7 @@ import {
   SyntaxKind,
 } from "ts-morph";
 import { insertSortedNamedImport } from "./emit";
+import { posixRelative } from "./file-paths";
 import {
   compiledModulePath,
   manifestPath,
@@ -244,8 +245,7 @@ function registrationOf(
   start: FunctionDeclaration,
   registration: LayerRegistration,
 ): StartRegistration {
-  const inStart = registrationCalls(start);
-  for (const call of inStart) {
+  for (const call of registrationCalls(start)) {
     const [argument] = call.getArguments();
     if (isFrontendModuleCall(argument)) {
       return { kind: "module" };
@@ -291,7 +291,7 @@ function declaration(
 ): Declaration {
   const compiled = compiledModulePath(
     main,
-    path.relative(path.dirname(barrel.getFilePath()), moduleFile),
+    posixRelative(path.dirname(barrel.getFilePath()), moduleFile),
   );
   const text = manifestWithDeclaration(root, compiled);
   return text === undefined
@@ -332,11 +332,12 @@ export function declareLayer(
     );
   }
   transaction.track(barrel);
+  const missingStartRefusal = refusal(
+    `${path.relative(root, barrel.getFilePath())} has no exported start() function the builder can register the layer at the end of: add one, or move its return statements so it runs to its end`,
+  );
   const start = ensureAsyncStartFunction(barrel);
   if (!start) {
-    return refusal(
-      `${path.relative(root, barrel.getFilePath())} has no exported start() function the builder can register the layer at the end of: add one, or move its return statements so it runs to its end`,
-    );
+    return missingStartRefusal;
   }
   const current = registrationOf(barrel, start, registration);
   if (current.kind === "unknown") {
@@ -367,9 +368,7 @@ export function declareLayer(
     );
   }
   if (current.kind === "absent" && returnsBeforeItsEnd(start)) {
-    return refusal(
-      `${path.relative(root, barrel.getFilePath())} has no exported start() function the builder can register the layer at the end of: add one, or move its return statements so it runs to its end`,
-    );
+    return missingStartRefusal;
   }
   const used = referencedImportNames(barrel);
   if (current.kind === "literal") {

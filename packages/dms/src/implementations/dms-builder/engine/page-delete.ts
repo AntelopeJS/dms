@@ -1,12 +1,11 @@
 import type { MutationOpts, OpResult } from "@antelopejs/interface-dms-builder";
 import type { ClassDeclaration } from "ts-morph";
-import { checkVersion, commit, isError, notFound, openPage } from "./ops";
+import { commit, isError, openPageClass } from "./ops";
 import { dropOrphanedModelMethod } from "./query-ops-emit";
 import { findQueryRoutes, routeModelBinding } from "./query-structure";
 import { pruneUnusedLocals, referencedLocalNames } from "./local-bindings";
 import {
   findImporters,
-  findPageClass,
   holdsOnlyImports,
   pruneUnusedImports,
   referencedImportNames,
@@ -32,19 +31,11 @@ import {
  * callers.
  */
 export function deletePage(ref: string, opts?: MutationOpts): OpResult {
-  const context = openPage(ref);
+  const context = openPageClass(ref, opts);
   if (isError(context)) {
     return context;
   }
-  const stale = checkVersion(context.sourceFile, opts);
-  if (stale) {
-    return stale;
-  }
-  const { sourceFile } = context;
-  const pageClass = findPageClass(sourceFile, context.page.id);
-  if (!pageClass) {
-    return notFound(ref);
-  }
+  const { sourceFile, cls: pageClass } = context;
   const bindings = queryBindings(pageClass);
   const usedImports = referencedImportNames(sourceFile);
   const usedLocals = referencedLocalNames(sourceFile);

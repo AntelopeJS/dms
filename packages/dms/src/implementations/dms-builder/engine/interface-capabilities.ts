@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { ancestors } from "./file-paths";
 
 const QUERY_RESPONSE_TYPES = path.join(
   "node_modules",
@@ -17,18 +18,13 @@ const WEEK_BUCKET = /["']week["']/;
  * compiled against, or `undefined` when none is installed above it.
  */
 function queryResponseTypes(fromFile: string): string | undefined {
-  let current = path.dirname(fromFile);
-  for (;;) {
+  for (const current of ancestors(path.dirname(fromFile))) {
     const declaration = path.join(current, QUERY_RESPONSE_TYPES);
     if (fs.existsSync(declaration)) {
       return fs.readFileSync(declaration, "utf8");
     }
-    const parent = path.dirname(current);
-    if (parent === current) {
-      return undefined;
-    }
-    current = parent;
   }
+  return undefined;
 }
 
 /**

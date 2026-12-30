@@ -142,11 +142,8 @@ function placesWhatTheCatalogCannotListDirectly(): void {
   });
 
   it("lets a stats query read a relation mapped without a TableView, under the connection's category", async () => {
-    expectOk(result, "MapResources");
-    if (!result.ok) {
-      return;
-    }
-    expect(result.data.category).to.equal("pages.erp");
+    const data = expectOk(result, "MapResources");
+    expect(data.category).to.equal("pages.erp");
     const page = expectOk(
       await CreatePage({
         name: "log-stats",
@@ -167,17 +164,14 @@ function placesWhatTheCatalogCannotListDirectly(): void {
   });
 
   it("declares a column named like a controller member on the table only, and reports it", () => {
-    expectOk(result, "MapResources");
-    if (!result.ok) {
-      return;
-    }
+    const data = expectOk(result, "MapResources");
     expect(moduleFile("sales/products/database.ts")).to.include(
       "declare count: number;",
     );
     expect(moduleFile("sales/products/data-api.ts")).to.not.include(
       "declare count",
     );
-    const reasons = result.data.leftOut.map(
+    const reasons = data.leftOut.map(
       (entry) => `${entry.relation}.${entry.column}`,
     );
     expect(reasons).to.include.members([

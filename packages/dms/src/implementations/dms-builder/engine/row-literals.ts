@@ -7,6 +7,7 @@ import type {
   PageStructure,
   ResourceStructure,
 } from "@antelopejs/interface-dms-builder";
+import { isLiteralObject } from "./guards";
 import { isString } from "./scalar-guards";
 
 /**
@@ -46,21 +47,17 @@ function mapDataType(
   return { ...dataType, config: withOption(config, option, map) };
 }
 
-function isConfigObject(value: ConfigValue): value is ConfigObject {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function isDataType(object: ConfigObject): object is DataTypeValue {
   return (
     typeof object.$dataType === "string" &&
-    (object.config === undefined || isConfigObject(object.config))
+    (object.config === undefined || isLiteralObject(object.config))
   );
 }
 
 function mapConfigValue(value: ConfigValue, map: RowLiteralMap): ConfigValue {
   if (Array.isArray(value))
     return value.map((item) => mapConfigValue(item, map));
-  return isConfigObject(value) ? mapConfigObject(value, map) : value;
+  return isLiteralObject(value) ? mapConfigObject(value, map) : value;
 }
 
 function mapConfigObject(
@@ -128,9 +125,9 @@ export function rowLiteralsOf(
 }
 
 function elementValue(element: ConfigValue): ConfigValue {
-  if (!isConfigObject(element)) return element;
+  if (!isLiteralObject(element)) return element;
   const { filter } = element;
-  return isConfigObject(filter) ? filter.value : element.value;
+  return isLiteralObject(filter) ? filter.value : element.value;
 }
 
 /**

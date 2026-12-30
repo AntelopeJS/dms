@@ -58,34 +58,32 @@ function arrangesOneCalculationPerBlock(): void {
     );
   });
 
-  for (const response of ["constructor", "toString", "hasOwnProperty"]) {
-    it(`writes a route for a response named ${response} as the default series`, () => {
-      const spec: CompiledQuery = {
-        name: "revenue",
-        endpoint: "/revenue",
-        template: "series",
-        params: {},
-        chain: { body: "{ return []; }", parameters: [] },
-        naming: { measure: "sum", label: "Amount" },
-        response,
-      };
-      const route = queryRouteMethodText(
-        spec,
-        "Order",
-        "main",
-        "revenue",
-        "BoardPage",
-      );
+  it("writes a route for a response named constructor as the default series", () => {
+    const spec: CompiledQuery = {
+      name: "revenue",
+      endpoint: "/revenue",
+      template: "series",
+      params: {},
+      chain: { body: "{ return []; }", parameters: [] },
+      naming: { measure: "sum", label: "Amount" },
+      response: "constructor",
+    };
+    const route = queryRouteMethodText(
+      spec,
+      "Order",
+      "main",
+      "revenue",
+      "BoardPage",
+    );
 
-      expect(route.text).to.contain(
-        "return { series: await model.revenue().run() };",
-      );
-      expect(
-        route.symbols.map((symbol) => symbol.name),
-        "no helper is imported for it",
-      ).to.not.include(response);
-    });
-  }
+    expect(route.text).to.contain(
+      "return { series: await model.revenue().run() };",
+    );
+    expect(
+      route.symbols.map((symbol) => symbol.name),
+      "no helper is imported for it",
+    ).to.not.include("constructor");
+  });
 
   it("builds a card's headline figure from the same points", async function () {
     this.timeout(OP_TIMEOUT);

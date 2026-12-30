@@ -1,7 +1,7 @@
 import path from "node:path";
 import type { Project, SourceFile } from "ts-morph";
 import { relativeModule } from "./emit";
-import { isInsideFolder, landsInFolder } from "./file-paths";
+import { ancestors, isInsideFolder, landsInFolder } from "./file-paths";
 import { resolveRootBarrel } from "./writable";
 
 export function srcDir(project: Project, module?: string): string | undefined {
@@ -33,18 +33,13 @@ export function findNearestBarrel(
   project: Project,
   startDir: string,
 ): SourceFile | undefined {
-  let dir = startDir;
-  for (;;) {
+  for (const dir of ancestors(startDir)) {
     const barrel = project.getSourceFile(path.join(dir, "index.ts"));
     if (barrel) {
       return barrel;
     }
-    const parent = path.dirname(dir);
-    if (parent === dir) {
-      return resolveRootBarrel(project);
-    }
-    dir = parent;
   }
+  return resolveRootBarrel(project);
 }
 
 /** The `export * from`/`import` specifier from `barrel` to `target`. */

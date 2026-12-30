@@ -201,7 +201,7 @@ function namedBinding(specifier: ImportSpecifier): Node {
 }
 
 /** Each name an import declaration binds: its default, namespace and named imports. */
-function importBindings(declaration: ImportDeclaration): Node[] {
+export function importBindings(declaration: ImportDeclaration): Node[] {
   return [
     declaration.getDefaultImport(),
     declaration.getNamespaceImport(),
@@ -301,16 +301,14 @@ export function findPageClass(
   sourceFile: SourceFile,
   id: string,
 ): ClassDeclaration | undefined {
-  for (const cls of sourceFile.getClasses()) {
+  return sourceFile.getClasses().find((cls) => {
     const call = getExtendsCall(cls);
-    if (!call || getCalleeName(call) !== "PageController") {
-      continue;
-    }
-    if (stringConstant(call.getArguments()[0]) === id) {
-      return cls;
-    }
-  }
-  return undefined;
+    return (
+      call !== undefined &&
+      getCalleeName(call) === "PageController" &&
+      stringConstant(call.getArguments()[0]) === id
+    );
+  });
 }
 
 const DIFF_CONTEXT_LINES = 3;
@@ -348,18 +346,12 @@ interface TouchedFile {
 }
 
 /**
- * Drop the directory a deleted file leaves behind, when nothing else is in it.
- *
- * A page lives in a directory of its own, so removing the file alone leaves an
- * empty folder in the author's tree for every page deleted or moved. Anything
- * still inside — a sibling file, another page — keeps it. A directory that is
- * already gone, or not ours to remove, is left alone: leaving it costs nothing.
+ * Removes `directory` when it holds nothing. A directory something else added
+ * to since stays.
  */
-function removeEmptyDirectory(dir: string): void {
+export function removeIfEmpty(directory: string): void {
   try {
-    if (fs.readdirSync(dir).length === 0) {
-      fs.rmdirSync(dir);
-    }
+    fs.rmdirSync(directory);
   } catch {}
 }
 
@@ -382,7 +374,7 @@ function putBack(files: ReplacedFile[]): void {
         replaceFile(filepath, bytes);
       } else {
         fs.rmSync(filepath, { force: true });
-        removeEmptyDirectory(path.dirname(filepath));
+        removeIfEmpty(path.dirname(filepath));
       }
     } catch {}
   }
@@ -502,7 +494,7 @@ export class Transaction {
   private write(entry: TouchedFile): FileChange | undefined {
     if (entry.kind === "delete") {
       fs.rmSync(entry.path, { force: true });
-      removeEmptyDirectory(path.dirname(entry.path));
+      removeIfEmpty(path.dirname(entry.path));
       return { path: entry.path, kind: "delete", diff: "" };
     }
     const sourceFile = this.project.getSourceFile(entry.path);

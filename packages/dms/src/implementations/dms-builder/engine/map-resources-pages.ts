@@ -75,9 +75,9 @@ function tableConfig(resource: PlannedResource): TableConfig {
   return config;
 }
 
-function pageName(resource: PlannedResource): string {
+export function pageName(folder: string): string {
   return path
-    .relative(path.dirname(path.dirname(resource.folder)), resource.folder)
+    .relative(path.dirname(path.dirname(folder)), folder)
     .split(path.sep)
     .join("-");
 }
@@ -125,7 +125,7 @@ function addPage(
   resource: PlannedResource,
 ): OpResult<string> {
   const page = createPage({
-    name: pageName(resource),
+    name: pageName(resource.folder),
     displayName: resource.displayName,
     category,
     module: input.module,
@@ -207,7 +207,7 @@ interface PagesWritten {
 
 function pageRefOf(category: string, resource: PlannedResource): string {
   const record = findCategoryRecord(category);
-  return joinSlug(record?.fullSlug ?? "", pageName(resource));
+  return joinSlug(record?.fullSlug ?? "", pageName(resource.folder));
 }
 
 /** The TableView a mapping writes on its page, when the page holds it. */
@@ -241,7 +241,7 @@ function writtenPage(
     return ref;
   }
   const moved = pagesShowing(resource).filter(
-    ({ id }) => id === pageName(resource),
+    ({ id }) => id === pageName(resource.folder),
   );
   return moved.length === 1 ? moved[0].ref : undefined;
 }

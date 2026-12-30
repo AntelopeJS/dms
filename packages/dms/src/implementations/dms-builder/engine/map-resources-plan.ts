@@ -14,6 +14,7 @@ import type {
   ResourceRoute,
   TabsChoice,
 } from "@antelopejs/interface-dms-builder";
+import { relationName } from "./analysis-input";
 import { columnLabel } from "./column-label";
 import { moneyUnitOfNative, nativeKind } from "./native-kind";
 import { pascalCase } from "./emit";
@@ -169,10 +170,6 @@ export interface BatchTarget {
   ref: string;
   /** The title its page carries, or takes in this call. */
   title: string;
-}
-
-export function relationName(description: RelationDescription): string {
-  return `${description.schema}.${description.name}`;
 }
 
 export function describedAs(

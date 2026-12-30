@@ -4,6 +4,7 @@ import type {
   ConnectionWiring,
   FileChange,
   OpResult,
+  ProjectConfigOpts,
   ProjectConfigResult,
   ProjectConfigStep,
 } from "@antelopejs/interface-dms-builder";
@@ -86,10 +87,6 @@ function sharedFolder(
     user &&
     `module "${user[0]}" has its files in a folder this removal deletes: move them, or remove that module first`
   );
-}
-
-export interface RemoveConnectionOpts {
-  dryRun?: boolean;
 }
 
 interface SetAside {
@@ -198,7 +195,7 @@ function deleteSetAside(moved: SetAside[]): void {
  */
 export function removeDatabaseConnection(
   connection: string,
-  opts: RemoveConnectionOpts = {},
+  opts: ProjectConfigOpts = {},
 ): OpResult<ProjectConfigResult> {
   let wiring: ConnectionWiring | undefined;
   let folders: FileChange[];

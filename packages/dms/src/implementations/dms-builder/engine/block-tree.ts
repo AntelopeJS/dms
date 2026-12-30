@@ -1,10 +1,5 @@
 import type { BlockNode } from "@antelopejs/interface-dms-builder";
-import {
-  type CallExpression,
-  type ClassDeclaration,
-  type Expression,
-  Node,
-} from "ts-morph";
+import { type CallExpression, type Expression, Node } from "ts-morph";
 import { isControllerLeadingBlock } from "./catalog";
 import {
   type ChainInfo,
@@ -56,7 +51,6 @@ function readChildMeta(metaArg: Node | undefined): BlockNodeMeta {
 function buildChildNode(
   childCall: CallExpression,
   parentPath: string,
-  ownerClass: ClassDeclaration,
 ): BlockNode | undefined {
   const [idArg, valueArg, metaArg] = childCall.getArguments();
   const id = literalString(idArg);
@@ -64,13 +58,7 @@ function buildChildNode(
     return undefined;
   }
   const childMeta = readChildMeta(metaArg);
-  return buildBlockNode(
-    id,
-    valueArg,
-    `${parentPath}/${id}`,
-    ownerClass,
-    childMeta,
-  );
+  return buildBlockNode(id, valueArg, `${parentPath}/${id}`, childMeta);
 }
 
 interface BlockNodeMeta {
@@ -109,7 +97,6 @@ function buildBlockNode(
   name: string,
   expr: Expression,
   path: string,
-  ownerClass: ClassDeclaration,
   nodeMeta: BlockNodeMeta = {},
 ): BlockNode | undefined {
   const { slot, meta } = nodeMeta;
@@ -136,7 +123,7 @@ function buildBlockNode(
       : undefined;
   }
   const children = chain.childCalls
-    .map((call) => buildChildNode(call, path, ownerClass))
+    .map((call) => buildChildNode(call, path))
     .filter((child): child is BlockNode => child !== undefined);
   const controllerLeading = isControllerLeadingBlock(chain.factory);
   const args = chain.factoryCall.getArguments();
@@ -189,12 +176,7 @@ export function buildPageBlocks(page: PageRecord): BlockNode[] {
     if (!init) {
       continue;
     }
-    const node = buildBlockNode(
-      name,
-      init,
-      `${page.ref}#${name}`,
-      page.classNode,
-    );
+    const node = buildBlockNode(name, init, `${page.ref}#${name}`);
     if (node) {
       blocks.push(node);
     }

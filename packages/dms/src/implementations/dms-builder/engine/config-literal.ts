@@ -17,6 +17,7 @@ import {
 } from "./constant-value";
 import { importedName, unwrapExpression } from "./expression";
 import { type LiteralObject, type LiteralValue } from "./guards";
+import { hasReadableName } from "./literal-overrides";
 import { findReferencedResource } from "./resource-index";
 
 /** The result of reading an object literal: always an object, opaque or not. */
@@ -198,11 +199,7 @@ export function objectLiteralToValue(node: Node): ObjectLiteralResult {
   const constants: NamedConstant[] = [];
   let fullyLiteral = true;
   for (const prop of node.getProperties()) {
-    if (
-      (!Node.isPropertyAssignment(prop) &&
-        !Node.isShorthandPropertyAssignment(prop)) ||
-      Node.isComputedPropertyName(prop.getNameNode())
-    ) {
+    if (!hasReadableName(prop)) {
       fullyLiteral = false;
       continue;
     }
@@ -264,11 +261,7 @@ export function editableOptions(node: Node | undefined): EditableOptions {
   }
   const names = new Set<string>();
   for (const prop of node.getProperties()) {
-    if (
-      (!Node.isPropertyAssignment(prop) &&
-        !Node.isShorthandPropertyAssignment(prop)) ||
-      Node.isComputedPropertyName(prop.getNameNode())
-    ) {
+    if (!hasReadableName(prop)) {
       return {
         config: {},
         lockedOptions: {},

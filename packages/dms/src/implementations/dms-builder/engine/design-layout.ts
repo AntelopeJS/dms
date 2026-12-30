@@ -19,6 +19,7 @@ import {
   tokenFilePath,
   VISION_FILE,
 } from "./design-system-files";
+import { isInsideFolder } from "./file-paths";
 import { resolveProjectPath } from "./project";
 
 export {
@@ -63,15 +64,6 @@ export function designDirectory(): string {
   return path.join(resolveProjectPath(), DESIGN_DIRECTORY);
 }
 
-function isInside(directory: string, filePath: string): boolean {
-  const relative = path.relative(directory, filePath);
-  return (
-    relative !== ".." &&
-    !relative.startsWith(`..${path.sep}`) &&
-    !path.isAbsolute(relative)
-  );
-}
-
 type FileRead =
   | { kind: "missing" }
   | { kind: "text"; text: string }
@@ -81,7 +73,7 @@ function readInside(root: string, file: string): FileRead {
   const filePath = path.join(root, file);
   if (!fs.existsSync(filePath)) return { kind: "missing" };
   const real = fs.realpathSync(filePath);
-  if (!isInside(root, real)) {
+  if (!isInsideFolder(root, real)) {
     return {
       kind: "refused",
       message: "leads out of the design directory through a link",

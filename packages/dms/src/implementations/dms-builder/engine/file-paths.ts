@@ -52,3 +52,16 @@ export function posixRelative(
 ): string {
   return paths.relative(from, to).split(paths.sep).join("/");
 }
+
+/** `start` and each of its parent directories, up to the filesystem root. */
+export function* ancestors(start: string): IterableIterator<string> {
+  let current = start;
+  for (;;) {
+    yield current;
+    const parent = path.dirname(current);
+    if (parent === current) {
+      return;
+    }
+    current = parent;
+  }
+}

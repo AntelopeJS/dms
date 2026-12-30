@@ -310,15 +310,7 @@ export async function ConfigureProject(
   return configureProjectWithVariables(steps, variables);
 }
 
-/**
- * Adds a module entry to `antelope.config.ts`.
- *
- * The owner path for a connection's access: owner-authenticated routes grant `read-write` through
- * it, dms-database's `PUT /api/database/connections/<id>/access` and dms-assistant's
- * `POST /database/project`. Agents reach it through the MCP tool `builder_configure_project`,
- * which refuses a step that raises an access before it calls this, and through
- * `builder_set_connection_access`, which writes one access once the person confirmed it.
- */
+/** Adds a module entry to `antelope.config.ts`. See {@link ConfigureProject}. */
 export async function AddModule(
   id: string,
   entry: ModuleEntryInput,
@@ -327,15 +319,7 @@ export async function AddModule(
   return configureProject([{ op: "AddModule", id, entry }], opts);
 }
 
-/**
- * Merges into a module entry of `antelope.config.ts`.
- *
- * The owner path for a connection's access: owner-authenticated routes grant `read-write` through
- * it, dms-database's `PUT /api/database/connections/<id>/access` and dms-assistant's
- * `POST /database/project`. Agents reach it through the MCP tool `builder_configure_project`,
- * which refuses a step that raises an access before it calls this, and through
- * `builder_set_connection_access`, which writes one access once the person confirmed it.
- */
+/** Merges into a module entry of `antelope.config.ts`. See {@link ConfigureProject}. */
 export async function ConfigureModule(
   id: string,
   entry: ModuleEntryInput,
@@ -344,15 +328,7 @@ export async function ConfigureModule(
   return configureProject([{ op: "ConfigureModule", id, entry }], opts);
 }
 
-/**
- * Scaffolds a local module and adds its entry to `antelope.config.ts`.
- *
- * The owner path for a connection's access: owner-authenticated routes grant `read-write` through
- * it, dms-database's `PUT /api/database/connections/<id>/access` and dms-assistant's
- * `POST /database/project`. Agents reach it through the MCP tool `builder_configure_project`,
- * which refuses a step that raises an access before it calls this, and through
- * `builder_set_connection_access`, which writes one access once the person confirmed it.
- */
+/** Scaffolds a local module and adds its entry to `antelope.config.ts`. See {@link ConfigureProject}. */
 export async function CreateLocalModule(
   id: string,
   path: string,

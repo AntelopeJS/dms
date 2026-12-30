@@ -19,8 +19,8 @@ import {
 import { isString } from "./scalar-guards";
 import { isPlainObject } from "./plain-object";
 
-const DMS_DATABASE_ID = "dms-database";
-const DMS_DATABASE_PACKAGE = "@antelopejs/dms-database";
+export const DMS_DATABASE_ID = "dms-database";
+export const DMS_DATABASE_PACKAGE = "@antelopejs/dms-database";
 const DMS_DATABASE_KEYS: ReadonlySet<string> = new Set([
   DMS_DATABASE_ID,
   DMS_DATABASE_PACKAGE,

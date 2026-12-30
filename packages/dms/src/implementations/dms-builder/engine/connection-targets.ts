@@ -5,7 +5,8 @@ import type {
 } from "@antelopejs/interface-dms-builder";
 import { Node, type ObjectLiteralExpression } from "ts-morph";
 import { localPackageName } from "./dms-database";
-import { hasUnreadableMember } from "./literal-overrides";
+import { driverPackageName, replacedDriverPackage } from "./driver-packages";
+import { isPlainObjectLiteral } from "./literal-overrides";
 import { MODULES } from "./project-config";
 import { literalString, propertyKey } from "./constant-value";
 import { readableConfig, writtenModules } from "./project-config-readers";
@@ -111,58 +112,55 @@ const SQL_TARGETS: TargetFields = {
  * neither `url` nor `pool`, with `connection`. Members match whatever their case, as MongoDB reads
  * its options.
  */
-const DRIVER_TABLE = {
-  postgres: {
-    package: "@antelopejs/postgres",
-    targets: { [URL_OPTION]: true, pool: { connectionString: true } },
-  },
-  mysql: {
-    package: "@antelopejs/sql",
-    targets: SQL_TARGETS,
-  },
+const DRIVER_TARGETS: Record<DatabaseEngine, TargetFields> = {
+  postgres: { [URL_OPTION]: true, pool: { connectionString: true } },
+  mysql: SQL_TARGETS,
   mongodb: {
-    package: "@antelopejs/mongodb",
-    targets: {
-      [URL_OPTION]: true,
-      options: {
-        auth: true,
-        authMechanism: true,
-        authMechanismProperties: true,
-        authSource: true,
-        tlsCertificateKeyFile: true,
-        tlsCertificateKeyFilePassword: true,
-        cert: true,
-        key: true,
-        pfx: true,
-        passphrase: true,
-        proxyHost: true,
-        proxyPort: true,
-        proxyUsername: true,
-        proxyPassword: true,
-        srvServiceName: true,
-        autoEncryption: true,
-      },
+    [URL_OPTION]: true,
+    options: {
+      auth: true,
+      authMechanism: true,
+      authMechanismProperties: true,
+      authSource: true,
+      tlsCertificateKeyFile: true,
+      tlsCertificateKeyFilePassword: true,
+      cert: true,
+      key: true,
+      pfx: true,
+      passphrase: true,
+      proxyHost: true,
+      proxyPort: true,
+      proxyUsername: true,
+      proxyPassword: true,
+      srvServiceName: true,
+      autoEncryption: true,
     },
   },
   rethinkdb: {
-    package: "@antelopejs/rethinkdb",
-    targets: {
-      [URL_OPTION]: true,
-      pool: { ...RETHINKDB_SERVER, servers: true },
-      connection: RETHINKDB_SERVER,
-    },
+    [URL_OPTION]: true,
+    pool: { ...RETHINKDB_SERVER, servers: true },
+    connection: RETHINKDB_SERVER,
   },
-} satisfies Record<DatabaseEngine, Driver>;
-
-/** The package `@antelopejs/sql` replaces, which a project may still load: `mysql2` reads the same members. */
-const REPLACED_MYSQL: Driver = {
-  package: "@antelopejs/mysql",
-  targets: SQL_TARGETS,
 };
 
+const DRIVER_ENGINES: readonly DatabaseEngine[] = [
+  "postgres",
+  "mysql",
+  "mongodb",
+  "rethinkdb",
+];
+
 const DRIVERS: readonly Driver[] = [
-  ...Object.values(DRIVER_TABLE),
-  REPLACED_MYSQL,
+  ...DRIVER_ENGINES.map((engine) => ({
+    package: driverPackageName(engine),
+    targets: DRIVER_TARGETS[engine],
+  })),
+  ...DRIVER_ENGINES.flatMap((engine) => {
+    const replaced = replacedDriverPackage(engine);
+    return replaced
+      ? [{ package: replaced, targets: DRIVER_TARGETS[engine] }]
+      : [];
+  }),
 ];
 
 const UNKNOWN = "unknown";
@@ -241,11 +239,7 @@ function memberNamed(
 
 /** A written `source`, which must spell its type, package and path as string literals to be read. */
 function writtenSourceDriver(source: Node | typeof UNKNOWN): Identity {
-  if (
-    source === UNKNOWN ||
-    !Node.isObjectLiteralExpression(source) ||
-    hasUnreadableMember(source)
-  ) {
+  if (source === UNKNOWN || !isPlainObjectLiteral(source)) {
     return UNKNOWN;
   }
   const fields: SourceFields = {};
@@ -268,26 +262,28 @@ function writtenDriver(id: string, entry: Node | undefined): Identity {
   if (literalString(entry) !== undefined) {
     return driverNamed(id);
   }
-  if (!Node.isObjectLiteralExpression(entry) || hasUnreadableMember(entry)) {
+  if (!isPlainObjectLiteral(entry)) {
     return UNKNOWN;
   }
   const source = memberNamed(entry, "source");
   return source === undefined ? undefined : writtenSourceDriver(source);
 }
 
+type WriteStep = Exclude<
+  ProjectConfigStep,
+  { op: "RemoveModule" | "RemoveConnection" }
+>;
+
 /**
  * The drivers each module a batch configures may be: the one its id, the configuration or a step
  * of the batch names as its source, or every driver when one of them cannot be read.
  */
 function driversByModule(
-  steps: readonly ProjectConfigStep[],
+  steps: readonly WriteStep[],
   written: ReadonlyMap<string, Node | undefined> | undefined,
 ): Map<string, Candidates> {
   const candidates = new Map<string, Candidates>();
   for (const step of steps) {
-    if (step.op === "RemoveModule" || step.op === "RemoveConnection") {
-      continue;
-    }
     const before = candidates.get(step.id) ?? [];
     const named: Identity[] = [
       driverNamed(step.id),
@@ -361,7 +357,7 @@ function heldTargets(
   if (Node.isTrueLiteral(node) || Node.isFalseLiteral(node)) {
     return [];
   }
-  if (!Node.isObjectLiteralExpression(node) || hasUnreadableMember(node)) {
+  if (!isPlainObjectLiteral(node)) {
     return [path];
   }
   return node.getProperties().flatMap((property) => {
@@ -389,12 +385,9 @@ function heldTargets(
  * source: a literal written before the module was a driver, which the source would hand it.
  */
 function heldBySourcedEntry(
-  step: ProjectConfigStep,
+  step: WriteStep,
   written: ReadonlyMap<string, Node | undefined> | undefined,
 ): string | undefined {
-  if (step.op === "RemoveModule" || step.op === "RemoveConnection") {
-    return undefined;
-  }
   const named = stepSourceDriver(step.entry?.source);
   const entry = written?.get(step.id);
   if (named === undefined || !Node.isObjectLiteralExpression(entry)) {
@@ -439,16 +432,17 @@ function literalTargetMessage(
 export function literalTargetRefusal(
   steps: readonly ProjectConfigStep[],
 ): string | undefined {
+  const writes = steps.filter(
+    (step): step is WriteStep =>
+      step.op !== "RemoveModule" && step.op !== "RemoveConnection",
+  );
   const draft = readableConfig();
   const written = draft ? new Map(writtenModules(draft)) : undefined;
-  const candidates = driversByModule(steps, written);
-  for (const step of steps) {
+  const candidates = driversByModule(writes, written);
+  for (const step of writes) {
     const held = heldBySourcedEntry(step, written);
     if (held !== undefined) {
       return held;
-    }
-    if (step.op === "RemoveModule" || step.op === "RemoveConnection") {
-      continue;
     }
     const config = step.entry?.config;
     const drivers = candidates.get(step.id) ?? [];

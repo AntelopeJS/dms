@@ -1,4 +1,7 @@
-import type { ColumnDescription } from "@antelopejs/interface-database-catalog";
+import type {
+  ColumnDescription,
+  RelationDescription,
+} from "@antelopejs/interface-database-catalog";
 import type {
   OpenItem,
   Proposed,
@@ -35,7 +38,6 @@ export interface RelationContext {
 }
 
 interface RelationRule {
-  id: string;
   applies(facts: RelationFacts, context: RelationContext): boolean;
   verdict(facts: RelationFacts, context: RelationContext): RelationVerdict;
 }
@@ -101,9 +103,17 @@ function isLinkTable(facts: RelationFacts): boolean {
   return keyIsReferences && others.length <= LINK_TABLE_OTHER_COLUMNS;
 }
 
+/** The sole key column of `description`, or `undefined` when it has none or a composite key. */
+export function singleKey(
+  description: RelationDescription,
+): string | undefined {
+  const columns = description.key?.columns ?? [];
+  return columns.length === 1 ? columns[0] : undefined;
+}
+
 /** Every column a field reads, the key among them: any of them can name a row. */
 function labelItem(facts: RelationFacts, proposed: string | null): OpenItem {
-  const key = facts.description.key?.columns ?? [];
+  const key = singleKey(facts.description);
   const columns = facts.description.columns.filter(
     (column) => column.accepts.length > 0 && !isSecretColumn(column.name),
   );
@@ -114,10 +124,7 @@ function labelItem(facts: RelationFacts, proposed: string | null): OpenItem {
     question: `Which column names a row of ${facts.relation}? It is what its list shows first, and what columns of other tables pointing at it show.`,
     options: columns.map((column) => ({
       value: column.name,
-      title:
-        key.length === 1 && key[0] === column.name
-          ? `${column.name} (the key)`
-          : column.name,
+      title: key === column.name ? `${column.name} (the key)` : column.name,
     })),
     proposed,
   };
@@ -152,8 +159,7 @@ function labelledTableView(facts: RelationFacts): RelationVerdict {
 
 /** A referenced TableView with no label candidate, labelled by its key for now (R7). */
 function keyLabelledTableView(facts: RelationFacts): RelationVerdict {
-  const key = facts.description.key?.columns ?? [];
-  const label = key.length === 1 ? key[0] : null;
+  const label = singleKey(facts.description) ?? null;
   return {
     kind: "proposed",
     tableView: { value: true, rule: "R7", kind: "default" },
@@ -168,57 +174,46 @@ const isKeyed = (facts: RelationFacts) => facts.description.key !== null;
 /** R1 to R8, in order: the first that applies decides, and R9 decides when none does. */
 const RELATION_RULES: readonly RelationRule[] = [
   {
-    id: "R1",
     applies: (facts) => facts.description.unmappable !== undefined,
     verdict: (facts) =>
       excluded(facts, "R1", facts.description.unmappable ?? ""),
   },
   {
-    id: "R4",
     applies: (facts) => isTechnicalTable(facts.description.name),
     verdict: (facts) =>
       excluded(facts, "R4", "a framework's or a migration tool's table"),
   },
   {
-    id: "R3",
     applies: (facts) => !hasRows(facts),
     verdict: (facts) => excluded(facts, "R3", "it has no rows"),
   },
   {
-    id: "R2",
     applies: (facts) => !isKeyed(facts),
     verdict: () => statsOnly("R2", "fact"),
   },
-  { id: "R5", applies: isLinkTable, verdict: () => statsOnly("R5", "fact") },
+  { applies: isLinkTable, verdict: () => statsOnly("R5", "fact") },
   {
-    id: "R6",
     applies: (facts) => labelCandidates(facts).length > 0,
     verdict: labelledTableView,
   },
   {
-    id: "R7",
     applies: (facts, context) => context.referenced.has(facts.relation),
     verdict: keyLabelledTableView,
   },
   {
-    id: "R8",
     applies: hasTimeAxis,
     verdict: () => statsOnly("R8", "default"),
   },
 ];
 
-const FALLBACK_RULE: RelationRule = {
-  id: "R9",
-  applies: () => true,
-  verdict: (facts) => ({ kind: "open", item: purposeItem(facts) }),
-};
-
 export function classifyRelation(
   facts: RelationFacts,
   context: RelationContext,
 ): RelationVerdict {
-  const rule =
-    RELATION_RULES.find((candidate) => candidate.applies(facts, context)) ??
-    FALLBACK_RULE;
-  return rule.verdict(facts, context);
+  const rule = RELATION_RULES.find((candidate) =>
+    candidate.applies(facts, context),
+  );
+  return rule
+    ? rule.verdict(facts, context)
+    : { kind: "open", item: purposeItem(facts) };
 }

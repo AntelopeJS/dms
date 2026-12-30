@@ -24,18 +24,19 @@ import {
   type ParsedParams,
   type QueryParams,
 } from "./query-template";
+import { parameterNames } from "./query-chain";
 import { isOpenPeriodBound } from "./query-emit";
 import { unwrapReturnedCall } from "./query-route-response";
 import { findReferencedResource, findResourceRecord } from "./resource-index";
 import { isPlainObject } from "./plain-object";
-import { isString } from "./scalar-guards";
+import { isOneOf, isString } from "./scalar-guards";
 
 export const MODEL_DECORATORS = ["Model", "TenantScopedModel"];
 
 /** What a generated query route imports beyond its model, for pruning. */
 export const ROUTE_GUARD_SYMBOLS = ["AuthUserWithPermission", "User"];
 const ROUTE_DECORATORS = ["Get", "Post", "Put", "Patch", "Delete"];
-const PARAM_SOURCES = new Set<ParamSource>(["query", "param", "header"]);
+const PARAM_SOURCES = ["query", "param", "header"] as const;
 
 /** One argument of a route's call into its model method, per the §4 grammar. */
 type QueryArg =
@@ -389,9 +390,7 @@ export function parseQueryRouteCall(
   ) {
     return undefined;
   }
-  const paramNames = new Set(
-    method.getParameters().map((parameter) => parameter.getName()),
-  );
+  const paramNames = parameterNames(method);
   const args: QueryArg[] = [];
   for (const argument of call.getArguments()) {
     const parsed = unwrapArgument(argument);
@@ -413,12 +412,7 @@ export function parseQueryRouteCall(
   };
 }
 
-type ParamSource = "query" | "param" | "header";
-
-/** Whether a parameter's declared source is one a route can read from. */
-function isParamSource(value: string): value is ParamSource {
-  return [...PARAM_SOURCES].some((source) => source === value);
-}
+type ParamSource = (typeof PARAM_SOURCES)[number];
 
 /**
  * The route's declared parameters. `@Parameter` defaults to `query` when its
@@ -441,7 +435,7 @@ function routeParams(
     const source = literalString(args?.[1]) ?? "query";
     params.push({
       name,
-      in: isParamSource(source) ? source : "query",
+      in: isOneOf(PARAM_SOURCES, source) ? source : "query",
     });
   }
   return params;

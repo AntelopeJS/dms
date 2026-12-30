@@ -11,6 +11,7 @@ import type {
   ProposedResource,
 } from "@antelopejs/interface-dms-builder";
 import {
+  FULL_CONTAINMENT,
   type ReferenceTarget,
   proposeFields,
   referenceTarget,
@@ -28,14 +29,8 @@ import {
   type ProposedVerdict,
   type RelationVerdict,
   classifyRelation,
+  singleKey,
 } from "./analysis-relations";
-
-const FULL_CONTAINMENT = 1;
-
-function singleKey(description: RelationDescription): string | undefined {
-  const columns = description.key?.columns ?? [];
-  return columns.length === 1 ? columns[0] : undefined;
-}
 
 function declaredOf(
   description: RelationDescription,
@@ -212,12 +207,11 @@ function withResource(
   item: OpenItem,
   targets: Map<string, ReferenceTarget>,
 ): OpenItem {
-  const key = facts.description.key?.columns ?? [];
   const verdict: ProposedVerdict = {
     kind: "proposed",
     tableView: { value: true, rule: "R9", kind: "default" },
     label: {
-      value: key.length === 1 ? key[0] : null,
+      value: singleKey(facts.description) ?? null,
       rule: "R9",
       kind: "default",
     },

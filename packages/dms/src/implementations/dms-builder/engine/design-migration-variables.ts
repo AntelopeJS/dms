@@ -98,7 +98,6 @@ export type VariableOutcome =
     }
   | {
       readonly kind: "stays";
-      readonly variable: string;
       readonly reason: string;
       readonly declarations: readonly RootDeclaration[];
     };
@@ -292,7 +291,6 @@ export function variableOutcome(
 ): VariableOutcome {
   const stays = (reason: string): VariableOutcome => ({
     kind: "stays",
-    variable,
     reason,
     declarations,
   });

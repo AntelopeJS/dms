@@ -18,7 +18,7 @@ import { PLAN_BUCKETS, type PlanBucket } from "./query-plan";
 import { indentationText, resolveProjectRoot } from "./project";
 import type { DecoratorSymbol } from "./resource-emit";
 import { decoratorImport } from "./resource-emit-types";
-import { words } from "./emit";
+import { words } from "./name-words";
 import { isOneOf } from "./scalar-guards";
 
 /**

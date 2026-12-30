@@ -14,6 +14,7 @@ import {
   type SourceRange,
 } from "./design-migration-css";
 import { isJsonObject, TOKEN_FILES } from "./design-layout";
+import { tokenFilePath } from "./design-system-files";
 import {
   fontFilesOf,
   type HostedFace,
@@ -55,12 +56,6 @@ export interface FontContext {
   readonly files: ReadonlyMap<string, LegacyFontFile>;
   readonly designFamilies: ReadonlySet<string>;
 }
-
-const TOKEN_FILE_PATHS: Readonly<Record<DesignTokenFile, string>> = {
-  base: "tokens/base.tokens.json",
-  light: "tokens/light.tokens.json",
-  dark: "tokens/dark.tokens.json",
-};
 
 function describe(statement: CssStatement): string {
   const text =
@@ -265,7 +260,6 @@ function decide(reading: Reading, base: VariableBase): Decisions {
         ? variableOutcome(variable, declarations, base)
         : {
             kind: "stays",
-            variable,
             reason: `also declared under ${where}: moving the root's declaration would change which one wins`,
             declarations,
           };
@@ -308,7 +302,7 @@ function destination(
 ): string {
   const token = outcome.tokens.find((placed) => placed.from === declaration);
   if (token !== undefined) {
-    return `${TOKEN_FILE_PATHS[token.file]} ${token.path}`;
+    return `${tokenFilePath(token.file)} ${token.path}`;
   }
   const copy = [...outcome.copies.values()].find(
     (found) => found.from === declaration,

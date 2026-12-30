@@ -2,7 +2,6 @@ import type { BlockOptionSchema } from "@antelopejs/interface-dms/base/block-typ
 import { describeSchema } from "@antelopejs/interface-dms/base/block-registry/internal/describe";
 import {
   ColumnDisplay,
-  DefaultDisplays,
   type TableViewSourceColumn,
 } from "@antelopejs/interface-dms/base/table-view";
 import { displayIds } from "@antelopejs/interface-dms/base/table-view/internal/column-display";
@@ -11,7 +10,10 @@ import { MONEY_UNITS } from "@antelopejs/interface-dms/base/types/money";
 import { TONES } from "@antelopejs/interface-dms/base/types/tone";
 import type { ColumnDisplay as MappedDisplay } from "@antelopejs/interface-dms-builder";
 import { z } from "zod";
-import { cellDisplayIssues } from "../implementations/dms-builder/engine/cell-displays";
+import {
+  cellDisplayIssues,
+  defaultDisplayIds,
+} from "../implementations/dms-builder/engine/cell-displays";
 import { displayRefusal } from "../implementations/dms-builder/engine/column-display";
 import { displayValuesDataType } from "./display-values";
 import type { FixtureScope } from "./fixtures";
@@ -120,12 +122,7 @@ function specDisplayClass(id: string): CellDisplayClass {
 
 /** The cell displays the DMS draws itself, by id. */
 const CELL_DISPLAYS: ReadonlyMap<string, CellDisplayClass> = new Map(
-  Object.values(DefaultDisplays).flatMap(
-    (Display): [string, CellDisplayClass][] => {
-      const id = displayIds.get(Display);
-      return id === undefined ? [] : [[id, specDisplayClass(id)]];
-    },
-  ),
+  defaultDisplayIds().map((id) => [id, specDisplayClass(id)]),
 );
 
 /** A column built: what `TableView.fromSource` takes, or why it cannot be built. */

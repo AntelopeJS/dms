@@ -5,6 +5,7 @@ import type {
   ExcludedRelation,
 } from "@antelopejs/interface-dms-builder";
 import { ts } from "ts-morph";
+import { isOptionalString, isStringRecord } from "./guards";
 import { moduleOfFile, targetModule } from "./modules";
 import { resolveProjectRoot } from "./project";
 import { StepRefusal } from "./project-config";
@@ -52,17 +53,10 @@ function manifestPath(root: string): string {
 
 const BYTE_ORDER_MARK = /^\uFEFF/;
 
-function isOptionalString(value: unknown): value is string | undefined {
-  return value === undefined || isString(value);
-}
-
 function isOptionalTextRecord(
   value: unknown,
 ): value is Record<string, string> | undefined {
-  return (
-    value === undefined ||
-    (isPlainObject(value) && Object.values(value).every(isString))
-  );
+  return value === undefined || isStringRecord(value);
 }
 
 function isOptionalTextList(value: unknown): value is string[] | undefined {
@@ -261,32 +255,32 @@ function mappedRootsOf(filepath: string): string[] {
   return [...new Set(roots)];
 }
 
-/**
- * Whether a file may hold code a mapping wrote from rows: it lies in a mapped module, or imports
- * from one by a relative path. A module whose record cannot be read counts as mapped.
- */
-export function holdsMappedCode(filepath: string): boolean {
+function orOnRefusal<T>(read: () => T, fallback: T): T {
   try {
-    return mappedRootsOf(filepath).length > 0;
+    return read();
   } catch (error) {
     if (error instanceof StepRefusal) {
-      return true;
+      return fallback;
     }
     throw error;
   }
 }
 
+/**
+ * Whether a file may hold code a mapping wrote from rows: it lies in a mapped module, or imports
+ * from one by a relative path. A module whose record cannot be read counts as mapped.
+ */
+export function holdsMappedCode(filepath: string): boolean {
+  return orOnRefusal(() => mappedRootsOf(filepath).length > 0, true);
+}
+
 /** Whether a file may hold code of a module's mapping; so it may when its record cannot be read. */
 export function holdsMappedCodeOf(filepath: string, module: string): boolean {
   const root = targetModule(module)?.root;
-  try {
-    return root !== undefined && mappedRootsOf(filepath).includes(root);
-  } catch (error) {
-    if (error instanceof StepRefusal) {
-      return true;
-    }
-    throw error;
-  }
+  return orOnRefusal(
+    () => root !== undefined && mappedRootsOf(filepath).includes(root),
+    true,
+  );
 }
 
 /**
@@ -297,22 +291,20 @@ export function holdsMappedCodeOf(filepath: string, module: string): boolean {
 export function mappedLiteralTestOf(
   filepath: string,
 ): (value: ConfigValue) => boolean {
-  try {
-    const records = mappedRootsOf(filepath).map(
-      (root) => databaseRecord(readManifest(root)).rowLiterals,
-    );
-    if (records.some((digests) => digests === undefined)) {
-      return () => true;
-    }
-    const written = new Set(records.flat());
-    return (value) =>
-      rowValuesOf(value).some((item) => written.has(rowValueDigest(item)));
-  } catch (error) {
-    if (error instanceof StepRefusal) {
-      return () => true;
-    }
-    throw error;
-  }
+  return orOnRefusal<(value: ConfigValue) => boolean>(
+    () => {
+      const records = mappedRootsOf(filepath).map(
+        (root) => databaseRecord(readManifest(root)).rowLiterals,
+      );
+      if (records.some((digests) => digests === undefined)) {
+        return () => true;
+      }
+      const written = new Set(records.flat());
+      return (value) =>
+        rowValuesOf(value).some((item) => written.has(rowValueDigest(item)));
+    },
+    () => true,
+  );
 }
 
 /** The relations recorded as decided against in a module, with why. */

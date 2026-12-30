@@ -101,7 +101,7 @@ function folderTheLoaderReads(layerPath: string): string | undefined {
   return fs.existsSync(layers) ? lastFolderByName(layers) : layerPath;
 }
 
-function readText(filePath: string): string | undefined {
+export function readText(filePath: string): string | undefined {
   try {
     return fs.readFileSync(filePath, "utf8");
   } catch {

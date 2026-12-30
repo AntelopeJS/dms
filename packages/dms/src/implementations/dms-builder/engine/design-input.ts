@@ -26,10 +26,8 @@ const DESIGN_OBJECT = z.record(z.string(), DESIGN_JSON);
 
 const PALETTE = z.string().nullable().optional();
 
-const LOGO_PATH = z.string().nullable().optional();
-
 const LOGO_MODES = z
-  .strictObject({ light: LOGO_PATH, dark: LOGO_PATH })
+  .strictObject({ light: PALETTE, dark: PALETTE })
   .nullable()
   .optional();
 

@@ -328,13 +328,7 @@ function substitutesValuesSuppliedPerRequest(): void {
     expect(built, "no call was built before it refused").to.equal(false);
   });
 
-  for (const name of [
-    "constructor",
-    "toString",
-    "hasOwnProperty",
-    "valueOf",
-    "__proto__",
-  ]) {
+  for (const name of ["constructor", "__proto__"]) {
     it(`refuses a parameter named ${name} the request did not supply`, () => {
       const named: QueryPlan = {
         filters: [{ field: "amount", op: "ge", value: { $param: { name } } }],

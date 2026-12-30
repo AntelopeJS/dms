@@ -1,4 +1,3 @@
-import fs from "node:fs";
 import path from "node:path";
 import {
   type DesignSource,
@@ -20,6 +19,7 @@ import {
   download,
   FONT_DIRECTORY,
   faceProblem,
+  fontFileNames,
   httpFailure,
   licenseProblem,
 } from "./design-fonts";
@@ -86,12 +86,8 @@ function knownFamilies(dms: readonly DesignSource[]): Set<string> {
 }
 
 function hasFaces(family: string, designDirectory: string): boolean {
-  const directory = path.join(designDirectory, FONT_DIRECTORY);
-  return (
-    fs.existsSync(directory) &&
-    fs
-      .readdirSync(directory)
-      .some((name) => googleFontFace(family, name) !== undefined)
+  return fontFileNames(designDirectory).some(
+    (name) => googleFontFace(family, name) !== undefined,
   );
 }
 
@@ -357,9 +353,9 @@ export function orphanedGoogleFontFiles(
   after: DesignSource | undefined,
   designDirectory: string,
 ): string[] {
+  const names = fontFileNames(designDirectory);
+  if (names.length === 0) return [];
   const directory = path.join(designDirectory, FONT_DIRECTORY);
-  if (!fs.existsSync(directory)) return [];
-  const names = fs.readdirSync(directory);
   const kept = leadingFontFamilies(after);
   const fetched = leadingFontFamilies(before).filter(({ family }) =>
     names.includes(googleFontLicenseName(family)),

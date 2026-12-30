@@ -16,7 +16,7 @@ import {
   type PropertyDeclaration,
   type SourceFile,
 } from "ts-morph";
-import { applyImportRef } from "./emit";
+import { applyImportRef, applyImportRefs } from "./emit";
 import {
   patchedPresentation,
   badgeToneRefusal,
@@ -52,6 +52,7 @@ import {
 } from "./ops";
 import {
   openResource,
+  openResourceForWrite,
   parseFieldPath,
   reservedFieldError,
 } from "./resource-ops";
@@ -107,23 +108,11 @@ export async function deleteResource(
   ref: string,
   opts?: DeleteResourceOpts,
 ): Promise<OpResult> {
-  const record = findResourceRecord(ref);
-  if (!record) {
-    return notFound(ref);
+  const checked = openResourceForWrite(ref, opts);
+  if ("ok" in checked) {
+    return checked;
   }
-  const opened = openResource(record);
-  if (!opened) {
-    return notFound(ref);
-  }
-  const stale = checkVersion(
-    ref,
-    opened.databaseFile,
-    opened.dataApiFile,
-    opts,
-  );
-  if (stale) {
-    return stale;
-  }
+  const { record, opened } = checked;
   const blockedBy = referencingResources(opened.project, record);
   if (blockedBy.length > 0) {
     return { ok: false, error: { code: "referential_integrity", blockedBy } };
@@ -273,9 +262,7 @@ export function addField(
   opened.dataApiClass.addMember(built.api);
   applyFieldImports(opened.databaseFile, built.tableSymbols);
   applyFieldImports(opened.dataApiFile, built.apiSymbols);
-  for (const importRef of imports) {
-    applyImportRef(opened.dataApiFile, importRef);
-  }
+  applyImportRefs(opened.dataApiFile, imports);
   return commit(transaction, { path: `${ref}#${spec.name}` }, built.warnings);
 }
 
@@ -291,23 +278,11 @@ function locateField(fieldPath: string, opts: MutationOpts | undefined) {
   if (!parsed) {
     return notFound(fieldPath);
   }
-  const record = findResourceRecord(parsed.ref);
-  if (!record) {
-    return notFound(fieldPath);
+  const checked = openResourceForWrite(parsed.ref, opts, fieldPath);
+  if ("ok" in checked) {
+    return checked;
   }
-  const opened = openResource(record);
-  if (!opened) {
-    return notFound(fieldPath);
-  }
-  const stale = checkVersion(
-    parsed.ref,
-    opened.databaseFile,
-    opened.dataApiFile,
-    opts,
-  );
-  if (stale) {
-    return stale;
-  }
+  const { opened } = checked;
   const dataApiProp = opened.dataApiClass.getProperty(parsed.field);
   const tableProp = opened.tableClass.getProperty(parsed.field);
   if (
@@ -360,11 +335,6 @@ function withKeptMoneyUnit(
   return { ...patched, config: { ...patched.config, unit } };
 }
 
-/** The aspects that `@Column` writes under another name. */
-const COLUMN_OPTION_OF: ReadonlyMap<string, string> = new Map([
-  ["label", "name"],
-]);
-
 /**
  * The `@Column` options kept as they are written: the ones the patch sends, or
  * else the current ones. Code that holds the name, the filter or the order
@@ -377,7 +347,7 @@ function mergedExtras(
   const sent = new Set(
     Object.entries(patch)
       .filter(([, value]) => value !== undefined)
-      .map(([aspect]) => COLUMN_OPTION_OF.get(aspect) ?? aspect),
+      .map(([aspect]) => (aspect === "label" ? "name" : aspect)),
   );
   const kept = Object.entries(current.columnExtras ?? {}).filter(
     ([option]) =>
@@ -491,9 +461,7 @@ export function configureField(
     rewriteField(dataApiProp, built.api);
     applyFieldImports(opened.dataApiFile, built.apiSymbols);
   });
-  for (const importRef of imports) {
-    applyImportRef(opened.dataApiFile, importRef);
-  }
+  applyImportRefs(opened.dataApiFile, imports);
   return commit(transaction, undefined, built.warnings);
 }
 
@@ -502,23 +470,11 @@ export function removeField(fieldPath: string, opts?: MutationOpts): OpResult {
   if (!parsed) {
     return notFound(fieldPath);
   }
-  const record = findResourceRecord(parsed.ref);
-  if (!record) {
-    return notFound(fieldPath);
+  const checked = openResourceForWrite(parsed.ref, opts, fieldPath);
+  if ("ok" in checked) {
+    return checked;
   }
-  const opened = openResource(record);
-  if (!opened) {
-    return notFound(fieldPath);
-  }
-  const stale = checkVersion(
-    parsed.ref,
-    opened.databaseFile,
-    opened.dataApiFile,
-    opts,
-  );
-  if (stale) {
-    return stale;
-  }
+  const { opened } = checked;
   const dataApiProp = opened.dataApiClass.getProperty(parsed.field);
   const tableProp = opened.tableClass.getProperty(parsed.field);
   if (!dataApiProp && !tableProp) {

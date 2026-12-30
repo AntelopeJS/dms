@@ -9,7 +9,7 @@ import {
 } from "ts-morph";
 import { unwrapExpression } from "./expression";
 import { type LiteralValue } from "./guards";
-import { isBoolean, isNumber, isString } from "./scalar-guards";
+import { isBoolean, isNumber, isScalar, isString } from "./scalar-guards";
 
 export interface LiteralResult {
   value: LiteralValue;
@@ -26,12 +26,7 @@ export interface LiteralResult {
 export type ConstantValue = string | number | boolean | null;
 
 function isConstantValue(value: LiteralValue): value is ConstantValue {
-  return (
-    value === null ||
-    typeof value === "string" ||
-    typeof value === "number" ||
-    typeof value === "boolean"
-  );
+  return value === null || isScalar(value);
 }
 
 /** A value the writer can put back as its source text. */

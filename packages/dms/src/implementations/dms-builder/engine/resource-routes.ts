@@ -15,7 +15,7 @@ import { ensureNamedImport } from "./emit";
 import { unwrapExpression } from "./expression";
 import { keepComments } from "./kept-comments";
 import { getExtendsCall } from "./literals";
-import { commit, invalidConfig, notFound, unsupported } from "./ops";
+import { commit, invalidConfig, unsupported } from "./ops";
 import {
   RESOURCE_ROUTES,
   type RouteMember,
@@ -24,9 +24,7 @@ import {
   routesFromRouteMap,
   TABLE_VIEW_MODULE,
 } from "./resource-emit";
-import { checkVersion } from "./resource-guards";
-import { findResourceRecord } from "./resource-index";
-import { openResource } from "./resource-ops";
+import { openResourceForWrite } from "./resource-ops";
 import { Transaction } from "./writable";
 
 function isDmsRoute(node: Node | undefined): boolean {
@@ -135,23 +133,11 @@ export function configureResource(
   patch: { routes?: ResourceRoute[] },
   opts?: MutationOpts,
 ): OpResult {
-  const record = findResourceRecord(ref);
-  if (!record) {
-    return notFound(ref);
+  const checked = openResourceForWrite(ref, opts);
+  if ("ok" in checked) {
+    return checked;
   }
-  const opened = openResource(record);
-  if (!opened) {
-    return notFound(ref);
-  }
-  const stale = checkVersion(
-    ref,
-    opened.databaseFile,
-    opened.dataApiFile,
-    opts,
-  );
-  if (stale) {
-    return stale;
-  }
+  const { record, opened } = checked;
   if (!patch.routes) {
     return { ok: true, data: undefined, changes: [] };
   }

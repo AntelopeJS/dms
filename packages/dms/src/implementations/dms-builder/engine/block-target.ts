@@ -4,6 +4,7 @@ import {
   type Expression,
   Node,
   type ObjectLiteralExpression,
+  type PropertyDeclaration,
 } from "ts-morph";
 import { isControllerLeadingBlock } from "./catalog";
 import { type ChainInfo, resolveAndUnwrap } from "./chain";
@@ -26,18 +27,18 @@ export interface BlockTarget {
 export type TargetResult =
   | { ok: true; target: BlockTarget }
   | { ok: false; reason: "not_found" }
-  | { ok: false; reason: "opaque"; detail: string };
+  | { ok: false; reason: "opaque" };
 
-function staticInitializer(
+export function staticProperty(
   cls: ClassDeclaration,
   name: string,
-): Expression | undefined {
-  for (const prop of cls.getStaticProperties()) {
-    if (Node.isPropertyDeclaration(prop) && prop.getName() === name) {
-      return prop.getInitializer();
-    }
-  }
-  return undefined;
+): PropertyDeclaration | undefined {
+  return cls
+    .getStaticProperties()
+    .find(
+      (prop): prop is PropertyDeclaration =>
+        Node.isPropertyDeclaration(prop) && prop.getName() === name,
+    );
 }
 
 function childCallById(
@@ -62,18 +63,10 @@ function unwrapBlock(
   const unwrapped = resolveAndUnwrap(expr);
   const { chain, rootExpr } = unwrapped;
   if (unwrapped.opaqueReason || !chain?.factoryCall || !rootExpr) {
-    return {
-      ok: false,
-      reason: "opaque",
-      detail: unwrapped.opaqueReason ?? "",
-    };
+    return { ok: false, reason: "opaque" };
   }
   if (rootExpr.getSourceFile() !== expr.getSourceFile()) {
-    return {
-      ok: false,
-      reason: "opaque",
-      detail: "declared in another file",
-    };
+    return { ok: false, reason: "opaque" };
   }
   return {
     ok: true,
@@ -112,7 +105,7 @@ export function resolveBlockTarget(
   segments: string[],
 ): TargetResult {
   const [head, ...rest] = segments;
-  const init = staticInitializer(cls, head);
+  const init = staticProperty(cls, head)?.getInitializer();
   if (!init) {
     return { ok: false, reason: "not_found" };
   }

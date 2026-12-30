@@ -149,7 +149,8 @@ export async function mirrorSystemFiles(
   directory: string,
   files: ReadonlyMap<string, Buffer>,
 ): Promise<FileChange[]> {
-  const { FileBatch, removeIfEmpty } = await import("./file-batch");
+  const { FileBatch } = await import("./file-batch");
+  const { removeIfEmpty } = await import("./writable");
   const staged = new FileBatch();
   for (const file of builderFiles(directory).keys()) {
     if (!files.has(file)) staged.stageRemoval(path.join(directory, file));

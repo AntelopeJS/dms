@@ -23,7 +23,6 @@ export const columnGroupSchema = z
 export interface ColumnGroupRead {
   id: string;
   config: ColumnGroupSpec;
-  decorator: Decorator;
 }
 
 /**
@@ -55,7 +54,7 @@ function groupOf(
   }
   try {
     const parsed = columnGroupSchema.safeParse(read(configArg));
-    return parsed.success ? { id, config: parsed.data, decorator } : undefined;
+    return parsed.success ? { id, config: parsed.data } : undefined;
   } catch {
     return undefined;
   }

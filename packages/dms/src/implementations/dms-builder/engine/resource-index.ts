@@ -76,12 +76,12 @@ function resolveSchema(node: Node | undefined): string {
 }
 
 function findControllerCall(call: CallExpression): CallExpression | undefined {
-  for (const arg of call.getArguments()) {
-    if (Node.isCallExpression(arg) && getCalleeName(arg) === "Controller") {
-      return arg;
-    }
-  }
-  return undefined;
+  return call
+    .getArguments()
+    .find(
+      (arg): arg is CallExpression =>
+        Node.isCallExpression(arg) && getCalleeName(arg) === "Controller",
+    );
 }
 
 function resolveRoutes(node: Node | undefined): ResourceRoute[] | undefined {
@@ -133,12 +133,7 @@ function resolveTableClass(
   if (!node || !Node.isIdentifier(node)) {
     return undefined;
   }
-  for (const decl of node.getDefinitionNodes()) {
-    if (Node.isClassDeclaration(decl)) {
-      return decl;
-    }
-  }
-  return undefined;
+  return node.getDefinitionNodes().find(Node.isClassDeclaration);
 }
 
 function findModelClass(
