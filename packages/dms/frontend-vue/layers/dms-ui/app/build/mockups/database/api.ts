@@ -3,8 +3,10 @@ import type { DatabaseEngine } from "./engines";
 import type {
   AnalysisState,
   BuilderError,
+  ConnectionWiring,
   DatabaseAccess,
   DatabaseConnection,
+  MappedRelation,
   OpResult,
   ProjectConfigStep,
   ProjectModules,
@@ -110,7 +112,15 @@ export function createDatabaseApi(fetch: DatabaseFetch) {
       get<OpResult<AnalysisState>>("/database/analysis", { connection }),
     /** What the configuration wired for the connection; one it does not declare rejects with a 404. */
     wiring: (connection: string) =>
-      get<{ wiring: object }>("/database/connection", { connection }),
+      get<{ wiring: ConnectionWiring }>("/database/connection", {
+        connection,
+      }),
+    /** The relations `module` maps from the connection, read back from its code and the catalog, never from rows. */
+    mapping: (connection: string, module: string) =>
+      get<OpResult<MappedRelation[]>>("/database/mapping", {
+        connection,
+        module,
+      }),
     /** Whether the project's `.env` changed since the running project loaded it. */
     reloadDue: () => get<{ due: boolean }>("/database/reload"),
   };

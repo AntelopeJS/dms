@@ -1,38 +1,43 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, ref, useId, watch } from "vue";
 import {
   useAssistantActions,
   useAssistantSignIn,
 } from "../composables/block-preview/useAssistantActions";
 import { useMockupOwnAgentDraft } from "../composables/block-preview/useMockupOwnAgentDraft";
+import { SIDE_PANEL_ROOM_CLASS } from "../composables/layout/sidePanelState";
 import { MAX_TITLE_LENGTH, readQueryValue } from "../utils/mockup";
 import { mockupViewerPath, STUDIO_PATH } from "../utils/mockupLinks";
 import type { MockupPromptDatabase } from "./createPrompt";
 import MockupCreateDatabase from "./MockupCreateDatabase.vue";
 import MockupCreateFiles from "./MockupCreateFiles.vue";
 import MockupNewSummary from "./MockupNewSummary.vue";
-import { summarizeNewMockup } from "./newMockupSummary";
+import type { ReceivedDatabase } from "./newMockupSummary";
 import { proposeMockupTitle } from "./proposeMockupTitle";
 import { submitMockup } from "./submitMockup";
+import type { DatabaseTables } from "./useMockupCreateDatabase";
 
 /**
- * The page that creates a mockup, at `/studio/new`. It asks for what the
- * mockup is (a description, the main field), its title, which its folder name
- * is made from and which follows the description until it is typed over, the
- * files and images to draw it from, and, with the DMS assistant, the database
- * to draw it over. With the assistant, it creates the mockup, hands the
- * assistant a request to fill it in, and opens the viewer. Without, it creates
- * the mockup with its files, and the viewer opens with the own-agent panel
- * showing the request to copy into the developer's own coding agent. At its
- * top is the slot where dms-assistant draws its "connect the assistant"
- * block, the one provided under `ASSISTANT_SIGN_IN_KEY`; the page works
- * without it. `?title=` and `?description=` prefill the fields; the page then
- * asks before it sends the assistant what a link wrote. Beside the
- * form, and below it on a narrow screen, a column says what the form as it
- * stands will get, from the form alone: no request, no AI.
+ * The page that creates a mockup, at `/studio/new`, centred under its title.
+ * Its form asks for the mockup's title, which its folder name is made from
+ * and which follows the request until it is typed over, the request (what the
+ * mockup is), the files and images to draw it from, and, with the DMS
+ * assistant, the database to draw it over and which of its tables. With the
+ * assistant, it creates the mockup, hands the assistant a request to fill it
+ * in, and opens the viewer. Without, it creates the mockup with its files,
+ * and the viewer opens with the own-agent panel showing the request to copy
+ * into the developer's own coding agent. At its top is the slot where
+ * dms-assistant draws its "connect the assistant" block, the one provided
+ * under `ASSISTANT_SIGN_IN_KEY`; the page works without it. `?title=` and
+ * `?description=` prefill the fields; the page then asks before it sends the
+ * assistant what a link wrote. Beside the form, and below it on a narrow
+ * screen, a column says what the AI will receive, from the form alone. Cancel
+ * and Create stay in a bar at the bottom of the screen, beside the side panel
+ * when one is open.
  */
 const DESCRIPTION_ROWS = 10;
 
+const formId = useId();
 const { t } = useI18n();
 const { $authFetch } = useAuthFetch();
 const { presentError } = useApiErrorPresenter();
@@ -52,7 +57,7 @@ const description = ref(linkedDescription ?? "");
 const typedTitle = ref<string | undefined>(linkedTitle);
 const files = ref<File[]>([]);
 const database = ref<MockupPromptDatabase>();
-const databaseTables = ref<number>();
+const databaseTables = ref<DatabaseTables>({ kind: "none" });
 const isDatabasePending = ref(false);
 const isCreating = ref(false);
 
@@ -67,29 +72,23 @@ const title = computed({
 watch(hasAssistant, (isThere) => {
   if (isThere) return;
   database.value = undefined;
-  databaseTables.value = undefined;
+  databaseTables.value = { kind: "none" };
   isDatabasePending.value = false;
 });
 
-const summary = computed(() =>
-  summarizeNewMockup({
-    title: title.value,
-    description: description.value,
-    files: files.value,
-    ...(database.value && {
-      database: {
-        connection: database.value.connection,
-        ...(databaseTables.value !== undefined && {
-          tables: databaseTables.value,
-        }),
-      },
-    }),
-    hasAssistant: hasAssistant.value,
-    pageWords: t("dms.mockup.new_summary.page_words")
-      .split(",")
-      .map((word) => word.trim())
-      .filter(Boolean),
-  }),
+const receivedDatabase = computed((): ReceivedDatabase => {
+  if (isDatabasePending.value) return { kind: "waiting" };
+  if (!database.value) return { kind: "none" };
+  const tables = databaseTables.value;
+  if (tables.kind === "read") {
+    return { kind: "read", tables: tables.screens.length };
+  }
+  return tables.kind === "failed" ? tables : { kind: "reading" };
+});
+const receivedTables = computed(() =>
+  database.value && databaseTables.value.kind === "read"
+    ? databaseTables.value.screens
+    : [],
 );
 
 const trimmed = computed(() => title.value.trim());
@@ -133,78 +132,106 @@ async function create(): Promise<void> {
 </script>
 
 <template>
-  <div class="flex w-full flex-col gap-8 xl:flex-row xl:items-start">
-    <div class="flex w-full max-w-2xl min-w-0 flex-col gap-6 xl:flex-1">
-      <div class="empty:hidden" data-dms-mockup-new-assistant-slot>
-        <component :is="signIn" v-if="signIn" />
-      </div>
-
-      <form class="space-y-5" data-dms-mockup-new-page @submit.prevent="create">
-        <UFormField :label="t('dms.mockup.new_description_label')">
-          <UTextarea
-            v-model="description"
-            class="w-full"
-            autofocus
-            :rows="DESCRIPTION_ROWS"
-            :placeholder="t('dms.mockup.new_description_placeholder')"
-            data-dms-mockup-new-description
-          />
-        </UFormField>
-        <UFormField
-          :label="t('dms.mockup.new_title_label')"
-          :help="t('dms.mockup.new_title_help')"
-          required
+  <div data-dms-mockup-new>
+    <div class="mx-auto w-full max-w-6xl pb-20">
+      <h1 class="text-highlighted text-xl font-semibold">
+        {{ t("dms.mockup.new_title") }}
+      </h1>
+      <p class="text-muted mt-1 mb-5 text-sm">
+        {{ t("dms.mockup.new_hint") }}
+      </p>
+      <div class="grid gap-5 lg:grid-cols-2 lg:items-start">
+        <div
+          class="border-default bg-elevated border-thin flex min-w-0 flex-col gap-6 rounded-md p-5"
         >
-          <UInput
-            v-model="title"
-            class="w-full"
-            :maxlength="MAX_TITLE_LENGTH"
-            :placeholder="t('dms.mockup.new_title_placeholder')"
-            data-dms-mockup-new-title
-          />
-        </UFormField>
-        <MockupCreateFiles v-model:files="files" />
-        <template v-if="hasAssistant">
-          <MockupCreateDatabase
-            v-model:choice="database"
-            v-model:pending="isDatabasePending"
-            v-model:tables="databaseTables"
-          />
-          <p
-            v-if="isDatabasePending"
-            class="text-muted text-xs"
-            data-dms-mockup-new-database-pending
+          <div class="empty:hidden" data-dms-mockup-new-assistant-slot>
+            <component :is="signIn" v-if="signIn" />
+          </div>
+
+          <form
+            :id="formId"
+            class="space-y-5"
+            data-dms-mockup-new-page
+            @submit.prevent="create"
           >
-            {{ t("dms.mockup.new_database_pending") }}
-          </p>
-        </template>
-        <p v-else class="text-muted text-xs">
-          {{ t("dms.mockup.new_own_agent_note") }}
-        </p>
-        <div class="flex justify-end gap-2">
-          <UButton
-            type="button"
-            color="neutral"
-            variant="ghost"
-            data-dms-mockup-new-cancel
-            @click="router.push(STUDIO_PATH)"
-          >
-            {{ t("dms.mockup.cancel") }}
-          </UButton>
-          <UButton
-            type="submit"
-            :loading="isCreating"
-            :disabled="!canSubmit"
-            data-dms-mockup-new-create
-          >
-            {{ t("dms.mockup.new_create") }}
-          </UButton>
+            <UFormField
+              :label="t('dms.mockup.new_title_label')"
+              :help="t('dms.mockup.new_title_help')"
+              required
+            >
+              <UInput
+                v-model="title"
+                class="w-full"
+                :maxlength="MAX_TITLE_LENGTH"
+                :placeholder="t('dms.mockup.new_title_placeholder')"
+                data-dms-mockup-new-title
+              />
+            </UFormField>
+            <UFormField :label="t('dms.mockup.new_description_label')">
+              <UTextarea
+                v-model="description"
+                class="w-full"
+                autofocus
+                :rows="DESCRIPTION_ROWS"
+                :placeholder="t('dms.mockup.new_description_placeholder')"
+                data-dms-mockup-new-description
+              />
+            </UFormField>
+            <MockupCreateFiles v-model:files="files" />
+            <template v-if="hasAssistant">
+              <MockupCreateDatabase
+                v-model:choice="database"
+                v-model:pending="isDatabasePending"
+                v-model:tables="databaseTables"
+              />
+              <p
+                v-if="isDatabasePending"
+                class="text-muted text-xs"
+                data-dms-mockup-new-database-pending
+              >
+                {{ t("dms.mockup.new_database_pending") }}
+              </p>
+            </template>
+            <p v-else class="text-muted text-xs">
+              {{ t("dms.mockup.new_own_agent_note") }}
+            </p>
+          </form>
         </div>
-      </form>
+        <MockupNewSummary
+          :title="title"
+          :description="description"
+          :files="files"
+          :database="receivedDatabase"
+          :tables="receivedTables"
+          class="lg:sticky lg:top-0"
+        />
+      </div>
     </div>
-    <MockupNewSummary
-      :summary="summary"
-      class="w-full max-w-2xl xl:sticky xl:top-6 xl:w-80 xl:shrink-0"
-    />
+    <div
+      class="border-default bg-default border-t-thin fixed inset-x-0 bottom-0 z-10 px-4 py-3 sm:px-6"
+      :class="SIDE_PANEL_ROOM_CLASS"
+      data-dms-mockup-new-actions
+    >
+      <div class="mx-auto flex max-w-6xl justify-end gap-2">
+        <UButton
+          type="button"
+          color="neutral"
+          variant="ghost"
+          data-dms-mockup-new-cancel
+          @click="router.push(STUDIO_PATH)"
+        >
+          {{ t("dms.mockup.cancel") }}
+        </UButton>
+        <UButton
+          type="submit"
+          :form="formId"
+          :loading="isCreating"
+          :disabled="!canSubmit"
+          data-dms-mockup-new-create
+        >
+          {{ t("dms.mockup.new_create") }}
+        </UButton>
+      </div>
+    </div>
   </div>
 </template>

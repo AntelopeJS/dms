@@ -445,9 +445,27 @@ describe("the analysis", () => {
       access: "read",
       tables: 4,
       screens: [
-        { relation: "orders", title: "Orders", ticked: true },
-        { relation: "customers", title: "customers", ticked: true },
-        { relation: "audit_log", title: "Audit log", ticked: false },
+        {
+          relation: "orders",
+          title: "Orders",
+          ticked: true,
+          fields: 3,
+          links: ["customers", "order_items"],
+        },
+        {
+          relation: "customers",
+          title: "customers",
+          ticked: true,
+          fields: 2,
+          links: ["orders"],
+        },
+        {
+          relation: "audit_log",
+          title: "Audit log",
+          ticked: false,
+          fields: 1,
+          links: [],
+        },
       ],
     });
   });

@@ -12,7 +12,10 @@ import {
 } from "./helpers/mockup-cards-runtime";
 import {
   FakeBuilder,
+  field,
   PASSWORD,
+  PROPOSAL,
+  resource,
   URL_TYPED,
   type BuilderScript,
 } from "./helpers/fake-builder";
@@ -142,6 +145,85 @@ it("draws the mockup over a connection of the project with the access chosen, an
   expect(startConversation.mock.calls[0]?.[0]).toContain(
     "connection erp, access read-write",
   );
+});
+
+it("reads a project connection's tables, every one ticked, and only the ticked ones reach the request, with no row and no analysis asked for (fails on an existing connection left unread, an unticked table sent, or a read that writes or analyses)", async () => {
+  route({
+    connections: [{ id: "erp", engine: "postgres", database: "erp" }],
+    existing: {
+      erp: {
+        mapped: [
+          resource("invoices", true, "fact", "Invoices", [
+            field("id"),
+            field("order_id", "orders"),
+          ]),
+        ],
+        proposal: { ...PROPOSAL, connection: "erp" },
+      },
+    },
+  });
+  const root = await openForm();
+  await type(root, "[data-dms-mockup-new-title]", "Shop");
+
+  await pickSource(root, "erp · postgres · erp");
+  await settle();
+
+  const box = (relation: string) => {
+    const found = root.querySelector(
+      `[data-dms-mockup-new-database-screen="${relation}"]`,
+    );
+    return found instanceof HTMLInputElement ? found : undefined;
+  };
+  for (const relation of ["invoices", "orders", "customers", "audit_log"]) {
+    expect(box(relation)?.checked).toBe(true);
+  }
+  expect(box("order_items")).toBeUndefined();
+  const customers = box("customers");
+  if (!customers) throw new Error("no table");
+  customers.checked = false;
+  customers.dispatchEvent(new Event("change"));
+  await nextTick();
+  await submit(root);
+
+  const prompt = startConversation.mock.calls[0]?.[0] ?? "";
+  expect(prompt).toContain(
+    "Screens to draw from its tables: invoices, orders, audit_log.",
+  );
+  expect(prompt).not.toContain("customers");
+  expect(builder.calls.map(({ method, path }) => `${method} ${path}`)).toEqual(
+    expect.arrayContaining([
+      "GET /database/connection",
+      "GET /database/mapping",
+      "GET /database/analysis",
+    ]),
+  );
+  expect(builder.calls.filter(({ method }) => method !== "GET")).toEqual([]);
+});
+
+it("says a project connection's tables could not be read, and still creates over it (fails on a failed read that blocks Create or is not shown)", async () => {
+  route({
+    connections: [{ id: "erp", engine: "postgres", database: "erp" }],
+    existing: { erp: { fails: true } },
+  });
+  const root = await openForm();
+  await type(root, "[data-dms-mockup-new-title]", "Shop");
+
+  await pickSource(root, "erp · postgres · erp");
+  await settle();
+
+  expect(
+    root.querySelector("[data-dms-mockup-new-database-tables-failed]")
+      ?.textContent,
+  ).toContain("The tables could not be read.");
+  expect(root.querySelector<HTMLButtonElement>(CREATE)?.disabled).toBe(false);
+  await submit(root);
+
+  const create = authFetch.mock.calls.find(([url]) => url === "/api/mockup");
+  expect(create?.[1]?.body).toEqual({
+    title: "Shop",
+    connection: { id: "erp", access: "read" },
+  });
+  expect(startConversation.mock.calls[0]?.[0]).not.toContain("Screens");
 });
 
 it("shows the access the project gives the connection picked, beside what the choice does (fails on a choice that reads as the connection's own access, or on the access of another connection)", async () => {

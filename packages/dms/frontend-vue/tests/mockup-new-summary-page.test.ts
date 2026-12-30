@@ -11,31 +11,39 @@ import {
   text,
   type,
 } from "./helpers/mockup-cards-runtime";
-import { FakeBuilder, URL_TYPED } from "./helpers/fake-builder";
+import {
+  FakeBuilder,
+  field,
+  resource,
+  URL_TYPED,
+  type BuilderScript,
+} from "./helpers/fake-builder";
 import {
   pickSource,
   settleDatabaseTimers as settle,
 } from "./helpers/mockup-new-database";
-import type { DatabaseConnection } from "../layers/dms-ui/app/entries/mockups/database/types";
 
 const SUMMARY = "[data-dms-mockup-new-summary]";
-const ROW = "data-dms-mockup-new-summary";
 const TITLE = "[data-dms-mockup-new-title]";
 const DESCRIPTION = "[data-dms-mockup-new-description]";
 const URL_INPUT = "[data-dms-mockup-new-database-url]";
 const CONNECT = "[data-dms-mockup-new-database-connect-button]";
-const row = (name: string) => `[${ROW}-${name}]`;
+const ERP = "erp · postgres · erp";
+const TWELVE_WORDS =
+  "a back office to follow the daily orders of the shop team";
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+  vi.spyOn(URL, "createObjectURL").mockImplementation(() => "blob:preview");
+  vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
 });
 
 afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-function routeBuilder(connections: DatabaseConnection[] = []) {
-  const builder = new FakeBuilder({ connections });
+function routeBuilder(script: BuilderScript = {}) {
+  const builder = new FakeBuilder(script);
   authFetch.mockImplementation(async (url, options) =>
     url.startsWith("/api/builder")
       ? builder.answer(url, options)
@@ -43,143 +51,193 @@ function routeBuilder(connections: DatabaseConnection[] = []) {
   );
 }
 
-it("draws the column beside the form, after it in the document so a narrow screen shows it below, with the form's fields unchanged (fails on a column drawn above the form or a form that lost a field)", async () => {
+/** The status the column shows for each part of the request. */
+function statuses(root: HTMLElement) {
+  const of = (part: string) =>
+    root.querySelector<HTMLElement>(
+      `[data-dms-mockup-new-summary-part="${part}"]`,
+    )?.dataset.dmsMockupNewSummaryStatus;
+  return {
+    title: of("title"),
+    request: of("request"),
+    files: of("files"),
+    database: of("database"),
+  };
+}
+
+/** Each table card of the column, its lines joined by ` / `. */
+const tableCards = (root: HTMLElement) =>
+  [
+    ...root.querySelectorAll<HTMLElement>(
+      "[data-dms-mockup-new-summary-table]",
+    ),
+  ].map((card) =>
+    [...card.querySelectorAll("p")]
+      .map((line) => line.textContent?.trim())
+      .join(" / "),
+  );
+
+it("draws the column beside the form, after it in the document so a narrow screen shows it below, with Create submitting the form from the bar (fails on a column drawn above the form, or a Create button tied to no form)", async () => {
   const root = await mountNewPage();
 
   const form = root.querySelector("[data-dms-mockup-new-page]");
   const summary = root.querySelector(SUMMARY);
-  expect(summary).not.toBeNull();
   expect(
     form &&
       summary &&
       form.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
   expect(summary?.closest("[data-dms-mockup-new-page]")).toBeNull();
-  for (const field of [
-    DESCRIPTION,
-    TITLE,
-    "[data-dms-mockup-new-files]",
-    "[data-dms-mockup-new-cancel]",
-    "[data-dms-mockup-new-create]",
-  ]) {
+  expect(text(summary ?? root, "h2")).toBe("What the AI will receive");
+  for (const field of [TITLE, DESCRIPTION, "[data-dms-mockup-new-files]"]) {
     expect(form?.querySelector(field)).not.toBeNull();
   }
+  const create = root.querySelector<HTMLButtonElement>(
+    "[data-dms-mockup-new-actions] [data-dms-mockup-new-create]",
+  );
+  expect(create?.form).toBe(form);
+  expect(
+    root.querySelector(
+      "[data-dms-mockup-new-actions] [data-dms-mockup-new-cancel]",
+    ),
+  ).not.toBeNull();
 });
 
-it("follows the title and the description as they are typed: the proposed title first, the typed one once typed over (fails on a name frozen at mount or one that keeps following the description after the title is typed)", async () => {
+it("says what is ready from the form alone: nothing at first, the title once the request proposes one, the request once it holds twelve words, the files while one is attached (fails on a status that does not follow the form, or a file kept after it is removed)", async () => {
   const root = await mountNewPage();
-  expect(text(root, row("name"))).toContain("Give it a title.");
-  expect(root.querySelector(row("folder"))).toBeNull();
+  expect(statuses(root)).toEqual({
+    title: "missing",
+    request: "missing",
+    files: "none",
+    database: "none",
+  });
+  expect(text(root, SUMMARY)).toContain("None");
 
-  await type(
-    root,
-    DESCRIPTION,
-    "Front desk for a clinic, with a page of visits",
-  );
-  expect(text(root, row("name"))).toContain("Front desk for a clinic");
-  expect(text(root, row("folder"))).toContain(
-    "mockups/front-desk-for-a-clinic/",
-  );
+  await type(root, DESCRIPTION, "Front desk for a clinic");
+  expect(statuses(root)).toMatchObject({ title: "ready", request: "short" });
 
-  await type(root, TITLE, "Équipe café");
-  await type(root, DESCRIPTION, "Something else entirely");
-  expect(text(root, row("name"))).toContain("Équipe café");
-  expect(text(root, row("folder"))).toContain("mockups/equipe-cafe/");
-  expect(text(root, row("folder"))).toContain(
-    "A number is added if this folder already exists.",
-  );
+  await type(root, DESCRIPTION, TWELVE_WORDS);
+  expect(statuses(root)).toMatchObject({ request: "ready" });
+
+  await type(root, TITLE, " ");
+  expect(statuses(root)).toMatchObject({ title: "missing" });
+
+  await attach(root, [new File(["a"], "brief.pdf")]);
+  expect(statuses(root)).toMatchObject({ files: "ready" });
+  await click(root.querySelector("[data-dms-mockup-new-file-remove]") ?? root);
+  expect(statuses(root)).toMatchObject({ files: "none" });
 });
 
-it("counts the words and the attached files by type, and drops a file when it is removed (fails on a count that ignores the files or keeps a removed one)", async () => {
+it("previews the images, and the documents with the rows and columns of a CSV and the size of the others (fails on an image listed as a document, a header counted as a row, or a column count split on commas inside quotes)", async () => {
   const root = await mountNewPage();
-  await type(root, DESCRIPTION, "one two three");
 
   await attach(root, [
-    new File(["a"], "sketch.png"),
-    new File(["b"], "brief.pdf"),
-    new File(["c"], "rows.csv"),
+    new File(["png"], "sketch.png"),
+    new File(
+      ['name,"city, country",total\nAda,"Paris, FR",3\nBob,Rome,4\n'],
+      "rows.csv",
+    ),
+    new File(["x".repeat(2048)], "brief.pdf"),
   ]);
-
-  const source = text(root, row("source"));
-  expect(source).toContain("3 words of description");
-  expect(source).toContain("1 image");
-  expect(source).toContain("1 PDF");
-  expect(source).toContain("1 other file");
-
-  await click(root.querySelector("[data-dms-mockup-new-file-remove]") ?? root);
-  expect(text(root, row("source"))).not.toContain("image");
-});
-
-it("says the mockup is drawn from nothing yet before a word or a file, and stops once one is there (fails on an empty row under Drawn from)", async () => {
-  const root = await mountNewPage();
-  expect(text(root, row("source"))).toContain(
-    "Nothing yet: describe it or attach files.",
+  await vi.waitFor(() =>
+    expect(text(root, "[data-dms-mockup-new-summary-documents]")).toContain(
+      "2 rows, 3 columns",
+    ),
   );
 
-  await type(root, DESCRIPTION, "one");
-
-  expect(text(root, row("source"))).not.toContain("Nothing yet");
-  expect(text(root, row("source"))).toContain("1 word of description");
+  const images = root.querySelectorAll("[data-dms-mockup-new-summary-image]");
+  expect(images).toHaveLength(1);
+  expect(images[0]?.querySelector("img")?.getAttribute("src")).toBe(
+    "blob:preview",
+  );
+  const documents = [
+    ...root.querySelectorAll("[data-dms-mockup-new-summary-document]"),
+  ].map((item) => item.textContent ?? "");
+  expect(documents).toHaveLength(2);
+  expect(documents[0]).toContain("rows.csv");
+  expect(documents[1]).toContain("brief.pdf");
+  expect(documents[1]).toContain("2 KB");
 });
 
-it("says the own agent draws it, with the prompt steps, when no assistant is connected, and the assistant's when it is (fails on the assistant wording without an assistant, or a column that stays on the own-agent wording after sign-in)", async () => {
+it("shows no database and no table without the assistant, and the page still creates (fails on a database status invented without the builder, or a form blocked by it)", async () => {
   const assistant = reactive({ isAvailable: false, startConversation });
-  routeBuilder();
   const root = await mountNewPage({ assistant });
 
-  expect(text(root, row("by"))).toContain("Your own coding agent");
-  expect(text(root, row("next"))).toContain("Copy it into your coding agent");
-
-  assistant.isAvailable = true;
-  await nextTick();
-
-  expect(text(root, row("by"))).toContain("The DMS assistant");
-  expect(text(root, row("next"))).toContain("the assistant gets your request");
-  expect(text(root, row("next"))).not.toContain("coding agent");
+  expect(statuses(root)).toMatchObject({ database: "none" });
+  expect(root.querySelector("[data-dms-mockup-new-summary-tables]")).toBeNull();
+  await type(root, TITLE, "Desk");
+  expect(
+    root.querySelector<HTMLButtonElement>("[data-dms-mockup-new-create]")
+      ?.disabled,
+  ).toBe(false);
 });
 
-it("tips a short description, then a long one that names no page, then nothing once it names one (fails on a tip kept after the description says `pages`, or no tip for a short description)", async () => {
-  const root = await mountNewPage();
-  const tip = row("tip");
-  await type(root, DESCRIPTION, "Orders");
-  expect(text(root, tip)).toContain("A longer description");
-
-  const filler =
-    "a back office to follow the daily orders of the shop and its team";
-  await type(root, DESCRIPTION, filler);
-  expect(text(root, tip)).toContain("Say which pages to draw");
-
-  await type(root, DESCRIPTION, `${filler} with two pages`);
-  expect(root.querySelector(tip)).toBeNull();
-});
-
-it("shows the connection alone for a project's connection, with no table count (fails on a count invented without a request)", async () => {
-  routeBuilder([{ id: "erp", engine: "postgres", database: "erp" }]);
+it("lists a project connection's tables with their fields and links, drops one once it is unticked, and says when they could not be read (fails on a table invented, an unticked one still shown, or a failed read shown as ready)", async () => {
+  routeBuilder({
+    connections: [
+      { id: "erp", engine: "postgres", database: "erp" },
+      { id: "crm", engine: "postgres", database: "crm" },
+    ],
+    existing: {
+      erp: {
+        mapped: [
+          resource("orders", true, "fact", "Orders", [
+            field("id"),
+            field("customer_id", "customers"),
+            field("total"),
+          ]),
+          resource("customers", true, "fact", "Customers", [field("id")]),
+        ],
+      },
+      crm: { fails: true },
+    },
+  });
   const root = await mountNewPage({ assistant: availableAssistant() });
   await settle();
-  expect(text(root, row("data"))).toContain("No database");
 
-  await pickSource(root, "erp · postgres · erp");
+  await pickSource(root, ERP);
+  await settle();
+  expect(statuses(root)).toMatchObject({ database: "ready" });
+  expect(tableCards(root)).toEqual([
+    "orders / 3 fields / Linked to customers",
+    "customers / 1 field / Linked to orders",
+  ]);
 
-  expect(text(root, row("data"))).toContain("erp");
-  expect(text(root, row("data"))).not.toMatch(/table/);
+  const customers = root.querySelector(
+    '[data-dms-mockup-new-database-screen="customers"]',
+  );
+  if (!(customers instanceof HTMLInputElement)) throw new Error("no table");
+  customers.checked = false;
+  customers.dispatchEvent(new Event("change"));
+  await settle();
+  expect(tableCards(root)).toEqual(["orders / 3 fields / Linked to customers"]);
+
+  await pickSource(root, "crm · postgres · crm");
+  await settle();
+  expect(statuses(root)).toMatchObject({ database: "not_read" });
+  expect(tableCards(root)).toEqual([]);
 });
 
-it("shows the new database's table count once its analysis ends, and no database again when it is reset (fails on a count missing from the column, or kept after Start over)", async () => {
+it("lists the new database's ticked tables once its analysis ends, and no database again when it is reset (fails on tables missing from the column, or kept after Start over)", async () => {
   routeBuilder();
   const root = await mountNewPage({ assistant: availableAssistant() });
   await settle();
 
   await pickSource(root, "Connect a new database…");
-  expect(text(root, row("data"))).toContain("No database");
+  expect(statuses(root)).toMatchObject({ database: "waiting" });
   await type(root, URL_INPUT, URL_TYPED);
   await click(root.querySelector(CONNECT) ?? root);
   await settle();
 
-  expect(text(root, row("data"))).toMatch(/shop, \d+ tables?/);
+  expect(statuses(root)).toMatchObject({ database: "ready" });
+  expect(tableCards(root)).toEqual([
+    "orders / 3 fields / Linked to customers, order_items",
+    "customers / 2 fields / Linked to orders",
+  ]);
 
   await click(
     root.querySelector("[data-dms-mockup-new-database-reset]") ?? root,
   );
-  expect(text(root, row("data"))).toContain("No database");
+  expect(statuses(root)).toMatchObject({ database: "waiting" });
+  expect(tableCards(root)).toEqual([]);
 });

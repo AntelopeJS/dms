@@ -4,9 +4,12 @@ import type {
   AnalysisState,
   DatabaseAccess,
   DatabaseConnection,
+  MappedRelation,
   MappingProposal,
   OpResult,
   ProjectModules,
+  ProposedField,
+  ProposedResource,
 } from "../../layers/dms-ui/app/entries/mockups/database/types";
 
 /** What a request is sent with, as `$authFetch` takes it. */
@@ -41,15 +44,26 @@ const PROJECT: ProjectModules = {
   drivers: { postgres: { package: "@antelopejs/postgres", version: "^0.5.0" } },
 };
 
-const resource = (
+/** A column, referring to `relation` when one is given. */
+export const field = (column: string, relation?: string): ProposedField => ({
+  column,
+  ...(relation !== undefined && {
+    relation: { value: relation, kind: "fact" },
+  }),
+});
+
+/** A relation with its verdict and its columns. */
+export const resource = (
   relation: string,
   verdict: boolean,
   kind: "fact" | "default",
   title = relation,
-) => ({
+  fields: ProposedField[] = [field("id")],
+): ProposedResource => ({
   relation,
   tableView: { value: verdict, kind },
   title: { value: title, kind },
+  fields,
 });
 
 /** An analysis of a shop: two screens it proposes, a link table it keeps from a page, and one table it only asks about. */
@@ -57,9 +71,16 @@ export const PROPOSAL: MappingProposal = {
   connection: "shop",
   module: "builder-db-shop-tables",
   resources: [
-    resource("orders", true, "default", "Orders"),
-    resource("order_items", false, "fact"),
-    resource("customers", true, "default", " "),
+    resource("orders", true, "default", "Orders", [
+      field("id"),
+      field("customer_id", "customers"),
+      field("total"),
+    ]),
+    resource("order_items", false, "fact", "order_items", [
+      field("order_id", "orders"),
+      field("product"),
+    ]),
+    resource("customers", true, "default", " ", [field("id"), field("name")]),
   ],
   mapped: [],
   open: [
@@ -71,6 +92,16 @@ export const PROPOSAL: MappingProposal = {
     },
   ],
 };
+
+/** What the builder holds of a connection the project has already. */
+export interface ExistingConnection {
+  /** The relations its tables module maps. */
+  mapped?: ProposedResource[];
+  /** The proposal of its latest analysis; without one, the analysis route answers a 404. */
+  proposal?: MappingProposal;
+  /** Its wiring read fails, as a builder that is down does. */
+  fails?: boolean;
+}
 
 /** What a fake builder answers, and what moves it from one answer to the next. */
 export interface BuilderScript {
@@ -90,6 +121,8 @@ export interface BuilderScript {
   analysisError?: string;
   /** The write is refused with this message. */
   refusal?: string;
+  /** The connections the project has already, by id, with what their tables read answers. */
+  existing?: Record<string, ExistingConnection>;
 }
 
 /** Everything the fake answers. */
@@ -98,6 +131,8 @@ export type BuilderAnswer =
   | ProjectModules
   | DatabaseAccess
   | { wiring: Record<string, never> }
+  | { wiring: { modules: { id: string }[]; unrecorded: { id: string }[] } }
+  | OpResult<MappedRelation[]>
   | { due: boolean }
   | OpResult<{ files: string[] }>
   | OpResult<{ variable: string }>
@@ -147,7 +182,42 @@ export class FakeBuilder {
   answer(url: string, options: FetchOptions = {}): BuilderAnswer {
     const call = { ...options, path: url.replace("/api/builder", "") };
     this.calls.push(call);
-    return options.method === "GET" ? this.read(call.path) : this.write(call);
+    if (options.method !== "GET") return this.write(call);
+    const existing = this.script.existing?.[call.query?.connection ?? ""];
+    return existing
+      ? this.readExisting(call.path, existing)
+      : this.read(call.path);
+  }
+
+  /** Answers the reads of a connection the project has already. */
+  private readExisting(
+    path: string,
+    existing: ExistingConnection,
+  ): BuilderAnswer {
+    switch (path) {
+      case "/database/connection":
+        if (existing.fails) throw new Error("fetch failed");
+        return { wiring: { modules: [{ id: "tables" }], unrecorded: [] } };
+      case "/database/mapping":
+        return {
+          ok: true,
+          data: (existing.mapped ?? []).map((mapped) => ({ resource: mapped })),
+        };
+      case "/database/analysis":
+        if (!existing.proposal) throw notFound();
+        return {
+          ok: true,
+          data: {
+            id: "a0",
+            connection: existing.proposal.connection,
+            status: "done",
+            progress: { relations: 1, described: 1 },
+            proposal: existing.proposal,
+          },
+        };
+      default:
+        throw new Error(`no route GET ${path}`);
+    }
   }
 
   private read(path: string): BuilderAnswer {

@@ -103,11 +103,30 @@ interface Proposed<T> {
   kind: ProposedKind;
 }
 
+/** A column of a proposed relation; `relation` names the relation it refers to, when it is a relation column. */
+export interface ProposedField {
+  column: string;
+  relation?: Proposed<string>;
+}
+
 /** A relation of the analysed database, with the verdicts the analysis reached. */
 export interface ProposedResource {
   relation: string;
   tableView: Proposed<boolean>;
   title: Proposed<string>;
+  fields: ProposedField[];
+}
+
+/** The local modules holding a connection's tables, by id, as `GET /database/connection` answers them. */
+export interface ConnectionWiring {
+  modules: { id: string }[];
+  /** Modules read through the connection's driver whose record names no connection. */
+  unrecorded: { id: string }[];
+}
+
+/** A relation a module maps, as `GET /database/mapping` reads it back from the module's code and the catalog. */
+export interface MappedRelation {
+  resource: ProposedResource;
 }
 
 /** A question the analysis could not settle. */

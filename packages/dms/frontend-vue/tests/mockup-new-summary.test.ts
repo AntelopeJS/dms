@@ -1,7 +1,9 @@
 import { expect, it } from "vitest";
 import {
   countFiles,
+  csvDimensions,
   folderNameOf,
+  receivedChecks,
   SHORT_DESCRIPTION_WORDS,
   summarizeNewMockup,
   type NewMockupForm,
@@ -156,4 +158,33 @@ it("reads the page words of the locale it is given (fails on a word list fixed t
 
 it("gives the short tip before the no-page one (fails on both tips at once or the no-page one hiding the short one)", () => {
   expect(summarizeNewMockup(form({ description: "orders" })).tip).toBe("short");
+});
+
+it("counts a CSV's rows and columns whatever its delimiter and line ends, a quoted line break inside one row and blank lines left out (fails on a semicolon file read as one column, a CRLF counted twice, or a quoted line break counted as a row)", () => {
+  expect(csvDimensions("a;b;c;d\r\n1;2;3;4\r\n\r\n5;6;7;8\r\n")).toEqual({
+    rows: 2,
+    columns: 4,
+  });
+  expect(csvDimensions('id,note\n1,"two\nlines"\n')).toEqual({
+    rows: 1,
+    columns: 2,
+  });
+  expect(csvDimensions("")).toEqual({ rows: 0, columns: 0 });
+});
+
+it("says the database is not ready, read, empty or not read, as the form holds it (fails on a failed read or an empty table list shown as ready)", () => {
+  const database = (value: Parameters<typeof receivedChecks>[0]["database"]) =>
+    receivedChecks({
+      title: "",
+      description: "",
+      files: [],
+      database: value,
+    }).find(({ part }) => part === "database")?.status;
+
+  expect(database({ kind: "none" })).toBe("none");
+  expect(database({ kind: "waiting" })).toBe("waiting");
+  expect(database({ kind: "reading" })).toBe("reading");
+  expect(database({ kind: "failed" })).toBe("not_read");
+  expect(database({ kind: "read", tables: 0 })).toBe("no_table");
+  expect(database({ kind: "read", tables: 2 })).toBe("ready");
 });
