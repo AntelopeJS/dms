@@ -75,7 +75,7 @@ function useStartedMockup() {
     writeSpec,
     into: (
       pageRef: string,
-      options: { replace?: boolean } = {},
+      options: Parameters<typeof editPageAsMockup>[2] = {},
       app: PageStructure[] = APP,
     ) =>
       editPageAsMockup(
@@ -257,5 +257,58 @@ describe("[unit] a live page converted into a mockup that holds it, or cannot ta
 
     expect(answer).to.deep.include({ ok: false, error: "invalid" });
     expect(await t.specText()).to.equal(broken);
+  });
+});
+
+describe("[unit] a live page converted into a mockup under locks or concurrent writes", () => {
+  const t = useStartedMockup();
+
+  it("refuses a conversion into a mockup when a viewer lock refuses the write, leaving the spec untouched (fails when convertInto drops lock refusals)", async () => {
+    const before = await t.specText();
+    const answer = await t.into("/orders", {
+      refusals: () => [
+        {
+          path: "/pages/0",
+          message: "Bea is editing this block",
+          title: "Block locked",
+          hint: "Wait for Bea",
+        },
+      ],
+    });
+
+    expect(answer).to.deep.equal({
+      ok: false,
+      error: "conflict",
+      message: "another viewer is editing a block this conversion changes",
+      errors: [{ path: "/pages/0", message: "Bea is editing this block" }],
+    });
+    expect(await t.specText()).to.equal(before);
+  });
+
+  it("refuses a conversion into a mockup when spec.json changed concurrently while converting, keeping the concurrent save (fails when convertInto ignores the lock digest check)", async () => {
+    const saved = JSON.stringify({ ...STARTED, title: "Saved concurrently" });
+    const base = stubPages(APP, undefined, CATEGORIES);
+    const racing = {
+      ...base,
+      listCategories: async () => {
+        await writeFile(join(t.dir, MOCKUP, "spec.json"), saved);
+        return base.listCategories();
+      },
+    };
+
+    const answer = await editPageAsMockup(
+      t.dir,
+      { pageRef: "/orders" },
+      { into: MOCKUP },
+      racing,
+    );
+
+    expect(answer).to.deep.equal({
+      ok: false,
+      error: "conflict",
+      message: "spec.json changed since it was read",
+      errors: [],
+    });
+    expect(await t.specText()).to.equal(saved);
   });
 });

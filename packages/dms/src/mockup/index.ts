@@ -29,6 +29,12 @@ export * from "./apply-plan";
 export * from "./apply-to-page";
 export * from "./build-run";
 export * from "./built-by";
+export {
+  cardImages,
+  deleteCapture,
+  readCapture,
+  writeCapture,
+} from "./capture";
 export * from "./compile";
 export * from "./component-samples";
 export * from "./composition-history";

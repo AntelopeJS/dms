@@ -417,12 +417,42 @@ async function convertLivePage(
     pageId,
     sectionCategory(structure, await pages.listCategories()),
   );
-  const read = slot.kind === "linked" ? slot.digest : undefined;
+  return saveConverted(mockupsDir, slot.name, spec, {
+    page: pageId,
+    digest: slot.kind === "linked" ? slot.digest : undefined,
+    outcome: slot.kind === "linked" ? "replaced" : "created",
+    converted,
+    options,
+  });
+}
+
+/**
+ * Writes the converted spec `next` over `mockup` under its spec lock, as the
+ * spec read at `digest`, and turns the write result into the conversion answer.
+ */
+async function saveConverted(
+  mockupsDir: string,
+  mockup: MockupName,
+  next: MockupSpec,
+  {
+    page,
+    digest,
+    outcome,
+    converted,
+    options,
+  }: {
+    page: string;
+    digest: SpecDigest | undefined;
+    outcome: "created" | "replaced" | "added";
+    converted: ReturnType<typeof recordedNow>;
+    options: EditAsMockupOptions;
+  },
+): Promise<EditAsMockupAnswer> {
   const written = await writeConverted(
     mockupsDir,
-    slot.name,
-    read,
-    spec,
+    mockup,
+    digest,
+    next,
     options,
   );
   if (!written) {
@@ -434,10 +464,12 @@ async function convertLivePage(
   }
   return {
     ok: true,
-    outcome: slot.kind === "linked" ? "replaced" : "created",
+    outcome,
     sketches: converted.sketches,
     liveRoutes: Object.keys(converted.page.liveRoutes ?? {}),
-    ...opened,
+    mockup,
+    page,
+    url: mockupUrl(mockup, page),
   };
 }
 
@@ -542,27 +574,11 @@ async function convertInto(
         category,
         menuOrder(await pages.listPages(), categories),
       );
-  const written = await writeConverted(
-    mockupsDir,
-    into,
-    source.digest,
-    next,
-    options,
-  );
-  if (!written) {
-    return failure("conflict", "spec.json changed since it was read");
-  }
-  if ("error" in written) return written;
-  if (!written.ok) {
-    return failure("invalid", "the converted spec has issues", written.errors);
-  }
-  return {
-    ok: true,
-    outcome: linked ? "replaced" : "added",
-    sketches: converted.sketches,
-    liveRoutes: Object.keys(converted.page.liveRoutes ?? {}),
-    mockup: into,
+  return saveConverted(mockupsDir, into, next, {
     page: pageId,
-    url: mockupUrl(into, pageId),
-  };
+    digest: source.digest,
+    outcome: linked ? "replaced" : "added",
+    converted,
+    options,
+  });
 }

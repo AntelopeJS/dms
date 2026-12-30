@@ -1,12 +1,12 @@
 import { createHash } from "node:crypto";
 import { mkdir } from "node:fs/promises";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { Logging } from "@antelopejs/interface-core/logging";
 import type { IdStamp } from "./anchor";
 import { compileSpecWithModules } from "./compile-modules";
 import { parseSpec } from "./parse-spec";
-import { type RegularFileRead, readRegularFile } from "../utils";
+import { queued, type RegularFileRead, readRegularFile } from "../utils";
 import { keepDefinitions } from "./composition-history";
 import { keepDesign } from "./design-history";
 import {
@@ -234,15 +234,13 @@ export type SpecSetter = (
   values: readonly SpecValue[],
 ) => Promise<void>;
 
-const writeTails = new Map<string, Promise<void>>();
-
 /**
  * Runs `run` once every earlier call for the same mockup has settled, so a
  * read of `spec.json` and the write based on it cannot interleave with
  * another writer of this process. `run` receives the writers to use: calling
  * {@link writeSpec} from inside would wait on itself.
  */
-export async function withSpecLock<Result>(
+export function withSpecLock<Result>(
   mockupsDir: string,
   name: MockupName,
   run: (
@@ -251,10 +249,8 @@ export async function withSpecLock<Result>(
     set: SpecSetter,
   ) => Promise<Result>,
 ): Promise<Result> {
-  const key = mockupDirectory(mockupsDir, name);
-  const previous = writeTails.get(key) ?? Promise.resolve();
   const set = setNow(mockupsDir, name);
-  const turn = previous.then(() =>
+  return queued(resolve(mockupDirectory(mockupsDir, name)), () =>
     run(
       writeNow(mockupsDir, name),
       (text, stamps) =>
@@ -265,16 +261,6 @@ export async function withSpecLock<Result>(
       set,
     ),
   );
-  const tail = turn.then(
-    () => undefined,
-    () => undefined,
-  );
-  writeTails.set(key, tail);
-  try {
-    return await turn;
-  } finally {
-    if (writeTails.get(key) === tail) writeTails.delete(key);
-  }
 }
 
 /** Writes `spec`, laid out as `text` when that reads back, and answers the digest of what was written. */

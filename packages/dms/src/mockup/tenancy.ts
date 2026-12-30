@@ -8,9 +8,14 @@ import { userText } from "./warning-text";
 /** A tenant of the mockup's SaaS mode: its id, its name and, when it has one, its plan. */
 const tenantSchema = z
   .object({
-    id: z.string().min(1),
-    name: z.string(),
-    plan: z.string().optional(),
+    id: z.string().min(1).meta({
+      description:
+        'The tenant\'s id, which "tenantId" holds in its rows. Unique.',
+    }),
+    name: z.string().meta({ description: "The name the switcher shows." }),
+    plan: z.string().optional().meta({
+      description: "The plan, shown under the name in the switcher.",
+    }),
   })
   .strict();
 
@@ -18,8 +23,16 @@ export type MockupTenant = z.infer<typeof tenantSchema>;
 
 /** The spec's top-level `fixtures`: the tenants the workspace switcher lists. */
 export const specFixturesSchema = z
-  .object({ tenants: z.array(tenantSchema) })
-  .strict();
+  .object({
+    tenants: z.array(tenantSchema).meta({
+      description:
+        'The workspaces the viewer\'s SaaS mode lists in its switcher. A mockup that lists the "saas" module can be viewed as one of them: rows of a tenant-scoped entity whose "tenantId" is another tenant\'s are hidden.',
+    }),
+  })
+  .strict()
+  .meta({
+    description: "Data the mockup itself draws, beside the data of its pages.",
+  });
 
 /** The fixture keys of each spec page that answer the rows of a tenant-scoped entity, keyed by page id. */
 export type TenantFixtures = ReadonlyMap<string, ReadonlySet<string>>;

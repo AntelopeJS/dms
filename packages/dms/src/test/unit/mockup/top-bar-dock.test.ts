@@ -2,16 +2,14 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect } from "chai";
-import { ListBlockTypes } from "@antelopejs/interface-dms/base/block-types";
-import { z } from "zod";
 import {
-  buildMockupSchema,
   compileSpec,
   type Json,
   type JsonObject,
   MockupStore,
 } from "../../../mockup";
 import { DEMO, parsed, refused } from "../../helpers/mockup-issues";
+import { validateMockupSpec } from "../../helpers/mockup-spec-schema";
 
 const INBOX: JsonObject = {
   id: "inbox",
@@ -60,23 +58,6 @@ const compiled = (spec: JsonObject) => compileSpec(DEMO, parsed(spec));
 
 const issuesOf = (spec: JsonObject): string[] =>
   refused(spec).map((issue) => issue.path);
-
-const itemsSchema = z.object({
-  required: z.array(z.string()),
-  properties: z.record(z.string(), z.unknown()),
-  oneOf: z.array(z.object({ required: z.array(z.string()) })).optional(),
-});
-
-const schemaSchema = z.object({
-  properties: z.object({
-    topBar: z.object({
-      properties: z.object({ actions: z.object({ items: itemsSchema }) }),
-    }),
-    dock: z.object({
-      properties: z.object({ widgets: z.object({ items: itemsSchema }) }),
-    }),
-  }),
-});
 
 describe("[unit] mockup top bar actions and dock widgets, compiled", () => {
   it("links each popover and dock card to a page of the spec (fails when one of them takes no page link)", () => {
@@ -258,35 +239,22 @@ describe("[unit] mockup top bar actions and dock widgets, refused", () => {
 });
 
 describe("[unit] mockup top bar actions and dock widgets, described and stored", () => {
-  it("describes both parts in the JSON Schema: required keys, property order and the target or popover choice", () => {
-    const schema = schemaSchema.parse(buildMockupSchema(ListBlockTypes(), []));
-    const action = schema.properties.topBar.properties.actions.items;
-    const widget = schema.properties.dock.properties.widgets.items;
-
-    expect(action.required).to.deep.equal(["id", "icon", "label"]);
-    expect(Object.keys(action.properties)).to.deep.equal([
-      "id",
-      "icon",
-      "label",
-      "badge",
-      "target",
-      "popover",
-    ]);
-    expect(action.oneOf).to.deep.equal([
-      { required: ["target"] },
-      { required: ["popover"] },
-    ]);
-    expect(widget.required).to.deep.equal(["id", "icon", "label", "html"]);
-    expect(Object.keys(widget.properties)).to.deep.equal([
-      "id",
-      "icon",
-      "label",
-      "badge",
-      "html",
-      "css",
-      "height",
-      "popover",
-    ]);
+  it("validates topBar actions and dock widgets in the shipped JSON Schema, accepting valid specs and refusing bad badges, unknown keys, or actions without exactly one of target or popover (fails when the schema drops topBar or dock rules)", () => {
+    expect(validateMockupSpec(specWith([INBOX, HELP], [SYNC, QUOTA]))).to.equal(
+      true,
+    );
+    const { target: _target, ...bare } = INBOX;
+    for (const bad of [
+      specWith([{ ...INBOX, popover: { html: "<p>x</p>" } }]),
+      specWith([bare]),
+      specWith([{ ...INBOX, badge: 0 }]),
+      specWith([{ ...INBOX, color: "red" }]),
+      specWith(undefined, [{ id: "sync", icon: "i-ph-x", label: "Sync" }]),
+      specWith(undefined, [{ ...SYNC, badge: 3 }]),
+      specWith(undefined, [{ ...SYNC, order: 1 }]),
+    ]) {
+      expect(validateMockupSpec(bad), JSON.stringify(bad)).to.equal(false);
+    }
   });
 
   describe("in the store", () => {

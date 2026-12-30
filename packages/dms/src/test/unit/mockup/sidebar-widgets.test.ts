@@ -1,13 +1,7 @@
 import { expect } from "chai";
-import { ListBlockTypes } from "@antelopejs/interface-dms/base/block-types";
-import { z } from "zod";
-import {
-  buildMockupSchema,
-  compileSpec,
-  type Json,
-  type JsonObject,
-} from "../../../mockup";
+import { compileSpec, type Json, type JsonObject } from "../../../mockup";
 import { DEMO, parsed, refused } from "../../helpers/mockup-issues";
+import { validateMockupSpec } from "../../helpers/mockup-spec-schema";
 
 const PLAN: JsonObject = {
   id: "plan",
@@ -28,21 +22,6 @@ const compiled = (spec: JsonObject) => compileSpec(DEMO, parsed(spec));
 
 const issuesOf = (spec: JsonObject): string[] =>
   refused(spec).map((issue) => issue.path);
-
-const schemaSchema = z.object({
-  properties: z.object({
-    sidebar: z.object({
-      properties: z.object({
-        widgets: z.object({
-          items: z.object({
-            required: z.array(z.string()),
-            properties: z.record(z.string(), z.unknown()),
-          }),
-        }),
-      }),
-    }),
-  }),
-});
 
 describe("[unit] mockup sidebar widgets", () => {
   it("carries each widget into the compiled state, its markup checked and its height set (fails when the widgets are dropped or a widget has no height)", () => {
@@ -124,18 +103,34 @@ describe("[unit] mockup sidebar widgets", () => {
     ).to.deep.equal(["/sidebar/widgets/0/height", "/sidebar/widgets/1"]);
   });
 
-  it("describes the widgets in the JSON Schema, an id and markup required", () => {
-    const schema = schemaSchema.parse(buildMockupSchema(ListBlockTypes(), []));
-    const { items } = schema.properties.sidebar.properties.widgets;
-
-    expect(items.required).to.deep.equal(["id", "html"]);
-    expect(Object.keys(items.properties)).to.deep.equal([
-      "id",
-      "title",
-      "html",
-      "css",
-      "height",
-    ]);
+  it("validates sidebar widgets and workspace in the shipped JSON Schema, accepting valid specs and refusing missing required fields, bad heights, or unknown keys (fails when the schema drops sidebar rules)", () => {
+    expect(
+      validateMockupSpec({
+        version: 1,
+        sidebar: {
+          workspace: { name: "Atelier Lumen", plan: "PRO" },
+          widgets: [
+            PLAN,
+            { id: "help", html: "<p>Need help?</p>", height: 200 },
+          ],
+        },
+        pages: [{ id: "home", title: "Home", tree: [] }],
+      }),
+    ).to.equal(true);
+    for (const bad of [
+      specWith([{ id: "plan" }]),
+      specWith([{ html: "<p>x</p>" }]),
+      specWith([{ id: "plan", html: "", height: 40 }]),
+      specWith([{ id: "plan", html: "", color: "red" }]),
+      { version: 1, sidebar: { workspace: { plan: "PRO" } }, pages: [] },
+      {
+        version: 1,
+        sidebar: { workspace: { name: "A", color: "red" } },
+        pages: [],
+      },
+    ]) {
+      expect(validateMockupSpec(bad), JSON.stringify(bad)).to.equal(false);
+    }
   });
 });
 

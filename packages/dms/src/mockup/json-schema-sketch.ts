@@ -2,7 +2,6 @@ import { COMPOSITION_NAME } from "./json-schema-composition";
 import type { JsonObject } from "./model";
 import {
   SKETCH_DEFAULT_STATE,
-  SKETCH_MAX_CAPTION,
   SKETCH_MAX_HEIGHT,
   SKETCH_MAX_SOURCE,
   SKETCH_MAX_STATES,
@@ -10,17 +9,7 @@ import {
   SKETCH_PAGE_DEFAULT_HEIGHT,
   SKETCH_STATE_PATTERN,
 } from "./sketch";
-import { SIDEBAR_WIDGET_MAX_HEIGHT } from "./sketch-limits";
-import {
-  MAX_SIDEBAR_WIDGETS,
-  SIDEBAR_WIDGET_DEFAULT_HEIGHT,
-  SIDEBAR_WORKSPACE_MAX_NAME,
-  SIDEBAR_WORKSPACE_MAX_PLAN,
-  SLUG_PATTERN,
-} from "./model";
-
-/** What a sketch's `height` means, for a sketch node, a custom page and a sidebar widget. */
-export const SKETCH_HEIGHT_DESCRIPTION = `The frame's height in pixels until the viewer has measured the markup, and the height viewport units (vh, height:100%) resolve against. The viewer then fits the frame to the markup of the state it shows, up to ${SKETCH_MAX_HEIGHT} px, past which the frame scrolls. Size it for the default state.`;
+import { SKETCH_HEIGHT_DESCRIPTION } from "./sketch-limits";
 
 /** A sketch's named states, as a sketch node and a custom page write them. */
 export const SKETCH_STATES: JsonObject = {
@@ -99,68 +88,4 @@ export const CUSTOM_PAGE_RULE: JsonObject = {
       },
     },
   ],
-};
-
-/** The `sidebar` of a spec: the widget sketches it adds to the dashboard's sidebar. */
-export const SIDEBAR_SCHEMA: JsonObject = {
-  type: "object",
-  additionalProperties: false,
-  description:
-    "What the mockup adds to the dashboard's sidebar, drawn in every page of the mockup.",
-  properties: {
-    workspace: {
-      type: "object",
-      required: ["name"],
-      additionalProperties: false,
-      description:
-        "The workspace the sidebar header names, drawn by the workspace switcher the tenancy module uses, non-interactive, with no tenancy module installed. It follows the design system, which a sketch does not. With a tenancy module, the switcher over `fixtures.tenants` replaces it.",
-      properties: {
-        name: {
-          type: "string",
-          minLength: 1,
-          maxLength: SIDEBAR_WORKSPACE_MAX_NAME,
-          description: "The workspace's name, such as `Atelier Lumen`.",
-        },
-        plan: {
-          type: "string",
-          minLength: 1,
-          maxLength: SIDEBAR_WORKSPACE_MAX_PLAN,
-          description:
-            "The plan label drawn over the name, such as `PRO`. Left out, the switcher draws its default caption.",
-        },
-      },
-    },
-    widgets: {
-      type: "array",
-      maxItems: MAX_SIDEBAR_WIDGETS,
-      description:
-        "Sketches drawn in the sidebar's widget area, below the dashboard's own widgets, in order. Each follows the sketch rules: static HTML and CSS, drawn in a sandboxed frame.",
-      items: {
-        type: "object",
-        required: ["id", "html"],
-        additionalProperties: false,
-        properties: {
-          id: {
-            type: "string",
-            pattern: SLUG_PATTERN.source,
-            description: "Unique among the sidebar's widgets.",
-          },
-          title: {
-            type: "string",
-            maxLength: SKETCH_MAX_CAPTION,
-            description: "The caption over the widget.",
-          },
-          html: { type: "string", maxLength: SKETCH_MAX_SOURCE },
-          css: { type: "string", maxLength: SKETCH_MAX_SOURCE },
-          height: {
-            type: "integer",
-            minimum: SKETCH_MIN_HEIGHT,
-            maximum: SIDEBAR_WIDGET_MAX_HEIGHT,
-            default: SIDEBAR_WIDGET_DEFAULT_HEIGHT,
-            description: SKETCH_HEIGHT_DESCRIPTION,
-          },
-        },
-      },
-    },
-  },
 };

@@ -17,7 +17,6 @@ import {
   FILE_VERSION,
   pinOffsetSchema,
   readAnnotationsFile,
-  serialized,
   statusSchema,
   type StoredAnnotation,
   writeAnnotationsFile,
@@ -131,10 +130,10 @@ export interface Held {
 }
 
 /**
- * Runs `run` holding the spec lock of the mockup, then the queue of its
- * annotations file. Every writer of annotations takes them in this order, and
- * a note's anchoring may write the spec. The mockup is looked for once the
- * locks are held, so one deleted meanwhile answers `no_mockup`.
+ * Runs `run` holding the spec lock of the mockup. Every writer of annotations
+ * takes the spec lock, and a note's anchoring may write the spec. The mockup
+ * is looked for once the lock is held, so one deleted meanwhile answers
+ * `no_mockup`.
  */
 export function lockedAnnotations<Result>(
   mockupsDir: string,
@@ -142,12 +141,10 @@ export function lockedAnnotations<Result>(
   run: (held: Held) => Promise<Result>,
 ): Promise<Result | { kind: "no_mockup" }> {
   const path = annotationsPath(mockupsDir, name);
-  return withSpecLock(mockupsDir, name, (_write, stamp) =>
-    serialized(path, async () =>
-      (await exists(mockupDirectory(mockupsDir, name)))
-        ? run({ mockupsDir, name, stamp, path })
-        : { kind: "no_mockup" },
-    ),
+  return withSpecLock(mockupsDir, name, async (_write, stamp) =>
+    (await exists(mockupDirectory(mockupsDir, name)))
+      ? run({ mockupsDir, name, stamp, path })
+      : { kind: "no_mockup" },
   );
 }
 

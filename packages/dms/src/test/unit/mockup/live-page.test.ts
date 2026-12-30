@@ -191,6 +191,35 @@ describe("[unit] mockup of a live page, opened twice", () => {
 describe("[unit] mockup of a live page, written while another writer saves", () => {
   const t = useMockupsDir();
 
+  it("refuses a replace when a viewer lock refuses the write, returning its errors and writing nothing (fails when convertLivePage drops lock refusals)", async () => {
+    await t.open({ pageRef: "/books" });
+    const before = await t.specText("books");
+    const read = await readSpecSource(t.dir, mockupNameSchema.parse("books"));
+
+    const answer = await t.open({ pageRef: "/books" }, undefined, {
+      replace: true,
+      digest: read?.digest,
+      refusals: () => [
+        {
+          path: "/pages/0/tree/0",
+          message: "Ada is editing this block",
+          title: "Block locked",
+          hint: "Wait for Ada",
+        },
+      ],
+    });
+
+    expect(answer).to.deep.equal({
+      ok: false,
+      error: "conflict",
+      message: "another viewer is editing a block this conversion changes",
+      errors: [
+        { path: "/pages/0/tree/0", message: "Ada is editing this block" },
+      ],
+    });
+    expect(await t.specText("books")).to.equal(before);
+  });
+
   it("refuses a replace when the editor saves the spec while the page converts, keeping that save", async () => {
     const withTable: BlockDraft[] = [
       ...BLOCKS,

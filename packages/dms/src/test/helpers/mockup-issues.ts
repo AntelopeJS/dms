@@ -1,4 +1,7 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect } from "chai";
+import ts from "typescript";
 import {
   compileSpec,
   compileSpecWithModules,
@@ -237,4 +240,83 @@ export function describeIssueText(
       });
     }
   });
+}
+
+const FORBIDDEN_USER_TEXT = /[{}`\n]|mockup_|"op"/;
+const MOCKUP_SOURCE_DIR = join(__dirname, "../../../src/mockup");
+
+function collectStringChunks(node: ts.Node, out: string[]): void {
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+    out.push(node.text);
+    return;
+  }
+  if (ts.isTemplateExpression(node)) {
+    out.push(node.head.text);
+    for (const span of node.templateSpans) {
+      out.push(span.literal.text);
+      collectStringChunks(span.expression, out);
+    }
+    return;
+  }
+  if (ts.isConditionalExpression(node)) {
+    collectStringChunks(node.whenTrue, out);
+    collectStringChunks(node.whenFalse, out);
+    return;
+  }
+  if (ts.isBinaryExpression(node)) {
+    collectStringChunks(node.left, out);
+    collectStringChunks(node.right, out);
+  }
+}
+
+function isEmptyLiteral(node: ts.Expression): boolean {
+  return (
+    (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) &&
+    node.text.trim() === ""
+  );
+}
+
+/** Checks every `userText(...)` literal under `src/mockup/` for empty or forbidden text. */
+export function scanUserTextLiterals() {
+  const violations: string[] = [];
+  let calls = 0;
+  for (const file of readdirSync(MOCKUP_SOURCE_DIR)
+    .filter((name) => name.endsWith(".ts"))
+    .sort()) {
+    const full = join(MOCKUP_SOURCE_DIR, file);
+    const source = ts.createSourceFile(
+      full,
+      readFileSync(full, "utf8"),
+      ts.ScriptTarget.Latest,
+      true,
+    );
+    const visit = (node: ts.Node): void => {
+      if (
+        ts.isCallExpression(node) &&
+        ts.isIdentifier(node.expression) &&
+        node.expression.text === "userText"
+      ) {
+        calls += 1;
+        const line =
+          source.getLineAndCharacterOfPosition(node.getStart()).line + 1;
+        for (const arg of node.arguments) {
+          if (isEmptyLiteral(arg)) {
+            violations.push(`${file}:${line} has an empty userText argument`);
+          }
+          const chunks: string[] = [];
+          collectStringChunks(arg, chunks);
+          for (const text of chunks) {
+            if (FORBIDDEN_USER_TEXT.test(text)) {
+              violations.push(
+                `${file}:${line} forbidden text ${JSON.stringify(text)}`,
+              );
+            }
+          }
+        }
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(source);
+  }
+  return { calls, violations };
 }
