@@ -6,7 +6,7 @@ import { GetMetadata, ImplementInterface } from "@antelopejs/interface-core";
 import { expect } from "chai";
 import {
   internal as pageImplInternal,
-  buildNavBadges,
+  buildPagePayload,
   buildSiteLayoutPayload,
 } from "../../../../implementations/dms/page";
 import * as permissionsImpl from "../../../../implementations/dms/permissions";
@@ -165,11 +165,13 @@ async function servedBadgesFor(
   requestContext: RequestContext | null = REQUEST,
 ): Promise<Record<string, ServedBadge>> {
   const { memberModel, roleModel } = stubPageAccessModels(grantedPermissions);
-  const badges = await buildNavBadges(
+  const { navBadges: badges } = await buildPagePayload(
+    "/nb-invites",
     USER,
     memberModel,
     roleModel,
     TENANT,
+    false,
     requestContext ?? undefined,
   );
   return Object.fromEntries(

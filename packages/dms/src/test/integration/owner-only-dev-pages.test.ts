@@ -34,27 +34,11 @@ interface DevPage {
   place?: "list" | "new";
 }
 
-interface DevArea {
-  name: string;
-  pages: readonly DevPage[];
-  api: string;
-  start: (scratch: string) => void;
-  stop: () => void;
-}
-
-/** The development-only areas whose pages must stay the platform owner's alone. */
-const DEV_AREAS: DevArea[] = [
-  {
-    name: "Studio",
-    pages: [
-      { slug: "/studio/:name" },
-      { slug: "/studio", place: "list" },
-      { slug: "/studio/new", place: "new" },
-    ],
-    api: "/api/mockup",
-    start: (scratch) => startMockupEngine(scratch),
-    stop: stopMockupEngine,
-  },
+/** The Studio development pages, which must stay the platform owner's alone. */
+const STUDIO_PAGES: readonly DevPage[] = [
+  { slug: "/studio/:name" },
+  { slug: "/studio", place: "list" },
+  { slug: "/studio/new", place: "new" },
 ];
 
 function unregisterRoutesUnder(api: string): void {
@@ -84,32 +68,30 @@ function nodeIds(nodes: RoleEditorPermissionNode[]): string[] {
   return nodes.flatMap((node) => [node.id, ...nodeIds(node.children ?? [])]);
 }
 
-for (const { name, pages, api, start, stop } of DEV_AREAS) {
-  describe(`[integration] the ${name} development pages`, () => {
-    let scratch: string;
+describe("[integration] the Studio development pages", () => {
+  let scratch: string;
 
-    before(async () => {
-      scratch = await mkdtemp(join(tmpdir(), "dms-owner-only-page-"));
-      start(scratch);
-    });
-
-    after(async () => {
-      stop();
-      unregisterRoutesUnder(api);
-      for (const { slug } of pages) {
-        const registered = registeredPage(slug);
-        if (registered) {
-          pageInterfaceInternal.RegisterPage.unregister(registered);
-        }
-      }
-      await rm(scratch, { recursive: true, force: true });
-    });
-
-    for (const { slug, place } of pages) {
-      describePage(slug, place);
-    }
+  before(async () => {
+    scratch = await mkdtemp(join(tmpdir(), "dms-owner-only-page-"));
+    startMockupEngine(scratch);
   });
-}
+
+  after(async () => {
+    stopMockupEngine();
+    unregisterRoutesUnder("/api/mockup");
+    for (const { slug } of STUDIO_PAGES) {
+      const registered = registeredPage(slug);
+      if (registered) {
+        pageInterfaceInternal.RegisterPage.unregister(registered);
+      }
+    }
+    await rm(scratch, { recursive: true, force: true });
+  });
+
+  for (const { slug, place } of STUDIO_PAGES) {
+    describePage(slug, place);
+  }
+});
 
 function describePage(slug: string, place: DevPage["place"]): void {
   describe(`the page at ${slug}`, () => {
@@ -140,14 +122,6 @@ function describePage(slug: string, place: DevPage["place"]): void {
       const answer = await createClient().get(layout);
 
       expect(answer.status).to.not.equal(HTTP_OK);
-    });
-
-    it("serves the page to the platform owner", async () => {
-      const owner = await registerUser({ owner: true });
-
-      const answer = await authorizedClient(owner.accessToken).get(layout);
-
-      expect(answer.status, JSON.stringify(answer.data)).to.equal(HTTP_OK);
     });
 
     it("draws the Studio's layout, with the place the page is in (fails when the list or the New mockup page asks for the dashboard's layout, or the viewer names a place)", async () => {

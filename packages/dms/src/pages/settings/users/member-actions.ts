@@ -65,14 +65,6 @@ interface SetMemberRolesInput {
   isTenantOwner?: boolean;
 }
 
-function rolesRequest(input: SetMemberRolesInput) {
-  return {
-    roleIds: input.roleIds,
-    mode: input.mode,
-    isTenantOwner: input.isTenantOwner,
-  };
-}
-
 const setMemberRolesAction: ActionType<SetMemberRolesInput, MemberRolesResult> =
   {
     id: SET_MEMBER_ROLES_ACTION_ID,
@@ -128,13 +120,13 @@ const setMemberRolesAction: ActionType<SetMemberRolesInput, MemberRolesResult> =
     async dryRun(input) {
       const tenantId = actionTenantId(input.tenantId);
       return automationPreview(SET_MEMBER_ROLES_ACTION_ID, tenantId, () =>
-        previewMemberRoles(tenantId, input.userId, rolesRequest(input)),
+        previewMemberRoles(tenantId, input.userId, input),
       );
     },
     async execute(input, ctx) {
       const tenantId = actionTenantId(input.tenantId);
       return automationWrite(SET_MEMBER_ROLES_ACTION_ID, tenantId, ctx, () =>
-        setMemberRoles(tenantId, input.userId, rolesRequest(input)),
+        setMemberRoles(tenantId, input.userId, input),
       );
     },
   };

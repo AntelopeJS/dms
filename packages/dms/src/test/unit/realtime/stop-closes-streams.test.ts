@@ -20,15 +20,11 @@ const USER = userFixture({
   owner: true,
 });
 
-type FakeStream = RecordedSseStream;
-
 interface TimerSpy {
   started: Set<unknown>;
   cleared: Set<unknown>;
   restore: () => void;
 }
-
-const createFakeStream = (): FakeStream => recordedSseStream();
 
 const spyOnIntervals = (): TimerSpy => {
   const originalSet = globalThis.setInterval;
@@ -57,7 +53,7 @@ const spyOnIntervals = (): TimerSpy => {
   };
 };
 
-const openConnection = async (stream: FakeStream): Promise<void> => {
+const openConnection = async (stream: RecordedSseStream): Promise<void> => {
   await RealtimeController.prototype.connectionStream.call(
     undefined,
     stream.ctx,
@@ -66,10 +62,10 @@ const openConnection = async (stream: FakeStream): Promise<void> => {
 };
 
 /** Opens a tab's session on the connection `stream` holds; returns its id. */
-const openSession = async (stream: FakeStream): Promise<string> => {
+const openSession = async (stream: RecordedSseStream): Promise<string> => {
   const greeting = await RealtimeController.prototype.openSession.call(
     undefined,
-    createFakeStream().ctx,
+    recordedSseStream().ctx,
     helloConnectionId(stream.frames),
     USER,
   );
@@ -90,7 +86,7 @@ describe("[unit] realtime — stopRealtime ends open SSE streams", () => {
   });
 
   it("ends a connection opened before the stop and clears its keepalive", async () => {
-    const stream = createFakeStream();
+    const stream = recordedSseStream();
     await openConnection(stream);
     const sessionId = await openSession(stream);
     expect(getSessionInfo(sessionId)).to.not.equal(undefined);
@@ -106,7 +102,7 @@ describe("[unit] realtime — stopRealtime ends open SSE streams", () => {
   });
 
   it("ends every open stream, not just the first", async () => {
-    const streams = [createFakeStream(), createFakeStream()];
+    const streams = [recordedSseStream(), recordedSseStream()];
     for (const stream of streams) await openConnection(stream);
 
     await stopRealtime();
@@ -121,7 +117,7 @@ describe("[unit] realtime — stopRealtime ends open SSE streams", () => {
   });
 
   it("leaves a stream the client already closed alone", async () => {
-    const stream = createFakeStream();
+    const stream = recordedSseStream();
     await openConnection(stream);
     stream.ctx.rawRequest.emit("close");
 

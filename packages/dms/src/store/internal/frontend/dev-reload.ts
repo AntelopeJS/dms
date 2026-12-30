@@ -101,10 +101,6 @@ function registerClient(stream: PassThrough): void {
   stream.write(SSE_HELLO_PAYLOAD);
 }
 
-function removeClient(stream: PassThrough): void {
-  clients.delete(stream);
-}
-
 /** Mounts `GET /dms/dev`, the reload stream. Only called in development, so a production backend answers 404 there. */
 export function registerDevReloadRoute() {
   class DevReloadController extends Controller("/dms/dev") {
@@ -115,9 +111,9 @@ export function registerDevReloadRoute() {
       out.once("finish", () => clearInterval(keepalive));
       out.on("close", () => {
         clearInterval(keepalive);
-        removeClient(out);
+        clients.delete(out);
       });
-      out.on("error", () => removeClient(out));
+      out.on("error", () => clients.delete(out));
     }
   }
   return DevReloadController;

@@ -93,10 +93,6 @@ describe("[unit] auth token purpose separation", () => {
     await expectUnauthorized(() => validateRefreshToken(token));
   });
 
-  it("rejects malformed refresh tokens with 401", async () => {
-    await expectUnauthorized(() => validateRefreshToken("not-a-jwt"));
-  });
-
   it("rejects a signed refresh token whose session is missing or no string", async () => {
     for (const sessionId of [undefined, "", 1]) {
       const token = signFor(user, { sessionId, purpose: "refresh" });

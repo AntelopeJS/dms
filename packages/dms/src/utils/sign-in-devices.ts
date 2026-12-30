@@ -41,9 +41,6 @@ interface FingerprintParts {
 /**
  * Versions stay out of the fingerprint: a browser or system update is the
  * same device, and alerting on it would bring the noise back.
- *
- * @param parsed The parsed user agent
- * @param country Country of the sign-in, when known
  */
 export function describeSignInDevice(
   parsed: ParsedUserAgent,

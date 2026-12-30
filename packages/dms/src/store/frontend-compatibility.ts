@@ -11,7 +11,7 @@ import {
   type Freshness,
 } from "./cache";
 import { npmView } from "./registry";
-import { readPublishedFiles } from "./tarball";
+import { readPublishedFile } from "./tarball";
 import type {
   FrontendBreak,
   FrontendRequirement,
@@ -80,13 +80,12 @@ export function releaseFrontendRange(
   return releaseRanges.get(
     `${packageName}@${version}`,
     async () => {
-      const files = await readPublishedFiles(
+      const manifest = await readPublishedFile(
         packageName,
         version,
         projectPath,
-        [LAYER_MANIFEST],
+        LAYER_MANIFEST,
       );
-      const manifest = files.get(LAYER_MANIFEST);
       return manifest
         ? engineRange(PackageManifestSchema.parse(JSON.parse(manifest)))
         : null;

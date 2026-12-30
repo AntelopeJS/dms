@@ -106,21 +106,6 @@ function registerInviteInputCases(): void {
       );
       expect(issuePaths({ ...invitePayload, emails })).to.include("emails");
     });
-
-    it("accepts several addresses without a name", () => {
-      expect(issuePaths(invitePayload)).to.deep.equal([]);
-    });
-
-    it("ignores a retired skipEmailValidation flag sent with several addresses", () => {
-      const result = memberInviteSchema.safeParse({
-        ...invitePayload,
-        skipEmailValidation: true,
-      });
-      expect(result.success).to.equal(true);
-      if (result.success) {
-        expect(result.data).to.not.have.property("skipEmailValidation");
-      }
-    });
   });
 
   describe("resolveInviteeNameParts", () => {

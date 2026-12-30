@@ -106,7 +106,6 @@ export async function loadAccountActivity(
       GetModel(UserNotificationsModel).getByUserId(
         user._id,
         NOTIFICATIONS_SCANNED,
-        0,
       ),
     ),
     orEmpty("memberships", () => loadMemberships(user._id)),

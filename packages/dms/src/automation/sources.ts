@@ -35,7 +35,6 @@ const onMemberAdded: HookHandler<Hook.MEMBER_ADDED> = (payload) => {
   };
   if (payload.deliveryId) event.deliveryId = payload.deliveryId;
   emitAutomationEvent("dms.member-added", event);
-  return undefined;
 };
 
 const onMemberRemoved: HookHandler<Hook.MEMBER_REMOVED> = (payload) => {
@@ -44,7 +43,6 @@ const onMemberRemoved: HookHandler<Hook.MEMBER_REMOVED> = (payload) => {
     userIds: payload.userIds,
     at: now(),
   });
-  return undefined;
 };
 
 const onInviteDeleted: HookHandler<Hook.INVITE_DELETED> = (payload) => {
@@ -56,7 +54,6 @@ const onInviteDeleted: HookHandler<Hook.INVITE_DELETED> = (payload) => {
     deliveryId: payload.deliveryId ?? `${payload.inviteId}:${payload.reason}`,
     at: now(),
   });
-  return undefined;
 };
 
 const onUserDeleted: HookHandler<Hook.USER_DELETED> = (payload) => {
@@ -68,7 +65,6 @@ const onUserDeleted: HookHandler<Hook.USER_DELETED> = (payload) => {
     deliveryId: `user-deleted:${payload.userId}`,
     at: now(),
   });
-  return undefined;
 };
 
 async function readTenantName(tenantId: string): Promise<string | undefined> {
@@ -83,7 +79,7 @@ async function readTenantName(tenantId: string): Promise<string | undefined> {
 const onTenantBeingProvisioned: HookHandler<
   Hook.TENANT_BEING_PROVISIONED
 > = async (payload) => {
-  if (listenersFor("dms.tenant-created").size === 0) return undefined;
+  if (listenersFor("dms.tenant-created").size === 0) return;
   const event: TenantCreatedEvent = {
     tenantId: payload.tenantId,
     isDefault: payload.tenantId === DEFAULT_TENANT_ID,
@@ -94,7 +90,6 @@ const onTenantBeingProvisioned: HookHandler<
   if (name !== undefined) event.name = name;
   if (payload.userId) event.userId = payload.userId;
   emitAutomationEvent("dms.tenant-created", event);
-  return undefined;
 };
 
 const onInviteCreated: HookHandler<Hook.INVITE_CREATED> = (payload) => {
@@ -108,7 +103,6 @@ const onInviteCreated: HookHandler<Hook.INVITE_CREATED> = (payload) => {
   };
   if (payload.deliveryId) event.deliveryId = payload.deliveryId;
   emitAutomationEvent("dms.invite-created", event);
-  return undefined;
 };
 
 const onUserRegistered: HookHandler<Hook.USER_REGISTERED> = (payload) => {
@@ -119,7 +113,6 @@ const onUserRegistered: HookHandler<Hook.USER_REGISTERED> = (payload) => {
     name: payload.name,
     at: now(),
   });
-  return undefined;
 };
 
 const MUTATION_EVENTS: Record<RealtimeMutationEventType, RecordEventName> = {

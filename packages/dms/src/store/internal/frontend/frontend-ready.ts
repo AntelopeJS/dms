@@ -26,7 +26,6 @@ export interface FrontendAcknowledgement {
   modules: Set<string>;
   /** The dms-frontend release that reported. */
   version: string;
-  receivedAt: number;
 }
 
 /** A frontend module both sides serve, at two package versions. */
@@ -106,7 +105,6 @@ function recordFrontendReady(
   acknowledgement = {
     modules: new Set(modules.map((module) => module.name)),
     version,
-    receivedAt: Date.now(),
   };
   warnOnVersionDrift(modules);
 }

@@ -48,9 +48,9 @@ import {
   ButtonVariant,
   ReadonlyBehaviorType,
 } from "@antelopejs/interface-dms/base/types";
-import type { InviteEmailOutcome } from "./invite-email-outcome";
 import {
   copyInviteLink,
+  type InviteEmailOutcome,
   type InviteLinkResponse,
   loadPendingInvite,
   resendPendingInvite,

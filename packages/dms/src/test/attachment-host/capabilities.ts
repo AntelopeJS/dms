@@ -277,17 +277,5 @@ export class CapabilityInvoicesPage extends RootPageController(
       ],
       legend: "status",
     },
-    views: {
-      items: [
-        {
-          id: "mine",
-          label: "Mine",
-          count: true,
-          filters: [
-            { accessorKey: "ownerId", mode: "is", value: "{{user.id}}" },
-          ],
-        },
-      ],
-    },
   });
 }

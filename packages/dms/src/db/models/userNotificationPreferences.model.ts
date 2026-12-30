@@ -91,7 +91,7 @@ export class UserNotificationPreferencesModel extends BasicDataModel(
   async updatePreferences(
     userId: string,
     preferences: Record<string, boolean>,
-  ): Promise<Record<string, boolean>> {
+  ): Promise<void> {
     await this.table
       .getAll(userId, "userId")
       .update({
@@ -99,8 +99,6 @@ export class UserNotificationPreferencesModel extends BasicDataModel(
         updatedAt: new Date(),
       })
       .run();
-
-    return preferences;
   }
 
   /**

@@ -26,15 +26,8 @@ export function resolvePagePermissionId(
   return permission?.id || fullId;
 }
 
-export function findEntryByFullId<T extends { fullId: string }>(
-  registry: Record<string, T>,
-  fullId: string,
-): T | undefined {
-  return Object.values(registry).find((entry) => entry.fullId === fullId);
-}
-
 export function findPageByFullId(fullId: string): PageInfo | undefined {
-  return findEntryByFullId(pagesBySlug, fullId);
+  return Object.values(pagesBySlug).find((entry) => entry.fullId === fullId);
 }
 
 /**

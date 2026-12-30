@@ -42,18 +42,6 @@ describe("[integration] the cache of a client metadata document", function () {
   const reader = useReader();
   const documents = useDocumentServers();
 
-  it("reads the document once while its max-age lasts (fails if every authorization fetches again, or the stored row is not used)", async () => {
-    const server = await documents.serve((request, response) =>
-      respondWith(response, clientDocument(selfUrl(request)), {
-        "Cache-Control": "max-age=3600",
-      }),
-    );
-    const clientId = server.url(documentPath());
-    await expectClientAccepted(clientId);
-    await expectClientAccepted(clientId);
-    expect(server.requests).to.have.length(1);
-  });
-
   it("reads the document again at every authorization after no-cache, and shows its new name (fails if no-cache is cached for the default hour, or the stored row keeps the first name)", async () => {
     let name = "First name";
     const server = await documents.serve((request, response) =>

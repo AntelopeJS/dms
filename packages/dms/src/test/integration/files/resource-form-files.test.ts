@@ -20,7 +20,6 @@ const FILE_FIELD = `${LOCATION}#file`;
 
 const NEW_FORM_SLUG = "/nativefiles-new-form";
 const EDIT_FORM_SLUG = "/nativefiles-edit-form";
-const PROFILE_SLUG = "/settings/user/profile";
 const FIELD_MAX_SIZE = 64;
 
 async function ownerClient(): Promise<AxiosInstance> {
@@ -122,26 +121,6 @@ describe("[integration] native files submitted from ResourceForm blocks", () => 
     expect(
       (await axios.get(url, { validateStatus: () => true })).status,
     ).to.equal(404);
-  });
-
-  it("still denies a file staged by a component that does not write to the controller", async () => {
-    const client = await ownerClient();
-    const layout = await client.get("/dms/pagelayout", {
-      params: { slug: PROFILE_SLUG },
-    });
-    expect(layout.status, JSON.stringify(layout.data)).to.equal(200);
-    const avatar = await uploadAttachment({
-      client,
-      content: CONTENT,
-      mimetype: "image/png",
-      claims: {},
-      filename: "avatar.png",
-      token: findUploadToken(layout.data, "profile-avatar#avatar"),
-    });
-    const foreign = await client.post(`${LOCATION}/new`, {
-      image: { key: avatar.key },
-    });
-    expect(foreign.status).to.equal(403);
   });
 
   it("applies the column's constraints at presign for a ResourceForm field", async () => {

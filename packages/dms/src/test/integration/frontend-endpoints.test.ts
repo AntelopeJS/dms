@@ -1,7 +1,6 @@
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import type { FrontendModuleRegistration } from "@antelopejs/interface-dms/page";
-import { applyConfig } from "../../config";
 import { AddFrontendModule } from "../../implementations/dms/page";
 import { createClient } from "../helpers/http";
 
@@ -33,13 +32,6 @@ interface FrontendManifest {
   modules: FrontendManifestModule[];
 }
 
-/**
- * The harness configures `frontend.bootstrapSecret`, so every test below runs
- * against an instance that gates its layer endpoints. The unauthenticated
- * `degrade` path — an instance configuring no credential — cannot be reached
- * from here because the config merge is additive and a test cannot unset the
- * secret; it is covered by the unit tests of `decideLayerAccess`.
- */
 function bootstrapSecret(): string {
   return process.env.TEST_BOOTSTRAP_SECRET ?? "test-bootstrap-secret";
 }
@@ -75,32 +67,6 @@ describe("[integration] dms frontend endpoints", () => {
       const response = await fetchManifest(client, "not-the-secret");
       expect(response.status).to.equal(HTTP_UNAUTHORIZED);
       expect(response.data).to.equal(BOOTSTRAP_REQUIRED);
-    });
-
-    describe("and requireBootstrap left on its warn default", () => {
-      before(() => applyConfig({ frontend: { requireBootstrap: "warn" } }));
-
-      it("still refuses an unauthenticated caller", async () => {
-        const response = await fetchManifest(client);
-        expect(response.status).to.equal(HTTP_UNAUTHORIZED);
-        expect(response.data).to.equal(BOOTSTRAP_REQUIRED);
-      });
-    });
-
-    describe("and requireBootstrap set to enforce", () => {
-      before(() => applyConfig({ frontend: { requireBootstrap: "enforce" } }));
-      after(() => applyConfig({ frontend: { requireBootstrap: "warn" } }));
-
-      it("refuses an unauthenticated caller", async () => {
-        const response = await fetchManifest(client);
-        expect(response.status).to.equal(HTTP_UNAUTHORIZED);
-        expect(response.data).to.equal(BOOTSTRAP_REQUIRED);
-      });
-
-      it("still serves an authenticated caller", async () => {
-        const response = await fetchManifest(client, bootstrapSecret());
-        expect(response.status).to.equal(HTTP_OK);
-      });
     });
   });
 

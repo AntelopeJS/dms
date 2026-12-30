@@ -316,8 +316,7 @@ export function GetFrontendModules(): FrontendModuleMetadata[] {
 
 function enforceLayerAccess(
   outcome: BootstrapOutcome,
-  route: string,
-  droppedProxies: () => string[] = () => [],
+  droppedProxies: () => string[],
 ): void {
   const decision = decideLayerAccess(outcome);
   if (decision === "allow") return;
@@ -325,8 +324,8 @@ function enforceLayerAccess(
   const dropped = droppedProxies();
   warnOnceFor(
     modules,
-    `${route} ${dropped.join(",")}`,
-    degradedLayerAccessWarning(route, dropped),
+    `GET /dms/frontend ${dropped.join(",")}`,
+    degradedLayerAccessWarning("GET /dms/frontend", dropped),
   );
 }
 
@@ -376,7 +375,7 @@ export async function buildFrontendManifest(
 ): Promise<FrontendManifest<ServedModule>> {
   const outcome = resolveBootstrapOutcome(bootstrapHeader);
 
-  enforceLayerAccess(outcome, "GET /dms/frontend", () =>
+  enforceLayerAccess(outcome, () =>
     listDroppedBackendProxies(
       selectedModules(resolveFrontendSelection(renderer, rendererVersion)),
       resolveManifestFieldPolicy(outcome, false),

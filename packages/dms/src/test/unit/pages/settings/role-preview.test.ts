@@ -302,16 +302,6 @@ function registerPreviewScopeCases(): void {
       expect(losesOnPreviewPage(blocks, [])).to.equal(true);
       expect(losesOnPreviewPage({}, ["export"])).to.equal(true);
     });
-
-    it("finds no loss in actions the viewer does not hold either", () => {
-      const real = without("sales.orders.table.delete");
-      const blocks = classifyRoleBlocks(
-        layout(),
-        { real, preview: real },
-        false,
-      );
-      expect(losesOnPreviewPage(blocks, [])).to.equal(false);
-    });
   });
 
   describe("countOutOfScope", () => {

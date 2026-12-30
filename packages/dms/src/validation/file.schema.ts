@@ -24,21 +24,6 @@ function hasControlChars(value: string): boolean {
 }
 
 /**
- * Applies the shared path-safety rules to a string schema: reject traversal
- * sequences, absolute paths, backslashes and control characters. Used for both
- * the client-supplied upload `path` prefix and the metadata `resourceKey`, so
- * neither can escape the intended (staging) prefix or point at an absolute
- * location on a filesystem-backed storage adapter.
- */
-function withPathSafety(schema: z.ZodString) {
-  return schema
-    .refine((value) => !value.includes(".."), VALIDATION_KEYS.unsafePath)
-    .refine((value) => !value.startsWith("/"), VALIDATION_KEYS.unsafePath)
-    .refine((value) => !value.includes("\\"), VALIDATION_KEYS.unsafePath)
-    .refine((value) => !hasControlChars(value), VALIDATION_KEYS.unsafePath);
-}
-
-/**
  * The original filename. It is stored as metadata and may be used by a storage
  * adapter when deriving a key, so reject path separators and control characters
  * (double dots in a real name stay allowed — only separators enable traversal).
@@ -53,9 +38,15 @@ const filenameSchema = z
   )
   .refine((value) => !hasControlChars(value), VALIDATION_KEYS.invalidFileName);
 
-const resourceKeySchema = withPathSafety(
-  z.string().min(1).max(MAX_RESOURCE_KEY_LENGTH),
-);
+/** Rejects traversal sequences, absolute paths, backslashes and control characters. */
+const resourceKeySchema = z
+  .string()
+  .min(1)
+  .max(MAX_RESOURCE_KEY_LENGTH)
+  .refine((value) => !value.includes(".."), VALIDATION_KEYS.unsafePath)
+  .refine((value) => !value.startsWith("/"), VALIDATION_KEYS.unsafePath)
+  .refine((value) => !value.includes("\\"), VALIDATION_KEYS.unsafePath)
+  .refine((value) => !hasControlChars(value), VALIDATION_KEYS.unsafePath);
 
 /**
  * A storage backend name. The file-storage interface exposes no runtime
@@ -69,11 +60,8 @@ const storageNameSchema = z
   .regex(/^[a-zA-Z0-9._-]+$/, VALIDATION_KEYS.invalid);
 
 /**
- * The signed upload token minted per File/Image field when a page layout is
- * served. It carries the field's authoritative storage/path, so the presign
- * route no longer accepts a client-supplied `storage`/`path` — the client
- * cannot choose where an upload lands. Only its shape (a bounded, non-empty
- * string) is validated here; the signature is verified in the route.
+ * Signed upload token minted per File/Image field when a page layout is served.
+ * Only its shape is validated here; the signature is verified in the route.
  */
 const uploadTokenSchema = z.string().min(1).max(MAX_UPLOAD_TOKEN_LENGTH);
 

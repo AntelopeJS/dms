@@ -1,28 +1,11 @@
 import { assert, expect } from "chai";
-import type { User } from "@antelopejs/interface-dms/auth/db";
 import {
   AUTOMATIC_PREFERENCE,
-  applyRegionalPreferences,
   regionFormSchema,
-  readRegionalPreferences,
   toRegionFormValues,
   regionPreferencesForm,
 } from "../../../../pages/account";
 import { regionalPreferencesSchema } from "../../../../validation";
-import { plainPasswordUserFixture } from "../../../helpers/user-fixture";
-
-const PASSWORD_HASH = "$2b$10$kept-hash";
-
-function storedUser(): User {
-  return plainPasswordUserFixture({
-    _id: "regional-user",
-    email: "ada@acme.dev",
-    name: "Ada",
-    language: "en",
-    password: PASSWORD_HASH,
-    timeZone: "Asia/Tokyo",
-  });
-}
 
 describe("[unit] regional preferences — validation", () => {
   it("accepts IANA zones, the three week starts and both clocks", () => {
@@ -54,29 +37,6 @@ describe("[unit] regional preferences — validation", () => {
     expect(
       regionalPreferencesSchema.safeParse({ password: "x" }).success,
     ).to.equal(false);
-  });
-});
-
-describe("[unit] regional preferences — saving onto the user row", () => {
-  it("changes the fields the body names and keeps the rest of the row", () => {
-    const user = storedUser();
-    applyRegionalPreferences(user, { weekStart: 0, timeFormat: null });
-    expect(user.password).to.equal(PASSWORD_HASH);
-    expect(user.timeZone).to.equal("Asia/Tokyo");
-    expect(readRegionalPreferences(user)).to.deep.equal({
-      language: "en",
-      timeZone: "Asia/Tokyo",
-      weekStart: 0,
-      timeFormat: null,
-      dateFormat: null,
-    });
-  });
-
-  it("puts a preference back on automatic with null", () => {
-    const user = storedUser();
-    applyRegionalPreferences(user, { timeZone: null, language: "fr" });
-    expect(user.timeZone).to.equal(null);
-    expect(user.language).to.equal("fr");
   });
 });
 

@@ -43,7 +43,3 @@ export const regionalPreferencesSchema = z
     dateFormat: z.enum(["numeric", "text"]).nullable().optional(),
   })
   .strict();
-
-export type RegionalPreferencesInput = z.infer<
-  typeof regionalPreferencesSchema
->;

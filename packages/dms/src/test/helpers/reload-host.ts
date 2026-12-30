@@ -26,7 +26,6 @@ export interface ReloadHostCall {
 
 /** A `TENANT_BEING_PROVISIONED` call the reload-host module received. */
 export interface ReloadHostProvisionedTenant {
-  generation: string;
   tenantId: string;
   userId?: string;
   /** Whether that generation's `DATABASE_INITIALIZED` handler had run. */

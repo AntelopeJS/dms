@@ -19,7 +19,6 @@ interface ProbeCall {
 }
 
 interface ProvisionedTenant {
-  generation: string;
   tenantId: string;
   userId?: string;
   afterDatabaseInitialized: boolean;
@@ -84,7 +83,6 @@ export function construct(): void {
   });
   RegisterHook(Hook.TENANT_BEING_PROVISIONED, ({ tenantId, userId }) => {
     probe().provisioned.push({
-      generation,
       tenantId,
       userId,
       afterDatabaseInitialized: databaseInitialized,

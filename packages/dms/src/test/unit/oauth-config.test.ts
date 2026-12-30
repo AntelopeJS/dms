@@ -3,8 +3,8 @@ import { assert, expect } from "chai";
 import { getAuthConfig, type OAuthConfig } from "../../config";
 import {
   buildOAuthAuthorizeUrl,
+  describeEnabledOAuthProviders,
   getEnabledOAuthProvider,
-  listEnabledOAuthProviders,
   resolveOAuthPolicy,
 } from "../../routes/oauth";
 
@@ -28,25 +28,26 @@ describe("[unit] oauth config", () => {
 
   describe("enabled providers", () => {
     it("offers nothing when the instance configured nothing", () => {
-      configure({});
-      expect(listEnabledOAuthProviders()).to.deep.equal([]);
+      expect(describeEnabledOAuthProviders({})).to.deep.equal([]);
     });
 
     it("only offers providers holding both credentials", () => {
-      configure({
-        providers: {
-          github: CREDENTIALS,
-          google: { clientId: "only-an-id", clientSecret: "" },
-        },
-      });
-      expect(listEnabledOAuthProviders()).to.deep.equal([
+      expect(
+        describeEnabledOAuthProviders({
+          providers: {
+            github: CREDENTIALS,
+            google: { clientId: "only-an-id", clientSecret: "" },
+          },
+        }),
+      ).to.deep.equal([
         { id: "github", label: "GitHub", icon: "i-ph-github-logo" },
       ]);
     });
 
     it("ignores an unknown provider id", () => {
-      configure({ providers: { gitlab: CREDENTIALS } });
-      expect(listEnabledOAuthProviders()).to.deep.equal([]);
+      expect(
+        describeEnabledOAuthProviders({ providers: { gitlab: CREDENTIALS } }),
+      ).to.deep.equal([]);
     });
 
     it("refuses to start a flow on a provider without credentials", () => {

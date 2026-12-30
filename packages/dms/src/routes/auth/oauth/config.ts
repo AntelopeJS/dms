@@ -68,19 +68,10 @@ export function mustConfirmLink(): boolean {
 }
 
 /**
- * Providers the instance can offer on its auth screens, with everything the
- * screens need to render a button — the single source the frontend consumes,
- * so adding a provider stays a one-file change.
- *
- * @returns Enabled provider descriptors, in the order the DMS declares them
- */
-export function listEnabledOAuthProviders(): OAuthProviderDescriptor[] {
-  return describeEnabledOAuthProviders(getAuthConfig().oauth);
-}
-
-/**
- * {@link listEnabledOAuthProviders} for a given OAuth configuration, read by
- * the frontend registration, which runs from the configuration alone.
+ * Providers the instance can offer on its auth screens for a given OAuth
+ * configuration, with everything the screens need to render a button — the
+ * single source the frontend consumes, so adding a provider stays a one-file
+ * change.
  *
  * @param oauth The `auth.oauth` configuration
  */

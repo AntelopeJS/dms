@@ -1,7 +1,7 @@
 import { assert, expect } from "chai";
 import { type JwtPayload, verifyToken } from "../../../../utils";
 import { applyConfig, getHtmlRenderConfig } from "../../../../config";
-import { generateServiceToken } from "../../../../implementations/dms-html-render/services";
+import { generateServiceToken } from "../../../../implementations/dms-html-render";
 
 const RENDER_TOKEN_LIFETIME_SECONDS = 5 * 60;
 const RENDER_TOKEN_MIN_JTI_LENGTH = 16;

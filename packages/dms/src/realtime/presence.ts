@@ -343,10 +343,6 @@ export class PresenceTracker {
     }
   }
 
-  hasSession(sessionId: string): boolean {
-    return this.keysBySession.has(sessionId);
-  }
-
   private trackSessionKey(sessionId: string, key: string): void {
     let keys = this.keysBySession.get(sessionId);
     if (!keys) {

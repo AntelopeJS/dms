@@ -60,8 +60,6 @@ export async function exportAuditTrail(
 export function registerAuditTrailExport(): void {
   RegisterTenantDataExportContributor(
     AUDIT_TRAIL_EXPORT_MODULE_ID,
-    async (tenantId, archive, signal) => {
-      await exportAuditTrail(tenantId, archive, signal);
-    },
+    exportAuditTrail,
   );
 }

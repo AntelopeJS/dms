@@ -13,18 +13,6 @@ import { TableViewRoutes } from "@antelopejs/interface-dms/base/table-view/route
 const DATA_TYPE_IDS = {
   number: "number",
   string: "string",
-  date: "date",
-  boolean: "boolean",
-  select: "select",
-  price: "price",
-  percentage: "percentage",
-  email: "email",
-  password: "password",
-  url: "url",
-  phone: "phone",
-  rich_text: "rich_text",
-  string_time: "string_time",
-  file: "file",
 } as const;
 
 const SELECT_ITEMS = [

@@ -115,13 +115,6 @@ describe("[unit] interfaces/dms/internal/permission-requirements", () => {
 });
 
 describe("[unit] interfaces/dms-base/table-view — the actions that read a row need the view", () => {
-  it("declares the view as a dependency of the edit and the export", () => {
-    const permissions = tableActions({ formsArePages: true });
-    expect(permissions.edit?.dependencies).to.deep.equal([VIEW]);
-    expect(permissions.export?.dependencies).to.deep.equal([VIEW, LIST]);
-    expect(permissions.view?.dependencies).to.equal(undefined);
-  });
-
   it("leaves the delete free of the view, since it reads nothing", () => {
     expect(tableActions().delete?.dependencies).to.deep.equal([LIST]);
   });

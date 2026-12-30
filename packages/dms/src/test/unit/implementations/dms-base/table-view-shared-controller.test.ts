@@ -18,15 +18,6 @@ const VIEW_ARCHIVED_ACTION = "viewArchived";
 const ARCHIVING_TABLE_PERMISSION = "pages.shared.archiving.table.viewArchived";
 const HTTP_FORBIDDEN = 403;
 
-type TableViewBuilder = StampedTableViewBuilder;
-
-/** A builder whose actions are stamped with `permissionIds`, by action id. */
-function stampedBuilder(
-  permissionIds: Record<string, string> = {},
-): TableViewBuilder {
-  return new StampedTableViewBuilder(permissionIds);
-}
-
 function requestShowingArchived(): RequestContext {
   return requestContextFixture(
     new URL("http://localhost/list?showArchived=true"),
@@ -44,9 +35,9 @@ async function rejectionOf(promise: Promise<unknown>): Promise<HTTPResult> {
 }
 
 describe("[unit] implementations/dms-base — data controller shared by several TableViews", () => {
-  const builders: TableViewBuilder[] = [];
+  const builders: StampedTableViewBuilder[] = [];
 
-  function sharedController(...tableViews: TableViewBuilder[]) {
+  function sharedController(...tableViews: StampedTableViewBuilder[]) {
     class Controller {
       declare ["constructor"]: typeof Controller;
     }
@@ -64,8 +55,8 @@ describe("[unit] implementations/dms-base — data controller shared by several 
   });
 
   it("keeps every TableView built on the controller", () => {
-    const first = stampedBuilder();
-    const last = stampedBuilder();
+    const first = new StampedTableViewBuilder();
+    const last = new StampedTableViewBuilder();
     const instance = sharedController(first, last);
     const meta = GetMetadata(instance.constructor, TableViewMeta);
     expect(meta.componentBuilders).to.deep.equal([first, last]);
@@ -73,10 +64,10 @@ describe("[unit] implementations/dms-base — data controller shared by several 
 
   it("collects an action's permission from each TableView that stamps it", () => {
     const instance = sharedController(
-      stampedBuilder({ add: "pages.a.table.add" }),
-      stampedBuilder(),
-      stampedBuilder({ add: "pages.b.table.add" }),
-      stampedBuilder({ add: "pages.a.table.add" }),
+      new StampedTableViewBuilder({ add: "pages.a.table.add" }),
+      new StampedTableViewBuilder(),
+      new StampedTableViewBuilder({ add: "pages.b.table.add" }),
+      new StampedTableViewBuilder({ add: "pages.a.table.add" }),
     );
     const meta = GetMetadata(instance.constructor, TableViewMeta);
     expect(meta.actionPermissionIds("add")).to.deep.equal([
@@ -87,8 +78,10 @@ describe("[unit] implementations/dms-base — data controller shared by several 
 
   it("guards archived rows when only an earlier TableView declares viewArchived", async () => {
     const instance = sharedController(
-      stampedBuilder({ [VIEW_ARCHIVED_ACTION]: ARCHIVING_TABLE_PERMISSION }),
-      stampedBuilder(),
+      new StampedTableViewBuilder({
+        [VIEW_ARCHIVED_ACTION]: ARCHIVING_TABLE_PERMISSION,
+      }),
+      new StampedTableViewBuilder(),
     );
     const error = await rejectionOf(
       applyArchiveFilter(
@@ -104,8 +97,10 @@ describe("[unit] implementations/dms-base — data controller shared by several 
 
   it("shows archived rows to a holder of any TableView's viewArchived", async () => {
     const instance = sharedController(
-      stampedBuilder({ [VIEW_ARCHIVED_ACTION]: ARCHIVING_TABLE_PERMISSION }),
-      stampedBuilder({
+      new StampedTableViewBuilder({
+        [VIEW_ARCHIVED_ACTION]: ARCHIVING_TABLE_PERMISSION,
+      }),
+      new StampedTableViewBuilder({
         [VIEW_ARCHIVED_ACTION]: "pages.shared.other.table.viewArchived",
       }),
     );

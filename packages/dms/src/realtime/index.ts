@@ -26,8 +26,6 @@ export * from "./broker";
 
 export * from "./heartbeat";
 
-export * from "./instance";
-
 export * from "./presence";
 
 export * from "./redis-broker";
@@ -163,5 +161,5 @@ export async function stopRealtime(): Promise<void> {
   await stopHeartbeat("Realtime: heartbeat stop failed");
   await getRealtimeBroker().close?.();
 }
-export * from "./current";
+export { getPresenceTracker, getRealtimeBroker } from "./current";
 export * from "./sessions";

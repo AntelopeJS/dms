@@ -2,10 +2,7 @@ import type {
   NotificationEmailChannelInfo,
   NotificationSubjectInfo,
 } from "@antelopejs/interface-dms/notifications/types";
-import {
-  findSubjectByPreferenceKey,
-  isSubjectLocked,
-} from "./notification-registry";
+import { isSubjectLocked, subjectRegistry } from "./notification-registry";
 import { ownValue } from "./own-value";
 
 interface EmailChannelSlot {
@@ -52,11 +49,9 @@ export function emailPreferenceKey(subject: NotificationSubjectInfo): string {
 export function findPreferenceSubject(
   key: string,
 ): NotificationSubjectInfo | undefined {
-  const inApp = findSubjectByPreferenceKey(key);
+  const inApp = subjectRegistry.get(key);
   if (inApp || !key.endsWith(EMAIL_KEY_SUFFIX)) return inApp;
-  const subject = findSubjectByPreferenceKey(
-    key.slice(0, -EMAIL_KEY_SUFFIX.length),
-  );
+  const subject = subjectRegistry.get(key.slice(0, -EMAIL_KEY_SUFFIX.length));
   return subject && emailOffer(subject) ? subject : undefined;
 }
 

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { expect } from "chai";
-import { readPublishedFiles, readTarFile } from "../../../store";
+import { readPublishedFile, readTarFile } from "../../../store";
 
 const TAR_BLOCK = 512;
 
@@ -67,11 +67,12 @@ describe("[unit] store/tarball — published files", () => {
   });
 
   it("reads a file of the packed release, naming no folder outside the project to npm", async () => {
-    const files = await readPublishedFiles("@acme/x", "1.0.0", project, [
-      "dms.json",
-      "missing.json",
-    ]);
-    expect([...files]).to.deep.equal([["dms.json", '{"ok":true}']]);
+    expect(
+      await readPublishedFile("@acme/x", "1.0.0", project, "dms.json"),
+    ).to.equal('{"ok":true}');
+    expect(
+      await readPublishedFile("@acme/x", "1.0.0", project, "missing.json"),
+    ).to.equal(undefined);
     const [destination] = (await readFile(log, "utf8")).split("\n");
     expect(path.isAbsolute(destination ?? "")).to.equal(false);
     expect(destination).to.not.include(root);

@@ -9,10 +9,7 @@ import {
   isObject,
 } from "@antelopejs/interface-dms/utils/internal/type-check";
 import { z } from "zod";
-import {
-  type RegionalPreferencesInput,
-  regionalPreferencesSchema,
-} from "../../../validation";
+import { regionalPreferencesSchema } from "../../../validation";
 
 /**
  * How the Language & region form shows a regional preference left unset:
@@ -29,8 +26,6 @@ export interface RegionalPreferences {
   dateFormat: UserDateFormat | null;
 }
 
-type RegionalChanges = Partial<Pick<User, keyof RegionalPreferences>>;
-
 type RegionalKey = Exclude<keyof RegionalPreferences, "language">;
 
 const REGIONAL_KEYS: RegionalKey[] = [
@@ -39,29 +34,6 @@ const REGIONAL_KEYS: RegionalKey[] = [
   "timeFormat",
   "dateFormat",
 ];
-
-function assignPreference<K extends RegionalKey>(
-  target: Pick<RegionalChanges, RegionalKey>,
-  key: K,
-  value: RegionalPreferences[K] | undefined,
-): void {
-  if (value !== undefined) target[key] = value;
-}
-
-/**
- * Puts the submitted preferences on `target`, leaving the ones the body does
- * not name untouched.
- *
- * @param target The changes to save on an account, or the account itself
- * @param input Validated body of the Language & region page
- */
-export function applyRegionalPreferences(
-  target: RegionalChanges,
-  input: RegionalPreferencesInput,
-): void {
-  if (input.language) target.language = input.language;
-  for (const key of REGIONAL_KEYS) assignPreference(target, key, input[key]);
-}
 
 /** The preferences of `user`, unset ones as null. */
 export function readRegionalPreferences(user: User): RegionalPreferences {

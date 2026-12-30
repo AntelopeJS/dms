@@ -73,10 +73,6 @@ export interface SuccessResult {
   success: true;
 }
 
-/**
- * @param user The signed-in user
- * @returns Enabled methods and backup-code bookkeeping
- */
 export function getTwoFactorStatus(user: User): TwoFactorStatus {
   const backupCodesLeft = (user.twoFactorBackupCodes || []).length;
   return {
@@ -126,10 +122,7 @@ async function assertMayAddMethod(
 /**
  * Stores a pending TOTP secret until the user proves their app holds it.
  *
- * @param user The signed-in user
  * @param body What {@link proveIdentity} asks for
- * @param userModel Model the user is written to
- * @returns The key, its otpauth URL and a locally rendered QR code
  */
 export async function startTotpSetup(
   user: User,
@@ -211,9 +204,7 @@ function methodEnabledFor(
 }
 
 /**
- * @param user The signed-in user
  * @param body `{ code }` read from the authenticator app
- * @param userModel Model the user is written to
  * @returns Success, with backup codes when a new set was issued
  */
 export async function confirmTotpSetup(
@@ -247,9 +238,7 @@ const isEmailSetupPending = (user: User): boolean =>
  * and asking for another one waits out the resend limit. An account with
  * neither a password nor a method proves itself with that same code.
  *
- * @param user The signed-in user
  * @param body What {@link proveIdentity} asks for
- * @param userModel Model the user is written to
  */
 export async function startEmailSetup(
   user: User,
@@ -266,9 +255,7 @@ export async function startEmailSetup(
 }
 
 /**
- * @param user The signed-in user
  * @param body `{ code }` received at the account address
- * @param userModel Model the user is written to
  * @returns Success, with backup codes when a new set was issued
  */
 export async function confirmEmailSetup(
@@ -303,9 +290,7 @@ const NO_TWO_FACTOR = {
 /**
  * Removes one method after a code from that same method proves possession.
  *
- * @param user The signed-in user
  * @param body `{ method, code }`
- * @param userModel Model the user is written to
  */
 export async function disableTwoFactorMethod(
   user: User,
@@ -338,9 +323,7 @@ export async function disableTwoFactorMethod(
 /**
  * Replaces every backup code; the previous ones stop working at once.
  *
- * @param user The signed-in user
  * @param body `{ code }` from any enabled method
- * @param userModel Model the user is written to
  * @returns The new codes, in clear, shown to the user once
  */
 export async function regenerateBackupCodes(
@@ -366,10 +349,6 @@ export async function regenerateBackupCodes(
 /**
  * Records that the user kept the current codes (downloaded, copied or
  * acknowledged), which clears the "not saved" warning.
- *
- * @param user The signed-in user
- * @param userModel Model the user is written to
- * @returns The refreshed two-factor status
  */
 export async function markBackupCodesSaved(
   user: User,
@@ -388,9 +367,6 @@ export async function markBackupCodesSaved(
  * Emails a one-time code, at most once per rate-limit window: for the email
  * method, again for its pending setup, or for an account whose only proof is
  * its address.
- *
- * @param user The signed-in user
- * @param userModel Model the user is written to
  */
 export async function requestTwoFactorEmailCode(
   user: User,

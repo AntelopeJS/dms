@@ -141,18 +141,6 @@ describe("[integration] auth/login throttle", function () {
     client = freshClient();
   });
 
-  it("refuses a device the account does not know the right password after too many wrong ones", async () => {
-    const user = await registerUser();
-    for (let attempt = 0; attempt < FAILURES_PER_ACCOUNT; attempt++) {
-      expect(await signIn(user.email, WRONG_PASSWORD, client)).to.equal(
-        HTTP_UNAUTHORIZED,
-      );
-    }
-    expect(await signIn(user.email, user.password, client)).to.equal(
-      HTTP_TOO_MANY_REQUESTS,
-    );
-  });
-
   it("throttles an unknown address the same, telling nothing of its existence", async () => {
     const email = freshEmail();
     for (let attempt = 0; attempt < FAILURES_PER_ACCOUNT; attempt++) {

@@ -7,8 +7,6 @@ import {
 import { listPreviewBlockTypes, type PreviewBlockTypes } from "./block-types";
 import { registerPreviewFixtures } from "./fixtures";
 
-export * from "./block-types";
-
 /** The bare layout of the preview: no logo, header, footer or background. */
 export const PREVIEW_LAYOUT = {
   componentName: "dms-preview-layout",

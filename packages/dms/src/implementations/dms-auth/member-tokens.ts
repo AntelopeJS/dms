@@ -180,19 +180,18 @@ export async function issueConnectionMemberToken(
 }
 
 /**
- * Revokes one member token that `ownedBy` accepts, and reports whether it
- * named one: the OAuth revocation endpoint revokes only what the client holds.
+ * Revokes one member token that `ownedBy` accepts: the OAuth revocation
+ * endpoint revokes only what the client holds.
  */
 export async function revokeMemberTokenIf(
   token: string,
   ownedBy: (record: MemberToken) => Promise<boolean>,
-): Promise<boolean> {
-  if (!isWellFormed(token)) return false;
+): Promise<void> {
+  if (!isWellFormed(token)) return;
   const tokens = GetModel(MemberTokenModel);
   const record = await tokens.get(hashOf(token));
-  if (!record || !(await ownedBy(record))) return false;
+  if (!record || !(await ownedBy(record))) return;
   await tokens.delete(record._id);
-  return true;
 }
 
 export async function revokeMemberToken(token: string): Promise<void> {

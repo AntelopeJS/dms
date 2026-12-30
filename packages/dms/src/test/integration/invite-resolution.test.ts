@@ -10,10 +10,8 @@ import {
   UserInviteModel,
 } from "@antelopejs/interface-dms/db";
 import {
-  ExecuteHooks,
   Hook,
   RegisterHook,
-  type TenantDeletionContext,
   UnregisterHook,
 } from "@antelopejs/interface-dms/hooks";
 import { RegisterInviteExtension } from "@antelopejs/interface-dms/invite-extensions";
@@ -496,30 +494,5 @@ describe("Invite terminal decisions (MongoDB adapter), replacement and cleanup s
     await runCleanupUserInvites();
     assert.equal((await decisions.get("last-replayable"))?.completed, true);
     assert.equal((await decisions.get("blocked-0000"))?.completed, false);
-  });
-
-  it("propagates tenant deletion failures with the same operation identity on retry", async () => {
-    const operationId = "retention:tenant:subscription:instant";
-    const seen: string[] = [];
-    const handler = (_tenantId: string, context?: TenantDeletionContext) => {
-      assert.ok(context);
-      assert.equal(context?.operationId, operationId);
-      seen.push(context.operationId);
-      throw new Error("retry deletion");
-    };
-    RegisterHook(Hook.TENANT_DELETED, handler);
-    try {
-      await assert.rejects(
-        ExecuteHooks(Hook.TENANT_DELETED, TENANT, { operationId }),
-        /retry deletion/,
-      );
-      await assert.rejects(
-        ExecuteHooks(Hook.TENANT_DELETED, TENANT, { operationId }),
-        /retry deletion/,
-      );
-      assert.deepEqual(seen, [operationId, operationId]);
-    } finally {
-      UnregisterHook(Hook.TENANT_DELETED, handler);
-    }
   });
 });

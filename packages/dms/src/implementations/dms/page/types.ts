@@ -84,9 +84,9 @@ export interface SiteLayoutPayload {
   isOwner: boolean;
 }
 
-export interface PagePayload {
+export interface PageResponsePayload {
   route: ServedPage;
-  shared: SiteLayoutPayload;
+  shared?: SiteLayoutPayload;
   layout: PageLayout;
   /**
    * The counted navigation badges of the pages the caller can open, by page
@@ -96,23 +96,15 @@ export interface PagePayload {
   navBadges: ResolvedNavBadges;
 }
 
-export interface PageResponsePayload extends Omit<PagePayload, "shared"> {
-  shared?: SiteLayoutPayload;
-}
-
 /** A page answer with no page behind it: the homepage when none is served there. */
 export type HomepageStandIn = Omit<PageResponsePayload, "route">;
 
-export type SharedPagePayloadArguments = [
+export type PageResponsePayloadArguments = [
   slug: string,
   user: User | undefined,
   memberModel: TenantMemberModel,
   roleModel: RoleModel,
   tenantId: string,
-];
-
-export type PageResponsePayloadArguments = [
-  ...SharedPagePayloadArguments,
   includeShared: boolean,
   requestContext?: RequestContext,
 ];

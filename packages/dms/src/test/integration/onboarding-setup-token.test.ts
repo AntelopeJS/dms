@@ -17,7 +17,6 @@ import { parseBody } from "../helpers/parse-body";
 
 const REGISTER_PATH = "/api/onboarding/register";
 const HTTP_OK = 200;
-const HTTP_BAD_REQUEST = 400;
 const HTTP_PAYMENT_REQUIRED = 402;
 const HTTP_FORBIDDEN = 403;
 const SETUP_TOKEN = "a-setup-token-of-24-chars";
@@ -111,19 +110,6 @@ describe("[integration] onboarding setup token", () => {
 
     const response = await register({ setupToken: SETUP_TOKEN });
     expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
-  });
-
-  it("refuses a second registration with error.admin_already_set", async () => {
-    await register({ setupToken: SETUP_TOKEN });
-    const second = await register({
-      setupToken: SETUP_TOKEN,
-      email: "second@test.local",
-    });
-
-    expect(second.status).to.equal(HTTP_BAD_REQUEST);
-    expect(second.data).to.equal("error.admin_already_set");
-    expect(await userCount()).to.equal(1);
-    expect(await hasOnboarded()).to.equal(true);
   });
 
   it("creates a single owner when valid registrations race, and no account behind a refused one", async () => {

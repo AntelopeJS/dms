@@ -137,11 +137,12 @@ describe("[unit] implementations/dms/page — inaccessible surfaces are redacted
       memberModel,
       roleModel,
       TENANT,
+      true,
     );
 
     expect(payload.route.fullSlug).to.equal(SECRET_SLUG);
     expect(payload.route.hasAccess).to.equal(true);
-    expect(payload.shared.siteLayout.pages[SECRET_SLUG]).to.deep.equal(
+    expect(payload.shared?.siteLayout.pages[SECRET_SLUG]).to.deep.equal(
       payload.route,
     );
     expect(payload.layout).to.be.an("object");
@@ -216,6 +217,7 @@ describe("[unit] implementations/dms/page — inaccessible surfaces are redacted
       memberModel,
       roleModel,
       TENANT,
+      true,
     );
 
     expect(payload.route.fullSlug).to.equal(DYNAMIC_SLUG);
@@ -293,12 +295,15 @@ describe("[unit] implementations/dms/page — inaccessible surfaces are redacted
         memberModel,
         roleModel,
         TENANT,
+        true,
       );
 
       expect(payload.route.fullSlug).to.equal(SECRET_SLUG);
       expect(payload.route.hasAccess).to.equal(false);
       expect(payload.route.displayName).to.equal("");
-      expect(payload.shared.siteLayout.pages).not.to.have.property(SECRET_SLUG);
+      expect(payload.shared?.siteLayout.pages).not.to.have.property(
+        SECRET_SLUG,
+      );
     });
   });
 });

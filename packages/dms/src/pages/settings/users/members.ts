@@ -119,10 +119,6 @@ export const memberListFormPages = (
 ): FormContainerPages<FormContainerPageTexts> => {
   const key = `$page.settings.${list}.form`;
   return {
-    new: {
-      displayName: `${key}.new_title`,
-      description: `${key}.new_description`,
-    },
     edit: {
       displayName: `${key}.edit_title`,
       description: `${key}.edit_description`,

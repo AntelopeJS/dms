@@ -31,13 +31,6 @@ export const AGENT_ACCESS_TOKEN_TTL_MS = 60 * MS_PER_MINUTE;
 /** How long a connection lives without a refresh: each refresh moves its expiry this far ahead. */
 export const AGENT_CONNECTION_IDLE_TTL_MS = 30 * MS_PER_DAY;
 
-/**
- * "Act through an AI agent": the permission a member needs to grant an agent
- * `read-write`, and the one the agent action tools require. Platform owners
- * hold it through `*`, workspace owners through the owner grant.
- */
-export const AGENT_WRITE_PERMISSION_ID = AI_ACT_PERMISSION_ID;
-
 /** How often `lastUsedAt` is written at most, so a busy agent does not write on every call. */
 const LAST_USED_RESOLUTION_MS = MS_PER_MINUTE;
 
@@ -96,7 +89,7 @@ export async function mayGrantWrite(
     memberModel: GetModel(TenantMemberModel, tenantId),
     roleModel: GetModel(RoleModel, tenantId),
   });
-  return !!permissions && HasPermission(permissions, AGENT_WRITE_PERMISSION_ID);
+  return !!permissions && HasPermission(permissions, AI_ACT_PERMISSION_ID);
 }
 
 /**

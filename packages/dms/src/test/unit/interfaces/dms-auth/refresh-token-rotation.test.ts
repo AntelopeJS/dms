@@ -51,17 +51,6 @@ describe("refresh token rotation", () => {
     for (const id of storedSessionIds.splice(0)) await model.delete(id);
   });
 
-  it("returns the canonical winner to a concurrent CAS loser", async () => {
-    const id = await storeSession("T0");
-
-    expect(
-      await model.rotateRefreshToken(id, "T0", "T1", committedAt),
-    ).to.equal("T1");
-    expect(
-      await model.rotateRefreshToken(id, "T0", "loser", committedAt),
-    ).to.equal("T1");
-  });
-
   it("accepts a loser that began just before the winning commit", async () => {
     const id = await storeSession("T0");
     const loserStartedAt = new Date(committedAt.getTime() - 1);

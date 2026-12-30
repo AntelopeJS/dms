@@ -6,7 +6,7 @@ import { GetModuleInfo, LoadModule } from "@antelopejs/interface-core/modules";
 import { GetRuntimeInfo } from "@antelopejs/interface-core/runtime";
 import { expect } from "chai";
 import {
-  describeRuntimeModule,
+  describeModule,
   implementedInterfaces,
   installDependency,
   pinnedDefinition,
@@ -169,7 +169,7 @@ describe("[integration] what the module store loads a module with", () => {
 
   it("counts no interface a running module's entry turns off (fails when only its package.json is read)", async () => {
     await runProvider([OTHER_INTERFACE]);
-    const provider = defined(await describeRuntimeModule(PROVIDER));
+    const provider = defined(await describeModule(PROVIDER));
 
     const implemented = await implementedInterfaces([provider]);
 

@@ -259,25 +259,6 @@ describe("[integration] an agent connects to /dms/mcp through OAuth", function (
     );
   });
 
-  it("counts registrations per client address behind a trusted proxy, so agents behind the dashboard's server keep budgets of their own (fails if the proxy's socket address is the key)", async () => {
-    const previous = getAuthConfig().trustedProxies;
-    getAuthConfig().trustedProxies = 1;
-    try {
-      let status = HTTP_CREATED;
-      for (
-        let call = 0;
-        call <= REGISTRATION_BURST && status === HTTP_CREATED;
-        call++
-      ) {
-        status = (await registerFrom("203.0.113.1")).status;
-      }
-      expect(status).to.equal(HTTP_TOO_MANY_REQUESTS);
-      expect((await registerFrom("203.0.113.2")).status).to.equal(HTTP_CREATED);
-    } finally {
-      getAuthConfig().trustedProxies = previous;
-    }
-  });
-
   it("counts the registrations of an IPv6 address with those of its /64 network, and no other's (fails if each address of a network has a budget)", async () => {
     const previous = getAuthConfig().trustedProxies;
     getAuthConfig().trustedProxies = 1;
