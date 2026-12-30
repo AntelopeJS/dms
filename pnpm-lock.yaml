@@ -197,7 +197,7 @@ importers:
         version: 0.5.0
       '@antelopejs/rethinkdb':
         specifier: ~1.11.0
-        version: 1.11.0
+        version: 1.11.1
       '@antelopejs/sql':
         specifier: ~0.3.0
         version: 0.3.0(@types/node@26.6.12)
@@ -876,8 +876,8 @@ packages:
     resolution: {integrity: sha512-LmUO2OiyC4VkJkv6TLO9zrxkyPZhiLI/sJwYQ2LzucXMYxPupgEq3Gs9lI8iz97DWFKbBqp9B/pXBGG+Z6NYZQ==}
     engines: {node: '>=24'}
 
-  '@antelopejs/rethinkdb@1.11.0':
-    resolution: {integrity: sha512-9hCx1N4+SmHr+KzciI52lR8mfCmuryeU590f+oHEtubA8iF6BBRpN+ntgNUpPQIh9lXrgtYPnhi2pmmIkG3Whg==}
+  '@antelopejs/rethinkdb@1.11.1':
+    resolution: {integrity: sha512-jRIugtJMlR0t8EI13Ag4hNAdxMUwmcvRE+b+ParPmf+ebSQETTuAVTIL41q9ySfA04BFhtmdHMfAEg5vAFZZjA==}
     engines: {node: '>=24'}
 
   '@antelopejs/sql@0.3.0':
@@ -8339,13 +8339,12 @@ snapshots:
     transitivePeerDependencies:
       - pg-native
 
-  '@antelopejs/rethinkdb@1.11.0':
+  '@antelopejs/rethinkdb@1.11.1':
     dependencies:
       '@antelopejs/interface-core': 0.5.8
       '@antelopejs/interface-database': 0.5.0(@antelopejs/interface-core@0.5.8)
       '@antelopejs/interface-database-catalog': 0.2.0(@antelopejs/interface-core@0.5.8)
       chai: 6.3.0
-      reflect-metadata: 0.2.2
       rethinkdb-ts: 3.0.0
     optionalDependencies:
       '@antelopejs/interface-rethinkdb': 0.2.0(@antelopejs/interface-core@0.5.8)
