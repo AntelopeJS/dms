@@ -1,7 +1,6 @@
 import { expect } from "chai";
 import type {
   ColumnPresentation,
-  OpResult,
   ResourceFieldStructure,
 } from "@antelopejs/interface-dms-builder";
 import {
@@ -21,6 +20,8 @@ import {
   expectOk,
   type Fixture,
 } from "./harness";
+import { createSimpleResource } from "./helpers/board-page";
+import { refusalOf } from "./helpers/refusal";
 
 const OP_TIMEOUT = 60_000;
 const DATA_API_FILE = "ticket/data-api.ts";
@@ -42,13 +43,6 @@ async function fieldNamed(name: string): Promise<ResourceFieldStructure> {
 function presentation(field: ResourceFieldStructure): ColumnPresentation {
   const { description, group, isVisible, size, cellWrap, display } = field;
   return { description, group, isVisible, size, cellWrap, display };
-}
-
-function refusalOf(result: OpResult<unknown>): string {
-  if (result.ok || result.error.code !== "invalid_config") {
-    throw new Error(`expected invalid_config, got ${JSON.stringify(result)}`);
-  }
-  return result.error.issues.map((issue) => issue.message).join("\n");
 }
 
 function writesEachOption(): void {
@@ -372,16 +366,10 @@ describe("the presentation options of a resource field", () => {
   beforeEach(async function () {
     this.timeout(120_000);
     app = createFixture({ compilerOptions: { noUnusedLocals: true } });
-    expectOk(
-      await CreateResource({
-        name: "ticket",
-        fields: [
-          { name: "title", dataType: { $dataType: "string" } },
-          { name: "createdAt", dataType: { $dataType: "date" } },
-        ],
-      }),
-      "CreateResource",
-    );
+    await createSimpleResource("ticket", [
+      ["title", "string"],
+      ["createdAt", "date"],
+    ]);
   });
 
   afterEach(() => destroyFixture());
@@ -397,13 +385,7 @@ describe("the column groups of a resource", () => {
   beforeEach(async function () {
     this.timeout(120_000);
     app = createFixture({ compilerOptions: { noUnusedLocals: true } });
-    expectOk(
-      await CreateResource({
-        name: "ticket",
-        fields: [{ name: "title", dataType: { $dataType: "string" } }],
-      }),
-      "CreateResource",
-    );
+    await createSimpleResource("ticket", [["title", "string"]]);
   });
 
   afterEach(() => destroyFixture());

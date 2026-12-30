@@ -5,8 +5,6 @@ import type {
   OpResult,
 } from "@antelopejs/interface-dms-builder";
 import {
-  CreateCategory,
-  CreatePage,
   CreateResource,
   GetPageStructure,
   SetPageBlocks,
@@ -18,9 +16,8 @@ import {
   type Fixture,
   snapshotFixture,
 } from "./harness";
+import { createBoardFixture, PAGE, PAGE_FILE } from "./helpers/board-page";
 
-const PAGE = "/shop/board";
-const PAGE_FILE = "board/page.ts";
 const COUNT: AddQueryInput = {
   name: "orders",
   resource: "order",
@@ -154,11 +151,7 @@ function keepsWhatABlockReads(): void {
 describe("a query the draft leaves out while a block of the page still reads it: looked for in the draft's own options alone, it is deleted without a word and the block asks a route that is gone", () => {
   before(async function () {
     this.timeout(120_000);
-    createFixture();
-    expectOk(
-      await CreateCategory({ name: "shop", displayName: "Shop" }),
-      "CreateCategory",
-    );
+    await createBoardFixture();
     expectOk(
       await CreateResource({
         name: "order",
@@ -171,14 +164,6 @@ describe("a query the draft leaves out while a block of the page still reads it:
         ],
       }),
       "CreateResource",
-    );
-    expectOk(
-      await CreatePage({
-        name: "board",
-        displayName: "Board",
-        category: "pages.shop",
-      }),
-      "CreatePage",
     );
     snapshotFixture();
   });

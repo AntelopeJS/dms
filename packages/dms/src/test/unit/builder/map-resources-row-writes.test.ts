@@ -2,18 +2,12 @@ import path from "node:path";
 import { expect } from "chai";
 import type { RelationDescription } from "@antelopejs/interface-database-catalog";
 import { MapResources } from "../../../implementations/dms-builder";
+import { createFixture, expectOk } from "./harness";
 import {
-  type CatalogConnection,
-  setCatalogConnectionsForTests,
-  setModuleReloadForTests,
-} from "../../../implementations/dms-builder/engine";
-import {
-  createFixture,
-  destroyFixture,
-  expectOk,
-  type Fixture,
-} from "./harness";
-import { projectFile } from "./helpers/project-files";
+  connectCatalog,
+  moduleFile,
+  removeCatalog,
+} from "./helpers/mapped-catalog";
 import {
   DESCRIPTIONS,
   ERP_WRITES,
@@ -21,7 +15,6 @@ import {
   MODULE,
   OP_TIMEOUT,
 } from "./mapped-database";
-import { reloadedAtOnce } from "./reload-stub";
 
 const WRITES_BY_RELATION = new Map([
   ["accounts", { insert: false, update: false, delete: false }],
@@ -37,42 +30,22 @@ const DESCRIBED: RelationDescription[] = DESCRIPTIONS.map((description) => ({
   writes: WRITES_BY_RELATION.get(description.name) ?? description.writes,
 }));
 
-const CATALOG: Partial<CatalogConnection> = {
-  async ListRelations() {
-    return DESCRIBED;
-  },
-  async DescribeRelations(relations: string[]) {
-    return DESCRIBED.filter((description) =>
-      relations.includes(`${description.schema}.${description.name}`),
-    );
-  },
-};
-
-let app: Fixture;
 let result: Awaited<ReturnType<typeof MapResources>>;
 
 function dataApi(relation: string): string {
-  return projectFile(
-    app.root,
-    path.join("modules", MODULE, "src", "sales", relation, "data-api.ts"),
-  );
+  return moduleFile(path.join("sales", relation, "data-api.ts"));
 }
 
 describe("mapping a relation the database account may not write (fails on a mapping that trusts the connection's `\"read-write\"` access alone: the account's catalog says it may not write the rows of `sales.accounts`, so its TableView must serve no write)", function () {
   this.timeout(OP_TIMEOUT);
 
   before(async () => {
-    app = createFixture({ modules: [MODULE], connectionAccess: ERP_WRITES });
-    setCatalogConnectionsForTests({ erp: CATALOG });
-    setModuleReloadForTests(reloadedAtOnce);
+    createFixture({ modules: [MODULE], connectionAccess: ERP_WRITES });
+    connectCatalog(DESCRIBED, "erp");
     result = await MapResources(INPUT);
   });
 
-  after(() => {
-    setCatalogConnectionsForTests();
-    setModuleReloadForTests();
-    destroyFixture();
-  });
+  after(removeCatalog);
 
   it("maps it read-only although asked writable, and says so", () => {
     expectOk(result, "MapResources");

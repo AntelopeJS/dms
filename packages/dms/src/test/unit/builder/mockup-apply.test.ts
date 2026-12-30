@@ -7,15 +7,10 @@ import {
   CreateCategory,
   CreatePage,
   GetPageStructure,
-  GetResourceStructure,
-  ListCategories,
-  ListPages,
-  SetPageBlocks,
 } from "../../../implementations/dms-builder";
 import {
   applyMockupToPage,
   editPageAsMockup,
-  type LivePageWriter,
   type MockupName,
   type MockupNode,
   mockupNameSchema,
@@ -26,10 +21,10 @@ import {
   destroyFixture,
   expectOk,
   type Fixture,
+  useBuilderInterface,
 } from "./harness";
+import { PAGE, PAGE_FILE as FILE } from "./helpers/board-page";
 
-const PAGE = "/shop/board";
-const FILE = "board/page.ts";
 const OP_TIMEOUT = 60_000;
 const WIDGET = 'CustomComponent(  "SalesWidget"  )';
 const LEGACY = 'CustomComponent(  "LegacyMap"  )';
@@ -42,14 +37,6 @@ const IMPORTS = [
   'import { CustomComponent } from "@antelopejs/interface-dms/base/custom";',
   "@RegisterPage(",
 ].join("\n");
-
-const BUILDER: LivePageWriter = {
-  listPages: () => ListPages(),
-  listCategories: () => ListCategories(),
-  pageStructure: (ref) => GetPageStructure(ref),
-  resourceStructure: (ref) => GetResourceStructure(ref),
-  setPageBlocks: (ref, draft, opts) => SetPageBlocks(ref, draft, opts),
-};
 
 let app: Fixture;
 let mockups: string;
@@ -110,7 +97,7 @@ async function convertEdited(
       .replace(/static seed = KpiCard\([^;]*\);/, statics.join("\n  "))
       .replace("@RegisterPage(", IMPORTS),
   );
-  const opened = await editPageAsMockup(mockups, { pageRef: ref }, {}, BUILDER);
+  const opened = await editPageAsMockup(mockups, { pageRef: ref });
   if (!opened.ok)
     throw new Error(`no mockup of ${ref}: ${JSON.stringify(opened)}`);
   const mockup = mockupNameSchema.parse(opened.mockup);
@@ -126,10 +113,12 @@ function childOf(node: MockupNode | undefined, id: string): MockupNode {
 }
 
 function apply(converted: Converted) {
-  return applyMockupToPage(mockups, converted.mockup, converted.page, BUILDER);
+  return applyMockupToPage(mockups, converted.mockup, converted.page);
 }
 
 describe("[unit] mockup apply against the builder", () => {
+  useBuilderInterface();
+
   before(async function () {
     this.timeout(120_000);
     app = createFixture();
@@ -165,12 +154,7 @@ describe("[unit] mockup apply against the builder", () => {
 
   it("writes an option edit and a reorder exactly there, keeping each custom component byte for byte (fails an apply that rewrites what it could keep)", async function () {
     this.timeout(OP_TIMEOUT);
-    const opened = await editPageAsMockup(
-      mockups,
-      { pageRef: PAGE },
-      {},
-      BUILDER,
-    );
+    const opened = await editPageAsMockup(mockups, { pageRef: PAGE });
     expect(opened).to.deep.include({
       ok: true,
       outcome: "created",
@@ -184,7 +168,7 @@ describe("[unit] mockup apply against the builder", () => {
     });
     const before = app.read(FILE);
 
-    const answer = await applyMockupToPage(mockups, MOCKUP, SPEC_PAGE, BUILDER);
+    const answer = await applyMockupToPage(mockups, MOCKUP, SPEC_PAGE);
 
     expect(answer).to.deep.include({
       ok: true,
@@ -219,7 +203,7 @@ describe("[unit] mockup apply against the builder", () => {
     this.timeout(OP_TIMEOUT);
     const before = app.read(FILE);
 
-    const answer = await applyMockupToPage(mockups, MOCKUP, SPEC_PAGE, BUILDER);
+    const answer = await applyMockupToPage(mockups, MOCKUP, SPEC_PAGE);
 
     expect(answer).to.deep.include({ ok: true, wiring: [] });
     expect(app.read(FILE)).to.equal(before);
@@ -231,7 +215,7 @@ describe("[unit] mockup apply against the builder", () => {
       spec.pages[0].title = "Sales board";
     });
 
-    const answer = await applyMockupToPage(mockups, MOCKUP, SPEC_PAGE, BUILDER);
+    const answer = await applyMockupToPage(mockups, MOCKUP, SPEC_PAGE);
 
     expect(answer).to.deep.include({
       ok: true,
@@ -249,7 +233,7 @@ describe("[unit] mockup apply against the builder", () => {
       spec.pages[0].title = "Revenue board";
     });
 
-    await applyMockupToPage(mockups, MOCKUP, SPEC_PAGE, BUILDER);
+    await applyMockupToPage(mockups, MOCKUP, SPEC_PAGE);
 
     const file = join(mockups, MOCKUP, "spec.json");
     const spec = specSchema.parse(JSON.parse(await readFile(file, "utf8")));
@@ -258,6 +242,8 @@ describe("[unit] mockup apply against the builder", () => {
 });
 
 describe("[unit] mockup apply against the builder: blocks a mockup moved, added or named", () => {
+  useBuilderInterface();
+
   before(async function () {
     this.timeout(120_000);
     app = createFixture();

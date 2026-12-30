@@ -1,65 +1,32 @@
-import { createHash } from "node:crypto";
 import { expect } from "chai";
-import type {
-  BuilderError,
-  DesignUpdate,
-  OpResult,
-} from "@antelopejs/interface-dms-builder";
+import type { DesignUpdate } from "@antelopejs/interface-dms-builder";
 import { GetDesign, UpdateDesign } from "../../../implementations/dms-builder";
 import { expectOk } from "./harness";
 import {
-  createDesignFixture,
   designFileNames,
-  destroyDesignFixture,
-  OP_TIMEOUT,
   readDesignFile,
   readDesignJson,
+  useDesignFixture,
   writeDesignFile,
 } from "./helpers/design-harness";
 import {
   OTHER_PNG,
+  ownedLogoName,
   PNG_LOGO,
   SVG_LOGO,
   upload,
 } from "./helpers/design-logos-harness";
+import { errorOf, pointersOf } from "./helpers/refusal";
 
 const UNSAFE_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script><rect width="8" height="8"/></svg>';
-
-function ownedName(
-  slot: string,
-  mode: string,
-  bytes: Buffer,
-  extension: string,
-): string {
-  const hash = createHash("sha256").update(bytes).digest("hex").slice(0, 8);
-  return `${slot}-${mode}-${hash}.${extension}`;
-}
-
-function errorOf<T>(result: OpResult<T>): BuilderError | undefined {
-  return result.ok ? undefined : result.error;
-}
-
-function pointersOf<T>(result: OpResult<T>): string[] {
-  return !result.ok && result.error.code === "invalid_config"
-    ? result.error.issues.map((issue) => issue.pointer)
-    : [];
-}
 
 function withLogos(change: Omit<DesignUpdate, "action">): DesignUpdate {
   return { action: "Put the client's logo", ...change };
 }
 
 describe("logos a design update writes", function () {
-  this.timeout(OP_TIMEOUT);
-
-  beforeEach(() => {
-    createDesignFixture();
-  });
-
-  afterEach(() => {
-    destroyDesignFixture();
-  });
+  useDesignFixture(this);
 
   it("writes an uploaded logo into design/brand/ under its content's name, and sets it in theme.json", async () => {
     expectOk(
@@ -70,7 +37,7 @@ describe("logos a design update writes", function () {
       ),
       "UpdateDesign",
     );
-    const name = ownedName("email", "light", PNG_LOGO, "png");
+    const name = ownedLogoName("email", "light", PNG_LOGO);
     expect(designFileNames("brand")).to.deep.equal([name]);
     expect(readDesignJson("theme.json")).to.deep.equal({
       brand: { logo: { email: { light: `brand/${name}` } } },
@@ -114,7 +81,7 @@ describe("logos a design update writes", function () {
       "UpdateDesign",
     );
     expect(designFileNames("brand")).to.deep.equal([
-      ownedName("email", "light", OTHER_PNG, "png"),
+      ownedLogoName("email", "light", OTHER_PNG),
     ]);
     expectOk(
       await UpdateDesign(withLogos({ theme: { brand: { logo: null } } })),

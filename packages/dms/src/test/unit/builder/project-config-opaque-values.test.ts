@@ -8,8 +8,8 @@ import {
   destroyFixture,
   expectOk,
   type Fixture,
+  readConfig,
 } from "./harness";
-import { projectFile } from "./helpers/project-files";
 import { refusalOf } from "./helpers/refusal";
 
 const OP_TIMEOUT = 120_000;
@@ -40,10 +40,6 @@ function writeConfig(config: string): string {
   const text = configWith(config);
   fs.writeFileSync(path.join(app.root, "antelope.config.ts"), text);
   return text;
-}
-
-function readConfig(): string {
-  return projectFile(app.root, "antelope.config.ts");
 }
 
 describe("writing an object where the configuration holds a value the builder cannot merge, such as the `config.externalConnections.<id>.access` map of dms-database, whose connections it cannot see and would lose by writing the map again", function () {

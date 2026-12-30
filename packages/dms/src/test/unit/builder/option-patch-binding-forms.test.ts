@@ -1,19 +1,13 @@
 import { expect } from "chai";
+import { ConfigurePage } from "../../../implementations/dms-builder";
 import {
-  ConfigurePage,
-  CreateCategory,
-  CreatePage,
-} from "../../../implementations/dms-builder";
-import {
-  createFixture,
   destroyFixture,
   expectOk,
   type Fixture,
   type FixtureOptions,
 } from "./harness";
+import { createBoardFixture, PAGE, PAGE_FILE } from "./helpers/board-page";
 
-const PAGE = "/shop/board";
-const PAGE_FILE = "board/page.ts";
 const LABELS_FILE = "board/labels.ts";
 const OP_TIMEOUT = 60_000;
 
@@ -44,19 +38,7 @@ async function renameFrom(title: string, binding: string): Promise<string> {
 function withPage(options: FixtureOptions): void {
   before(async function () {
     this.timeout(120_000);
-    app = createFixture(options);
-    expectOk(
-      await CreateCategory({ name: "shop", displayName: "Shop" }),
-      "CreateCategory",
-    );
-    expectOk(
-      await CreatePage({
-        name: "board",
-        displayName: "Board",
-        category: "pages.shop",
-      }),
-      "CreatePage",
-    );
+    app = await createBoardFixture(options);
     emitted = app.read(PAGE_FILE);
     app.write(LABELS_FILE, "export type board = string;\n");
   });

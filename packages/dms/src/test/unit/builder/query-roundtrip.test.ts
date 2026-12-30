@@ -2,8 +2,6 @@ import { expect } from "chai";
 import {
   AddQuery,
   ConfigureQuery,
-  CreateCategory,
-  CreatePage,
   CreateResource,
   GetPageStructure,
   RemoveQuery,
@@ -15,6 +13,8 @@ import {
   expectOk,
   type Fixture,
 } from "./harness";
+import { createShopCategory, createShopPage } from "./helpers/board-page";
+import { queryNamed as findQuery } from "./helpers/query-shop";
 
 const PAGE = "/shop/orders";
 const MODEL_FILE = "order/database.ts";
@@ -30,12 +30,8 @@ async function queries(): Promise<QueryStructure[]> {
   return structure.queries;
 }
 
-async function queryNamed(name: string): Promise<QueryStructure> {
-  const found = (await queries()).find((query) => query.name === name);
-  if (!found) {
-    throw new Error(`no query named ${name} on ${PAGE}`);
-  }
-  return found;
+function queryNamed(name: string): Promise<QueryStructure> {
+  return findQuery(name, PAGE);
 }
 
 function writesAQuery(): void {
@@ -239,10 +235,7 @@ describe("the query engine: emission and read-back are inverse, and a query a hu
   before(async function () {
     this.timeout(120_000);
     app = createFixture();
-    expectOk(
-      await CreateCategory({ name: "shop", displayName: "Shop" }),
-      "CreateCategory",
-    );
+    await createShopCategory();
     expectOk(
       await CreateResource({
         name: "order",
@@ -261,14 +254,7 @@ describe("the query engine: emission and read-back are inverse, and a query a hu
       }),
       "CreateResource",
     );
-    expectOk(
-      await CreatePage({
-        name: "orders",
-        displayName: "Orders",
-        category: "pages.shop",
-      }),
-      "CreatePage",
-    );
+    await createShopPage("orders", "Orders");
   });
 
   after(() => destroyFixture());

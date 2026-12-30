@@ -1,14 +1,12 @@
 import { DESIGN_PRESETS } from "@antelopejs/dms-design";
-import type {
-  DesignDocument,
-  DesignUpdate,
-} from "@antelopejs/interface-dms-builder";
+import type { DesignDocument } from "@antelopejs/interface-dms-builder";
 import { expect } from "chai";
 import { GetDesign, UpdateDesign } from "../../../implementations/dms-builder";
 import { expectOk } from "./harness";
 import {
   createDesignFixture,
   designFileNames,
+  designUpdate as update,
   destroyDesignFixture,
   OP_TIMEOUT,
 } from "./helpers/design-harness";
@@ -22,10 +20,6 @@ import { offContractDesignUpdate } from "./helpers/off-contract";
 const BRAND = { name: "Shop" };
 const VISION = "Warm, artisanal, calm.";
 const REM = { $type: "dimension", $value: { value: 0.3, unit: "rem" } };
-
-function update(change: Omit<DesignUpdate, "action">): DesignUpdate {
-  return { action: "Start from a look", ...change };
-}
 
 function withoutBrand(theme: JsonObject): JsonObject {
   const { brand: _brand, ...rest } = theme;

@@ -1,5 +1,3 @@
-import fs from "node:fs";
-import path from "node:path";
 import { expect } from "chai";
 import {
   GetPageStructure,
@@ -12,6 +10,7 @@ import {
   expectOk,
   type Fixture,
 } from "./harness";
+import { writeHandPage } from "./helpers/board-page";
 import { defined } from "../../helpers/defined";
 
 const OP_TIMEOUT = 60_000;
@@ -58,9 +57,7 @@ describe("a page importing its blocks from subpaths", () => {
   before(async function () {
     this.timeout(120_000);
     app = createFixture();
-    fs.mkdirSync(path.join(app.root, "src", "cockpit"));
-    app.write(PAGE_FILE, PAGE_SOURCE);
-    app.write("index.ts", 'import "./cockpit/page";\n\nexport {};\n');
+    writeHandPage(app, "cockpit", PAGE_SOURCE);
     const page = (await ListPages()).find((entry) =>
       entry.ref.endsWith("cockpit"),
     );

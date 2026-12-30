@@ -1,20 +1,12 @@
 import { expect } from "chai";
 import {
   ConfigurePage,
-  CreateCategory,
-  CreatePage,
   GetPageStructure,
   SetPageBlocks,
 } from "../../../implementations/dms-builder";
-import {
-  createFixture,
-  destroyFixture,
-  expectOk,
-  type Fixture,
-} from "./harness";
+import { destroyFixture, expectOk, type Fixture } from "./harness";
+import { createBoardFixture, PAGE, PAGE_FILE } from "./helpers/board-page";
 
-const PAGE = "/shop/board";
-const PAGE_FILE = "board/page.ts";
 const LABELS_FILE = "board/labels.ts";
 const OP_TIMEOUT = 60_000;
 const RENAMED = "Shop board";
@@ -133,19 +125,9 @@ function replacesTheShorthand(rename: () => Promise<void>): void {
 describe("a page option written as a shorthand (`{ displayName, }`) is replaced by the patch, not kept beside it, as two `displayName` members fail the typecheck every save runs, and a binding the patch leaves unused fails it under `noUnusedLocals`", () => {
   before(async function () {
     this.timeout(120_000);
-    app = createFixture({ compilerOptions: { noUnusedLocals: true } });
-    expectOk(
-      await CreateCategory({ name: "shop", displayName: "Shop" }),
-      "CreateCategory",
-    );
-    expectOk(
-      await CreatePage({
-        name: "board",
-        displayName: "Board",
-        category: "pages.shop",
-      }),
-      "CreatePage",
-    );
+    app = await createBoardFixture({
+      compilerOptions: { noUnusedLocals: true },
+    });
     emitted = app.read(PAGE_FILE);
   });
 

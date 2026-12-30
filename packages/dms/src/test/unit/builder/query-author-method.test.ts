@@ -2,9 +2,6 @@ import { expect } from "chai";
 import {
   AddQuery,
   ConfigureQuery,
-  CreateCategory,
-  CreatePage,
-  CreateResource,
   GetPageStructure,
   RemoveQuery,
   SetPageBlocks,
@@ -17,10 +14,15 @@ import {
   type Fixture,
   snapshotFixture,
 } from "./harness";
+import {
+  createShopCategory,
+  createShopPage,
+  createSimpleResource,
+  PAGE,
+  PAGE_FILE,
+} from "./helpers/board-page";
 
-const PAGE = "/shop/board";
 const MODEL_FILE = "order/database.ts";
-const PAGE_FILE = "board/page.ts";
 const OP_TIMEOUT = 60_000;
 const AUTHOR_METHOD = 'revenue() {\n    return this.table.sum("amount");\n  }';
 
@@ -56,28 +58,12 @@ describe("a model method the author's own code calls: a query that rewrites or d
   before(async function () {
     this.timeout(120_000);
     app = createFixture();
-    expectOk(
-      await CreateCategory({ name: "shop", displayName: "Shop" }),
-      "CreateCategory",
-    );
-    expectOk(
-      await CreateResource({
-        name: "order",
-        fields: [
-          { name: "amount", dataType: { $dataType: "number" } },
-          { name: "status", dataType: { $dataType: "string" } },
-        ],
-      }),
-      "CreateResource",
-    );
-    expectOk(
-      await CreatePage({
-        name: "board",
-        displayName: "Board",
-        category: "pages.shop",
-      }),
-      "CreatePage",
-    );
+    await createShopCategory();
+    await createSimpleResource("order", [
+      ["amount", "number"],
+      ["status", "string"],
+    ]);
+    await createShopPage();
     writeAuthorCode();
     snapshotFixture();
   });
@@ -163,27 +149,11 @@ describe("a query that moves to another resource", () => {
   before(async function () {
     this.timeout(120_000);
     app = createFixture();
-    expectOk(
-      await CreateCategory({ name: "shop", displayName: "Shop" }),
-      "CreateCategory",
-    );
+    await createShopCategory();
     for (const name of ["refund", "order"]) {
-      expectOk(
-        await CreateResource({
-          name,
-          fields: [{ name: "amount", dataType: { $dataType: "number" } }],
-        }),
-        "CreateResource",
-      );
+      await createSimpleResource(name, [["amount", "number"]]);
     }
-    expectOk(
-      await CreatePage({
-        name: "board",
-        displayName: "Board",
-        category: "pages.shop",
-      }),
-      "CreatePage",
-    );
+    await createShopPage();
     writeAuthorCode();
   });
 

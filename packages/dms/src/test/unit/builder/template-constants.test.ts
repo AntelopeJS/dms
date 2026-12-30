@@ -1,31 +1,27 @@
 import { expect } from "chai";
-import type { BlockDraft, BlockNode } from "@antelopejs/interface-dms-builder";
+import type { BlockDraft } from "@antelopejs/interface-dms-builder";
 import {
-  CreateCategory,
-  CreatePage,
   GetPageStructure,
   SetPageBlocks,
 } from "../../../implementations/dms-builder";
+import { destroyFixture, expectOk, type Fixture } from "./harness";
 import {
-  createFixture,
-  destroyFixture,
-  expectOk,
-  type Fixture,
-} from "./harness";
+  createRevenueBoard,
+  handWriteRevenueKpi,
+  PAGE,
+  PAGE_FILE,
+  revenueKpiBlock as revenueKpi,
+  saveRevenueKpi,
+} from "./helpers/board-page";
 
-const PAGE = "/shop/board";
-const PAGE_FILE = "board/page.ts";
 const API_FILE = "shop-api.ts";
 const OP_TIMEOUT = 60_000;
 
 let app: Fixture;
 
-async function revenueKpi(): Promise<BlockNode> {
-  const { blocks } = expectOk(await GetPageStructure(PAGE), "GetPageStructure");
-  const [block] = blocks;
-  expect(block?.name).to.equal("revenueKpi");
-  return block;
-}
+const handWrite = (options: string) => handWriteRevenueKpi(app, options);
+const save = (config: NonNullable<BlockDraft["config"]>) =>
+  saveRevenueKpi(app, config);
 
 function writeApi(shopApi: string): void {
   app.write(
@@ -34,77 +30,24 @@ function writeApi(shopApi: string): void {
   );
 }
 
-/** Write the block's options by hand, the way its author would. */
-function handWrite(options: string): void {
-  const page = app.read(PAGE_FILE);
-  const written = page.replace(
-    /static revenueKpi = KpiCard\([^;]*\);/,
-    `static revenueKpi = KpiCard({ ${options} });`,
-  );
-  expect(written, "the fixture holds the block").to.not.equal(page);
-  app.write(PAGE_FILE, written);
-}
-
-async function save(
-  config: NonNullable<BlockDraft["config"]>,
-): Promise<string> {
-  const { version } = expectOk(
-    await GetPageStructure(PAGE),
-    "GetPageStructure",
-  );
-  expectOk(
-    await SetPageBlocks(
-      PAGE,
-      { blocks: [{ name: "revenueKpi", type: "KpiCard", config }] },
-      { expectedVersion: version },
-    ),
-    "SetPageBlocks",
-  );
-  return app.read(PAGE_FILE);
-}
-
 /** A board page holding the constants the tests read, in a fresh app. */
 async function createBoard(this: Mocha.Context): Promise<void> {
   this.timeout(120_000);
-  app = createFixture();
-  writeApi("/api/shop");
-  expectOk(
-    await CreateCategory({ name: "shop", displayName: "Shop" }),
-    "CreateCategory",
+  app = await createRevenueBoard(
+    [
+      'import ShopDefault, { SHOP_API } from "../shop-api";',
+      "",
+      'const STATS = "stats";',
+      "const LIMIT = 20;",
+      "const BASE = `${SHOP_API}/v1`;",
+      'let live = "live";',
+      "",
+    ],
+    (fixture) => {
+      app = fixture;
+      writeApi("/api/shop");
+    },
   );
-  expectOk(
-    await CreatePage({
-      name: "board",
-      displayName: "Board",
-      category: "pages.shop",
-    }),
-    "CreatePage",
-  );
-  expectOk(
-    await SetPageBlocks(PAGE, {
-      blocks: [
-        { name: "revenueKpi", type: "KpiCard", config: { title: "Revenue" } },
-      ],
-    }),
-    "SetPageBlocks",
-  );
-  const page = app
-    .read(PAGE_FILE)
-    .replace(
-      "@RegisterPage(",
-      [
-        'import ShopDefault, { SHOP_API } from "../shop-api";',
-        "",
-        'const STATS = "stats";',
-        "const LIMIT = 20;",
-        "const BASE = `${SHOP_API}/v1`;",
-        'let live = "live";',
-        "",
-        "@RegisterPage(",
-      ].join("\n"),
-    );
-  expect(page, "the fixture holds the constants").to.contain("const STATS");
-  app.write(PAGE_FILE, page);
 }
 
 describe("a block option built as a template of constants, `${API}/stats` for a route or topic, is as fixed as a literal: the builder reads the string it builds and keeps the template while that string is unchanged", () => {

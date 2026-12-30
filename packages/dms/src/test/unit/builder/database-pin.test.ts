@@ -1,16 +1,16 @@
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { expect } from "chai";
-import { setBuilderConfig } from "../../../config";
 import {
   databasePins,
   ownModuleId,
 } from "../../../implementations/dms-builder/engine";
-
-const DATABASE_INTERFACE = "@antelopejs/interface-database";
-
-type Lookup = NonNullable<Parameters<typeof databasePins>[0]>;
+import {
+  BOTH_DATABASES as BOTH,
+  DATABASE as DATABASE_INTERFACE,
+  databaseConnectionsOf as connections,
+} from "./helpers/database-connection-fixture";
+import { useTempBuilderProject } from "./helpers/project-files";
 
 function config(dmsEntry: string, driverPriority = "-1", others = ""): string {
   return `import { defineConfig } from "@antelopejs/interface-core/config";
@@ -33,20 +33,6 @@ ${others}
 const DMS_SOURCE = `source: { type: "local", path: "../dms" }`;
 const LOCAL_APP = `    app: { source: { type: "local", path: "." } },`;
 
-/** A lookup answering each module's connections to `interface-database` by the providers it lists. */
-function connections(providersOf: Map<string, string[]>): Lookup {
-  return (moduleId, interfaceId) =>
-    interfaceId !== DATABASE_INTERFACE
-      ? []
-      : (providersOf.get(moduleId) ?? []).map((provider, index) => ({
-          path: `${provider}.js`,
-          provider,
-          selected: index === 0,
-        }));
-}
-
-const BOTH = ["builder-db-erp", "mongodb"];
-
 const PROJECT = connections(
   new Map([
     [ownModuleId(), BOTH],
@@ -56,10 +42,10 @@ const PROJECT = connections(
   ]),
 );
 
-let root: string;
+let rootOf: () => string;
 
 function writeConfig(text: string): void {
-  fs.writeFileSync(path.join(root, "antelope.config.ts"), text);
+  fs.writeFileSync(path.join(rootOf(), "antelope.config.ts"), text);
 }
 
 const wiringWith = (module: string) =>
@@ -323,15 +309,7 @@ function unwritableEntryCases() {
 }
 
 describe("the database pins of the modules that import interface-database: a tables module pins it to its own database and its importers receive that pin, so each is pinned to the project's default database or reached with two bindings", () => {
-  before(() => {
-    root = fs.mkdtempSync(path.join(os.tmpdir(), "dms-builder-database-pin-"));
-    setBuilderConfig({ projectRoot: root });
-  });
-
-  after(() => {
-    setBuilderConfig(undefined);
-    fs.rmSync(root, { recursive: true, force: true });
-  });
+  rootOf = useTempBuilderProject();
 
   priorityAndOverrideCases();
   moduleWiringCases();

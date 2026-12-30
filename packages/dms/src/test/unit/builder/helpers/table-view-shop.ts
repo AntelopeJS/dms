@@ -8,6 +8,7 @@ import type {
   TableViewSettings,
 } from "@antelopejs/interface-dms-builder";
 import {
+  ConfigureBlock,
   ConfigureTableView,
   GetResourceStructure,
   ListPages,
@@ -15,22 +16,19 @@ import {
   MapResources,
 } from "../../../../implementations/dms-builder";
 import {
-  setCatalogConnectionsForTests,
-  setModuleReloadForTests,
   getWritableProject,
   invalidateResourceIndex,
   invalidateSourceIndex,
 } from "../../../../implementations/dms-builder/engine";
 import {
   createFixture,
-  destroyFixture,
   expectOk,
   type Fixture,
   snapshotFixture,
 } from "../harness";
-import { MODULE } from "../mapped-database";
-import { reloadedAtOnce } from "../reload-stub";
+import { MODULE, OP_TIMEOUT } from "../mapped-database";
 import { fileText } from "./file-text";
+import { connectCatalog, removeCatalog } from "./mapped-catalog";
 import { Column, Relation, STATUS } from "./shop-orders";
 import { defined } from "../../../helpers/defined";
 
@@ -84,26 +82,25 @@ const DESCRIPTIONS = [
 ];
 /** The shop connection the specs map, answering from the descriptions above. */
 export function installShopCatalog(): void {
-  setCatalogConnectionsForTests({
-    shop: {
-      async ListRelations() {
-        return DESCRIPTIONS;
-      },
-      async DescribeRelations(relations: string[]) {
-        return DESCRIPTIONS.filter((description) =>
-          relations.includes(`${description.schema}.${description.name}`),
-        );
-      },
-    },
-  });
-  setModuleReloadForTests(reloadedAtOnce);
+  connectCatalog(DESCRIPTIONS);
 }
 
 export function removeShopCatalog(): void {
-  setCatalogConnectionsForTests();
-  setModuleReloadForTests();
-  destroyFixture();
+  removeCatalog();
   mapped = false;
+}
+
+/** Registers the shop catalog, per-test app hook and teardown for a suite. */
+export function useShopCatalog(
+  suite: Mocha.Suite,
+  setup: () => Fixture | Promise<Fixture> = freshApp,
+): void {
+  suite.timeout(OP_TIMEOUT);
+  before(installShopCatalog);
+  beforeEach(async () => {
+    await setup();
+  });
+  after(removeShopCatalog);
 }
 
 export function ordersInput(
@@ -205,17 +202,32 @@ export async function configure(settings: TableViewSettings) {
   return result.ok ? result : { changes: [], warnings: undefined };
 }
 
+/** Patches the orders TableView block and asserts the write succeeded. */
+export async function setOnTable(
+  patch: Parameters<typeof ConfigureBlock>[1],
+): Promise<void> {
+  expectOk(
+    await ConfigureBlock(`${(await ordersPage()).ref}#table`, patch),
+    "ConfigureBlock",
+  );
+}
+
+/** The ref of the mapped orders resource. */
+export async function ordersRef(): Promise<string> {
+  const orders = (await ListResources()).find(
+    (resource) => resource.tableName === "orders",
+  );
+  expect(orders, "the orders resource").to.not.equal(undefined);
+  return defined(orders).ref;
+}
+
 /** Whether the orders controller lets the TableView filter or sort on a column. */
 export async function ordersFlag(
   column: string,
   flag: "filterable" | "sortable",
 ): Promise<boolean | undefined> {
-  const orders = (await ListResources()).find(
-    (resource) => resource.tableName === "orders",
-  );
-  expect(orders, "the orders resource").to.not.equal(undefined);
   const structure = expectOk(
-    await GetResourceStructure(defined(orders).ref),
+    await GetResourceStructure(await ordersRef()),
     "GetResourceStructure",
   );
   return structure.fields.find((field) => field.name === column)?.[flag];

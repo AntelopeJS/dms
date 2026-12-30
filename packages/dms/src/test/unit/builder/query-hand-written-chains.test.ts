@@ -4,23 +4,20 @@ import {
   ConfigureQuery,
   SetPageBlocks,
 } from "../../../implementations/dms-builder";
-import { destroyFixture, expectOk, type Fixture } from "./harness";
+import { expectOk, type Fixture } from "./harness";
 import {
   editByHand,
   MODEL_FILE,
   PAGE,
   queryAsRead,
   queryShop,
-  snapshotQueryShop,
+  useQueryShop,
 } from "./helpers/query-shop";
 
 let app: Fixture;
 
 describe("a chain a developer wrote that a template cannot express: read as the nearest thing one can, a save that does not touch the calculation changes it or is refused", () => {
-  before(async function () {
-    this.timeout(120_000);
-    await snapshotQueryShop();
-  });
+  useQueryShop();
 
   beforeEach(async function () {
     this.timeout(60_000);
@@ -34,8 +31,6 @@ describe("a chain a developer wrote that a template cannot express: read as the 
       "AddQuery",
     );
   });
-
-  after(() => destroyFixture());
 
   it("leaves a date written as year, month and day alone", async function () {
     this.timeout(60_000);

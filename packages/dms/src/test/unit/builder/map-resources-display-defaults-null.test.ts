@@ -17,6 +17,7 @@ import {
 import {
   handEditedTabs,
   ITEMS_FROM_STATUS,
+  NULL_DISPLAY_FIELDS,
   ordersInput,
   pageText,
   TABS_FROM_STATUS,
@@ -34,11 +35,7 @@ describe("mapping with the display and the tabs left out", function () {
     expectOk(
       await MapResources(
         bareInput({
-          fields: [
-            { column: "reference" },
-            { column: "status", filterable: true, display: null },
-            { column: "total", display: null },
-          ],
+          fields: NULL_DISPLAY_FIELDS,
         }),
       ),
       "MapResources",
@@ -54,11 +51,7 @@ describe("mapping with the display and the tabs left out", function () {
     expectOk(
       await MapResources(
         ordersInput({
-          fields: [
-            { column: "reference" },
-            { column: "status", filterable: true, display: null },
-            { column: "total", display: null },
-          ],
+          fields: NULL_DISPLAY_FIELDS,
           tabs: undefined,
         }),
       ),
@@ -124,9 +117,9 @@ describe("mapping with the display and the tabs left out", function () {
       'new DefaultDataTypes.PriceType({ unit: "major" })',
     );
     expect(orders).to.not.include("SelectType");
-    expect(JSON.stringify(mapped.ok && mapped.warnings)).to.include(
-      "shop.orders",
-    );
+    const warnings = JSON.stringify(mapped.ok && mapped.warnings);
+    expect(warnings).to.include("shop.orders");
+    expect(warnings).to.include("no text column was proposed a badge");
   });
 
   it("takes the badge from the last analysis of the connection when the profile cannot be read at map time", async () => {

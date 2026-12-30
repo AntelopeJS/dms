@@ -1,10 +1,8 @@
-import fs from "node:fs";
-import net from "node:net";
-import path from "node:path";
 import { randomBytes } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 import { expect } from "chai";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
-import { z } from "zod";
 import {
   ConfigureProject,
   GetDatabaseConnection,
@@ -27,7 +25,8 @@ import {
   expectOk,
   type Fixture,
 } from "./harness";
-import { gitInit } from "./helpers/processes";
+import { createGitEnvFixture } from "./helpers/database-connection-fixture";
+import { tcpRecorder } from "./helpers/database-servers";
 import { projectFile } from "./helpers/project-files";
 
 const OP_TIMEOUT = 60_000;
@@ -37,22 +36,8 @@ const VARIABLE = "ERP_DATABASE_URL";
 const URL = "postgres://reader:secret@db.example:5432/erp";
 
 /** A local server that counts the connections made to it. */
-async function listen(): Promise<{
-  port: number;
-  connections: () => number;
-  close: () => Promise<void>;
-}> {
-  let count = 0;
-  const server = net.createServer((socket) => {
-    count += 1;
-    socket.destroy();
-  });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  return {
-    port: z.object({ port: z.number() }).parse(server.address()).port,
-    connections: () => count,
-    close: () => new Promise((resolve) => server.close(() => resolve())),
-  };
+function listen() {
+  return tcpRecorder((socket) => socket.destroy());
 }
 
 async function settled(): Promise<void> {
@@ -250,9 +235,7 @@ describe("connecting a database to the project (fails on a ConfigureProject that
   }
 
   beforeEach(() => {
-    app = createFixture({ modules: ["erp-tables"] });
-    gitInit(app.root);
-    fs.writeFileSync(path.join(app.root, ".gitignore"), ".env\n");
+    app = createGitEnvFixture(["erp-tables"]);
   });
 
   afterEach(destroyFixture);

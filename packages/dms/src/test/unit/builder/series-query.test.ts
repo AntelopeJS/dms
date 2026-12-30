@@ -1,25 +1,22 @@
 import { expect } from "chai";
 import {
   AddQuery,
-  CreateCategory,
-  CreatePage,
   ConfigureQuery,
-  CreateResource,
   GetPageStructure,
   ListQueryTemplates,
   RemoveQuery,
 } from "../../../implementations/dms-builder";
+import { expectOk, type Fixture } from "./harness";
 import {
-  createFixture,
-  destroyFixture,
-  expectOk,
-  type Fixture,
-} from "./harness";
+  MODEL_FILE,
+  PAGE,
+  PAGE_FILE,
+  queryShop,
+  useQueryShop,
+} from "./helpers/query-shop";
+import { invalidConfigIssues } from "./helpers/refusal";
 import type { AddQueryInput } from "@antelopejs/interface-dms-builder";
 
-const PAGE = "/shop/dashboard";
-const MODEL_FILE = "order/database.ts";
-const PAGE_FILE = "dashboard/page.ts";
 const OP_TIMEOUT = 60_000;
 
 let app: Fixture;
@@ -186,13 +183,7 @@ function refusesUncomputableSeries(): void {
         template: "series",
         params,
       });
-      expect(result.ok, `${name} should be refused`).to.equal(false);
-      if (result.ok || result.error.code !== "invalid_config") {
-        throw new Error(
-          `expected invalid_config, got ${JSON.stringify(result)}`,
-        );
-      }
-      return (result.error.issues ?? []).map((issue) => issue.pointer);
+      return invalidConfigIssues(result).map((issue) => issue.pointer);
     }
 
     it("a period bucket on a field that is not a date", async function () {
@@ -252,47 +243,11 @@ function refusesUncomputableSeries(): void {
 }
 
 describe("a series query, the reference journey's calculation written into a real project: a measure per month, filtered, generated from parameters rather than from a route someone had to write", () => {
-  before(async function () {
-    this.timeout(120_000);
-    app = createFixture();
-    expectOk(
-      await CreateCategory({ name: "shop", displayName: "Shop" }),
-      "CreateCategory",
-    );
-    expectOk(
-      await CreateResource({
-        name: "order",
-        fields: [
-          {
-            name: "amount",
-            label: "Amount",
-            dataType: { $dataType: "number" },
-          },
-          {
-            name: "status",
-            label: "Status",
-            dataType: { $dataType: "string" },
-          },
-          {
-            name: "createdAt",
-            label: "Created",
-            dataType: { $dataType: "date" },
-          },
-        ],
-      }),
-      "CreateResource",
-    );
-    expectOk(
-      await CreatePage({
-        name: "dashboard",
-        displayName: "Dashboard",
-        category: "pages.shop",
-      }),
-      "CreatePage",
-    );
-  });
+  useQueryShop();
 
-  after(() => destroyFixture());
+  before(() => {
+    app = queryShop();
+  });
 
   writesSeriesQueries();
   readsBackAndEditsSeriesQueries();

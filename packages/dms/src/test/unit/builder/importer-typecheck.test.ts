@@ -1,22 +1,16 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect } from "chai";
-import type { OpResult } from "@antelopejs/interface-dms-builder";
+import { RemoveBlock } from "../../../implementations/dms-builder";
+import { destroyFixture, expectOk, type Fixture } from "./harness";
 import {
-  AddBlock,
-  CreateCategory,
-  CreatePage,
-  RemoveBlock,
-} from "../../../implementations/dms-builder";
-import {
-  createFixture,
-  destroyFixture,
-  expectOk,
-  type Fixture,
-} from "./harness";
+  addBannerBlock,
+  createBoardFixture,
+  failedFiles,
+  PAGE,
+  PAGE_FILE,
+} from "./helpers/board-page";
 
-const PAGE = "/shop/board";
-const PAGE_FILE = "board/page.ts";
 const OP_TIMEOUT = 60_000;
 
 let app: Fixture;
@@ -39,57 +33,36 @@ function source(relativePath: string): string {
   return path.join(app.root, "src", relativePath);
 }
 
-/** A dependency whose entry re-exports the tone another of its files declares. */
-function installTone(tone: string): void {
-  const root = path.join(app.root, "node_modules", "fixture-tone");
+function installPackage(name: string, files: Record<string, string>): void {
+  const root = path.join(app.root, "node_modules", name);
   fs.mkdirSync(root, { recursive: true });
   fs.writeFileSync(
     path.join(root, "package.json"),
-    JSON.stringify({ name: "fixture-tone", types: "index.d.ts" }),
+    JSON.stringify({ name, types: "index.d.ts" }),
   );
-  fs.writeFileSync(
-    path.join(root, "index.d.ts"),
-    `export { tone } from "./tone";\n`,
-  );
-  fs.writeFileSync(
-    path.join(root, "tone.d.ts"),
-    `export declare const tone: "${tone}";\n`,
-  );
+  for (const [relative, content] of Object.entries(files)) {
+    const file = path.join(root, relative);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, content);
+  }
 }
 
-function failedFiles(result: OpResult<unknown>): string[] {
-  return !result.ok && result.error.code === "typecheck_failed"
-    ? result.error.diagnostics.map((diagnostic) =>
-        path.normalize(diagnostic.file),
-      )
-    : [];
+/** A dependency whose entry re-exports the tone another of its files declares. */
+function installTone(tone: string): void {
+  installPackage("fixture-tone", {
+    "index.d.ts": `export { tone } from "./tone";\n`,
+    "tone.d.ts": `export declare const tone: "${tone}";\n`,
+  });
 }
 
 async function addBanner() {
   banners += 1;
-  return AddBlock({
-    page: PAGE,
-    name: `banner${banners}`,
-    type: "Banner",
-    config: { title: `Banner ${banners}` },
-  });
+  return addBannerBlock(`banner${banners}`);
 }
 
 /** An app with one page holding one banner, saved once. */
 async function createBoard(): Promise<void> {
-  app = createFixture();
-  expectOk(
-    await CreateCategory({ name: "shop", displayName: "Shop" }),
-    "CreateCategory",
-  );
-  expectOk(
-    await CreatePage({
-      name: "board",
-      displayName: "Board",
-      category: "pages.shop",
-    }),
-    "CreatePage",
-  );
+  app = await createBoardFixture();
   expectOk(await addBanner(), "AddBlock");
   pageClass = /export class (\w+)/.exec(app.read(PAGE_FILE))?.[1];
 }
@@ -99,15 +72,17 @@ function removeWritten(): void {
   written = [];
 }
 
-describe("[unit] a save after a clean typecheck checks only what it could have broken, and still fails on a file it did not write that a full check fails on", () => {
+function useBoardSuite(): void {
   before(async function () {
     this.timeout(120_000);
     await createBoard();
   });
-
   afterEach(removeWritten);
+  after(destroyFixture);
+}
 
-  after(() => destroyFixture());
+describe("[unit] a save after a clean typecheck checks only what it could have broken, and still fails on a file it did not write that a full check fails on", () => {
+  useBoardSuite();
 
   it("fails on the importer of an importer and leaves the page as it was", async function () {
     this.timeout(OP_TIMEOUT);
@@ -242,51 +217,27 @@ function linkWorkspace(name: string, tone?: string): void {
 
 /** A dependency named `<linked>-wrapper` that re-exports the tone of a linked workspace package. */
 function installWrapper(linked: string): void {
-  const root = path.join(app.root, "node_modules", `${linked}-wrapper`);
-  fs.mkdirSync(root, { recursive: true });
-  fs.writeFileSync(
-    path.join(root, "package.json"),
-    JSON.stringify({ name: `${linked}-wrapper`, types: "index.d.ts" }),
-  );
-  fs.writeFileSync(
-    path.join(root, "index.d.ts"),
-    `export { tone } from "${linked}";\n`,
-  );
+  installPackage(`${linked}-wrapper`, {
+    "index.d.ts": `export { tone } from "${linked}";\n`,
+  });
 }
 
 /** A dependency whose entry re-exports a shade from its `shade` folder, or from a `shade.d.ts` beside it once one is added. */
 function installShade(added?: string): void {
-  const root = path.join(app.root, "node_modules", "fixture-shade");
-  fs.mkdirSync(path.join(root, "shade"), { recursive: true });
-  fs.writeFileSync(
-    path.join(root, "package.json"),
-    JSON.stringify({ name: "fixture-shade", types: "index.d.ts" }),
+  const base = {
+    "index.d.ts": `export { shade } from "./shade";\n`,
+    "shade/index.d.ts": `export declare const shade: "draft";\n`,
+  };
+  installPackage(
+    "fixture-shade",
+    added
+      ? { ...base, "shade.d.ts": `export declare const shade: "${added}";\n` }
+      : base,
   );
-  fs.writeFileSync(
-    path.join(root, "index.d.ts"),
-    `export { shade } from "./shade";\n`,
-  );
-  fs.writeFileSync(
-    path.join(root, "shade", "index.d.ts"),
-    `export declare const shade: "draft";\n`,
-  );
-  if (added) {
-    fs.writeFileSync(
-      path.join(root, "shade.d.ts"),
-      `export declare const shade: "${added}";\n`,
-    );
-  }
 }
 
 describe("[unit] a save after a file outside the app changed how the app resolves: a linked package's files are read where the link points, outside `node_modules`, and the app may reach them only through a dependency", () => {
-  before(async function () {
-    this.timeout(120_000);
-    await createBoard();
-  });
-
-  afterEach(removeWritten);
-
-  after(() => destroyFixture());
+  useBoardSuite();
 
   it("fails on the app's importer of a dependency re-exporting a linked package that changed", async function () {
     this.timeout(OP_TIMEOUT);
@@ -358,14 +309,7 @@ describe("[unit] a save after a file outside the app changed how the app resolve
 const augmentation = `export {};\n\ndeclare module "./augmented" {\n  interface Target {\n    b: number;\n  }\n}\n`;
 
 describe("[unit] a save after a file another reads without importing it changed: a file that augments a module or declares a global is read by files that do not import it, so a change on one side checks the other", () => {
-  before(async function () {
-    this.timeout(120_000);
-    await createBoard();
-  });
-
-  afterEach(removeWritten);
-
-  after(() => destroyFixture());
+  useBoardSuite();
 
   it("fails on the augmentation of a module edited outside the builder", async function () {
     this.timeout(OP_TIMEOUT);

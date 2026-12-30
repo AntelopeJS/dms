@@ -7,8 +7,8 @@ import {
   destroyFixture,
   expectOk,
   type Fixture,
+  readConfig,
 } from "./harness";
-import { projectFile } from "./helpers/project-files";
 
 const OP_TIMEOUT = 120_000;
 const DATABASE = "@antelopejs/interface-database";
@@ -41,10 +41,6 @@ function writeConfig(entry: string): void {
     path.join(app.root, "antelope.config.ts"),
     configWith(entry),
   );
-}
-
-function readConfig(): string {
-  return projectFile(app.root, "antelope.config.ts");
 }
 
 describe("registering a connection with dms-database joins the connections it holds (fails on a plain pin written after a named connection, which a plain import then misses, or a replaced connections map)", function () {

@@ -278,6 +278,14 @@ function bytes(value: AnalysisSummary | RedactedAnalysis): number {
   return Buffer.byteLength(JSON.stringify(value));
 }
 
+function summarisedWith(
+  overrides: Partial<typeof PROPOSAL>,
+): AnalysisSummary["proposal"] {
+  return summariseAnalysis(
+    redactAnalysis({ ...STATE, proposal: { ...PROPOSAL, ...overrides } }),
+  ).proposal;
+}
+
 describe("[unit] builder_analyse_database: the compact answer", () => {
   const summary = summariseAnalysis(STATE);
   const proposal = summary.proposal;
@@ -334,12 +342,7 @@ describe("[unit] builder_analyse_database: the compact answer", () => {
 
   it("tells the agent to offer the existing pages or a new mockup once every relation is mapped", () => {
     const left = (mapped: string[]) =>
-      summariseAnalysis(
-        redactAnalysis({
-          ...STATE,
-          proposal: { ...PROPOSAL, resources: [], open: [], mapped },
-        }),
-      ).proposal;
+      summarisedWith({ resources: [], open: [], mapped });
 
     const allMapped = left(["erp.customers", "erp.orders"]);
     expect(allMapped?.mapped).to.deep.equal(["erp.customers", "erp.orders"]);
@@ -408,7 +411,7 @@ describe("[unit] builder_analyse_database: detail of named relations", () => {
     ).to.have.members(asked);
   });
 
-  it("is still smaller than the full answer for every relation at once", () => {
+  it("grows past the compact answer when detail is asked for every relation", () => {
     const every = summariseAnalysis(
       STATE,
       STATE.proposal?.resources.map((resource) => resource.relation),
@@ -424,16 +427,10 @@ describe("[unit] builder_analyse_database: tables grouped past 30", () => {
 
   function compactAnswerOf(relations: string[], asked: string[] = []) {
     if (!PURPOSE) throw new Error("the ERP proposal asks no purpose");
-    return summariseAnalysis(
-      redactAnalysis({
-        ...STATE,
-        proposal: {
-          ...PROPOSAL,
-          resources: relations.map((relation) => ({ ...TEMPLATE, relation })),
-          open: asked.map((relation) => ({ ...PURPOSE, relation })),
-        },
-      }),
-    ).proposal;
+    return summarisedWith({
+      resources: relations.map((relation) => ({ ...TEMPLATE, relation })),
+      open: asked.map((relation) => ({ ...PURPOSE, relation })),
+    });
   }
 
   function named(schema: string, prefix: string, count: number): string[] {

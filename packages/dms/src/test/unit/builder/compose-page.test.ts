@@ -29,6 +29,7 @@ import {
   removeShopCatalog,
 } from "./helpers/table-view-shop";
 import { fileText } from "./helpers/file-text";
+import { invalidConfigIssues } from "./helpers/refusal";
 import { MODULE, OP_TIMEOUT } from "./mapped-database";
 import { defined } from "../../helpers/defined";
 
@@ -243,9 +244,7 @@ function composesANewPage(): void {
         ...overview(),
         blocks: [{ ...block, query: { ...defined(block.query), ...query } }],
       });
-      return !refused.ok && refused.error.code === "invalid_config"
-        ? refused.error.issues.map(({ pointer }) => pointer)
-        : [];
+      return invalidConfigIssues(refused).map(({ pointer }) => pointer);
     };
     expect(await refusalsOf({ name: "not valid" })).to.deep.equal([
       "/blocks/0/query/name",

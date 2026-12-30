@@ -1,9 +1,6 @@
 import { expect } from "chai";
 import { Project, type MethodDeclaration } from "ts-morph";
-import type {
-  QueryParamValue,
-  ResourceFieldStructure,
-} from "@antelopejs/interface-dms-builder";
+import type { QueryParamValue } from "@antelopejs/interface-dms-builder";
 import {
   type CompiledQuery,
   emitPlan,
@@ -15,10 +12,8 @@ import {
   parseModelMethod,
   type QueryParams,
 } from "../../../implementations/dms-builder/engine";
-
-function field(name: string, dataType: string): ResourceFieldStructure {
-  return { name, dataType: { $dataType: dataType } };
-}
+import { PERIOD_BOUNDS as PERIOD } from "../../helpers/builder-orders";
+import { resourceField as field } from "./helpers/query-shop";
 
 const FIELDS = [
   field("status", "string"),
@@ -27,10 +22,6 @@ const FIELDS = [
 ];
 
 const RENTED = { field: "status", op: "eq", value: "rented" };
-const PERIOD = [
-  { field: "createdAt", op: "ge", value: { $param: { name: "from" } } },
-  { field: "createdAt", op: "le", value: { $param: { name: "to" } } },
-];
 
 const RATIO_PARAMS: QueryParams = {
   numerator: { where: [RENTED, ...PERIOD] },
@@ -63,16 +54,24 @@ function chainOf(template: string, params: QueryParams): CompiledChain {
   return emitPlan(found.plan(params, FIELDS), FIELDS);
 }
 
+function parseMethod(
+  source: string,
+  className = "BikeModel",
+  fileName = "database.ts",
+): MethodDeclaration {
+  const file = new Project({ useInMemoryFileSystem: true }).createSourceFile(
+    fileName,
+    `class ${className} {\n${source}\n}`,
+  );
+  return file.getClassOrThrow(className).getMethodOrThrow("utilisation");
+}
+
 /** The model method the builder would write for a chain, parsed as a project would read it. */
 function modelMethod(chain: CompiledChain): MethodDeclaration {
   const parameters = chain.parameters
     .map((parameter) => `${parameter.name}: ${parameter.type}`)
     .join(", ");
-  const file = new Project({ useInMemoryFileSystem: true }).createSourceFile(
-    "database.ts",
-    `class BikeModel {\n  utilisation(${parameters}) ${chain.body}\n}`,
-  );
-  return file.getClassOrThrow("BikeModel").getMethodOrThrow("utilisation");
+  return parseMethod(`  utilisation(${parameters}) ${chain.body}`);
 }
 
 function specOf(
@@ -97,11 +96,7 @@ function routeText(spec: CompiledQuery): string {
 }
 
 function routeMethod(spec: CompiledQuery): MethodDeclaration {
-  const file = new Project({ useInMemoryFileSystem: true }).createSourceFile(
-    "page.ts",
-    `class Page {\n${routeText(spec)}\n}`,
-  );
-  return file.getClassOrThrow("Page").getMethodOrThrow("utilisation");
+  return parseMethod(routeText(spec), "Page", "page.ts");
 }
 
 /** The `$bind` sentinel a parsed filter carries. */
@@ -109,9 +104,9 @@ function bound(name: string): QueryParamValue {
   return { $bind: name };
 }
 
-describe("the model method of a ratio", () => {
-  before(() => registerBuiltinQueryTemplates());
+before(registerBuiltinQueryTemplates);
 
+describe("the model method of a ratio", () => {
   it("is one return of percentOf over a chain per side, importing the helper", () => {
     const chain = chainOf("ratio", {
       numerator: { where: [RENTED] },
@@ -222,30 +217,20 @@ describe("the model method of a ratio", () => {
   });
 
   it("reads back a body its formatter wrapped differently", () => {
-    const file = new Project({ useInMemoryFileSystem: true }).createSourceFile(
-      "database.ts",
-      `class BikeModel {
-  utilisation() {
+    const method = parseMethod(`  utilisation() {
     return percentOf(
       this.table
         .filter((row) => row.key("status").eq("rented"))
         .count(),
       this.table.count(),
     );
-  }
-}`,
-    );
-    const method = file
-      .getClassOrThrow("BikeModel")
-      .getMethodOrThrow("utilisation");
+  }`);
 
     expect(parseModelMethod(method)?.template).to.equal("ratio");
   });
 });
 
 describe("which template reads a model method: the one template that parses it, and no query when two would, so a ratio body that a count, an aggregate or a series also accepted is read as nothing and the page that serves it as opaque", () => {
-  before(() => registerBuiltinQueryTemplates());
-
   for (const { id, params } of TEMPLATE_CASES) {
     it(`reads the ${id} body as ${id} alone`, () => {
       const method = modelMethod(chainOf(id, params));
@@ -261,25 +246,15 @@ describe("which template reads a model method: the one template that parses it, 
   }
 
   it("declines a ratio whose side is not a chain the builder wrote", () => {
-    const file = new Project({ useInMemoryFileSystem: true }).createSourceFile(
-      "database.ts",
-      `class BikeModel {
-  utilisation() {
+    const method = parseMethod(`  utilisation() {
     return percentOf(this.table.count(), this.table.avg("amount"));
-  }
-}`,
-    );
-    const method = file
-      .getClassOrThrow("BikeModel")
-      .getMethodOrThrow("utilisation");
+  }`);
 
     expect(getQueryTemplate("ratio")?.parse(method)).to.equal(undefined);
   });
 });
 
 describe("the route of a scalar query", () => {
-  before(() => registerBuiltinQueryTemplates());
-
   it("answers a bare value for a count, exactly as before", () => {
     const text = routeText(specOf("count", { where: [RENTED] }));
 
@@ -375,8 +350,6 @@ describe("the route of a scalar query", () => {
 });
 
 describe("reading the route of a scalar query back", () => {
-  before(() => registerBuiltinQueryTemplates());
-
   it("reads a compared scalar as a scalar arranged as a value, comparing", () => {
     const call = parseQueryRouteCall(
       routeMethod(specOf("ratio", RATIO_PARAMS, { compare: true })),

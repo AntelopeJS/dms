@@ -1,20 +1,17 @@
-import { ImplementInterface } from "@antelopejs/interface-core";
-import * as Builder from "@antelopejs/interface-dms-builder";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import fs from "node:fs";
 import path from "node:path";
 import { expect } from "chai";
-import * as implementation from "../../../implementations/dms-builder";
 import {
   ConfigureModule,
   MapResources,
 } from "../../../implementations/dms-builder";
-import { expectOk } from "./harness";
+import { expectOk, useBuilderInterface } from "./harness";
 import {
   confirmedCall,
   countries,
+  expectCountriesReadOnly,
   RAISE_REFUSED,
-  READ_ONLY,
   refusalOf,
   useErpFixture,
 } from "./helpers/connection-access";
@@ -50,15 +47,11 @@ describe("[unit] builder_configure_project refuses a key a templated access read
   this.timeout(OP_TIMEOUT);
   const erp = useErpFixture();
 
-  before(() => {
-    ImplementInterface(Builder, implementation);
-  });
+  useBuilderInterface();
 
   it("raises the access when an owner writes the key on another module, so the probe is real", async () => {
     erp.writeModules([TEMPLATED]);
-    expect(refusalOf(await MapResources(countries(true)))).to.include(
-      READ_ONLY,
-    );
+    await expectCountriesReadOnly();
     expectOk(
       await ConfigureModule(MODULE, { config: { erpAccess: "read-write" } }),
       "an owner's write",
@@ -77,9 +70,7 @@ describe("[unit] builder_configure_project refuses a key a templated access read
     });
     expect(answer).to.include("write `modules.dms-database.config.erpAccess`");
     expect(answer).to.include(RAISE_REFUSED);
-    expect(refusalOf(await MapResources(countries(true)))).to.include(
-      READ_ONLY,
-    );
+    await expectCountriesReadOnly();
   });
 
   it("refuses an agent writing it on another module, which core reads it from by its last key", async () => {
@@ -87,9 +78,7 @@ describe("[unit] builder_configure_project refuses a key a templated access read
     expect(
       await agentStep(MODULE, { config: { erpAccess: "read-write" } }),
     ).to.include(`write \`modules.${MODULE}.config.erpAccess\``);
-    expect(refusalOf(await MapResources(countries(true)))).to.include(
-      READ_ONLY,
-    );
+    await expectCountriesReadOnly();
   });
 
   it("refuses an agent writing it nested under another key", async () => {
@@ -113,9 +102,7 @@ describe("[unit] builder_configure_project refuses a key a templated access read
     expect(
       await agentStep(MODULE, { config: { "erp.access": "read-write" } }),
     ).to.include(`write \`modules.${MODULE}.config.erp.access\``);
-    expect(refusalOf(await MapResources(countries(true)))).to.include(
-      READ_ONLY,
-    );
+    await expectCountriesReadOnly();
   });
 
   it("still lets an agent write a key no template reads", async () => {
@@ -130,9 +117,7 @@ describe("[unit] builder_configure_project finds a template wherever core reads 
   this.timeout(OP_TIMEOUT);
   const erp = useErpFixture();
 
-  before(() => {
-    ImplementInterface(Builder, implementation);
-  });
+  useBuilderInterface();
 
   it("refuses an agent adding a module whose key is named as the full path a template reads", async () => {
     erp.writeModules([
@@ -154,9 +139,7 @@ describe("[unit] builder_configure_project finds a template wherever core reads 
     });
     expect(answer.isError).to.equal(true);
     expect(answer.content[0]?.text).to.include(RAISE_REFUSED);
-    expect(refusalOf(await MapResources(countries(true)))).to.include(
-      READ_ONLY,
-    );
+    await expectCountriesReadOnly();
   });
 
   it("refuses a key a template reads in the JSON file of a scoped module id", async () => {
@@ -175,9 +158,7 @@ describe("[unit] builder_configure_project finds a template wherever core reads 
       expect(
         await agentStep(MODULE, { config: { erpAccess: "read-write" } }),
       ).to.include(`write \`modules.${MODULE}.config.erpAccess\``);
-      expect(refusalOf(await MapResources(countries(true)))).to.include(
-        READ_ONLY,
-      );
+      await expectCountriesReadOnly();
     } finally {
       fs.rmSync(scope, { recursive: true, force: true });
     }
@@ -243,9 +224,7 @@ describe("[unit] builder_configure_project refuses a key written twice or comput
   this.timeout(OP_TIMEOUT);
   const erp = useErpFixture();
 
-  before(() => {
-    ImplementInterface(Builder, implementation);
-  });
+  useBuilderInterface();
 
   it("refuses replacing connections that hold one twice, the last read", async () => {
     erp.writeModules([
@@ -253,9 +232,7 @@ describe("[unit] builder_configure_project refuses a key written twice or comput
         'externalConnections: { erp: { access: "read-write" }, erp: { access: "read" } }',
       ),
     ]);
-    expect(refusalOf(await MapResources(countries(true)))).to.include(
-      READ_ONLY,
-    );
+    await expectCountriesReadOnly();
     expect(await restatement()).to.include(RAISE_REFUSED);
   });
 
@@ -265,9 +242,7 @@ describe("[unit] builder_configure_project refuses a key written twice or comput
         'externalConnections: { erp: { access: "read-write" }, ["erp"]: { access: "read" } }',
       ),
     ]);
-    expect(refusalOf(await MapResources(countries(true)))).to.include(
-      READ_ONLY,
-    );
+    await expectCountriesReadOnly();
     expect(await restatement()).to.include(RAISE_REFUSED);
   });
 
@@ -276,9 +251,7 @@ describe("[unit] builder_configure_project refuses a key written twice or comput
       dmsDatabase('externalConnections: { erp: { access: "read-write" } }'),
       dmsDatabase('externalConnections: { erp: { access: "read" } }'),
     ]);
-    expect(refusalOf(await MapResources(countries(true)))).to.include(
-      READ_ONLY,
-    );
+    await expectCountriesReadOnly();
     expect(await restatement()).to.include(RAISE_REFUSED);
   });
 

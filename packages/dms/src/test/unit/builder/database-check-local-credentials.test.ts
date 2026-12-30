@@ -1,9 +1,7 @@
 import fs from "node:fs";
-import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { expect } from "chai";
-import { z } from "zod";
 import {
   checkConnection,
   checkDatabase,
@@ -11,6 +9,7 @@ import {
   signInRefusal,
 } from "../../../implementations/dms-builder/engine";
 import { expectOk } from "./harness";
+import { tcpRecorder, type TcpRecorder } from "./helpers/database-servers";
 import { refusalOf } from "./helpers/refusal";
 
 /** How long a spec of several checks may take: each check starts a Node process for its probe. */
@@ -29,7 +28,6 @@ const ENV_SECRETS = {
  */
 const REFUSED = /^(?:Could not sign in|Could not check the database): \S/;
 const OIDC_TOKEN = "oidc-token-of-this-host-6d1f";
-const TcpAddress = z.object({ port: z.number() });
 
 /** The first byte of a password message from a PostgreSQL client. */
 const PASSWORD_MESSAGE = 0x70;
@@ -37,26 +35,15 @@ const PASSWORD_MESSAGE = 0x70;
 const CLEARTEXT_PASSWORD = 3;
 const STARTUP_HEADER_BYTES = 8;
 
-interface Listener {
-  port: number;
-  /** Every byte any client sent, joined. */
-  received(): string;
-  connections(): number;
-  close(): Promise<void>;
-}
-
 /**
  * A server that answers a PostgreSQL startup by asking for the password in clear, which is what a
  * host that wants a secret does, and records everything it receives.
  */
-function passwordAskingServer(): Promise<Listener> {
-  const chunks: Buffer[] = [];
-  let count = 0;
-  const server = net.createServer((socket) => {
-    count += 1;
+function passwordAskingServer(): Promise<TcpRecorder> {
+  return tcpRecorder((socket, record) => {
     let asked = false;
     socket.on("data", (chunk) => {
-      chunks.push(Buffer.from(chunk));
+      record(chunk);
       if (!asked && chunk.length >= STARTUP_HEADER_BYTES) {
         asked = true;
         const ask = Buffer.alloc(9);
@@ -68,46 +55,12 @@ function passwordAskingServer(): Promise<Listener> {
         socket.destroy();
       }
     });
-    socket.on("error", () => undefined);
   });
-  return listen(server, chunks, () => count);
 }
 
 /** A server that accepts connections and says nothing, recording what it receives. */
-function silentServer(): Promise<Listener> {
-  const chunks: Buffer[] = [];
-  let count = 0;
-  const server = net.createServer((socket) => {
-    count += 1;
-    socket.on("data", (chunk) => chunks.push(Buffer.from(chunk)));
-    socket.on("error", () => undefined);
-  });
-  return listen(server, chunks, () => count);
-}
-
-function listen(
-  server: net.Server,
-  chunks: Buffer[],
-  connections: () => number,
-): Promise<Listener> {
-  const sockets: net.Socket[] = [];
-  server.on("connection", (socket) => sockets.push(socket));
-  return new Promise((resolve) => {
-    server.listen(0, "127.0.0.1", () => {
-      resolve({
-        port: TcpAddress.parse(server.address()).port,
-        received: () => Buffer.concat(chunks).toString("latin1"),
-        connections,
-        close: () =>
-          new Promise((closed) => {
-            for (const socket of sockets) {
-              socket.destroy();
-            }
-            server.close(() => closed());
-          }),
-      });
-    });
-  });
+function silentServer(): Promise<TcpRecorder> {
+  return tcpRecorder();
 }
 
 /** Runs `check` with `variables` set in this process, as a developer's shell would set them. */
@@ -257,18 +210,13 @@ describe("what a PostgreSQL check sends of this computer", function () {
 });
 
 /** A server that accepts TLS, which is when `pg` reads a key of the `ssl` it was given. */
-function tlsAcceptingServer(): Promise<Listener> {
-  const chunks: Buffer[] = [];
-  let count = 0;
-  const server = net.createServer((socket) => {
-    count += 1;
+function tlsAcceptingServer(): Promise<TcpRecorder> {
+  return tcpRecorder((socket, record) => {
     socket.once("data", (chunk) => {
-      chunks.push(Buffer.from(chunk));
+      record(chunk);
       socket.write("S");
     });
-    socket.on("error", () => undefined);
   });
-  return listen(server, chunks, () => count);
 }
 
 describe("an ssl value a PostgreSQL check refuses", function () {

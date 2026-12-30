@@ -36,14 +36,21 @@ const CUSTOMERS = Relation({
 
 const ENUM: ColumnTraits["traits"] = ["enum-like"];
 
-function ordersOf(extra: ReturnType<typeof Column>[]) {
+function ordersOf(
+  extra: ReturnType<typeof Column>[],
+  customerComment?: string,
+) {
   return Relation({
     relation: "shop.orders",
     key: ["id"],
     columns: [
       Column("id", "string", { nullable: false }),
       Column("reference", "string"),
-      Column("customer_id", "string"),
+      Column(
+        "customer_id",
+        "string",
+        customerComment ? { comment: customerComment } : {},
+      ),
       ...extra,
     ],
     references: [ORDERS_CUSTOMER],
@@ -54,10 +61,11 @@ function propose(
   extra: ReturnType<typeof Column>[],
   columns: Record<string, ColumnTraits>,
   rows = 1000,
+  customerComment?: string,
 ): ProposedResource {
   const proposal: MappingProposal = proposeMapping(
     Input(
-      [CUSTOMERS, ordersOf(extra)],
+      [CUSTOMERS, ordersOf(extra, customerComment)],
       [
         Profiled("shop.customers", 50, {
           name: { traits: ["label-candidate"] },
@@ -309,34 +317,8 @@ function labelsRelationColumns(): void {
   it("keeps the label of a relation column the database commented", () => {
     const orders = propose([], {});
     expect(fieldOf(orders, "customer_id").label.rule).to.equal("D3");
-    const commented = proposeMapping(
-      Input(
-        [
-          CUSTOMERS,
-          Relation({
-            relation: "shop.orders",
-            key: ["id"],
-            columns: [
-              Column("id", "string", { nullable: false }),
-              Column("reference", "string"),
-              Column("customer_id", "string", { comment: "Buyer" }),
-            ],
-            references: [ORDERS_CUSTOMER],
-          }),
-        ],
-        [
-          Profiled("shop.orders", 1000, {
-            reference: { traits: ["label-candidate"], avgLength: 8 },
-          }),
-        ],
-      ),
-    );
-    const found = defined(
-      commented.resources.find(
-        (candidate) => candidate.relation === "shop.orders",
-      ),
-    );
-    expect(fieldOf(found, "customer_id").label.value).to.equal("Buyer");
+    const commented = propose([], {}, 1000, "Buyer");
+    expect(fieldOf(commented, "customer_id").label.value).to.equal("Buyer");
   });
 }
 
@@ -456,11 +438,11 @@ describe("the tabs of a TableView (T1)", () => {
   });
 
   it("does not tab a column of seven values, which badges but is too wide for a strip", () => {
-    const seven = Object.fromEntries(
-      Array.from({ length: 7 }, (_, index) => [`stage_${index}`, 100]),
+    const six = Object.fromEntries(
+      Array.from({ length: 6 }, (_, index) => [`stage_${index}`, 100]),
     );
     const orders = propose([STATUS], {
-      status: { traits: ENUM, categories: { ...seven, stage_7: 300 } },
+      status: { traits: ENUM, categories: { ...six, stage_6: 400 } },
     });
     expect(fieldOf(orders, "status").display?.value.kind).to.equal("badge");
     expect(orders.tabs).to.equal(undefined);

@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { setTimeout as pause } from "node:timers/promises";
 import type {
   Probe,
   ProbeAnswer,
@@ -40,10 +41,6 @@ async function checkWith(
 /** A driver whose `probe` answers `answer`. */
 function answering(answer: ProbeAnswer): Probe {
   return async () => answer;
-}
-
-function pause(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 describe("the reasons a database check answers", () => {

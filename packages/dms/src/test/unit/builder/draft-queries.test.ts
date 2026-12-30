@@ -1,7 +1,5 @@
 import { expect } from "chai";
 import {
-  CreateCategory,
-  CreatePage,
   CreateResource,
   GetPageStructure,
   SetPageBlocks,
@@ -10,15 +8,10 @@ import type {
   AddQueryInput,
   PageStructure,
 } from "@antelopejs/interface-dms-builder";
-import {
-  createFixture,
-  destroyFixture,
-  expectOk,
-  type Fixture,
-} from "./harness";
+import { destroyFixture, expectOk, type Fixture } from "./harness";
+import { createBoardFixture, PAGE, PAGE_FILE } from "./helpers/board-page";
+import { errorOf } from "./helpers/refusal";
 
-const PAGE = "/shop/board";
-const PAGE_FILE = "board/page.ts";
 const MODEL_FILE = "order/database.ts";
 const OP_TIMEOUT = 60_000;
 
@@ -173,10 +166,7 @@ function keepsReadQueriesAndRefusesBadDrafts(): void {
       ],
     });
 
-    expect(result.ok).to.equal(false);
-    if (!result.ok) {
-      expect(result.error.code).to.equal("invalid_config");
-    }
+    expect(errorOf(result)?.code).to.equal("invalid_config");
     expect(app.read(PAGE_FILE), "a refused save changes nothing").to.equal(
       before,
     );
@@ -289,11 +279,7 @@ function namesBlockDataAfterTheBlock(): void {
 describe("queries in a page draft: a block and the data it reads are one write, an absent `queries` is not an empty one, and a query a human has taken over survives either way", () => {
   before(async function () {
     this.timeout(120_000);
-    app = createFixture();
-    expectOk(
-      await CreateCategory({ name: "shop", displayName: "Shop" }),
-      "CreateCategory",
-    );
+    app = await createBoardFixture();
     expectOk(
       await CreateResource({
         name: "order",
@@ -306,14 +292,6 @@ describe("queries in a page draft: a block and the data it reads are one write, 
         ],
       }),
       "CreateResource",
-    );
-    expectOk(
-      await CreatePage({
-        name: "board",
-        displayName: "Board",
-        category: "pages.shop",
-      }),
-      "CreatePage",
     );
   });
 

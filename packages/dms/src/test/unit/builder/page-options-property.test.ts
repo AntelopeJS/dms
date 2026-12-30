@@ -13,6 +13,7 @@ import {
   expectOk,
   type Fixture,
 } from "./harness";
+import { asBlockDrafts } from "./helpers/board-page";
 
 const OP_TIMEOUT = 120_000;
 const PAGE = "/board/overview";
@@ -346,11 +347,7 @@ async function forAllOptions(
 /** The blocks of the page as read, in the shape a draft sends them back. */
 async function readBlocks() {
   const { blocks } = await readPage();
-  return blocks.map((block) => ({
-    name: block.name,
-    type: block.type ?? undefined,
-    config: block.config,
-  }));
+  return asBlockDrafts(blocks);
 }
 
 async function saveWithConfigure(
@@ -401,13 +398,7 @@ function renameKeepsOthers(save: Save): () => Promise<string | undefined> {
       await save((await readPage()).page, { displayName: renamed });
       const written = app.read(FILE);
       expect(written, label).to.contain(`displayName: ${literal(renamed)}`);
-      for (const option of [
-        generated.icon,
-        generated.order,
-        generated.hidden,
-        generated.permission,
-        generated.live,
-      ]) {
+      for (const option of entries(generated).slice(1)) {
         expect(written, label).to.contain(optionLine(option));
       }
       expect(readValues((await readPage()).page), label).to.deep.equal({

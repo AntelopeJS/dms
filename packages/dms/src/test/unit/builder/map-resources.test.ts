@@ -12,17 +12,12 @@ import {
   ListResources,
   MapResources,
 } from "../../../implementations/dms-builder";
+import { createFixture, expectOk, type Fixture } from "./harness";
 import {
-  setCatalogConnectionsForTests,
-  setModuleReloadForTests,
-} from "../../../implementations/dms-builder/engine";
-import {
-  createFixture,
-  destroyFixture,
-  expectOk,
-  type Fixture,
-} from "./harness";
-import { projectFile } from "./helpers/project-files";
+  connectStubCatalog,
+  moduleFile,
+  removeCatalog,
+} from "./helpers/mapped-catalog";
 import {
   ERP_WRITES,
   FAKE_CATALOG,
@@ -30,15 +25,10 @@ import {
   MODULE,
   OP_TIMEOUT,
 } from "./mapped-database";
-import { reloadedAtOnce } from "./reload-stub";
 import { defined } from "../../helpers/defined";
 
 let app: Fixture;
 let result: Awaited<ReturnType<typeof MapResources>>;
-
-function moduleFile(relative: string): string {
-  return projectFile(app.root, path.join("modules", MODULE, "src", relative));
-}
 
 function mirrorsTheCatalogIntoTheModule(): void {
   it("answers one change per file, a page with its table in it (fails when the table added to a new page is a change of its own)", () => {
@@ -247,16 +237,11 @@ describe("mapping a database the project does not own into a module bound to its
 
   before(async () => {
     app = createFixture({ modules: [MODULE], connectionAccess: ERP_WRITES });
-    setCatalogConnectionsForTests({ erp: FAKE_CATALOG });
-    setModuleReloadForTests(reloadedAtOnce);
+    connectStubCatalog(FAKE_CATALOG);
     result = await MapResources(INPUT);
   });
 
-  after(() => {
-    setCatalogConnectionsForTests();
-    setModuleReloadForTests();
-    destroyFixture();
-  });
+  after(removeCatalog);
 
   mirrorsTheCatalogIntoTheModule();
   placesWhatTheCatalogCannotListDirectly();

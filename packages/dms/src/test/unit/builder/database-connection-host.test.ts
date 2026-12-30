@@ -2,16 +2,17 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect } from "chai";
 import {
-  configureProjectWithVariables,
   projectVariable,
   setConnectionUrl,
 } from "../../../implementations/dms-builder/engine";
-import { createFixture, destroyFixture, expectOk } from "./harness";
-import { gitInit } from "./helpers/processes";
+import { destroyFixture, expectOk } from "./harness";
+import {
+  connect,
+  createGitEnvFixture,
+  tablesEntry,
+} from "./helpers/database-connection-fixture";
 
 const OP_TIMEOUT = 120_000;
-const CATALOG = "@antelopejs/interface-database-catalog";
-const DATABASE = "@antelopejs/interface-database";
 const VARIABLE = "BUILDER_DB_ERP_URL";
 const MYSQL_URL = "mysql://reader:pw@db.example:3306/erp";
 
@@ -28,48 +29,17 @@ function outcomeOf(url: string): string {
 
 /** Connects `erp`, in a project of its own, through the driver module `driverPackage`. */
 function connectErp(driverPackage: string): void {
-  root = createFixture({ modules: ["dms-builder", "dms-assistant"] }).root;
-  gitInit(root);
-  fs.writeFileSync(path.join(root, ".gitignore"), ".env\n");
-  const catalog = {
-    importOverrides: [
-      { interface: CATALOG, source: "builder-db-erp", id: "erp" },
-    ],
-  };
-  expectOk(
-    configureProjectWithVariables(
-      [
-        {
-          op: "AddModule",
-          id: "builder-db-erp",
-          entry: {
-            source: {
-              type: "package",
-              package: driverPackage,
-              version: "^0.3.0",
-            },
-            config: { mode: "external" },
-            env: { url: VARIABLE },
-            exportPriority: { [DATABASE]: -1 },
-          },
-        },
-        {
-          op: "CreateLocalModule",
-          id: "erp-tables",
-          path: "modules/erp-tables",
-          entry: {
-            importOverrides: [
-              { interface: DATABASE, source: "builder-db-erp" },
-            ],
-          },
-          connection: "erp",
-        },
-        { op: "ConfigureModule", id: "dms-builder", entry: catalog },
-        { op: "ConfigureModule", id: "dms-assistant", entry: catalog },
-      ],
-      [{ name: VARIABLE, value: MYSQL_URL }],
-    ),
-    "connecting erp",
+  root = createGitEnvFixture(["dms-builder", "dms-assistant"]).root;
+  connect(
+    "erp",
+    {
+      op: "CreateLocalModule",
+      id: "erp-tables",
+      path: "modules/erp-tables",
+      entry: tablesEntry("erp"),
+      connection: "erp",
+    },
+    { driverPackage, version: "^0.3.0", url: MYSQL_URL },
   );
 }
 

@@ -1,23 +1,17 @@
 import { expect } from "chai";
-import type { OpResult } from "@antelopejs/interface-dms-builder";
 import { AddQuery } from "../../../implementations/dms-builder";
-import { destroyFixture, expectOk, type Fixture } from "./harness";
+import { expectOk, type Fixture } from "./harness";
 import {
+  boundOn,
   MODEL_FILE,
   PAGE,
   queryNamed,
   queryShop,
-  snapshotQueryShop,
+  useQueryShop,
 } from "./helpers/query-shop";
+import { pointersOf as refusedAt } from "./helpers/refusal";
 
 let app: Fixture;
-
-/** Counts the orders whose `field` is the value the request gives as `name`. */
-function boundOn(field: string, name = "v") {
-  return {
-    where: [{ field, op: "eq", value: { $param: { name, in: "query" } } }],
-  };
-}
 
 function addBoundOn(field: string, name?: string) {
   return AddQuery(PAGE, {
@@ -28,24 +22,12 @@ function addBoundOn(field: string, name?: string) {
   });
 }
 
-/** Where an `invalid_config` refusal points; empty for any other answer. */
-function refusedAt(result: OpResult<unknown>): string[] {
-  return !result.ok && result.error.code === "invalid_config"
-    ? result.error.issues.map(({ pointer }) => pointer)
-    : [];
-}
-
 describe("a bound filter whose field or request parameter has a name the generated code cannot give a variable: used as it is, the filter compares the row with itself or the file no longer parses", () => {
-  before(async function () {
-    this.timeout(120_000);
-    await snapshotQueryShop(["row", "class", "package"]);
-  });
+  useQueryShop(["row", "class", "package"]);
 
   beforeEach(() => {
     app = queryShop();
   });
-
-  after(() => destroyFixture());
 
   it("compares a field named row with the value of the request, not with the row", async function () {
     this.timeout(60_000);

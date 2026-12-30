@@ -1,12 +1,7 @@
 import { expect } from "chai";
 import { UpdateDesign } from "../../../implementations/dms-builder";
 import { expectOk } from "./harness";
-import {
-  createDesignFixture,
-  destroyDesignFixture,
-  OP_TIMEOUT,
-  readLayerFile,
-} from "./helpers/design-harness";
+import { readLayerFile, useDesignFixture } from "./helpers/design-harness";
 import { migrate, reasonOf, STYLESHEET } from "./helpers/theme-migration";
 
 const RADIUS = "  --ui-radius: 1rem;\n";
@@ -28,10 +23,7 @@ async function expectLeft(declaration: string, reason: string): Promise<void> {
 }
 
 describe("migrating a theme layer: a name no token can have; a migration that splits any name at its dash renames the variable or refuses every move", function () {
-  this.timeout(OP_TIMEOUT);
-
-  beforeEach(() => createDesignFixture());
-  afterEach(() => destroyDesignFixture());
+  useDesignFixture(this);
 
   it("keeps a variable whose name has an escaped dot, a letter outside ASCII or nothing after its dash, and moves the others", async () => {
     for (const declaration of [
@@ -45,10 +37,7 @@ describe("migrating a theme layer: a name no token can have; a migration that sp
 });
 
 describe("migrating a theme layer: a variable the design cannot hold; a migration that finds out at the compile refuses every move", function () {
-  this.timeout(OP_TIMEOUT);
-
-  beforeEach(() => createDesignFixture());
-  afterEach(() => destroyDesignFixture());
+  useDesignFixture(this);
 
   it("keeps a variable named as a group of DMS tokens, and moves the others", async () => {
     for (const declaration of [

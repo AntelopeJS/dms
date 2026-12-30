@@ -3,7 +3,7 @@ import { expect } from "chai";
 import fc from "fast-check";
 import type { JsonObject } from "../../mcp/json";
 import { MCP_TOOLS } from "../../mcp/tools";
-import { useWorkspace } from "../helpers/mockup-mcp";
+import { mockupTool, run, useWorkspace } from "../helpers/mockup-mcp";
 import { PAGE } from "../unit/builder/helpers/block-requests";
 import { editNodeOptions } from "./helpers/mockup-spec";
 import { type MockupEngine, useMockupEngine } from "./helpers/mockup-engine";
@@ -74,21 +74,11 @@ const FromPageSchema = z.object({ mockup: z.string(), page: z.string() });
 let project: ShopProject;
 let mockups: MockupEngine;
 
-function toolOf(name: string) {
-  const tool = MCP_TOOLS.find((candidate) => candidate.name === name);
-  if (tool === undefined) throw new Error(`MCP_TOOLS serves no tool ${name}`);
-  return tool;
-}
-
-async function callTool(
+function callTool(
   name: string,
   args: JsonValue,
 ): Promise<{ text: string; isError: boolean }> {
-  const answer = await toolOf(name).call(args, "formal-request-targets");
-  return {
-    text: answer.content.map(({ text }) => text).join("\n"),
-    isError: answer.isError === true,
-  };
+  return run(mockupTool(name), args);
 }
 
 /** The block `base` as an `Extra` block of its type, written beside the ones the page has. */

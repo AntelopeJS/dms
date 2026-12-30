@@ -1,18 +1,11 @@
 import { expect } from "chai";
 import { ListQueryTemplates } from "../../../implementations/dms-builder";
-import {
-  registerBuiltinQueryTemplates,
-  runPlanPreview,
-} from "../../../implementations/dms-builder/engine";
-import type {
-  AddQueryInput,
-  ResourceFieldStructure,
-} from "@antelopejs/interface-dms-builder";
+import { runPlanPreview } from "../../../implementations/dms-builder/engine";
+import type { AddQueryInput } from "@antelopejs/interface-dms-builder";
+import { PERIOD_BOUNDS as PERIOD } from "../../helpers/builder-orders";
+import { resourceField as field } from "./helpers/query-shop";
+import { invalidConfigIssues } from "./helpers/refusal";
 import { rowTable, type TableRow } from "./helpers/row-table";
-
-function field(name: string, dataType: string): ResourceFieldStructure {
-  return { name, dataType: { $dataType: dataType } };
-}
 
 const FIELDS = [
   field("status", "string"),
@@ -22,11 +15,6 @@ const FIELDS = [
 
 const RENTED = { field: "status", op: "eq", value: "rented" };
 const PAID = { field: "status", op: "eq", value: "paid" };
-
-const PERIOD = [
-  { field: "createdAt", op: "ge", value: { $param: { name: "from" } } },
-  { field: "createdAt", op: "le", value: { $param: { name: "to" } } },
-];
 
 const RENTED_BIKES = {
   resource: "bike",
@@ -86,8 +74,6 @@ async function previewed(
 }
 
 describe('previewing a ratio query: a KpiCard with `valueFormat: "percent"` reads percent units, so 1 bike rented of 4 arrives as 25 (fails on an implementation that answers the fraction 0.25, which shows 0.3 %)', () => {
-  before(() => registerBuiltinQueryTemplates());
-
   it("is offered as a template that answers a scalar", async () => {
     const ratio = (await ListQueryTemplates("database-table")).find(
       (template) => template.id === "ratio",
@@ -192,16 +178,10 @@ async function refusedAt(params: NonNullable<AddQueryInput["params"]>) {
     { query: { ...RENTED_BIKES, params } },
     FIELDS,
   );
-  if (result.ok) {
-    throw new Error("the ratio was previewed, not refused");
-  }
-  const { error } = result;
-  return "issues" in error ? error.issues.map((found) => found.pointer) : [];
+  return invalidConfigIssues(result).map((found) => found.pointer);
 }
 
 describe("refusing a ratio that could not run", () => {
-  before(() => registerBuiltinQueryTemplates());
-
   it("refuses to sum a field that is not a number, pointing into the side", async () => {
     expect(
       await refusedAt({

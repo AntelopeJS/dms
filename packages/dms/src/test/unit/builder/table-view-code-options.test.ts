@@ -3,18 +3,16 @@ import {
   ConfigureBlock,
   ConfigureTableView,
 } from "../../../implementations/dms-builder";
-import { expectOk } from "./harness";
 import {
   configure,
   editOrdersPage,
   freshMappedApp,
-  installShopCatalog,
   ordersPage,
   pageSource,
   refusal,
-  removeShopCatalog,
+  setOnTable,
+  useShopCatalog,
 } from "./helpers/table-view-shop";
-import { OP_TIMEOUT } from "./mapped-database";
 
 /**
  * Sets `options` on the orders table, then rewrites the value after `key: ` as code that holds
@@ -25,10 +23,7 @@ async function writeInCode(
   key: string,
   literal: string,
 ): Promise<string> {
-  expectOk(
-    await ConfigureBlock(`${(await ordersPage()).ref}#table`, options),
-    "ConfigureBlock",
-  );
+  await setOnTable(options);
   const code = `${key}: [${literal}].join("")`;
   await editOrdersPage((text) => text.replace(`${key}: ${literal}`, code));
   return code;
@@ -46,15 +41,11 @@ const CODE_KANBAN = {
 const CODE_GROUPED = {
   grouped: { groupByField: "status", pinnedLabel: "Waiting" },
 };
+const writeCodeFooter = () =>
+  writeInCode({ footer: { countLabel: "orders" } }, "countLabel", '"orders"');
 
 describe("setting displays on a table whose display options are written in code", function () {
-  this.timeout(OP_TIMEOUT);
-
-  before(installShopCatalog);
-
-  beforeEach(freshMappedApp);
-
-  after(removeShopCatalog);
+  useShopCatalog(this, freshMappedApp);
 
   it("refuses a kanban change, naming the kanban, instead of dropping its code", async () => {
     const code = await writeInCode(CODE_KANBAN, "columnMaxHeight", '"32rem"');
@@ -106,11 +97,7 @@ describe("setting displays on a table whose display options are written in code"
   });
 
   it("refuses footer figures, naming the footer, instead of dropping its code", async () => {
-    const code = await writeInCode(
-      { footer: { countLabel: "orders" } },
-      "countLabel",
-      '"orders"',
-    );
+    const code = await writeCodeFooter();
     expect(
       await refused({
         footer: { summary: [{ label: "Orders", op: "count" }] },
@@ -136,11 +123,7 @@ describe("setting displays on a table whose display options are written in code"
   it("removes a kanban, a grouped display and a footer written in code with null", async () => {
     await writeInCode(CODE_KANBAN, "columnMaxHeight", '"32rem"');
     await writeInCode(CODE_GROUPED, "pinnedLabel", '"Waiting"');
-    await writeInCode(
-      { footer: { countLabel: "orders" } },
-      "countLabel",
-      '"orders"',
-    );
+    await writeCodeFooter();
     await configure({ kanban: null, grouped: null, footer: null });
     const source = await pageSource();
     for (const option of ["kanban", "grouped", "footer"]) {

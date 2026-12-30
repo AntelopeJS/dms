@@ -35,7 +35,7 @@ export function daysAgo(ago: number): string {
 }
 
 /** A `where` that keeps the orders created between the route's `from` and `to`. */
-export const PERIOD_BOUNDS: JsonValue = [
+export const PERIOD_BOUNDS = [
   { field: "createdAt", op: "ge", value: { $param: { name: "from" } } },
   { field: "createdAt", op: "le", value: { $param: { name: "to" } } },
 ];
@@ -75,6 +75,42 @@ export async function savedQueryRoute(
   const saved = await callTool(bridge, "builder_add_query", args);
   expect(saved.isError, saved.text).to.equal(false);
   return SavedSchema.parse(JSON.parse(saved.text)).data.route;
+}
+
+/** Creates the seeded `order` resource under `schema` and saves its period series and card routes on `page`. */
+export async function saveOrderStatsQueries(
+  bridge: BridgeProcess,
+  page: string,
+  schema: string,
+): Promise<{ seriesRoute: string; cardRoute: string }> {
+  const created = await callTool(bridge, "builder_create_resource", {
+    name: "order",
+    schema,
+    fields: ORDER_FIELDS,
+    seeds: ORDER_SEEDS,
+  });
+  expect(created.isError, created.text).to.equal(false);
+  const query = { page, resource: "order", template: "series" };
+  return {
+    seriesRoute: await savedQueryRoute(bridge, {
+      ...query,
+      name: "periodOrders",
+      params: { groupBy: "status", where: PERIOD_BOUNDS },
+    }),
+    cardRoute: await savedQueryRoute(bridge, {
+      ...query,
+      name: "periodRevenue",
+      params: {
+        op: "sum",
+        field: "amount",
+        groupBy: "createdAt",
+        bucket: "month",
+        where: PERIOD_BOUNDS,
+      },
+      response: "card",
+      compare: true,
+    }),
+  };
 }
 
 /**

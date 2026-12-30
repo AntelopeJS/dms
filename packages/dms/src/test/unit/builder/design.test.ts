@@ -1,27 +1,23 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect } from "chai";
-import type {
-  BuilderError,
-  DesignUpdate,
-  OpResult,
-} from "@antelopejs/interface-dms-builder";
+import type { DesignUpdate } from "@antelopejs/interface-dms-builder";
 import { GetDesign, UpdateDesign } from "../../../implementations/dms-builder";
 import { recordProjectPath } from "../../../config";
 import { expectOk } from "./harness";
 import {
-  createDesignFixture,
   designFileNames,
   designPath,
-  destroyDesignFixture,
+  designUpdate as update,
   isDesignLink,
   linkDesignFile,
-  OP_TIMEOUT,
   readDesignFile,
   readDesignJson,
+  useDesignFixture,
   writeDesignFile,
 } from "./helpers/design-harness";
 import { offContractDesignUpdate } from "./helpers/off-contract";
+import { errorOf, pointersOf } from "./helpers/refusal";
 
 const DMS_ROLES = {
   primary: "dms",
@@ -45,24 +41,8 @@ const TOKEN_FILES = [
   "light.tokens.json",
 ];
 
-function update(change: Omit<DesignUpdate, "action">): DesignUpdate {
-  return { action: "Tune the design system", ...change };
-}
-
-function errorOf<T>(result: OpResult<T>): BuilderError | undefined {
-  return result.ok ? undefined : result.error;
-}
-
 describe("a project without design/", function () {
-  this.timeout(OP_TIMEOUT);
-
-  beforeEach(() => {
-    createDesignFixture();
-  });
-
-  afterEach(() => {
-    destroyDesignFixture();
-  });
+  useDesignFixture(this);
 
   it("reads the DMS default design system instead of answering not_found", async () => {
     const design = expectOk(await GetDesign(), "GetDesign");
@@ -141,15 +121,7 @@ describe("a project without design/", function () {
 });
 
 describe("the dashboard values an update answers", function () {
-  this.timeout(OP_TIMEOUT);
-
-  beforeEach(() => {
-    createDesignFixture();
-  });
-
-  afterEach(() => {
-    destroyDesignFixture();
-  });
+  useDesignFixture(this);
 
   it("reads an input role's steps from its palette, as Nuxt UI does, when a token sets a step of its role; an answer that copies the role's step fails it", async () => {
     const updated = expectOk(
@@ -184,15 +156,7 @@ describe("the dashboard values an update answers", function () {
 });
 
 describe("updating the tokens of design/", function () {
-  this.timeout(OP_TIMEOUT);
-
-  beforeEach(() => {
-    createDesignFixture();
-  });
-
-  afterEach(() => {
-    destroyDesignFixture();
-  });
+  useDesignFixture(this);
 
   it("writes the token files and their resolver, and answers the values it changed", async () => {
     const updated = expectOk(
@@ -310,15 +274,7 @@ describe("updating the tokens of design/", function () {
 });
 
 describe("the version of design/", function () {
-  this.timeout(OP_TIMEOUT);
-
-  beforeEach(() => {
-    createDesignFixture();
-  });
-
-  afterEach(() => {
-    destroyDesignFixture();
-  });
+  useDesignFixture(this);
 
   it("answers stale for a version older than the files, and keeps the change made since", async () => {
     const { version } = expectOk(await GetDesign(), "GetDesign");
@@ -354,15 +310,7 @@ describe("the version of design/", function () {
 });
 
 describe("design updates the builder refuses", function () {
-  this.timeout(OP_TIMEOUT);
-
-  beforeEach(() => {
-    createDesignFixture();
-  });
-
-  afterEach(() => {
-    destroyDesignFixture();
-  });
+  useDesignFixture(this);
 
   it("refuses an update that names no action, and writes nothing", async () => {
     for (const action of ["", "   ", "Two\nlines"]) {
@@ -420,11 +368,9 @@ describe("design updates the builder refuses", function () {
       }),
     );
     expect(errorOf(result)).to.have.property("code", "invalid_config");
-    expect(
-      !result.ok &&
-        result.error.code === "invalid_config" &&
-        result.error.issues.map((issue) => issue.pointer),
-    ).to.include("design/tokens/light.tokens.json#/ui/radius/$value");
+    expect(pointersOf(result)).to.include(
+      "design/tokens/light.tokens.json#/ui/radius/$value",
+    );
     expect(designFileNames()).to.deep.equal([]);
   });
 
@@ -471,25 +417,13 @@ describe("design updates the builder refuses", function () {
 });
 
 describe("a design/ that does not read", function () {
-  this.timeout(OP_TIMEOUT);
-
-  beforeEach(() => {
-    createDesignFixture();
-  });
-
-  afterEach(() => {
-    destroyDesignFixture();
-  });
+  useDesignFixture(this);
 
   it("answers invalid_config naming the file, for a theme.json that is not JSON", async () => {
     writeDesignFile("theme.json", "{ roles: ");
     const result = await GetDesign();
     expect(errorOf(result)).to.have.property("code", "invalid_config");
-    expect(
-      !result.ok &&
-        result.error.code === "invalid_config" &&
-        result.error.issues.map((issue) => issue.pointer),
-    ).to.deep.equal(["design/theme.json"]);
+    expect(pointersOf(result)).to.deep.equal(["design/theme.json"]);
   });
 
   it("refuses a theme.json that links out of design/, and leaves the file it points at alone", async () => {

@@ -1,24 +1,42 @@
 import type {
   AddQueryInput,
   QueryStructure,
+  ResourceFieldStructure,
 } from "@antelopejs/interface-dms-builder";
 import {
-  CreateCategory,
-  CreatePage,
   CreateResource,
   GetPageStructure,
 } from "../../../../implementations/dms-builder";
 import {
   createFixture,
+  destroyFixture,
   expectOk,
   type Fixture,
   snapshotFixture,
 } from "../harness";
+import {
+  createShopCategory,
+  createShopPage,
+  PAGE,
+  PAGE_FILE,
+} from "./board-page";
 
-/** The page the queries of a {@link snapshotQueryShop} app are served from. */
-export const PAGE = "/shop/board";
-export const PAGE_FILE = "board/page.ts";
+export { PAGE, PAGE_FILE };
 export const MODEL_FILE = "order/database.ts";
+
+export function resourceField(
+  name: string,
+  dataType: string,
+): ResourceFieldStructure {
+  return { name, dataType: { $dataType: dataType } };
+}
+
+/** Counts the orders whose `field` is the value the request gives as `name`. */
+export function boundOn(field: string, name = "v") {
+  return {
+    where: [{ field, op: "eq", value: { $param: { name, in: "query" } } }],
+  };
+}
 
 function textField(name: string) {
   return { name, label: name, dataType: { $dataType: "string" } };
@@ -29,10 +47,7 @@ export async function snapshotQueryShop(
   extraTextFields: string[] = [],
 ): Promise<void> {
   createFixture();
-  expectOk(
-    await CreateCategory({ name: "shop", displayName: "Shop" }),
-    "CreateCategory",
-  );
+  await createShopCategory();
   expectOk(
     await CreateResource({
       name: "order",
@@ -45,15 +60,17 @@ export async function snapshotQueryShop(
     }),
     "CreateResource",
   );
-  expectOk(
-    await CreatePage({
-      name: "board",
-      displayName: "Board",
-      category: "pages.shop",
-    }),
-    "CreatePage",
-  );
+  await createShopPage();
   snapshotFixture();
+}
+
+/** Registers the before/after hooks for a suite over {@link snapshotQueryShop}. */
+export function useQueryShop(extraTextFields: string[] = []): void {
+  before(async function () {
+    this.timeout(120_000);
+    await snapshotQueryShop(extraTextFields);
+  });
+  after(destroyFixture);
 }
 
 /** The app {@link snapshotQueryShop} kept, without any query. */

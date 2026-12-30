@@ -7,13 +7,8 @@ import {
   ListEntryConnections,
 } from "../../../implementations/dms-builder";
 import { setProjectVariable } from "../../../implementations/dms-builder/engine";
-import {
-  createFixture,
-  destroyFixture,
-  expectOk,
-  type Fixture,
-} from "./harness";
-import { gitInit } from "./helpers/processes";
+import { destroyFixture, expectOk, type Fixture } from "./harness";
+import { createGitEnvFixture } from "./helpers/database-connection-fixture";
 
 const OP_TIMEOUT = 120_000;
 const VARIABLE = "ERP_RESTART_URL";
@@ -57,9 +52,7 @@ describe("a .env value written before a restart reaches the project once it rest
   this.timeout(OP_TIMEOUT);
 
   before(async () => {
-    app = createFixture({ modules: ["erp-tables"] });
-    gitInit(app.root);
-    fs.writeFileSync(path.join(app.root, ".gitignore"), ".env\n");
+    app = createGitEnvFixture(["erp-tables"]);
     expectOk(
       await ConfigureProject([
         {

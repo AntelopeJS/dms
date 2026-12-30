@@ -1,20 +1,18 @@
 import { expect } from "chai";
 import { checkDatabase } from "../../../implementations/dms-builder/engine";
 import {
-  CLOSE_SETTLE_MS,
-  closedPort,
+  liveConnectionCloseCases,
+  liveRefusalAndUnreachableCases,
+} from "./helpers/database-check-cases";
+import {
   type Container,
   dockerAvailable,
   LIVE_SUITE_NOTE,
-  relay,
-  relayIgnoringGoodbye,
   removeContainer,
   type Stall,
-  silentServer,
   START_TIMEOUT_MS,
   startContainer,
   waitFor,
-  watchClientSockets,
   secretOf,
 } from "./helpers/database-servers";
 import { answersAdmin, countRows, setUpShop } from "./helpers/rethinkdb-admin";
@@ -169,106 +167,6 @@ function databaseNameCases() {
   });
 }
 
-function refusedAndUnreachableCases() {
-  it("answers a refused password as a server that answered, without the password", async () => {
-    const answer = await checkDatabase(
-      "rethinkdb",
-      urlOf("reader", WRONG_SECRET),
-      TIMEOUT_MS,
-    );
-    expect(answer).to.deep.equal({
-      reachable: true,
-      canRead: false,
-      canWrite: false,
-      reason: "The database refused this user name or password.",
-    });
-    expect(JSON.stringify(answer)).to.not.include(WRONG_SECRET);
-  });
-
-  it("answers a port nothing listens on as unreachable, within the timeout", async () => {
-    const port = await closedPort();
-    const started = performance.now();
-    const answer = await checkDatabase(
-      "rethinkdb",
-      urlOf("reader", WRONG_SECRET, "shop", port),
-      TIMEOUT_MS,
-    );
-    expect(performance.now() - started).to.be.lessThan(TIMEOUT_MS);
-    expect(answer).to.include({
-      reachable: false,
-      canRead: false,
-      canWrite: false,
-    });
-    expect(JSON.stringify(answer)).to.not.include(WRONG_SECRET);
-  });
-
-  it("answers a server that never speaks as unreachable, within the deadline", async () => {
-    const silent = await silentServer();
-    try {
-      const started = performance.now();
-      const answer = await checkDatabase(
-        "rethinkdb",
-        urlOf("reader", WRONG_SECRET, "shop", silent.port),
-        TIMEOUT_MS,
-      );
-      expect(performance.now() - started).to.be.lessThan(TIMEOUT_MS * 3);
-      expect(answer).to.include({ reachable: false });
-      expect(answer.reason).to.equal("The database did not answer in time.");
-    } finally {
-      await silent.close();
-    }
-  });
-}
-
-function connectionCloseCases() {
-  it("closes its connections once it has answered", async () => {
-    const proxy = await relay(server?.port ?? 0);
-    try {
-      const answer = await checkDatabase(
-        "rethinkdb",
-        urlOf("admin", ADMIN_SECRET, "shop", proxy.port),
-        TIMEOUT_MS,
-      );
-      expect(answer).to.include({ reachable: true });
-      expect(await proxy.openAfter(CLOSE_SETTLE_MS)).to.equal(0);
-    } finally {
-      await proxy.close();
-    }
-  });
-
-  it("answers what the database said, and shuts its socket, when the server ignores the goodbye", async () => {
-    const proxy = await relayIgnoringGoodbye(server?.port ?? 0);
-    const sockets = watchClientSockets(proxy.port);
-    try {
-      const answer = await checkDatabase(
-        "rethinkdb",
-        urlOf("admin", ADMIN_SECRET, "shop", proxy.port),
-        TIMEOUT_MS,
-      );
-      expect(answer).to.include({ reachable: true });
-      expect(await sockets.leftOpenAfter(CLOSE_SETTLE_MS)).to.equal(0);
-    } finally {
-      sockets.stop();
-      await proxy.close();
-    }
-  });
-
-  it("closes its connections once the server stops answering after the sign-in", async () => {
-    const proxy = await relay(server?.port ?? 0, stallsAfterSignIn);
-    try {
-      const answer = await checkDatabase(
-        "rethinkdb",
-        urlOf("admin", ADMIN_SECRET, "shop", proxy.port),
-        TIMEOUT_MS,
-      );
-      expect(answer.reason).to.equal("The database did not answer in time.");
-      expect(await proxy.openAfter(CLOSE_SETTLE_MS)).to.equal(0);
-    } finally {
-      await proxy.close();
-    }
-  }).timeout(TIMEOUT_MS * 5);
-}
-
 suite(`checking a RethinkDB database live${LIVE_SUITE_NOTE}`, function () {
   before(async function () {
     this.timeout(START_TIMEOUT_MS);
@@ -282,6 +180,20 @@ suite(`checking a RethinkDB database live${LIVE_SUITE_NOTE}`, function () {
 
   accountPrivilegeCases();
   databaseNameCases();
-  refusedAndUnreachableCases();
-  connectionCloseCases();
+  liveRefusalAndUnreachableCases({
+    engine: "rethinkdb",
+    timeoutMs: TIMEOUT_MS,
+    wrongSecret: WRONG_SECRET,
+    refusedUrl: () => urlOf("reader", WRONG_SECRET),
+    unreachableUrl: (port) => urlOf("reader", WRONG_SECRET, "shop", port),
+    closedPortLimitMs: TIMEOUT_MS,
+  });
+  liveConnectionCloseCases({
+    engine: "rethinkdb",
+    timeoutMs: TIMEOUT_MS,
+    port: () => server?.port ?? 0,
+    url: (port) => urlOf("admin", ADMIN_SECRET, "shop", port),
+    stall: stallsAfterSignIn,
+    stallTestTimeoutMs: TIMEOUT_MS * 5,
+  });
 });

@@ -19,6 +19,7 @@ import {
   type Fixture,
 } from "./harness";
 import { READ_ONLY } from "./helpers/connection-access";
+import { McpRefusalSchema } from "./helpers/refusal";
 import { CONNECTION, ERP_CONNECTION, ORDERS } from "./helpers/mapped-orders";
 import { MODULE, OP_TIMEOUT } from "./mapped-database";
 import { reloadedAtOnce } from "./reload-stub";
@@ -35,10 +36,6 @@ const AccessAnswerSchema = z.object({
 const CodeSchema = z.object({ code: z.string() });
 const IssuesSchema = z.object({
   error: z.object({ issues: z.array(z.object({ message: z.string() })) }),
-});
-const RefusalSchema = z.object({
-  ok: z.literal(false),
-  error: z.object({ code: z.string(), detail: z.string() }),
 });
 
 interface ToolAnswer {
@@ -72,7 +69,7 @@ function expectHeld({ texts, isError }: ToolAnswer): void {
 
 function refusalOf({ texts, isError }: ToolAnswer) {
   expect(isError, texts.join("\n")).to.equal(true);
-  return RefusalSchema.parse(JSON.parse(texts[0] ?? "null")).error;
+  return McpRefusalSchema.parse(JSON.parse(texts[0] ?? "null")).error;
 }
 
 function orders(writable: boolean): JsonValue {

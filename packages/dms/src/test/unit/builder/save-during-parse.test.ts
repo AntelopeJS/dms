@@ -3,22 +3,14 @@ import { mock } from "node:test";
 import { expect } from "chai";
 import {
   ConfigurePage,
-  CreateCategory,
-  CreatePage,
   GetPageStructure,
   ListPages,
   RefreshSourceIndex,
 } from "../../../implementations/dms-builder";
-import {
-  createFixture,
-  destroyFixture,
-  expectOk,
-  type Fixture,
-} from "./harness";
+import { destroyFixture, expectOk, type Fixture } from "./harness";
+import { createBoardFixture, PAGE, PAGE_FILE } from "./helpers/board-page";
 import { saveAfterNextRead } from "./helpers/save-after-read";
 
-const PAGE = "/shop/board";
-const PAGE_FILE = "board/page.ts";
 const OP_TIMEOUT = 60_000;
 
 let app: Fixture;
@@ -41,19 +33,7 @@ async function listedName(): Promise<string | undefined> {
 describe("a page saved while the builder parses the project is read again by the next call: taken as already read, the old text stays listed and no write with the version just read is accepted", () => {
   before(async function () {
     this.timeout(120_000);
-    app = createFixture();
-    expectOk(
-      await CreateCategory({ name: "shop", displayName: "Shop" }),
-      "CreateCategory",
-    );
-    expectOk(
-      await CreatePage({
-        name: "board",
-        displayName: "Board",
-        category: "pages.shop",
-      }),
-      "CreatePage",
-    );
+    app = await createBoardFixture();
     emitted = app.read(PAGE_FILE);
   });
 

@@ -1,22 +1,14 @@
 import { expect } from "chai";
 import {
   AddBlock,
-  CreateCategory,
-  CreatePage,
   GetPageStructure,
   ListPages,
   SetPageBlocks,
 } from "../../../implementations/dms-builder";
 import { defined } from "../../helpers/defined";
-import {
-  createFixture,
-  destroyFixture,
-  expectOk,
-  type Fixture,
-} from "./harness";
+import { destroyFixture, expectOk, type Fixture } from "./harness";
+import { createBoardFixture, PAGE, PAGE_FILE } from "./helpers/board-page";
 
-const PAGE = "/shop/board";
-const PAGE_FILE = "board/page.ts";
 const OP_TIMEOUT = 60_000;
 
 let app: Fixture;
@@ -35,19 +27,7 @@ async function card() {
 describe("a number the compiler spells with an exponent (`0.0000001`, `1e21`) reads as the number it is: cut at the exponent, it reads as 1, and saving another option writes that 1 into the page", () => {
   before(async function () {
     this.timeout(120_000);
-    app = createFixture();
-    expectOk(
-      await CreateCategory({ name: "shop", displayName: "Shop" }),
-      "CreateCategory",
-    );
-    expectOk(
-      await CreatePage({
-        name: "board",
-        displayName: "Board",
-        category: "pages.shop",
-      }),
-      "CreatePage",
-    );
+    app = await createBoardFixture();
     expectOk(
       await AddBlock({
         page: PAGE,

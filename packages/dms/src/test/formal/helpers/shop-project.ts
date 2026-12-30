@@ -1,6 +1,6 @@
 import { getBuilderConfig, setBuilderConfig } from "../../../config";
 import type { JsonObject } from "../../../mcp/json";
-import { MCP_TOOLS } from "../../../mcp/tools";
+import { mockupTool } from "../../helpers/mockup-mcp";
 import { createFixture, snapshotFixture } from "../../unit/builder/harness";
 import {
   createShop,
@@ -47,9 +47,10 @@ export interface ShopProject {
 }
 
 async function writeBlock(block: ShopBlock): Promise<void> {
-  const tool = MCP_TOOLS.find(({ name }) => name === "builder_add_block");
-  if (tool === undefined) throw new Error("no builder_add_block tool");
-  const answer = await tool.call({ page: PAGE, ...block });
+  const answer = await mockupTool("builder_add_block").call({
+    page: PAGE,
+    ...block,
+  });
   if (answer.isError === true) {
     throw new Error(`${block.name}: ${answer.content[0]?.text}`);
   }

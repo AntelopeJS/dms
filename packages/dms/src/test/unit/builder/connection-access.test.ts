@@ -1,14 +1,11 @@
-import { ImplementInterface } from "@antelopejs/interface-core";
-import * as Builder from "@antelopejs/interface-dms-builder";
 import { expect } from "chai";
 import { z } from "zod";
-import * as implementation from "../../../implementations/dms-builder";
 import {
   MapResources,
   PreviewMapResources,
 } from "../../../implementations/dms-builder";
 import { callTool } from "../../helpers/design-tools";
-import { expectOk, setConnectionAccess } from "./harness";
+import { expectOk, setConnectionAccess, useBuilderInterface } from "./harness";
 import {
   COUNTRIES_API,
   countries,
@@ -96,9 +93,7 @@ describe("[unit] builder_map_resources through the MCP server follows the access
   this.timeout(OP_TIMEOUT);
   useErpFixture();
 
-  before(() => {
-    ImplementInterface(Builder, implementation);
-  });
+  useBuilderInterface();
 
   it("answers the refusal on a read connection, and maps once it is read-write", async () => {
     setConnectionAccess({ erp: "read" });

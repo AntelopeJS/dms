@@ -1,21 +1,17 @@
 import { expect } from "chai";
 import {
   AddBlock,
-  CreateCategory,
-  CreatePage,
   GetPageStructure,
   SetPageBlocks,
 } from "../../../implementations/dms-builder";
+import { destroyFixture, expectOk, type Fixture } from "./harness";
 import {
-  createFixture,
-  destroyFixture,
-  expectOk,
-  type Fixture,
-} from "./harness";
+  createBoardFixture,
+  PAGE,
+  PAGE_FILE as FILE,
+} from "./helpers/board-page";
 import { defined } from "../../helpers/defined";
 
-const PAGE = "/shop/board";
-const FILE = "board/page.ts";
 let app: Fixture;
 let base: string;
 async function blocks() {
@@ -307,19 +303,7 @@ function keepsLockedExpressionsInPlace(): void {
 describe("source-backed options", function () {
   this.timeout(60_000);
   before(async () => {
-    app = createFixture();
-    expectOk(
-      await CreateCategory({ name: "shop", displayName: "Shop" }),
-      "category",
-    );
-    expectOk(
-      await CreatePage({
-        name: "board",
-        displayName: "Board",
-        category: "pages.shop",
-      }),
-      "page",
-    );
+    app = await createBoardFixture();
     expectOk(
       await AddBlock({
         page: PAGE,

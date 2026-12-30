@@ -1,18 +1,10 @@
 import { expect } from "chai";
-import {
-  createDesignFixture,
-  destroyDesignFixture,
-  OP_TIMEOUT,
-  readLayerFile,
-} from "./helpers/design-harness";
+import { readLayerFile, useDesignFixture } from "./helpers/design-harness";
 import { compiledDesign } from "./helpers/theme-migration-oracle";
 import { migrate, reasonOf, STYLESHEET } from "./helpers/theme-migration";
 
 describe("migrating a theme layer: a zero without a unit; a reader that takes it for a length writes 0px, which opacity and flex-grow refuse", function () {
-  this.timeout(OP_TIMEOUT);
-
-  beforeEach(() => createDesignFixture());
-  afterEach(() => destroyDesignFixture());
+  useDesignFixture(this);
 
   it("moves it as the number 0", async () => {
     await migrate(":root {\n  --hint-opacity: 0;\n}\n");
@@ -32,10 +24,7 @@ describe("migrating a theme layer: a zero without a unit; a reader that takes it
 });
 
 describe("migrating a theme layer: --font- variables that name no font; a reader that takes each for a family quotes the keyword", function () {
-  this.timeout(OP_TIMEOUT);
-
-  beforeEach(() => createDesignFixture());
-  afterEach(() => destroyDesignFixture());
+  useDesignFixture(this);
 
   it("keeps font settings and CSS-wide keywords in the layer as they are, and moves a family", async () => {
     const kept =

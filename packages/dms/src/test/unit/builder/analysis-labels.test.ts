@@ -4,7 +4,7 @@ import { proposeMapping } from "../../../implementations/dms-builder/engine";
 import { Column, Input, Profiled, Relation } from "./analysis-catalog";
 
 describe("labelling a row by a person's name rather than a code (L1)", () => {
-  const people = (
+  const proposePeople = (
     columns: Array<[ReturnType<typeof Column>, ColumnTrait[]]>,
   ) => {
     const relation = Relation({
@@ -21,8 +21,10 @@ describe("labelling a row by a person's name rather than a code (L1)", () => {
         columns.map(([column, traits]) => [column.name, { traits }]),
       ),
     });
-    return proposeMapping(Input([relation], [profile])).resources[0];
+    return proposeMapping(Input([relation], [profile]));
   };
+  const people = (columns: Array<[ReturnType<typeof Column>, ColumnTrait[]]>) =>
+    proposePeople(columns).resources[0];
 
   it("prefers a name column whose values repeat over a unique email", () => {
     const proposed = people([
@@ -37,11 +39,12 @@ describe("labelling a row by a person's name rather than a code (L1)", () => {
   });
 
   it("prefers a title over a unique code and asks nothing", () => {
-    const proposed = people([
+    const mapping = proposePeople([
       [Column("code", "string"), ["label-candidate"]],
       [Column("title", "string"), []],
     ]);
-    expect(proposed.label.value).to.equal("title");
+    expect(mapping.resources[0].label.value).to.equal("title");
+    expect(mapping.open).to.deep.equal([]);
   });
 
   it("keeps the unique email when no column names a person", () => {

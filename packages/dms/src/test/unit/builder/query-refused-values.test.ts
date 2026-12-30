@@ -1,18 +1,8 @@
 import { expect } from "chai";
-import type {
-  AddQueryInput,
-  OpResult,
-} from "@antelopejs/interface-dms-builder";
+import type { AddQueryInput } from "@antelopejs/interface-dms-builder";
 import { AddQuery } from "../../../implementations/dms-builder";
-import { destroyFixture } from "./harness";
-import { PAGE, queryShop, snapshotQueryShop } from "./helpers/query-shop";
-
-/** Where an `invalid_config` refusal points; empty for any other answer. */
-function refusedAt(result: OpResult<unknown>): string[] {
-  return !result.ok && result.error.code === "invalid_config"
-    ? result.error.issues.map(({ pointer }) => pointer)
-    : [];
-}
+import { PAGE, queryShop, useQueryShop } from "./helpers/query-shop";
+import { pointersOf as refusedAt } from "./helpers/refusal";
 
 function add(
   template: string,
@@ -27,16 +17,11 @@ function add(
 }
 
 describe("a parameter no database could read: written into the model, it answers ok here and an error to each person who opens the page", () => {
-  before(async function () {
-    this.timeout(120_000);
-    await snapshotQueryShop();
-  });
+  useQueryShop();
 
   beforeEach(() => {
     queryShop();
   });
-
-  after(() => destroyFixture());
 
   it("refuses a date that names no day", async function () {
     this.timeout(60_000);

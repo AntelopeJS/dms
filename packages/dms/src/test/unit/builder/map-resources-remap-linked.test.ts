@@ -1,13 +1,9 @@
 import fs from "node:fs";
 import { expect } from "chai";
 import { ListPages, MapResources } from "../../../implementations/dms-builder";
-import {
-  setCatalogConnectionsForTests,
-  setModuleReloadForTests,
-} from "../../../implementations/dms-builder/engine";
-import { createFixture, destroyFixture, expectOk } from "./harness";
+import { createFixture, expectOk } from "./harness";
+import { connectStubCatalog, removeCatalog } from "./helpers/mapped-catalog";
 import { ERP_WRITES, FAKE_CATALOG, INPUT, OP_TIMEOUT } from "./mapped-database";
-import { reloadedAtOnce } from "./reload-stub";
 
 describe("mapping again a database in an app that follows the interface's symlink, as a workspace link does without `preserveSymlinks`, so the root category a mapped connection's category sits in is a declaration outside `node_modules`", function () {
   this.timeout(OP_TIMEOUT);
@@ -18,15 +14,10 @@ describe("mapping again a database in an app that follows the interface's symlin
       connectionAccess: ERP_WRITES,
       compilerOptions: { preserveSymlinks: false },
     });
-    setCatalogConnectionsForTests({ erp: FAKE_CATALOG });
-    setModuleReloadForTests(reloadedAtOnce);
+    connectStubCatalog(FAKE_CATALOG);
   });
 
-  after(() => {
-    setCatalogConnectionsForTests();
-    setModuleReloadForTests();
-    destroyFixture();
-  });
+  after(removeCatalog);
 
   it("reuses the connection's category and writes the TableView page on the second mapping", async () => {
     expectOk(await MapResources(INPUT), "first MapResources");

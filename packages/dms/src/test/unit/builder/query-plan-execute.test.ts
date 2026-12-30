@@ -14,14 +14,8 @@ import {
   type PlanStream,
   type PlanValue,
 } from "../../../implementations/dms-builder/engine";
-import type {
-  QueryPoint,
-  ResourceFieldStructure,
-} from "@antelopejs/interface-dms-builder";
-
-function field(name: string, dataType: string): ResourceFieldStructure {
-  return { name, dataType: { $dataType: dataType } };
-}
+import type { QueryPoint } from "@antelopejs/interface-dms-builder";
+import { resourceField as field } from "./helpers/query-shop";
 
 const FIELDS = [
   field("amount", "number"),

@@ -139,26 +139,26 @@ export async function finished(started: AnalysisState): Promise<AnalysisState> {
 }
 
 export function jobOf(result: OpResult<AnalysisState>): AnalysisState {
-  if (!result.ok) {
-    throw new Error(`no job: ${JSON.stringify(result.error)}`);
-  }
-  return result.data;
+  return expectOk(result, "no job");
 }
 
 export function profiled(): string[] {
   return calls.filter((call) => call.startsWith("Profile:"));
 }
 
+export function measuredCalls(): string[] {
+  return calls.filter(
+    (call) => call.startsWith("Profile:") || call.startsWith("CheckReference:"),
+  );
+}
+
 export async function analysed(schemas?: string[]): Promise<AnalysisState> {
-  const started = await AnalyseDatabase({
-    connection: "erp",
-    module: MODULE,
-    schemas,
-  });
-  if (!started.ok) {
-    throw new Error(`AnalyseDatabase: ${JSON.stringify(started.error)}`);
-  }
-  return finished(started.data);
+  return finished(
+    expectOk(
+      await AnalyseDatabase({ connection: "erp", module: MODULE, schemas }),
+      "AnalyseDatabase",
+    ),
+  );
 }
 
 type EngineModule =

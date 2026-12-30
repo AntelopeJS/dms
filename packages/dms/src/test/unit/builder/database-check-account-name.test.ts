@@ -1,13 +1,11 @@
-import net from "node:net";
 import os from "node:os";
 import type { DatabaseEngine } from "@antelopejs/interface-dms-builder";
 import { expect } from "chai";
-import { z } from "zod";
 import { checkDatabase } from "../../../implementations/dms-builder/engine";
+import { mysqlGreeting, tcpRecorder } from "./helpers/database-servers";
 
 const TIMEOUT_MS = 700;
 const PROCESS_TIMEOUT_MS = 30_000;
-const TcpAddress = z.object({ port: z.number() });
 
 /** The account this process runs as, which a client library may fall back to when a URL names no user. */
 const ACCOUNT = os.userInfo().username;
@@ -18,63 +16,13 @@ const ACCOUNT = os.userInfo().username;
  */
 const POSTGRES_USER_FIELD = "\0\u0003\0\0user\0";
 
-/** A MySQL greeting for mysql_native_password, so the client answers with its handshake and the user it signs in as. */
-function mysqlGreeting(): Buffer {
-  const payload = Buffer.from(
-    [
-      "0a",
-      Buffer.from("8.4.0\0").toString("hex"),
-      "01000000",
-      "4141414141414141",
-      "00",
-      "0fa2",
-      "ff",
-      "0200",
-      "0800",
-      "15",
-      "00".repeat(10),
-      "414141414141414141414141",
-      "00",
-      Buffer.from("mysql_native_password\0").toString("hex"),
-    ].join(""),
-    "hex",
-  );
-  const head = Buffer.alloc(4);
-  head.writeUIntLE(payload.length, 0, 3);
-  return Buffer.concat([head, payload]);
-}
-
 /** A server that records every byte a client sends, greeting it first when `greeting` is given. */
-function recorder(greeting?: Buffer): Promise<{
-  port: number;
-  received: () => string;
-  close: () => Promise<void>;
-}> {
-  const chunks: Buffer[] = [];
-  const sockets = new Set<net.Socket>();
-  const server = net.createServer((socket) => {
-    sockets.add(socket);
-    socket.on("data", (chunk) => chunks.push(Buffer.from(chunk)));
-    socket.on("error", () => undefined);
-    socket.on("close", () => sockets.delete(socket));
+function recorder(greeting?: Buffer) {
+  return tcpRecorder((socket, record) => {
+    socket.on("data", record);
     if (greeting) {
       socket.write(greeting);
     }
-  });
-  return new Promise((resolve) => {
-    server.listen(0, "127.0.0.1", () => {
-      resolve({
-        port: TcpAddress.parse(server.address()).port,
-        received: () => Buffer.concat(chunks).toString("latin1"),
-        close: () =>
-          new Promise((closed) => {
-            for (const socket of sockets) {
-              socket.destroy();
-            }
-            server.close(() => closed());
-          }),
-      });
-    });
   });
 }
 

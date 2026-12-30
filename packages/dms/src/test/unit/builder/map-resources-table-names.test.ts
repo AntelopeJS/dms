@@ -1,14 +1,11 @@
 import { expect } from "chai";
-import {
-  ListPages,
-  ListResources,
-  MapResources,
-} from "../../../implementations/dms-builder";
+import { ListPages, MapResources } from "../../../implementations/dms-builder";
 import { createFixture, expectOk, type Fixture } from "./harness";
 import {
   answerText,
   connectCatalog,
   listing,
+  mappedTables,
   mappingOf,
   removeCatalog,
   textTable,
@@ -19,10 +16,6 @@ import { MODULE, OP_TIMEOUT } from "./mapped-database";
 const BARREL = `modules/${MODULE}/src/index.ts`;
 
 let app: Fixture;
-
-async function mappedTables(): Promise<string[]> {
-  return (await ListResources()).map((resource) => resource.tableName).sort();
-}
 
 describe("mapping tables whose names give no folder or one folder for two: a mapping that writes them as they come overwrites the files of another table or of the module", function () {
   this.timeout(OP_TIMEOUT);

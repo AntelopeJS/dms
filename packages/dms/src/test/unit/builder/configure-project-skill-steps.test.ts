@@ -1,7 +1,5 @@
-import { ImplementInterface } from "@antelopejs/interface-core";
-import * as Builder from "@antelopejs/interface-dms-builder";
 import { expect } from "chai";
-import * as implementation from "../../../implementations/dms-builder";
+import { useBuilderInterface } from "./harness";
 import { confirmedCall, useErpFixture } from "./helpers/connection-access";
 import { skillStep } from "./helpers/skill-steps";
 import { OP_TIMEOUT } from "./mapped-database";
@@ -10,9 +8,7 @@ describe("[unit] builder_configure_project writes the steps dms-external-databas
   this.timeout(OP_TIMEOUT);
   const erp = useErpFixture();
 
-  before(() => {
-    ImplementInterface(Builder, implementation);
-  });
+  useBuilderInterface();
 
   for (const id of ["mongodb-erp", "rethinkdb-erp"]) {
     it(`keeps the disabledExports of the ${id} step`, async () => {

@@ -1,11 +1,9 @@
 import fs from "node:fs";
 import { expect } from "chai";
 import {
-  createDesignFixture,
-  destroyDesignFixture,
   layerPath,
-  OP_TIMEOUT,
   readLayerFile,
+  useDesignFixture,
 } from "./helpers/design-harness";
 import { compiledDesign } from "./helpers/theme-migration-oracle";
 import { ENTRY, migrate, STYLESHEET } from "./helpers/theme-migration";
@@ -13,10 +11,7 @@ import { ENTRY, migrate, STYLESHEET } from "./helpers/theme-migration";
 const BRAND = ":root {\n  --color-brand-500: #10b981;\n}\n";
 
 describe("migrating a theme layer: the comment above a rule that moves; a search for the last /* leaves the comment open over the rules below", function () {
-  this.timeout(OP_TIMEOUT);
-
-  beforeEach(() => createDesignFixture());
-  afterEach(() => destroyDesignFixture());
+  useDesignFixture(this);
 
   it("removes a comment that holds /* whole, and keeps every rule around it", async () => {
     await migrate(
@@ -37,10 +32,7 @@ describe("migrating a theme layer: the comment above a rule that moves; a search
 });
 
 describe("migrating a theme layer: an emptied stylesheet something else names; a migration that looks at the entry's import alone deletes it", function () {
-  this.timeout(OP_TIMEOUT);
-
-  beforeEach(() => createDesignFixture());
-  afterEach(() => destroyDesignFixture());
+  useDesignFixture(this);
 
   it("leaves an empty file and its import when another stylesheet imports it, by a string or a url()", async () => {
     for (const source of ['"./theme.css"', "url(./theme.css) screen"]) {

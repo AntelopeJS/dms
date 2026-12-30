@@ -1,10 +1,7 @@
-import fs from "node:fs";
-import path from "node:path";
 import { expect } from "chai";
 import {
   AddQuery,
   ConfigurePage,
-  CreateCategory,
   CreatePage,
   CreateResource,
   DeletePage,
@@ -18,6 +15,7 @@ import {
   expectOk,
   type Fixture,
 } from "./harness";
+import { createShopCategory, writeHandPage } from "./helpers/board-page";
 
 const OP_TIMEOUT = 60_000;
 const MODEL_FILE = "order/database.ts";
@@ -315,13 +313,8 @@ describe("the page lifecycle the builder's pages panel relies on: a page it crea
   before(async function () {
     this.timeout(120_000);
     app = createFixture();
-    fs.mkdirSync(path.join(app.root, "src", "board"));
-    app.write(BOARD_FILE, BOARD_SOURCE);
-    app.write("index.ts", 'import "./board/page";\n\nexport {};\n');
-    expectOk(
-      await CreateCategory({ name: "shop", displayName: "Shop" }),
-      "CreateCategory",
-    );
+    writeHandPage(app, "board", BOARD_SOURCE);
+    await createShopCategory();
     expectOk(
       await CreateResource({
         name: "order",

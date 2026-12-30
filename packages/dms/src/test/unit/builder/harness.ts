@@ -1,6 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
+import { ImplementInterface } from "@antelopejs/interface-core";
+import * as Builder from "@antelopejs/interface-dms-builder";
 import { recordProjectPath, setBuilderConfig } from "../../../config";
+import * as implementation from "../../../implementations/dms-builder";
 import { projectFile } from "./helpers/project-files";
 import {
   invalidateCatalog,
@@ -223,6 +226,20 @@ export function setConnectionAccess(
 export function snapshotFixture(): void {
   fs.rmSync(SNAPSHOT_ROOT, { recursive: true, force: true });
   fs.cpSync(FIXTURE_ROOT, SNAPSHOT_ROOT, { recursive: true });
+}
+
+export function fixtureRoot(): string {
+  return FIXTURE_ROOT;
+}
+
+export function readConfig(): string {
+  return projectFile(FIXTURE_ROOT, "antelope.config.ts");
+}
+
+export function useBuilderInterface(): void {
+  before(() => {
+    ImplementInterface(Builder, implementation);
+  });
 }
 
 export function destroyFixture(): void {

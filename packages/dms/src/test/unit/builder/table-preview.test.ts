@@ -9,26 +9,21 @@ import {
   TableViewMeta,
 } from "@antelopejs/interface-dms/base/table-view";
 import {
-  CreateCategory,
-  CreatePage,
-  CreateResource,
   GetPageStructure,
   PreviewLayout,
   SetPageBlocks,
 } from "../../../implementations/dms-builder";
-import {
-  createFixture,
-  destroyFixture,
-  expectOk,
-  type Fixture,
-} from "./harness";
+import { destroyFixture, expectOk, type Fixture } from "./harness";
 import type { BlockDraft, RefValue } from "@antelopejs/interface-dms-builder";
+import {
+  createBoardFixture,
+  createSimpleResource,
+  PAGE,
+} from "./helpers/board-page";
 import {
   forgetLoadedModule,
   provideLoadedModule,
 } from "./helpers/module-cache";
-
-const PAGE = "/shop/board";
 
 let app: Fixture;
 let loadedFile: string;
@@ -189,26 +184,8 @@ function writesRelationTables(): void {
 describe("previewing a block over a table, built from the table's DataAPI class that only the running app holds: the preview reads it off what the app already loaded, and only for a block whose factory leaves that class as it found it", () => {
   before(async function () {
     this.timeout(120_000);
-    app = createFixture();
-    expectOk(
-      await CreateCategory({ name: "shop", displayName: "Shop" }),
-      "CreateCategory",
-    );
-    expectOk(
-      await CreatePage({
-        name: "board",
-        displayName: "Board",
-        category: "pages.shop",
-      }),
-      "CreatePage",
-    );
-    expectOk(
-      await CreateResource({
-        name: "ticket",
-        fields: [{ name: "title", dataType: { $dataType: "string" } }],
-      }),
-      "CreateResource",
-    );
+    app = await createBoardFixture();
+    await createSimpleResource("ticket", [["title", "string"]]);
     loadedFile = path.join(app.root, "dist", "ticket", "data-api.js");
     provideLoadedModule(loadedFile, { ticketDataAPI });
   });

@@ -5,15 +5,15 @@ import type {
   OpResult,
 } from "@antelopejs/interface-dms-builder";
 import { ListPages, MapResources } from "../../../implementations/dms-builder";
+import { expectOk } from "./harness";
 import {
-  setCatalogConnectionsForTests,
-  setModuleReloadForTests,
-} from "../../../implementations/dms-builder/engine";
-import { destroyFixture, expectOk } from "./harness";
+  answerText as messages,
+  connectCatalog,
+  removeCatalog,
+} from "./helpers/mapped-catalog";
 import { freshApp, ordersFlag, pageSource } from "./helpers/table-view-shop";
 import { Column, Relation, STATUS } from "./helpers/shop-orders";
 import { MODULE, OP_TIMEOUT } from "./mapped-database";
-import { reloadedAtOnce } from "./reload-stub";
 
 const DESCRIPTIONS = [
   Relation("customers", [
@@ -35,10 +35,6 @@ function codes(result: OpResult<unknown>): string[] {
   return result.ok
     ? (result.warnings ?? []).map((warning) => warning.code)
     : [];
-}
-
-function messages(result: OpResult<unknown>): string {
-  return JSON.stringify(result.ok ? (result.warnings ?? []) : result.error);
 }
 
 function input(
@@ -80,34 +76,14 @@ async function pageIds(): Promise<string[]> {
     .sort((a, b) => a.localeCompare(b));
 }
 
-function connectTheShopCatalog(): void {
-  setCatalogConnectionsForTests({
-    shop: {
-      async ListRelations() {
-        return DESCRIPTIONS;
-      },
-      async DescribeRelations(relations: string[]) {
-        return DESCRIPTIONS.filter((description) =>
-          relations.includes(`${description.schema}.${description.name}`),
-        );
-      },
-    },
-  });
-  setModuleReloadForTests(reloadedAtOnce);
-}
-
 describe("a mapping forgives what is clear and harmless, and keeps the other relations", function () {
   this.timeout(OP_TIMEOUT);
 
-  before(connectTheShopCatalog);
+  before(() => connectCatalog(DESCRIPTIONS));
 
   beforeEach(freshApp);
 
-  after(() => {
-    setCatalogConnectionsForTests();
-    setModuleReloadForTests();
-    destroyFixture();
-  });
+  after(removeCatalog);
 
   it("writes a boolean column plain when a badge is sent for it", async () => {
     const mapped = await MapResources(

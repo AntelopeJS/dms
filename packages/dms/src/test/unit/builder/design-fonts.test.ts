@@ -1,31 +1,21 @@
 import { expect } from "chai";
-import type {
-  BuilderError,
-  DesignUpdate,
-  OpResult,
-} from "@antelopejs/interface-dms-builder";
+import type { DesignUpdate } from "@antelopejs/interface-dms-builder";
 import { GetDesign, UpdateDesign } from "../../../implementations/dms-builder";
 import { expectOk } from "./harness";
 import {
   createDesignFixture,
   designFileNames,
   destroyDesignFixture,
+  INTER_FILES,
   OP_TIMEOUT,
   readDesignFile,
   writeDesignFile,
 } from "./helpers/design-harness";
+import { errorOf } from "./helpers/refusal";
 
 const WOFF2 = Buffer.concat([Buffer.from("wOF2"), Buffer.alloc(12)]);
 const LICENSE =
   "Copyright 2016 The Inter Project Authors\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\n";
-
-const INTER_FILES = [
-  "inter-5.3.0-OFL.txt",
-  "inter-5.3.0-latin-ext-wght-italic.woff2",
-  "inter-5.3.0-latin-ext-wght-normal.woff2",
-  "inter-5.3.0-latin-wght-italic.woff2",
-  "inter-5.3.0-latin-wght-normal.woff2",
-];
 
 function withFont(stack: string[] | null): DesignUpdate {
   return {
@@ -38,10 +28,6 @@ function withFont(stack: string[] | null): DesignUpdate {
       },
     },
   };
-}
-
-function errorOf<T>(result: OpResult<T>): BuilderError | undefined {
-  return result.ok ? undefined : result.error;
 }
 
 const realFetch = globalThis.fetch;

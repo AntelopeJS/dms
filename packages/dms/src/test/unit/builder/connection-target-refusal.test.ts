@@ -1,10 +1,8 @@
-import { ImplementInterface } from "@antelopejs/interface-core";
-import * as Builder from "@antelopejs/interface-dms-builder";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { expect } from "chai";
-import { z } from "zod";
-import * as implementation from "../../../implementations/dms-builder";
+import { useBuilderInterface } from "./harness";
 import { confirmedCall, useErpFixture } from "./helpers/connection-access";
+import { McpRefusalSchema } from "./helpers/refusal";
 import { MODULE, OP_TIMEOUT } from "./mapped-database";
 
 type JsonObject = Record<string, JsonValue>;
@@ -32,11 +30,6 @@ function proxied(member: string): string {
 function membersOf(owner: string, members: string[]): string[] {
   return members.map((member) => `${owner}.${member}`);
 }
-
-const RefusalSchema = z.object({
-  ok: z.literal(false),
-  error: z.object({ code: z.string(), detail: z.string() }),
-});
 
 interface DriverCase {
   engine: string;
@@ -163,7 +156,7 @@ async function answerTo(steps: JsonObject[]): Promise<string> {
   }
   const text = answer.content[0]?.text ?? "";
   try {
-    return RefusalSchema.parse(JSON.parse(text)).error.detail;
+    return McpRefusalSchema.parse(JSON.parse(text)).error.detail;
   } catch {
     return text;
   }
@@ -177,9 +170,7 @@ describe("[unit] builder_configure_project refuses a database driver's connectio
   this.timeout(OP_TIMEOUT);
   const erp = useErpFixture();
 
-  before(() => {
-    ImplementInterface(Builder, implementation);
-  });
+  useBuilderInterface();
 
   for (const driver of DRIVERS) {
     it(`refuses adding ${driver.package} with a literal url, and names the env field`, async () => {
@@ -221,9 +212,7 @@ describe("[unit] builder_configure_project tells a database driver by its source
   this.timeout(OP_TIMEOUT);
   const erp = useErpFixture();
 
-  before(() => {
-    ImplementInterface(Builder, implementation);
-  });
+  useBuilderInterface();
 
   it("accepts a driver whose url comes from a variable, so the refusal is not of the driver itself", async () => {
     erp.writeModules([]);
@@ -336,9 +325,7 @@ describe("[unit] builder_configure_project reads no engine from the package @ant
   this.timeout(OP_TIMEOUT);
   const erp = useErpFixture();
 
-  before(() => {
-    ImplementInterface(Builder, implementation);
-  });
+  useBuilderInterface();
 
   it("refuses the targets of SQL Server and PostgreSQL on a module of @antelopejs/sql, whatever engine its dialect names, and keeps its TLS settings", async () => {
     for (const dialect of ["sqlserver", "sqlite", "mysql"]) {
@@ -384,9 +371,7 @@ describe("[unit] builder_configure_project counts a driver it cannot read as any
   const PACKAGE_CONSTANT =
     'const driverPackage = "@antelopejs/postgres"; const driverSource = { type: "package", package: driverPackage };';
 
-  before(() => {
-    ImplementInterface(Builder, implementation);
-  });
+  useBuilderInterface();
 
   for (const [form, entry] of [
     ["a variable as its source", '"erp-driver": { source: driverSource },'],

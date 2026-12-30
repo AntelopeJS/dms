@@ -6,20 +6,12 @@ import {
   designSystemNameSchema,
 } from "../../../implementations/dms-builder/engine";
 import { expectOk } from "./harness";
-import {
-  createDesignFixture,
-  destroyDesignFixture,
-  OP_TIMEOUT,
-  writeDesignFile,
-} from "./helpers/design-harness";
+import { useDesignFixture, writeDesignFile } from "./helpers/design-harness";
 import { SVG_LOGO } from "./helpers/design-logos-harness";
 import { createMockup, projectFile } from "./helpers/design-systems-harness";
 
 describe("a design system made from another; a copy of the files at the top of brand/ alone loses a logo in a folder", function () {
-  this.timeout(OP_TIMEOUT);
-
-  beforeEach(() => createDesignFixture());
-  afterEach(() => destroyDesignFixture());
+  useDesignFixture(this);
 
   it("holds the logo of a folder of brand/, so an update of its logos goes through", async () => {
     writeDesignFile("brand/icons/logo.svg", SVG_LOGO);

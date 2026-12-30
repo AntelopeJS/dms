@@ -16,6 +16,7 @@ import {
   destroyFixture,
   expectOk,
   type Fixture,
+  readConfig,
 } from "./harness";
 import { projectFile } from "./helpers/project-files";
 
@@ -149,10 +150,6 @@ let app: Fixture;
 
 function configPath(): string {
   return path.join(app.root, "antelope.config.ts");
-}
-
-function readConfig(): string {
-  return projectFile(app.root, "antelope.config.ts");
 }
 
 function writesModuleEntries(): void {

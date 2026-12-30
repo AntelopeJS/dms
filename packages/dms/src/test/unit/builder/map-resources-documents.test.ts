@@ -1,45 +1,33 @@
-import path from "node:path";
 import { expect } from "chai";
 import type {
   ColumnDescription,
   RelationDescription,
 } from "@antelopejs/interface-database-catalog";
 import { MapResources } from "../../../implementations/dms-builder";
+import { createFixture, expectOk } from "./harness";
 import {
-  type CatalogConnection,
-  setCatalogConnectionsForTests,
-  setModuleReloadForTests,
-} from "../../../implementations/dms-builder/engine";
+  connectCatalog,
+  moduleFile as readModuleFile,
+  removeCatalog,
+} from "./helpers/mapped-catalog";
 import {
-  createFixture,
-  destroyFixture,
-  expectOk,
-  type Fixture,
-} from "./harness";
+  Column as ShopColumn,
+  Relation as ShopRelation,
+} from "./helpers/shop-orders";
 import { OP_TIMEOUT } from "./mapped-database";
-import { reloadedAtOnce } from "./reload-stub";
 
 const MODULE = "erp-documents";
 const DATABASE = "erp";
-const WRITES = { insert: true, update: true, delete: true };
-
-let app: Fixture;
 
 function Column(
   name: string,
   extra: Partial<ColumnDescription> = {},
 ): ColumnDescription {
-  return {
-    name,
+  return ShopColumn(name, "string", {
     native: "string 100%",
     nullable: false,
-    hasDefault: false,
-    generated: false,
-    identity: null,
-    accepts: [{ declared: "string" }],
-    comment: null,
     ...extra,
-  };
+  });
 }
 
 function Relation(
@@ -48,18 +36,9 @@ function Relation(
   columns: ColumnDescription[],
 ): RelationDescription {
   return {
+    ...ShopRelation(name, columns),
     schema: DATABASE,
-    name,
-    kind: "table",
     key: { columns: [key], source: "primary" },
-    writes: WRITES,
-    columns,
-    estimatedRows: null,
-    estimate: null,
-    comment: null,
-    indexes: [],
-    references: [],
-    referencedBy: [],
   };
 }
 
@@ -83,20 +62,7 @@ const DESCRIPTIONS: RelationDescription[] = [
   ]),
 ];
 
-const CATALOG: Partial<CatalogConnection> = {
-  async ListRelations() {
-    return DESCRIPTIONS;
-  },
-  async DescribeRelations(relations: string[]) {
-    return DESCRIPTIONS.filter((description) =>
-      relations.includes(`${description.schema}.${description.name}`),
-    );
-  },
-};
-
-function moduleFile(relative: string): string {
-  return app.read(path.join("..", "modules", MODULE, "src", relative));
-}
+const moduleFile = (relative: string) => readModuleFile(relative, MODULE);
 
 function Declarations(source: string, name: string): number {
   return source.split(`declare ${name}:`).length - 1;
@@ -108,12 +74,11 @@ describe("mapping a document source, whose key may be _id itself", function () {
   let result: Awaited<ReturnType<typeof MapResources>>;
 
   before(async () => {
-    app = createFixture({
+    createFixture({
       modules: [MODULE],
       connectionAccess: { docs: "read-write" },
     });
-    setCatalogConnectionsForTests({ docs: CATALOG });
-    setModuleReloadForTests(reloadedAtOnce);
+    connectCatalog(DESCRIPTIONS, "docs");
     result = await MapResources({
       module: MODULE,
       connection: "docs",
@@ -147,11 +112,7 @@ describe("mapping a document source, whose key may be _id itself", function () {
     });
   });
 
-  after(() => {
-    setCatalogConnectionsForTests();
-    setModuleReloadForTests();
-    destroyFixture();
-  });
+  after(removeCatalog);
 
   it("declares a key column named _id once, as the alias, and a field-type answer, in a module that typechecks", () => {
     expectOk(result, "MapResources");

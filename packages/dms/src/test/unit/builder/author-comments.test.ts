@@ -7,21 +7,17 @@ import type {
 import {
   ConfigureBlock,
   ConfigureField,
-  CreateCategory,
-  CreatePage,
-  CreateResource,
   GetPageStructure,
   SetPageBlocks,
 } from "../../../implementations/dms-builder";
+import { destroyFixture, expectOk, type Fixture } from "./harness";
 import {
-  createFixture,
-  destroyFixture,
-  expectOk,
-  type Fixture,
-} from "./harness";
+  createBoardFixture,
+  createSimpleResource,
+  PAGE,
+  PAGE_FILE,
+} from "./helpers/board-page";
 
-const PAGE = "/shop/board";
-const PAGE_FILE = "board/page.ts";
 const DATABASE_FILE = "ledger/database.ts";
 const DATA_API_FILE = "ledger/data-api.ts";
 const OP_TIMEOUT = 60_000;
@@ -289,26 +285,8 @@ describe("[unit] a save keeps the comments of the code it rewrites", function ()
 
   before(async function () {
     this.timeout(120_000);
-    app = createFixture();
-    expectOk(
-      await CreateCategory({ name: "shop", displayName: "Shop" }),
-      "CreateCategory",
-    );
-    expectOk(
-      await CreatePage({
-        name: "board",
-        displayName: "Board",
-        category: "pages.shop",
-      }),
-      "CreatePage",
-    );
-    expectOk(
-      await CreateResource({
-        name: "ledger",
-        fields: [{ name: "memo", dataType: { $dataType: "string" } }],
-      }),
-      "CreateResource",
-    );
+    app = await createBoardFixture();
+    await createSimpleResource("ledger", [["memo", "string"]]);
     page = `import { HStack, KpiCard } from "@antelopejs/interface-dms/base";\n${app
       .read(PAGE_FILE)
       .replace(/\{\}\n$/, () => `{\n${ROW}}\n`)}`;

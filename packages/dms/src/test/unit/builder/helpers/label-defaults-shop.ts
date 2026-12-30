@@ -4,18 +4,15 @@ import type {
   MapResourcesInput,
 } from "@antelopejs/interface-dms-builder";
 import type { RelationDescription } from "@antelopejs/interface-database-catalog";
-import { expect } from "chai";
-import { GetMapping } from "../../../../implementations/dms-builder";
-import {
-  setCatalogConnectionsForTests,
-  setModuleReloadForTests,
-} from "../../../../implementations/dms-builder/engine";
-import { INFO } from "../analysis-catalog";
-import { createFixture, destroyFixture, expectOk } from "../harness";
 import { MODULE } from "../mapped-database";
-import { reloadedAtOnce } from "../reload-stub";
+import {
+  mappedRelation,
+  openShopCatalog,
+  removeCatalog,
+} from "./mapped-catalog";
 import { SHOP } from "./shop-orders";
-import { defined } from "../../../helpers/defined";
+
+export { removeCatalog as closeShop };
 
 let described = SHOP;
 
@@ -58,58 +55,19 @@ export const LEFT_OUT: MappedField[] = [
 ];
 
 export async function labelsOfOrders(): Promise<Record<string, string>> {
-  const read = await GetMapping("shop", MODULE);
-  expectOk(read, "GetMapping");
-  const entry = (read.ok ? read.data : []).find(
-    (candidate) => candidate.resource.relation === "shop.orders",
-  );
-  expect(entry, "orders in GetMapping").to.not.equal(undefined);
+  const entry = await mappedRelation("shop.orders");
   return Object.fromEntries(
-    defined(entry).resource.fields.map((field) => [
-      field.column,
-      field.label.value,
-    ]),
+    entry.resource.fields.map((field) => [field.column, field.label.value]),
   );
 }
 
 /** A fresh app and a shop connection whose profile always times out. */
 export function openShop(): void {
   described = SHOP;
-  createFixture({ modules: [MODULE] });
-  setCatalogConnectionsForTests({
-    shop: {
-      async Info() {
-        return INFO;
-      },
-      async ListRelations() {
-        return described;
-      },
-      async DescribeRelations(relations: string[]) {
-        return described.filter((description) =>
-          relations.includes(`${description.schema}.${description.name}`),
-        );
-      },
-      async Profile() {
-        throw new Error("the profile timed out");
-      },
-      async CheckReference() {
-        return {
-          status: "ok",
-          value: {
-            containment: 1,
-            checkedRows: 10,
-            sampled: false,
-            targetIsKey: true,
-          },
-        };
-      },
+  openShopCatalog(
+    () => described,
+    async () => {
+      throw new Error("the profile timed out");
     },
-  });
-  setModuleReloadForTests(reloadedAtOnce);
-}
-
-export function closeShop(): void {
-  setCatalogConnectionsForTests();
-  setModuleReloadForTests();
-  destroyFixture();
+  );
 }

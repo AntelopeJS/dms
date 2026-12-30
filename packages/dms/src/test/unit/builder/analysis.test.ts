@@ -380,9 +380,12 @@ const profiles = [
   ...PROFILES,
 ];
 
-function analysed(containment: number): MappingProposal {
+function analysed(
+  containment: number,
+  relations = [CUSTOMERS, ORDERS, invoices],
+): MappingProposal {
   return proposeMapping(
-    Input([CUSTOMERS, ORDERS, invoices], profiles, {
+    Input(relations, profiles, {
       references: [
         {
           from: { relation: "erp.invoices", column: "order_ref" },
@@ -468,25 +471,7 @@ function offersOnlyKeysHoldingTheSameKindOfValue(): void {
         Column("order_ref", "string", { native: "uuid" }),
       ],
     });
-    const proposal = proposeMapping(
-      Input([CUSTOMERS, ORDERS, uuids], profiles, {
-        references: [
-          {
-            from: { relation: "erp.invoices", column: "order_ref" },
-            to: { relation: "erp.orders", column: "id" },
-            match: {
-              status: "ok",
-              value: {
-                containment: 0.97,
-                checkedRows: 50,
-                sampled: false,
-                targetIsKey: true,
-              },
-            },
-          },
-        ],
-      }),
-    );
+    const proposal = analysed(0.97, [CUSTOMERS, ORDERS, uuids]);
     expect(proposal.open.map((entry) => entry.id)).to.not.include(
       "reference:erp.invoices.order_ref",
     );
@@ -504,25 +489,7 @@ function offersOnlyKeysHoldingTheSameKindOfValue(): void {
         Column("name", "string"),
       ],
     });
-    const proposal = proposeMapping(
-      Input([uuidKeyed, ORDERS, invoices], profiles, {
-        references: [
-          {
-            from: { relation: "erp.invoices", column: "order_ref" },
-            to: { relation: "erp.orders", column: "id" },
-            match: {
-              status: "ok",
-              value: {
-                containment: 0.97,
-                checkedRows: 50,
-                sampled: false,
-                targetIsKey: true,
-              },
-            },
-          },
-        ],
-      }),
-    );
+    const proposal = analysed(0.97, [uuidKeyed, ORDERS, invoices]);
     const item = proposal.open.find(
       (entry) => entry.id === "reference:erp.invoices.order_ref",
     );

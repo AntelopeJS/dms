@@ -1,10 +1,12 @@
-import { ImplementInterface } from "@antelopejs/interface-core";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
-import * as Builder from "@antelopejs/interface-dms-builder";
 import { expect } from "chai";
-import * as implementation from "../../../implementations/dms-builder";
 import { mockupTool, run } from "../../helpers/mockup-mcp";
-import { createFixture, destroyFixture, type Fixture } from "./harness";
+import {
+  createFixture,
+  destroyFixture,
+  type Fixture,
+  useBuilderInterface,
+} from "./harness";
 
 const FIRST = "/sales/first";
 const SECOND = "/sales/second";
@@ -51,9 +53,7 @@ describe("the MCP builder tools nest a block only in its own page", function () 
 
   let app: Fixture;
 
-  before(() => {
-    void ImplementInterface(Builder, implementation);
-  });
+  useBuilderInterface();
   beforeEach(async () => {
     app = await twoGridPages();
   });

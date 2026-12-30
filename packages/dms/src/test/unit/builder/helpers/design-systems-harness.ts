@@ -7,6 +7,11 @@ export function projectPath(...parts: string[]): string {
   return path.join(path.dirname(designPath("")), ...parts);
 }
 
+export function writeProjectFile(text: string, ...parts: string[]): void {
+  fs.mkdirSync(path.dirname(projectPath(...parts)), { recursive: true });
+  fs.writeFileSync(projectPath(...parts), text);
+}
+
 export function createMockup(name: string, design?: string): void {
   fs.mkdirSync(projectPath("mockups", name), { recursive: true });
   fs.writeFileSync(

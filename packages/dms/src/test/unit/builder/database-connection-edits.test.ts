@@ -8,18 +8,11 @@ import {
   setConnectionUrl,
 } from "../../../implementations/dms-builder/engine";
 import { defined } from "../../helpers/defined";
+import { destroyFixture, expectOk, type Fixture } from "./harness";
 import {
-  createFixture,
-  destroyFixture,
-  expectOk,
-  type Fixture,
-} from "./harness";
-import {
-  connect,
-  tablesEntry,
+  createConnectedErpFixture,
   URL as WIRED_URL,
 } from "./helpers/database-connection-fixture";
-import { gitInit } from "./helpers/processes";
 import { refusalOf } from "./helpers/refusal";
 
 const VARIABLE = "BUILDER_DB_ERP_URL";
@@ -34,16 +27,7 @@ describe("the URL a connection's variable holds, in the shapes a person writes b
   this.timeout(60_000);
 
   before(() => {
-    app = createFixture({ modules: ["dms-builder", "dms-assistant"] });
-    gitInit(app.root);
-    fs.writeFileSync(path.join(app.root, ".gitignore"), ".env\n");
-    connect("erp", {
-      op: "CreateLocalModule",
-      id: "erp-tables",
-      path: "modules/erp-tables",
-      entry: tablesEntry("erp"),
-      connection: "erp",
-    });
+    app = createConnectedErpFixture();
   });
 
   after(destroyFixture);

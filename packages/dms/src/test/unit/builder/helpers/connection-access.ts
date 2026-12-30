@@ -1,13 +1,11 @@
-import type {
-  MapResourcesInput,
-  OpResult,
-} from "@antelopejs/interface-dms-builder";
+import { expect } from "chai";
+import type { MapResourcesInput } from "@antelopejs/interface-dms-builder";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
-import { z } from "zod";
 import {
   AddBlock,
   GetPageStructure,
   ListPages,
+  MapResources,
 } from "../../../../implementations/dms-builder";
 import {
   recordLaunchEnvironment,
@@ -24,8 +22,12 @@ import {
 import type { McpAccess } from "../../../../mcp/access";
 import { answerMcpMessage } from "../../../../mcp/protocol";
 import { MCP_TOOLS } from "../../../../mcp/tools";
+import { callTool } from "../../../helpers/design-tools";
 import { FAKE_CATALOG, MODULE } from "../mapped-database";
 import { reloadedAtOnce } from "../reload-stub";
+
+export { refusalOf } from "./refusal";
+import { refusalOf } from "./refusal";
 
 export const COUNTRIES = "erp/sales/countries";
 export const COUNTRIES_API = "sales/countries/data-api.ts";
@@ -35,13 +37,6 @@ export const ACCESS_PATH =
 
 export const RAISE_REFUSED =
   "builder_configure_project never raises a connection's access";
-
-const ToolAnswerSchema = z.object({
-  result: z.object({
-    content: z.array(z.object({ text: z.string() })),
-    isError: z.boolean().optional(),
-  }),
-});
 
 /** Calls `builder_configure_project` once, as an agent with this access. */
 export function reply(access: McpAccess, args: JsonValue) {
@@ -59,8 +54,19 @@ export function reply(access: McpAccess, args: JsonValue) {
 
 /** Calls the tool twice in full mode, as the repeat-confirmation gate asks; answers the second. */
 export async function confirmedCall(args: JsonValue) {
-  await reply("full", args);
-  return ToolAnswerSchema.parse(await reply("full", args)).result;
+  const options = { access: "full" as const, sessionId: "test-session" };
+  await callTool("builder_configure_project", args, options);
+  const { content, isError } = await callTool(
+    "builder_configure_project",
+    args,
+    options,
+  );
+  return { content, isError: isError ? true : undefined };
+}
+
+/** Asserts that mapping `sales.countries` as writable is refused because `erp` is read-only. */
+export async function expectCountriesReadOnly(): Promise<void> {
+  expect(refusalOf(await MapResources(countries(true)))).to.include(READ_ONLY);
 }
 
 /** A mapping of `sales.countries` from `erp` into the fixture's tables module. */
@@ -78,14 +84,6 @@ export function countries(writable: boolean, tableView = true) {
       },
     ],
   } satisfies MapResourcesInput;
-}
-
-/** The message of an `invalid_config` refusal, or a failure naming what came back instead. */
-export function refusalOf(result: OpResult<unknown>): string {
-  if (result.ok || result.error.code !== "invalid_config") {
-    throw new Error(`expected invalid_config, got ${JSON.stringify(result)}`);
-  }
-  return result.error.issues.map(({ message }) => message).join("\n");
 }
 
 export interface ErpFixture {

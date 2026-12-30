@@ -3,24 +3,24 @@ import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { z } from "zod";
 import { startBuilder } from "../../../../builder";
 import { getBuilderConfig, setBuilderConfig } from "../../../../config";
-import {
-  AddQuery,
-  CreateCategory,
-  CreatePage,
-  CreateResource,
-} from "../../../../implementations/dms-builder";
+import { AddQuery } from "../../../../implementations/dms-builder";
 import { recordLaunchEnvironment } from "../../../../implementations/dms-builder/engine";
-import { answerMcpMessage } from "../../../../mcp/protocol";
-import { MCP_TOOLS } from "../../../../mcp/tools";
+import { callTool } from "../../../helpers/design-tools";
 import {
   createFixture,
   destroyFixture,
   expectOk,
   type Fixture,
 } from "../harness";
+import {
+  createBoardPage,
+  createShopPage,
+  createSimpleResource,
+  PAGE,
+  PAGE_FILE,
+} from "./board-page";
 
-export const PAGE = "/shop/board";
-export const PAGE_FILE = "board/page.ts";
+export { PAGE, PAGE_FILE };
 export const PAGE_ROUTES = "/dms/pages/shop/board";
 export const DRIFT_PAGE = "/shop/drift";
 export const DRIFT_FILE = "drift/page.ts";
@@ -29,13 +29,6 @@ export const FOREIGN_LOAD = "/api/builder/database/connections";
 export const CONNECT_CHECK = "/api/builder/database/connections/check";
 export const ATTACKER_URL = { url: "mongodb://attacker.invalid:27017/stolen" };
 export const OP_TIMEOUT = 120_000;
-
-const ToolAnswerSchema = z.object({
-  result: z.object({
-    content: z.array(z.object({ text: z.string() })),
-    isError: z.boolean().optional(),
-  }),
-});
 
 const RefusalSchema = z.object({
   ok: z.literal(false),
@@ -51,18 +44,10 @@ let declaredQueryRoute = "";
 
 /** Calls a builder tool once, as an agent in MCP mode does. */
 export async function call(name: string, args: JsonValue) {
-  const answer = await answerMcpMessage(
-    { access: "safe", tools: MCP_TOOLS },
-    {
-      jsonrpc: "2.0",
-      id: 1,
-      method: "tools/call",
-      params: { name, arguments: args },
-    },
-    "test-session",
-  );
-  const { content, isError } = ToolAnswerSchema.parse(answer).result;
-  return { text: content.map(({ text }) => text).join(""), isError };
+  const { texts, isError } = await callTool(name, args, {
+    sessionId: "test-session",
+  });
+  return { text: texts.join(""), isError: isError ? true : undefined };
 }
 
 /** The pointers of the refused options, failing when the call was not refused. */
@@ -95,33 +80,9 @@ export async function createShop(): Promise<void> {
   app = createFixture();
   setBuilderConfig({ ...getBuilderConfig(), enabled: true });
   await startBuilder(false, "test");
-  expectOk(
-    await CreateCategory({ name: "shop", displayName: "Shop" }),
-    "CreateCategory",
-  );
-  expectOk(
-    await CreatePage({
-      name: "board",
-      displayName: "Board",
-      category: "pages.shop",
-    }),
-    "CreatePage",
-  );
-  expectOk(
-    await CreatePage({
-      name: "drift",
-      displayName: "Drift",
-      category: "pages.shop",
-    }),
-    "CreatePage drift",
-  );
-  expectOk(
-    await CreateResource({
-      name: "builder",
-      fields: [{ name: "title", dataType: { $dataType: "string" } }],
-    }),
-    "CreateResource",
-  );
+  await createBoardPage();
+  await createShopPage("drift", "Drift");
+  await createSimpleResource("builder", [["title", "string"]]);
   declaredQueryRoute = expectOk(
     await AddQuery(PAGE, {
       name: "titles",

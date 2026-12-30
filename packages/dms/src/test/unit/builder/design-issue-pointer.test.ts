@@ -7,11 +7,8 @@ import {
   designSystemNameSchema,
   updateDesign,
 } from "../../../implementations/dms-builder/engine";
-import {
-  createDesignFixture,
-  destroyDesignFixture,
-  OP_TIMEOUT,
-} from "./helpers/design-harness";
+import { useDesignFixture } from "./helpers/design-harness";
+import { invalidConfigIssues } from "./helpers/refusal";
 
 const BAD_UPDATE = {
   action: "Break a token",
@@ -22,17 +19,11 @@ async function pointersOfRefusedWrite(system: string): Promise<string[]> {
   const directory = designSystemDirectory(designSystemNameSchema.parse(system));
   fs.mkdirSync(directory, { recursive: true });
   const result = await updateDesign(directory, system, BAD_UPDATE);
-  if (result.ok || result.error.code !== "invalid_config") {
-    throw new Error(`expected invalid_config, got ${JSON.stringify(result)}`);
-  }
-  return result.error.issues.map((issue) => issue.pointer);
+  return invalidConfigIssues(result).map((issue) => issue.pointer);
 }
 
 describe("the pointer of an issue on a design system write", function () {
-  this.timeout(OP_TIMEOUT);
-
-  beforeEach(() => createDesignFixture());
-  afterEach(() => destroyDesignFixture());
+  useDesignFixture(this);
 
   it("names design-systems/<name>/ for a named system", async () => {
     const pointers = await pointersOfRefusedWrite("brand");

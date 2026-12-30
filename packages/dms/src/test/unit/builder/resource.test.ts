@@ -16,6 +16,7 @@ import {
   expectOk,
   type Fixture,
 } from "./harness";
+import { invalidConfigIssues } from "./helpers/refusal";
 
 const MODEL_FILE = "order/database.ts";
 const OP_TIMEOUT = 60_000;
@@ -199,15 +200,10 @@ function createsChangesAndRemovesFields(): void {
       dataType: { $dataType: "string" },
     });
 
-    expect(result.ok, "the crafted field name was accepted").to.equal(false);
-    if (!result.ok && result.error.code === "invalid_config") {
-      const message = result.error.issues
-        .map((issue) => issue.message)
-        .join(" ");
-      expect(message, "the refusal names the field").to.contain("pwned");
-    } else {
-      throw new Error(`expected invalid_config, got ${JSON.stringify(result)}`);
-    }
+    const message = invalidConfigIssues(result)
+      .map((issue) => issue.message)
+      .join(" ");
+    expect(message, "the refusal names the field").to.contain("pwned");
     expect(
       app.read("order/data-api.ts"),
       "nothing of the crafted name reached the generated file",
@@ -223,15 +219,10 @@ function createsChangesAndRemovesFields(): void {
       fields: [{ name: crafted, dataType: { $dataType: "string" } }],
     });
 
-    expect(result.ok, "the crafted field name was accepted").to.equal(false);
-    if (!result.ok && result.error.code === "invalid_config") {
-      const message = result.error.issues
-        .map((issue) => issue.message)
-        .join(" ");
-      expect(message, "the refusal names the field").to.contain("pwned");
-    } else {
-      throw new Error(`expected invalid_config, got ${JSON.stringify(result)}`);
-    }
+    const message = invalidConfigIssues(result)
+      .map((issue) => issue.message)
+      .join(" ");
+    expect(message, "the refusal names the field").to.contain("pwned");
     expect(
       app.exists("widget/data-api.ts"),
       "no resource file was written",

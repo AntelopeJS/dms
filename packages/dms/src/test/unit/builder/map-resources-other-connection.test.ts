@@ -9,7 +9,8 @@ import {
   setCatalogConnectionsForTests,
   setModuleReloadForTests,
 } from "../../../implementations/dms-builder/engine";
-import { createFixture, destroyFixture, expectOk } from "./harness";
+import { createFixture, expectOk } from "./harness";
+import { removeCatalog } from "./helpers/mapped-catalog";
 import { refusalOf } from "./helpers/refusal";
 import { DESCRIPTIONS, MODULE, OP_TIMEOUT } from "./mapped-database";
 import { reloadedAtOnce } from "./reload-stub";
@@ -61,11 +62,7 @@ describe("a module that mirrors a read-only database, mapped from another connec
     );
   });
 
-  after(() => {
-    setCatalogConnectionsForTests();
-    setModuleReloadForTests();
-    destroyFixture();
-  });
+  after(removeCatalog);
 
   for (const { mapped, relations } of [
     { mapped: "a table", relations: ["sales.countries"] },

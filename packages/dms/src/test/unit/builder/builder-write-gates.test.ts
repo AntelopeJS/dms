@@ -6,13 +6,13 @@ import { z } from "zod";
 import * as implementation from "../../../implementations/dms-builder";
 import { judgedWriter } from "../../../mcp/tools";
 import { BUILDER_WRITER } from "../../../mockup";
-import { defined } from "../../helpers/defined";
 import { mockupTool, run } from "../../helpers/mockup-mcp";
 import { CONNECT_CHECK } from "./helpers/block-requests";
 import {
   freshMappedApp,
   installShopCatalog,
   ordersPage,
+  ordersRef,
   pageSource,
   removeShopCatalog,
 } from "./helpers/table-view-shop";
@@ -62,13 +62,6 @@ const RefusalSchema = z.object({
     issues: z.array(z.object({ pointer: z.string() })),
   }),
 });
-
-async function ordersRef(): Promise<string> {
-  const orders = (await Builder.ListResources()).find(
-    (resource) => resource.tableName === "orders",
-  );
-  return defined(orders).ref;
-}
 
 const BAD_BLOCKS: BadBlock[] = [
   {

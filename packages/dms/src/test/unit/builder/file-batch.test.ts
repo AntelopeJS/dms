@@ -4,6 +4,7 @@ import path from "node:path";
 import { expect } from "chai";
 import { FileBatch } from "../../../implementations/dms-builder/engine";
 import { directoryTree, fileText, pathExists } from "./helpers/file-text";
+import { thrownError as thrown } from "./helpers/refusal";
 
 const BEFORE = "before\n";
 
@@ -45,18 +46,6 @@ function withFailingRenames(
 /** Whether a file's permissions can keep this process from reading it: not on Windows, nor for root. */
 const PERMISSIONS_APPLY =
   process.platform !== "win32" && process.getuid?.() !== 0;
-
-function thrown(body: () => void): Error {
-  try {
-    body();
-  } catch (error) {
-    if (error instanceof Error) {
-      return error;
-    }
-    throw error;
-  }
-  throw new Error("expected a throw");
-}
 
 describe("file batch", () => {
   beforeEach(() => {

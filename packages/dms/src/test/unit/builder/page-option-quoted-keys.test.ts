@@ -3,21 +3,13 @@ import {
   AddBlock,
   ConfigureBlock,
   ConfigurePage,
-  CreateCategory,
-  CreatePage,
   GetPageStructure,
   ListPages,
   SetPageBlocks,
 } from "../../../implementations/dms-builder";
-import {
-  createFixture,
-  destroyFixture,
-  expectOk,
-  type Fixture,
-} from "./harness";
+import { destroyFixture, expectOk, type Fixture } from "./harness";
+import { createBoardFixture, PAGE, PAGE_FILE } from "./helpers/board-page";
 
-const PAGE = "/shop/board";
-const PAGE_FILE = "board/page.ts";
 const CARD = `${PAGE}#card`;
 const OP_TIMEOUT = 60_000;
 
@@ -32,19 +24,7 @@ function writeWith(option: string, written: string): void {
 describe('an option whose name its author quoted (`{ "title": "Card" }`) is the same option as an unquoted one: missed, a patch writes it twice, a removal answers `ok` and removes nothing, and a page loses its category', () => {
   before(async function () {
     this.timeout(120_000);
-    app = createFixture();
-    expectOk(
-      await CreateCategory({ name: "shop", displayName: "Shop" }),
-      "CreateCategory",
-    );
-    expectOk(
-      await CreatePage({
-        name: "board",
-        displayName: "Board",
-        category: "pages.shop",
-      }),
-      "CreatePage",
-    );
+    app = await createBoardFixture();
     expectOk(
       await AddBlock({
         page: PAGE,

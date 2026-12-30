@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import type { DesignUpdate } from "@antelopejs/interface-dms-builder";
 import { AddFrontendModule } from "@antelopejs/interface-dms/page";
 import { z } from "zod";
 import { removeFrontendModulesUnder } from "../../../../store/frontend";
@@ -7,6 +8,28 @@ import { createFixture, destroyFixture, type Fixture } from "../harness";
 
 export const LAYER = "frontend-vue";
 export const OP_TIMEOUT = 30_000;
+
+export const INTER_FILES = [
+  "inter-5.3.0-OFL.txt",
+  "inter-5.3.0-latin-ext-wght-italic.woff2",
+  "inter-5.3.0-latin-ext-wght-normal.woff2",
+  "inter-5.3.0-latin-wght-italic.woff2",
+  "inter-5.3.0-latin-wght-normal.woff2",
+];
+
+export function designUpdate(
+  change: Omit<DesignUpdate, "action">,
+): DesignUpdate {
+  return { action: "Tune the design system", ...change };
+}
+
+export function useDesignFixture(suite?: Mocha.Suite): void {
+  suite?.timeout(OP_TIMEOUT);
+  beforeEach(() => {
+    createDesignFixture();
+  });
+  afterEach(destroyDesignFixture);
+}
 
 export const ENTRY_SOURCE = `import type { DmsFrontendModule } from "#dms/frontend-module";
 
