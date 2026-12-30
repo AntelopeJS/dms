@@ -14,7 +14,6 @@ const { processI18n } = useTranslation();
       size="sm"
       icon="i-ph-puzzle-piece"
       :label="processI18n(props.module.title)"
-      data-dms-component-card-module
     />
   </div>
 </template>

@@ -71,7 +71,6 @@ function remove(index: number): void {
     >
       <span
         class="text-default inline-flex items-center gap-1.5 text-sm font-medium"
-        data-dms-mockup-new-files-choose
       >
         <UIcon name="i-lucide-paperclip" class="size-4" />
         {{ t("dms.mockup.new_files_choose") }}
@@ -94,7 +93,6 @@ function remove(index: number): void {
       v-if="files.length"
       :aria-label="t('dms.mockup.new_files_list')"
       class="divide-default border-default divide-y-thin border-thin rounded-md"
-      data-dms-mockup-new-files-list
     >
       <li
         v-for="(file, index) in files"

@@ -98,7 +98,7 @@ function confidence(row: ImportRow) {
 </script>
 
 <template>
-  <div class="flex flex-col gap-3 text-xs" data-dms-design-import-table>
+  <div class="flex flex-col gap-3 text-xs">
     <DmsGridTable class="table-fixed text-xs">
       <template #thead>
         <tr class="border-default border-b-thin">
@@ -171,7 +171,7 @@ function confidence(row: ImportRow) {
         />
       </template>
     </UCollapsible>
-    <section v-if="palettes.length > 0" data-dms-design-import-palettes>
+    <section v-if="palettes.length > 0">
       <h4 class="text-muted mb-1 font-medium">
         {{ t(`${K}.import_palettes`, { count: String(palettes.length) }) }}
       </h4>
@@ -222,11 +222,7 @@ function confidence(row: ImportRow) {
       </UButton>
       <template #content>
         <div class="mt-1.5 flex flex-col gap-2">
-          <section
-            v-for="group in leftovers"
-            :key="group.kind"
-            :data-dms-design-import-leftover-kind="group.kind"
-          >
+          <section v-for="group in leftovers" :key="group.kind">
             <h5 class="text-default font-medium">
               {{ t(`${K}.import_leftover_${group.kind.replace(/-/g, "_")}`) }}
               <span class="text-dimmed">· {{ group.items.length }}</span>

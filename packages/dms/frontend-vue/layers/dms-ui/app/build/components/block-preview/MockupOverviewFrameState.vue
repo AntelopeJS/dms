@@ -74,7 +74,6 @@ watch(
           :class="shown.look.badge"
           role="img"
           :aria-label="shown.tip"
-          data-dms-mockup-build-badge
         >
           <UIcon :name="shown.look.icon" class="size-3" />
         </span>

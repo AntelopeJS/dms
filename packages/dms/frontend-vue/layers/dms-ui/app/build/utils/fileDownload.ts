@@ -1,4 +1,4 @@
-import { downloadFile } from "#dms-core/app/utils/downloadFile";
+import { downloadBlob } from "#dms-core/app/utils/downloadFile";
 
 /** A file to fetch with the user's session, and the name it is saved under. */
 export interface FileDownload {
@@ -69,13 +69,8 @@ export async function saveDownload(
   if (!download.url) return;
   const response = await fetchRaw(download.url, { responseType: "blob" });
   const blob = response._data ?? new Blob([]);
-  const objectUrl = URL.createObjectURL(blob);
-  try {
-    downloadFile(
-      objectUrl,
-      downloadFilename(download, response.headers.get("content-disposition")),
-    );
-  } finally {
-    URL.revokeObjectURL(objectUrl);
-  }
+  downloadBlob(
+    blob,
+    downloadFilename(download, response.headers.get("content-disposition")),
+  );
 }

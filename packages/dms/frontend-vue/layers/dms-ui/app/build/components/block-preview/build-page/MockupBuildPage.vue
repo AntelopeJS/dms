@@ -158,12 +158,7 @@ async function pick(index: number): Promise<void> {
 <template>
   <div ref="root" class="space-y-4">
     <MockupBuildHeading :title="page.title">
-      <span
-        v-if="status"
-        class="flex items-center gap-1"
-        :class="status.text"
-        data-dms-mockup-build-status
-      >
+      <span v-if="status" class="flex items-center gap-1" :class="status.text">
         <UIcon :name="status.icon" class="size-3.5" />
         {{ status.label }}
       </span>
@@ -205,7 +200,6 @@ async function pick(index: number): Promise<void> {
             icon="i-ph-caret-left"
             :aria-label="t('dms.pagination.previous_page')"
             :disabled="!list.canStep(-1)"
-            data-dms-mockup-build-previous
             @click="list.step(-1)"
           />
           <UButton
@@ -256,7 +250,7 @@ async function pick(index: number): Promise<void> {
       v-if="hint"
       class="border-default bg-default border-thin flex flex-wrap items-start justify-between gap-3 rounded-lg p-3 text-sm"
     >
-      <p class="text-muted min-w-0 flex-1 basis-56" data-dms-mockup-build-hint>
+      <p class="text-muted min-w-0 flex-1 basis-56">
         {{ hint }}
       </p>
       <MockupSyncButton

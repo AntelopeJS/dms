@@ -34,7 +34,6 @@ const isConfirming = computed({
     variant="subtle"
     icon="i-ph-warning-circle"
     :title="t('dms.mockup.save_retrying')"
-    data-dms-mockup-save-retrying
   />
   <UAlert
     v-if="hasRequestFailed"

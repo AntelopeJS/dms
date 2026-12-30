@@ -54,10 +54,7 @@ const rows = computed(() =>
         {{ t(`${K}.scheme_${mode}`) }}
       </span>
       <template v-for="row in rows" :key="row.slot">
-        <span
-          class="text-toned flex h-14 items-center text-xs"
-          :data-dms-design-logo-row="row.slot"
-        >
+        <span class="text-toned flex h-14 items-center text-xs">
           {{ t(`${K}.logo_slot_${row.slot}`) }}
         </span>
         <DesignLogoTile

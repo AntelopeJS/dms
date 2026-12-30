@@ -12,7 +12,7 @@ import MockupCanvasChrome from "./MockupCanvasChrome.vue";
 import MockupCanvasTools from "./MockupCanvasTools.vue";
 import MockupConvertModal from "./MockupConvertModal.vue";
 import MockupDrawer from "./MockupDrawer.vue";
-import MockupEditLayer from "./MockupEditLayer.vue";
+import MockupEditOverlay from "./MockupEditOverlay.vue";
 import MockupEditPanel from "./MockupEditPanel.vue";
 import MockupEmptyState from "./MockupEmptyState.vue";
 import MockupHealthPanel from "./MockupHealthPanel.vue";
@@ -105,12 +105,6 @@ const selectedTable = computed(() =>
     (candidate) => candidate.name === database.table.value,
   ),
 );
-const selectedRows = computed(() => {
-  const name = selectedTable.value?.name;
-  return name !== undefined && Object.hasOwn(database.rows.value, name)
-    ? (database.rows.value[name] ?? [])
-    : [];
-});
 const railOf = useInspectorRail();
 const { processI18n } = useTranslation();
 /** What the inspector's rail names: the table the diagram selects, else the page whose header is selected, else the block selected on the page. */
@@ -225,14 +219,42 @@ function tune(): void {
               :title="t('dms.mockup.frame_title')"
               :style="previewStyle"
             />
-            <MockupEditLayer
+            <MockupEditOverlay
               v-if="spec && !isReadOnly && !isPreviewing && !isVirtual"
-              :editing="editing"
-              :is-blocked="!!locks.blocker.value"
+              :selected="
+                locks.blocker.value ? undefined : editing.selected.value
+              "
+              :can-move-up="editing.canMoveUp.value"
+              :can-move-down="editing.canMoveDown.value"
+              :is-dragging="!!editing.drag.value"
+              :is-placing="!!editing.placing.value"
+              :drop-line="editing.drop.value?.line"
+              :text="editing.text.value"
               :scale="scale"
               :tune="tuneLabel"
               :viewport="canvas"
               @tune="tune"
+              @move-up="editing.moveBy(-1)"
+              @move-down="editing.moveBy(1)"
+              @duplicate="editing.duplicate"
+              @remove="editing.remove"
+              @drag-start="
+                editing.drag.value = editing.selection.value
+                  ? {
+                      kind: 'move',
+                      pointer: editing.selection.value,
+                      type: editing.selected.value?.label ?? '',
+                    }
+                  : undefined
+              "
+              @drag-end="editing.drag.value = undefined"
+              @drag-over="editing.dragOver"
+              @drag-leave="editing.drop.value = undefined"
+              @drop="editing.dropAt"
+              @place-hover="editing.hoverPlacing"
+              @place="editing.placeAt"
+              @text-commit="editing.commitText"
+              @text-cancel="editing.text.value = undefined"
             />
             <MockupPinLayer
               v-if="currentPage && !isStoreOpen && !isOverview"
@@ -326,7 +348,7 @@ function tune(): void {
         v-if="isTableInspected"
         :key="selectedTable?.name"
         :table="selectedTable"
-        :rows="selectedRows"
+        :rows="database.entity.value?.rows ?? []"
       />
       <MockupInspector
         v-else-if="spec"

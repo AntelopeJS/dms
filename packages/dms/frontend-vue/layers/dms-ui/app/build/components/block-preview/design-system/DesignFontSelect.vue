@@ -124,7 +124,6 @@ function useTyped(): void {
     <form
       v-if="typing"
       class="flex items-center gap-2 ps-16"
-      data-dms-design-google-font
       @submit.prevent="useTyped"
     >
       <UInput

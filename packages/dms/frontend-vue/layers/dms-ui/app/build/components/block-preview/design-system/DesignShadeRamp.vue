@@ -82,7 +82,6 @@ function select(step: PaletteStep): void {
         :label="t(`${K}.shade_label`, { step: selected })"
         :picker-label="t(`${K}.shade_picker`, { step: selected })"
         :disabled="disabled"
-        data-dms-design-shade-color
         @commit="commit"
       />
     </div>

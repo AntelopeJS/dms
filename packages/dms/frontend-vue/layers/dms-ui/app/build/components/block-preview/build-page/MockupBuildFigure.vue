@@ -93,7 +93,6 @@ const notice = computed(() => {
         color="neutral"
         variant="outline"
         icon="i-ph-arrow-clockwise"
-        data-dms-mockup-build-preview-retry
         @click="emit('retry')"
       >
         {{ t(`${PREFIX}.preview_retry`) }}

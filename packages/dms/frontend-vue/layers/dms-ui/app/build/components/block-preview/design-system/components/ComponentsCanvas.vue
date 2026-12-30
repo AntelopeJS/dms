@@ -199,7 +199,6 @@ function onDoubleClick(event: MouseEvent): void {
     :claims-key="focus.onKey"
     :takes-focus="false"
     data-dms-components-viewport
-    data-dms-design-components
     data-dms-design-canvas
     @pointerdown="onPointerDown"
     @dblclick="onDoubleClick"

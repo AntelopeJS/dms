@@ -59,7 +59,6 @@ const sections = computed(() => [
           :key="group"
           class="space-y-1.5"
           :data-dms-mockup-shortcut-group="isCanvas ? undefined : group"
-          :data-dms-components-keys="isCanvas ? group : undefined"
         >
           <h3
             class="text-dimmed text-2xs font-semibold tracking-wider uppercase"
@@ -83,10 +82,7 @@ const sections = computed(() => [
                   <span v-if="comboIndex > 0" class="text-dimmed text-xs">
                     /
                   </span>
-                  <span
-                    class="flex gap-1"
-                    :data-dms-mockup-shortcut-keys="isCanvas ? undefined : ''"
-                  >
+                  <span class="flex gap-1">
                     <UKbd v-for="key in keys" :key="key" :value="key" />
                   </span>
                 </template>

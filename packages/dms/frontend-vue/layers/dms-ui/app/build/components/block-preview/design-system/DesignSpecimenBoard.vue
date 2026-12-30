@@ -186,7 +186,6 @@ function onClick(event: MouseEvent): void {
             :key="step"
             class="bg-primary/60 rounded-pill h-2 transition-[width]"
             :style="{ width: `calc(var(--spacing) * ${step})` }"
-            data-dms-design-spacing-sample
           />
         </div>
       </section>

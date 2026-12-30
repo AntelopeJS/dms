@@ -7,10 +7,8 @@ import {
   type ShallowRef,
 } from "vue";
 import type { CanvasCamera } from "../../../components/flow-canvas/canvasCamera";
-import type { JsonObject } from "../../utils/json";
 import type { MockupEntityState, MockupState } from "../../utils/mockup";
 import {
-  entitiesRows,
   entitiesTables,
   type ExplorerTable,
   type ExplorerView,
@@ -57,8 +55,6 @@ export interface MockupDatabase {
   stepBack: () => boolean;
   /** The tables of the spec's entities. */
   tables: Readonly<Ref<ExplorerTable[]>>;
-  /** The rows of each table of the spec's entities, by table name. */
-  rows: Readonly<Ref<Record<string, JsonObject[]>>>;
   /** The entity of the open table. */
   entity: Readonly<Ref<MockupEntityState | undefined>>;
   /** The pages holding a fixture of {@link entity}, in the spec's order. */
@@ -91,7 +87,6 @@ export function useMockupDatabase(options: DatabaseOptions): MockupDatabase {
   const view = ref<ExplorerView>("diagram");
   const camera = shallowRef<CanvasCamera>();
   const tables = computed(() => entitiesTables(entities.value));
-  const rows = computed(() => entitiesRows(entities.value));
   watch(tables, (now) => {
     const has = (name: string | undefined) =>
       now.some((candidate) => candidate.name === name);
@@ -144,7 +139,6 @@ export function useMockupDatabase(options: DatabaseOptions): MockupDatabase {
     camera,
     stepBack,
     tables,
-    rows,
     entity,
     usedBy,
     openPage: (id) => {

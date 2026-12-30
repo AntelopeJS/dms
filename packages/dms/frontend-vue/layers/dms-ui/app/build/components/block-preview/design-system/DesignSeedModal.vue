@@ -134,7 +134,6 @@ async function apply(): Promise<void> {
               <span
                 class="ring-default rounded-pill size-6 shrink-0 ring"
                 :style="{ background: row[side][0] }"
-                :data-dms-design-seed-main="side"
               />
               <span
                 class="ring-default flex flex-1 overflow-hidden rounded ring"

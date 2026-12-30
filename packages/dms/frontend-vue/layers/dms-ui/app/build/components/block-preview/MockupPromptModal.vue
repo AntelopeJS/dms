@@ -50,7 +50,6 @@ const isOpen = computed({
         </UButton>
         <UButton
           :icon="iconOf(true)"
-          data-dms-mockup-copy-prompt
           @click="prompt && copyText(prompt.prompt, true)"
         >
           {{ isCopied(true) ? t("dms.button.copied") : t("dms.button.copy") }}

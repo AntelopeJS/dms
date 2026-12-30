@@ -1,5 +1,5 @@
 import { defineComponent, h, onMounted, ref, type SetupContext } from "vue";
-import { downloadFile } from "../../../../../dms-core/app/utils/downloadFile";
+import { downloadBlob } from "../../../../../dms-core/app/utils/downloadFile";
 import { detach } from "../../composables/detach";
 import { type CustomerFileData, fillText } from "../customerFile";
 import type { CustomerMail } from "../customerMail";
@@ -7,11 +7,10 @@ import { button, buttonLink } from "./controls";
 
 /** Saves the mail as the text file the Studio reads back. */
 export function saveMail({ text, fileName }: CustomerMail): void {
-  const url = URL.createObjectURL(
+  downloadBlob(
     new Blob([text], { type: "text/plain;charset=utf-8" }),
+    fileName,
   );
-  downloadFile(url, fileName);
-  URL.revokeObjectURL(url);
 }
 
 interface SendDialogProps {

@@ -27,7 +27,7 @@ const { copyText, isCopied, iconOf } = useCopyFeedback<string>();
   <div class="space-y-4 text-sm" data-dms-mockup-own-agent-panel>
     <p class="text-muted text-xs">{{ t("dms.mockup.agent_intro") }}</p>
 
-    <section class="space-y-2" data-dms-mockup-own-agent-install-section>
+    <section class="space-y-2">
       <div class="flex items-center justify-between gap-2">
         <h3 class="text-highlighted text-xs font-semibold">
           {{ t("dms.mockup.agent_install_title") }}
@@ -76,7 +76,7 @@ const { copyText, isCopied, iconOf } = useCopyFeedback<string>();
       </div>
     </section>
 
-    <section class="space-y-2" data-dms-mockup-own-agent-prompts>
+    <section class="space-y-2">
       <h3 class="text-highlighted text-xs font-semibold">
         {{ t("dms.mockup.agent_prompts_title") }}
       </h3>

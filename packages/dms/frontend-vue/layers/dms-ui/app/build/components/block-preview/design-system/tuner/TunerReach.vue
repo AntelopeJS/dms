@@ -88,7 +88,6 @@ function leaveFocus(event: FocusEvent): void {
         v-if="shown?.count !== undefined"
         class="text-muted shrink-0"
         aria-live="polite"
-        data-dms-tuner-count
       >
         {{ t(`${K}.uses`, { count: shown.count }, shown.count) }}
       </span>

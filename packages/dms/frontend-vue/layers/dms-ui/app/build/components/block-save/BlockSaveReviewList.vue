@@ -48,7 +48,7 @@ const lines = computed<ReviewLine[]>(() =>
 </script>
 
 <template>
-  <DmsGridTable data-dms-block-save-review>
+  <DmsGridTable>
     <template #thead>
       <tr>
         <th class="py-1.5 pe-3">{{ t("dms.block_save.review.change") }}</th>

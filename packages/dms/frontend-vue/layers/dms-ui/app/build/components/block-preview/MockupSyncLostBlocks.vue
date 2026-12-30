@@ -13,7 +13,7 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <div class="flex flex-col gap-1 text-sm" data-dms-mockup-sync-lost>
+  <div class="flex flex-col gap-1 text-sm">
     <template v-if="blocks.length > 0">
       <p class="text-highlighted font-medium">
         {{
@@ -29,7 +29,6 @@ const { t } = useI18n();
           v-for="block in blocks"
           :key="block.pointer"
           class="font-label text-xs"
-          data-dms-mockup-sync-lost-block
         >
           {{ localBlockLabel(block) }}
         </li>

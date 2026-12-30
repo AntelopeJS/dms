@@ -36,7 +36,7 @@ function onDragStart(event: DragEvent, type: string): void {
 </script>
 
 <template>
-  <div class="space-y-3" data-dms-mockup-catalog>
+  <div class="space-y-3">
     <UInput
       v-model="query"
       size="sm"

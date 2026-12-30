@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="Choice extends string">
 import { computed, nextTick, ref } from "vue";
+import { latestOnly } from "../../../composables/block-preview/useUnwrittenDesign";
 import { isSameValue, snapped } from "../../../utils/designSystemEdits";
 
 const GRID_COLUMNS = { 3: "grid-cols-3", 4: "grid-cols-4" } as const;
@@ -84,22 +85,12 @@ async function settle(value: number, end: Promise<void>): Promise<void> {
   if (move === moves) made.value = undefined;
 }
 
-let waiting: number | undefined;
 let writing: Promise<void> | undefined;
-
-async function writeLatest(): Promise<void> {
-  while (waiting !== undefined) {
-    const value = waiting;
-    waiting = undefined;
-    await props.write(value);
-  }
-  writing = undefined;
-}
+const writeLatest = latestOnly<number>((value) => props.write(value));
 
 /** Commits `value`; of the values committed while a write is under way, only the last is written. */
 function commit(value: number): Promise<void> {
-  waiting = value;
-  writing ??= writeLatest();
+  writing = writeLatest(value);
   return settle(value, writing);
 }
 
@@ -201,7 +192,6 @@ async function letGo(): Promise<void> {
         class="bg-default pointer-events-none absolute top-1/2 z-0 h-2 w-px -translate-x-1/2 -translate-y-1/2"
         :style="{ left: markAt(mark) }"
         aria-hidden="true"
-        data-dms-design-slider-mark
       />
     </div>
   </div>

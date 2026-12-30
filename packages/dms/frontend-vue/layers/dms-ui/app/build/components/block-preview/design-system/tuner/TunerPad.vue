@@ -139,7 +139,6 @@ function key(event: KeyboardEvent): void {
     <span
       class="border-primary bg-default rounded-pill border-thick pointer-events-none absolute size-5 -translate-x-1/2 -translate-y-1/2 shadow-md transition-[left,top] duration-75"
       :style="{ left, top }"
-      data-dms-tuner-pad-handle
     />
   </div>
 </template>

@@ -71,13 +71,22 @@ function widgetsOf(module: PreviewStoreModule): string[] {
   );
 }
 
-/** The sections of a card that list what a module registered in the dock and the header, each an icon and a label. */
+/** The sections of a card that list a module's settings, header actions, and app widgets, each an icon and a label. */
 function chromeOf(module: PreviewStoreModule): Array<{
   key: string;
   title: string;
   entries: RegisteredChromeEntry[];
 }> {
   return [
+    {
+      key: "settings",
+      title: t("dms.mockup.store_settings"),
+      entries: module.settings.map((setting) => ({
+        id: setting.title,
+        icon: setting.icon ?? "i-ph-gear-six",
+        label: setting.title,
+      })),
+    },
     {
       key: "header-actions",
       title: t("dms.mockup.store_header_actions"),
@@ -118,7 +127,6 @@ function chromeOf(module: PreviewStoreModule): Array<{
           v-if="canOpen(module)"
           class="absolute inset-0 z-10 rounded-[inherit] hover:bg-transparent"
           :aria-label="processI18n(module.title)"
-          data-dms-mockup-store-open
           @click="requestPreviewPage(module.pages[0].id)"
         />
         <div class="flex items-start justify-between gap-2.5">
@@ -197,7 +205,7 @@ function chromeOf(module: PreviewStoreModule): Array<{
             </p>
           </template>
         </div>
-        <div class="space-y-1" data-dms-mockup-store-pages>
+        <div class="space-y-1">
           <div
             class="text-dimmed text-2xs font-semibold tracking-wide uppercase"
           >
@@ -233,30 +241,6 @@ function chromeOf(module: PreviewStoreModule): Array<{
           </ul>
         </div>
         <div
-          v-if="module.settings.length > 0"
-          class="space-y-1"
-          data-dms-mockup-store-settings
-        >
-          <div
-            class="text-dimmed text-2xs font-semibold tracking-wide uppercase"
-          >
-            {{ t("dms.mockup.store_settings") }}
-          </div>
-          <ul class="space-y-0.5">
-            <li
-              v-for="setting in module.settings"
-              :key="setting.title"
-              class="text-default flex items-center gap-1.5 text-sm"
-            >
-              <UIcon
-                :name="setting.icon ?? 'i-ph-gear-six'"
-                class="text-dimmed size-3.5 shrink-0"
-              />
-              <span class="truncate">{{ processI18n(setting.title) }}</span>
-            </li>
-          </ul>
-        </div>
-        <div
           v-if="widgetsOf(module).length > 0"
           class="space-y-1"
           data-dms-mockup-store-widgets
@@ -280,7 +264,12 @@ function chromeOf(module: PreviewStoreModule): Array<{
           v-for="section in chromeOf(module)"
           :key="section.key"
           class="space-y-1"
-          :data-dms-mockup-store-section="section.key"
+          :data-dms-mockup-store-settings="
+            section.key === 'settings' ? '' : undefined
+          "
+          :data-dms-mockup-store-section="
+            section.key === 'settings' ? undefined : section.key
+          "
         >
           <div
             class="text-dimmed text-2xs font-semibold tracking-wide uppercase"

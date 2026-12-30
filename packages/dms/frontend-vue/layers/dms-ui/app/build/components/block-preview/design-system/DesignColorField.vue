@@ -58,12 +58,10 @@ function onPicker(open: boolean): void {
         :style="{ background: colorHex(text) ?? value }"
         :disabled="disabled"
         :aria-label="pickerLabel"
-        data-dms-design-color-picker
       />
       <template #content>
         <UColorPicker
           class="p-2"
-          data-dms-design-color-pick
           :model-value="colorHex(text) ?? value"
           :disabled="disabled"
           @update:model-value="onPick"

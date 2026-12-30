@@ -97,10 +97,7 @@ async function openSettings(section: DesignSection | undefined): Promise<void> {
 </script>
 
 <template>
-  <div
-    class="grid min-h-0 flex-1 grid-cols-[auto_minmax(0,1fr)]"
-    data-dms-design-mode
-  >
+  <div class="grid min-h-0 flex-1 grid-cols-[auto_minmax(0,1fr)]">
     <MockupDrawer
       side="left"
       :layout="settingsDrawer"

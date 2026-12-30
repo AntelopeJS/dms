@@ -68,7 +68,7 @@ function remove(index: number): void {
 </script>
 
 <template>
-  <div class="space-y-2" data-dms-mockup-header-actions>
+  <div class="space-y-2">
     <div class="text-muted block text-xs font-medium">
       {{ t("dms.mockup.header_actions") }}
     </div>
@@ -104,7 +104,6 @@ function remove(index: number): void {
         :icon="action.icon || undefined"
         :aria-label="t('dms.mockup.header_action_icon')"
         :placeholder="t('dms.mockup.header_action_icon')"
-        data-dms-mockup-header-action-icon
         @update:model-value="setText(index, 'icon', $event)"
       />
       <div class="grid grid-cols-2 gap-1.5">
@@ -113,7 +112,6 @@ function remove(index: number): void {
           :items="colors"
           class="w-full"
           :aria-label="t('dms.mockup.header_action_color')"
-          data-dms-mockup-header-action-color
           @update:model-value="setColor(index, $event)"
         />
         <USelect
@@ -121,7 +119,6 @@ function remove(index: number): void {
           :items="variants"
           class="w-full"
           :aria-label="t('dms.mockup.header_action_variant')"
-          data-dms-mockup-header-action-variant
           @update:model-value="setVariant(index, $event)"
         />
       </div>

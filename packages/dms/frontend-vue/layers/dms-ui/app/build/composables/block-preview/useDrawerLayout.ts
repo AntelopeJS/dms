@@ -1,4 +1,5 @@
-import { onMounted, ref, type Ref, watch } from "vue";
+import { computed, onMounted, ref, type Ref, watch } from "vue";
+import { clampSize, type ResizeStorage } from "../containers/useResizableSize";
 import {
   readLocalStorage,
   writeLocalStorage,
@@ -45,8 +46,10 @@ export interface DrawerLayout {
   /** Its edge is being dragged: from the first move of a drag to its end. */
   isDragging: Readonly<Ref<boolean>>;
   bounds: DrawerBounds;
-  /** Sets the width within {@link bounds}; `isFinal` keeps it, as at the end of a drag. */
-  resize: (width: number, isFinal: boolean) => void;
+  /** Shared live width while dragging, read by {@link useResizableSize}. */
+  liveSize: Ref<number | null>;
+  /** Width persistence used by {@link useResizableSize}. */
+  storage: ResizeStorage;
 }
 
 /**
@@ -58,15 +61,30 @@ export interface DrawerLayout {
 export function useDrawerLayout({ key, bounds }: DrawerSpec): DrawerLayout {
   const widthKey = `${key}-width`;
   const foldKey = `${key}-folded`;
-  const clamp = (width: number) =>
-    Math.round(Math.max(bounds.min, Math.min(bounds.max, width)));
+  const resizeBounds = {
+    minSize: bounds.min,
+    maxSize: bounds.max,
+    defaultSize: bounds.initial,
+  };
   const collapsed = ref(false);
-  const width = ref(bounds.initial);
-  const isDragging = ref(false);
+  const storedWidth = ref<number>();
+  const liveSize = ref<number | null>(null);
+  const width = computed(() =>
+    liveSize.value !== null
+      ? liveSize.value
+      : clampSize(storedWidth.value ?? bounds.initial, resizeBounds),
+  );
+  const storage: ResizeStorage = {
+    read: () => storedWidth.value,
+    write(next) {
+      storedWidth.value = next;
+      if (next !== undefined) writeLocalStorage(widthKey, String(next));
+    },
+  };
   onMounted(() => {
     collapsed.value = readLocalStorage(foldKey) === "true";
     const stored = Number(readLocalStorage(widthKey));
-    if (stored) width.value = clamp(stored);
+    if (stored) storedWidth.value = clampSize(stored, resizeBounds);
     watch(collapsed, (isCollapsed) =>
       writeLocalStorage(foldKey, String(isCollapsed)),
     );
@@ -74,15 +92,12 @@ export function useDrawerLayout({ key, bounds }: DrawerSpec): DrawerLayout {
   return {
     collapsed,
     width,
-    isDragging,
+    isDragging: computed(() => liveSize.value !== null),
     bounds,
+    liveSize,
+    storage,
     toggle() {
       collapsed.value = !collapsed.value;
-    },
-    resize(next, isFinal) {
-      width.value = clamp(next);
-      isDragging.value = !isFinal;
-      if (isFinal) writeLocalStorage(widthKey, String(width.value));
     },
   };
 }

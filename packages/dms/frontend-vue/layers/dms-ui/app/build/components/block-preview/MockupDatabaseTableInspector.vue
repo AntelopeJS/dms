@@ -122,11 +122,7 @@ const tabs = computed(() => [
         </UTabs>
       </div>
 
-      <div
-        v-if="tab === 'columns'"
-        class="min-w-0 overflow-x-auto"
-        data-dms-mockup-database-drawer-columns
-      >
+      <div v-if="tab === 'columns'" class="min-w-0 overflow-x-auto">
         <DmsGridTable class="text-sm">
           <template #thead>
             <tr>
@@ -181,11 +177,7 @@ const tabs = computed(() => [
         data-dms-mockup-database-drawer-empty
       />
 
-      <div
-        v-else
-        class="min-w-0 overflow-x-auto"
-        data-dms-mockup-database-drawer-rows
-      >
+      <div v-else class="min-w-0 overflow-x-auto">
         <DmsGridTable class="w-max min-w-full border-separate border-spacing-0">
           <template #thead>
             <tr>

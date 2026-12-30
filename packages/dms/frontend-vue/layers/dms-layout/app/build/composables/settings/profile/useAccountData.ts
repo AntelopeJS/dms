@@ -5,7 +5,7 @@ import UFormField from "@nuxt/ui/components/FormField.vue";
 import UIcon from "@nuxt/ui/runtime/vue/components/Icon.vue";
 import UInput from "@nuxt/ui/components/Input.vue";
 import type { Ref } from "vue";
-import { downloadFile } from "#dms-core/app/utils/downloadFile";
+import { downloadBlob } from "#dms-core/app/utils/downloadFile";
 import { useConfirm } from "#dms-ui/app/composables/confirm";
 import {
   type ConfirmImpact,
@@ -80,9 +80,7 @@ function useAccountDataContext() {
       const blob = new Blob([JSON.stringify(file, null, JSON_INDENT)], {
         type: "application/json",
       });
-      const url = URL.createObjectURL(blob);
-      downloadFile(url, accountExportFilename());
-      URL.revokeObjectURL(url);
+      downloadBlob(blob, accountExportFilename());
       toast.add({
         color: "success",
         icon: "i-ph-check-circle",

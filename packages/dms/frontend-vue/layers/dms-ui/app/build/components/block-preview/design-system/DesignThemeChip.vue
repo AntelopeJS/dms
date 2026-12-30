@@ -102,11 +102,7 @@ async function duplicate(): Promise<void> {
         data-dms-design-chip
       >
         <span class="font-serif text-base leading-none font-semibold">Aa</span>
-        <span
-          class="flex items-center -space-x-1"
-          aria-hidden="true"
-          data-dms-design-chip-swatches
-        >
+        <span class="flex items-center -space-x-1" aria-hidden="true">
           <span
             v-for="swatch in swatches"
             :key="swatch.role"
@@ -158,11 +154,7 @@ async function duplicate(): Promise<void> {
               class="text-muted size-4 shrink-0"
             />
           </DmsRowButton>
-          <div
-            v-if="isNewOpen"
-            class="flex flex-col gap-0.5 ps-6"
-            data-dms-design-system-new-options
-          >
+          <div v-if="isNewOpen" class="flex flex-col gap-0.5 ps-6">
             <DesignMenuRow
               class="gap-2"
               icon="i-ph-file"

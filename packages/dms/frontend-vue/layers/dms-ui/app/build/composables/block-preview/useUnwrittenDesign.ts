@@ -33,7 +33,7 @@ interface DesignAuth {
 }
 
 /** Runs `run` on the last value passed, one at a time: calls made while one runs keep only the latest. */
-function latestOnly<T>(run: (value: T) => Promise<void>) {
+export function latestOnly<T>(run: (value: T) => Promise<void>) {
   let next: T | undefined;
   let running: Promise<void> | undefined;
   async function pump(): Promise<void> {

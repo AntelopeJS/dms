@@ -178,7 +178,7 @@ async function create(): Promise<void> {
             {{ t("dms.mockup.new_database_pending") }}
           </p>
         </template>
-        <p v-else class="text-muted text-xs" data-dms-mockup-new-own-agent-note>
+        <p v-else class="text-muted text-xs">
           {{ t("dms.mockup.new_own_agent_note") }}
         </p>
         <div class="flex justify-end gap-2">

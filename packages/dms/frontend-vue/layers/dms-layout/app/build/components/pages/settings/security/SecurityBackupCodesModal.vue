@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { downloadFile } from "#dms-core/app/utils/downloadFile";
+import { downloadBlob } from "#dms-core/app/utils/downloadFile";
 import { useCopyFeedback } from "#dms-ui/app/entries/composables/clipboard/useCopyFeedback";
 interface SecurityBackupCodesModalProps {
   codes: string[];
@@ -46,9 +46,7 @@ async function copy(): Promise<void> {
 }
 
 function download(): void {
-  const url = URL.createObjectURL(new Blob([codesText()], { type: FILE_TYPE }));
-  downloadFile(url, FILE_NAME);
-  URL.revokeObjectURL(url);
+  downloadBlob(new Blob([codesText()], { type: FILE_TYPE }), FILE_NAME);
   isDownloaded.value = true;
   emit("saved");
 }

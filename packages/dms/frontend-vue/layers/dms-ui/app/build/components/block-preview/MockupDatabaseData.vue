@@ -23,8 +23,8 @@ import {
  */
 const props = defineProps<{
   tables: ExplorerTable[];
-  /** The rows of each table, by table name; undefined when the source holds none, as a connected database's does not. */
-  rows: Record<string, JsonObject[]> | undefined;
+  /** The open table's own rows; undefined when the source holds none, as a connected database's does not. */
+  rows: JsonObject[] | undefined;
 }>();
 
 const table = defineModel<string | undefined>("table", { required: true });
@@ -59,17 +59,8 @@ watch(table, () => {
   search.value = "";
 });
 
-/** The open table's own rows; none when no table is open or the source holds none for it. */
-const openRows = computed((): JsonObject[] => {
-  const name = open.value?.name;
-  if (name === undefined || !props.rows || !Object.hasOwn(props.rows, name)) {
-    return [];
-  }
-  return props.rows[name] ?? [];
-});
-
 const shown = computed(() =>
-  pageRows(openRows.value, {
+  pageRows(props.rows ?? [], {
     search: search.value,
     page: page.value,
     size: size.value,

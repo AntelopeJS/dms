@@ -223,7 +223,7 @@ watch([() => props.selected?.card, () => props.selected?.composition], () => {
             <span class="text-2xs font-label">{{ card.source }}</span>
             <template v-if="sampleLabel">
               ·
-              <span data-dms-components-inspector-sample>
+              <span>
                 {{ sampleLabel }}
               </span>
             </template>
@@ -272,7 +272,6 @@ watch([() => props.selected?.card, () => props.selected?.composition], () => {
         <div
           v-if="card.description || card.module"
           class="flex flex-col gap-2 px-4 pt-4"
-          data-dms-components-inspector-about
         >
           <p v-if="card.description" class="text-toned text-sm">
             {{ processI18n(card.description) }}
@@ -290,7 +289,6 @@ watch([() => props.selected?.card, () => props.selected?.composition], () => {
         <p
           v-if="card.lane !== 'project'"
           class="bg-elevated/60 text-muted mx-4 mt-3 rounded-lg px-3 py-2 text-xs leading-relaxed"
-          data-dms-components-through-atoms
         >
           {{ t(`${K}.through_atoms`) }}
         </p>

@@ -77,7 +77,6 @@ function input(next: number | number[] | undefined): void {
 <template>
   <div
     class="bg-elevated/60 ring-default focus-within:ring-primary relative flex h-9 items-center overflow-hidden rounded-lg ring focus-within:ring-2"
-    data-dms-tuner-step
   >
     <span
       class="pointer-events-none absolute inset-y-0 start-0 transition-[width] duration-75"

@@ -23,7 +23,6 @@ function pick(name: string): void {
     class="flex flex-col gap-0.5"
     role="radiogroup"
     :aria-label="t(`${K}.chip_title`)"
-    data-dms-design-systems
   >
     <DmsRowButton
       v-for="system in systems"

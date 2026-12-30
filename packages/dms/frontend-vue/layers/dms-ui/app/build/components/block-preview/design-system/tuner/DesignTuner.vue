@@ -110,7 +110,6 @@ function reachTo(next: TunerLevel): void {
       <div
         v-else
         class="bg-warning/10 text-warning rounded-lg px-2.5 py-2 text-xs"
-        data-dms-tuner-honest
       >
         <p class="font-medium">{{ t(`${K}.tuner.none_title`) }}</p>
         <p class="mt-0.5 opacity-90">{{ t(`${K}.tuner.none_hint`) }}</p>
