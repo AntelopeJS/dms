@@ -13,10 +13,7 @@ import type {
 } from "@antelopejs/interface-dms-builder";
 import { latestAnalysis } from "./engine/analysis-job";
 import { catalogOf, listCatalogConnections } from "./engine/catalog-connection";
-import {
-  checkConnection,
-  parseCheckInput,
-} from "./engine/database-check-input";
+import { checkConnection } from "./engine/database-check-input";
 import {
   connectionDetails,
   connectionWiring,
@@ -71,7 +68,7 @@ export async function ListDatabaseConnections(): Promise<
 export async function CheckDatabaseConnection(
   input: DatabaseCheckInput,
 ): Promise<OpResult<DatabaseAccess>> {
-  return checkConnection(parseCheckInput(input), (await GetRuntimeInfo()).dev);
+  return checkConnection(input, (await GetRuntimeInfo()).dev);
 }
 
 export async function RepairDatabaseConnections(

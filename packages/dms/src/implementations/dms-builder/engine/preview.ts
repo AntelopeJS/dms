@@ -88,9 +88,6 @@ const LIST_ROUTE_CAPABILITIES = {
   filter: true,
 };
 
-/** The options of a block as the draft holds them, by option name. */
-type BlockOptions = ConfigObject;
-
 /** A config value once its sentinels are resolved: data, DataType instances, DataAPI classes and nested builders. */
 type RuntimeValue =
   | string
@@ -385,9 +382,9 @@ function finished(
  */
 function withoutUnfinishedEntries(
   schema: ConfigSchema,
-  config: BlockOptions,
-): BlockOptions {
-  const kept: BlockOptions = { ...config };
+  config: ConfigObject,
+): ConfigObject {
+  const kept: ConfigObject = { ...config };
   for (const [key, option] of Object.entries(schema)) {
     if (!Object.hasOwn(config, key)) {
       continue;

@@ -160,12 +160,15 @@ function openCategoryDeclaration(category: CategoryRecord) {
   const sourceFile = project.getSourceFile(category.importModule);
   const decl = sourceFile?.getVariableDeclaration(category.importName);
   const init = decl?.getInitializer();
-  const callee =
-    init && Node.isCallExpression(init) ? getCalleeName(init) : undefined;
-  if (!sourceFile || !decl || !CATEGORY_FACTORIES.has(callee ?? "")) {
+  if (
+    !sourceFile ||
+    !decl ||
+    !Node.isCallExpression(init) ||
+    !CATEGORY_FACTORIES.has(getCalleeName(init) ?? "")
+  ) {
     return undefined;
   }
-  return { sourceFile, decl };
+  return { sourceFile, decl, call: init };
 }
 
 /**
@@ -201,10 +204,9 @@ export function configureCategory(
   if (!opened) {
     return unsupported("category is built-in or not editable from source");
   }
-  const init = opened.decl.getInitializer();
-  const call = init && Node.isCallExpression(init) ? init : undefined;
-  const optionsArg = call?.getArguments()[1];
-  if (!call || !optionsArg || !Node.isObjectLiteralExpression(optionsArg)) {
+  const { call } = opened;
+  const optionsArg = call.getArguments()[1];
+  if (!optionsArg || !Node.isObjectLiteralExpression(optionsArg)) {
     return unsupported("category options are not a plain object literal");
   }
   const { parent, section, ...scalar } = patch;
@@ -229,9 +231,7 @@ export function configureCategory(
   }
   const transaction = new Transaction(opened.sourceFile.getProject());
   transaction.track(opened.sourceFile);
-  const { ctx, imports } = createImportCollector({
-    resolveRef: resourceRefResolver(),
-  });
+  const { ctx, imports } = createImportCollector(resourceRefResolver());
   try {
     pruningOrphans(opened.sourceFile, () => {
       applyPatch(optionsArg, written, false, ctx);

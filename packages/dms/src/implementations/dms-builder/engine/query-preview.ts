@@ -33,7 +33,6 @@ import {
   answersThroughKpiValue,
   COMPARISON_PARAMETERS,
   isPerTenantSchema,
-  outputForTemplate,
   periodParameters,
   RESPONSE_KEYS,
   type ScalarAnswer,
@@ -289,8 +288,7 @@ export async function runPlanPreview(
       : undefined;
     return arrange(
       readRows(rows),
-      outputForTemplate(query.template) ??
-        (Array.isArray(rows) ? "series" : "scalar"),
+      template.descriptor.output,
       query.response,
       seriesNaming(params, fields, query.resource, namesBuckets),
       { nullable: answersNull(query.template), compares: applies, previous },

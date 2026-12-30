@@ -17,12 +17,12 @@ import {
 import {
   type DownloadedFontFile,
   download,
-  FONT_DIRECTORY,
   faceProblem,
   fontFileNames,
   httpFailure,
   licenseProblem,
 } from "./design-fonts";
+import { FONT_DIRECTORY } from "./design-system-files";
 import { z } from "zod";
 import { isString } from "./scalar-guards";
 

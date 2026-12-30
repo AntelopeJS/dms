@@ -61,17 +61,14 @@ interface Entry {
   block: ComposeBlock;
 }
 
-function walk(
-  blocks: ComposeBlock[],
-  pointer: string,
-  out: Entry[] = [],
-): Entry[] {
-  blocks.forEach((block, index) => {
+function walk(blocks: ComposeBlock[], pointer: string): Entry[] {
+  return blocks.flatMap((block, index) => {
     const at = `${pointer}/${index}`;
-    out.push({ pointer: at, block });
-    walk(block.children ?? [], `${at}/children`, out);
+    return [
+      { pointer: at, block },
+      ...walk(block.children ?? [], `${at}/children`),
+    ];
   });
-  return out;
 }
 
 /** The query a block carries, as AddQuery takes it. */
@@ -363,9 +360,7 @@ function openTarget(
       input.create.module ?? owningModule(input.create, input.blocks);
     const staged = stagePage({ ...input.create, module }, transaction);
     if ("ok" in staged) {
-      return staged.ok
-        ? { ok: false, error: { code: "not_found", ref: input.create.name } }
-        : staged;
+      return staged;
     }
     const cls = findPageClass(staged.sourceFile, input.create.name);
     if (!cls) {

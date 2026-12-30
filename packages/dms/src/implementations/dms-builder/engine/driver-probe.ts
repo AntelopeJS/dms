@@ -10,15 +10,12 @@ import { resolveProjectRoot } from "./project";
  */
 export type LoadedProbe = (config: ProbeConfig) => Promise<object | void>;
 
-const ENGINE_LABELS: ReadonlyMap<DatabaseEngine, string> = new Map<
-  DatabaseEngine,
-  string
->([
-  ["postgres", "PostgreSQL"],
-  ["mysql", "MySQL or MariaDB"],
-  ["mongodb", "MongoDB"],
-  ["rethinkdb", "RethinkDB"],
-]);
+const ENGINE_LABELS: Record<DatabaseEngine, string> = {
+  postgres: "PostgreSQL",
+  mysql: "MySQL or MariaDB",
+  mongodb: "MongoDB",
+  rethinkdb: "RethinkDB",
+};
 
 /** Where the check requires the driver's `probe` of an engine from, and from which bases. */
 export interface ProbeTarget {
@@ -66,7 +63,7 @@ export function setProbeLoaderForTests(loader?: ProbeLoader): void {
  * nor in the project. It names the package the driver took over from, which the project may have.
  */
 export function missingDriver(engine: DatabaseEngine): string {
-  const install = `Install ${driverPackageName(engine)} to connect a ${ENGINE_LABELS.get(engine) ?? engine} database.`;
+  const install = `Install ${driverPackageName(engine)} to connect a ${ENGINE_LABELS[engine]} database.`;
   const replaced = replacedDriverPackage(engine);
   return replaced === undefined
     ? install

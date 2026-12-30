@@ -90,7 +90,7 @@ export interface LabelChoice {
   tied: boolean;
 }
 
-export function preferredLabel(candidates: string[]): LabelChoice | undefined {
+export function preferredLabel(candidates: string[]): LabelChoice {
   for (const preferred of PREFERRED_LABELS) {
     const found = candidates.find(
       (candidate) => candidate.toLowerCase() === preferred,
@@ -98,9 +98,6 @@ export function preferredLabel(candidates: string[]): LabelChoice | undefined {
     if (found) {
       return { column: found, tied: false };
     }
-  }
-  if (candidates.length === 0) {
-    return undefined;
   }
   return { column: candidates[0], tied: candidates.length > 1 };
 }

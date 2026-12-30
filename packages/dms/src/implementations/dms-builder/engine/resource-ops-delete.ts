@@ -228,12 +228,7 @@ export function addField(
   if (!opened) {
     return notFound<{ path: string }>(ref);
   }
-  const stale = checkVersion(
-    ref,
-    opened.databaseFile,
-    opened.dataApiFile,
-    opts,
-  );
+  const stale = checkVersion(ref, opened, opts);
   if (stale) {
     return stale;
   }
@@ -243,9 +238,7 @@ export function addField(
   ) {
     return duplicate<{ path: string }>(spec.name, "resource");
   }
-  const { ctx, imports } = createImportCollector({
-    resolveRef: resourceRefResolver(),
-  });
+  const { ctx, imports } = createImportCollector(resourceRefResolver());
   let built: ReturnType<typeof buildFieldText>;
   try {
     built = buildFieldText(withDefaultIndex(spec), ctx, NEW_FIELD);
@@ -434,9 +427,7 @@ export function configureField(
     }
   }
   const merged = mergeFieldAspects(located, patch);
-  const { ctx, imports } = createImportCollector({
-    resolveRef: resourceRefResolver(),
-  });
+  const { ctx, imports } = createImportCollector(resourceRefResolver());
   let built: ReturnType<typeof buildFieldText>;
   try {
     built = buildFieldText(merged, ctx, writtenField(located, patch));

@@ -94,12 +94,7 @@ export function openResourceForWrite(
   if (!record || !opened) {
     return notFound<never>(notFoundRef);
   }
-  const stale = checkVersion(
-    ref,
-    opened.databaseFile,
-    opened.dataApiFile,
-    opts,
-  );
+  const stale = checkVersion(ref, opened, opts);
   if (stale) {
     return stale;
   }

@@ -15,14 +15,13 @@ export function generatedModelMethods(
   file: SourceFile,
   modelName: string,
 ): string[] {
-  const modelClass = file.getClass(modelName);
-  if (!modelClass) {
-    return [];
-  }
-  return modelClass
-    .getMethods()
-    .filter((method) => parseModelMethod(method) !== undefined)
-    .map((method) => method.getFullText().trim());
+  return (
+    file
+      .getClass(modelName)
+      ?.getMethods()
+      .filter((method) => parseModelMethod(method) !== undefined)
+      .map((method) => method.getFullText().trim()) ?? []
+  );
 }
 
 /** Adds the methods back to the model class of the rewritten file. */
@@ -31,11 +30,5 @@ export function restoreModelMethods(
   modelName: string,
   methods: string[],
 ): void {
-  const modelClass = file.getClass(modelName);
-  if (!modelClass) {
-    return;
-  }
-  for (const text of methods) {
-    modelClass.addMember(text);
-  }
+  file.getClass(modelName)?.addMembers(methods);
 }

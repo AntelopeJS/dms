@@ -5,40 +5,41 @@ import type {
   ExcludedRelation,
 } from "@antelopejs/interface-dms-builder";
 import { ts } from "ts-morph";
-import { isOptionalString, isStringRecord } from "./guards";
+import { z } from "zod";
 import { moduleOfFile, targetModule } from "./modules";
 import { resolveProjectRoot } from "./project";
 import { StepRefusal } from "./project-config";
 import { rowValueDigest, rowValuesOf } from "./row-literals";
-import { isString } from "./scalar-guards";
-import { isPlainObject } from "./plain-object";
 
 const MANIFEST = "package.json";
 
-interface MappedManifest {
-  dmsBuilder?: BuilderManifest;
-}
-
-interface BuilderManifest {
-  database?: DatabaseRecord;
-  /** dms-builder 0.6 and earlier: the connection, read until the next save. */
-  mapped?: string;
-  /** dms-builder 0.6 and earlier: the excluded tables, read until the next save. */
-  excluded?: Record<string, string>;
-}
-
 /** What a module bound to an external database records about it in its `package.json`. */
-interface DatabaseRecord {
-  connection?: string;
+const DatabaseRecordSchema = z.object({
+  connection: z.string().optional(),
   /** Tables decided against, `"schema.name"` → why, so no analysis proposes them again. */
-  excludedTables?: Record<string, string>;
+  excludedTables: z.record(z.string(), z.string()).optional(),
   /**
    * The {@link rowValueDigest} of each value from rows a mapping wrote into the module. A module
    * mapped before dms recorded them, or while a mapping writes, has none, and all of its row
    * literals count as written.
    */
-  rowLiterals?: string[];
-}
+  rowLiterals: z.array(z.string()).optional(),
+});
+
+const BuilderManifestSchema = z.looseObject({
+  database: DatabaseRecordSchema.optional(),
+  /** dms-builder 0.6 and earlier: the connection, read until the next save. */
+  mapped: z.string().optional(),
+  /** dms-builder 0.6 and earlier: the excluded tables, read until the next save. */
+  excluded: z.record(z.string(), z.string()).optional(),
+});
+
+const MappedManifestSchema = z.looseObject({
+  dmsBuilder: BuilderManifestSchema.optional(),
+});
+
+type DatabaseRecord = z.infer<typeof DatabaseRecordSchema>;
+type MappedManifest = z.infer<typeof MappedManifestSchema>;
 
 /** What one `MapResources` call changes in the module's record. */
 export interface MappedRecordUpdate {
@@ -52,41 +53,6 @@ function manifestPath(root: string): string {
 }
 
 const BYTE_ORDER_MARK = /^\uFEFF/;
-
-function isOptionalTextRecord(
-  value: unknown,
-): value is Record<string, string> | undefined {
-  return value === undefined || isStringRecord(value);
-}
-
-function isOptionalTextList(value: unknown): value is string[] | undefined {
-  return value === undefined || (Array.isArray(value) && value.every(isString));
-}
-
-function isDatabaseRecord(value: unknown): value is DatabaseRecord {
-  return (
-    isPlainObject(value) &&
-    isOptionalString(value.connection) &&
-    isOptionalTextRecord(value.excludedTables) &&
-    isOptionalTextList(value.rowLiterals)
-  );
-}
-
-function isBuilderManifest(value: unknown): value is BuilderManifest {
-  return (
-    isPlainObject(value) &&
-    (value.database === undefined || isDatabaseRecord(value.database)) &&
-    isOptionalString(value.mapped) &&
-    isOptionalTextRecord(value.excluded)
-  );
-}
-
-function isMappedManifest(value: unknown): value is MappedManifest {
-  return (
-    isPlainObject(value) &&
-    (value.dmsBuilder === undefined || isBuilderManifest(value.dmsBuilder))
-  );
-}
 
 /** A module's manifest; refused, naming the file, when it is not JSON or its builder record is malformed. */
 function readManifest(root: string): MappedManifest {
@@ -105,10 +71,11 @@ function readManifest(root: string): MappedManifest {
       `${shown} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`,
     );
   }
-  if (!isMappedManifest(manifest)) {
+  const parsed = MappedManifestSchema.safeParse(manifest);
+  if (!parsed.success) {
     throw new StepRefusal(`${shown} has a malformed dmsBuilder record`);
   }
-  return manifest;
+  return parsed.data;
 }
 
 function updatedExclusions(
@@ -143,18 +110,7 @@ function recorded(
     excluded: _excluded,
     ...builder
   } = manifest.dmsBuilder ?? {};
-  const database: DatabaseRecord = { connection: record.connection };
-  if (record.excludedTables && Object.keys(record.excludedTables).length > 0) {
-    database.excludedTables = record.excludedTables;
-  }
-  if (record.rowLiterals !== undefined) {
-    database.rowLiterals = record.rowLiterals;
-  }
-  return { ...manifest, dmsBuilder: { ...builder, database } };
-}
-
-function manifestText(manifest: MappedManifest): string {
-  return `${JSON.stringify(manifest, null, 2)}\n`;
+  return { ...manifest, dmsBuilder: { ...builder, database: record } };
 }
 
 function writeDatabaseRecord(root: string, record: DatabaseRecord): void {
@@ -163,7 +119,7 @@ function writeDatabaseRecord(root: string, record: DatabaseRecord): void {
   if (JSON.stringify(next) === JSON.stringify(manifest)) {
     return;
   }
-  fs.writeFileSync(manifestPath(root), manifestText(next));
+  fs.writeFileSync(manifestPath(root), `${JSON.stringify(next, null, 2)}\n`);
 }
 
 /** The connection a module folder's record names, when the builder mapped tables into it. */

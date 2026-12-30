@@ -1,6 +1,7 @@
 import type {
   AddBlockInput,
   BlockDraft,
+  ConfigValue,
   MapResourcesInput,
   PageDraft,
   ResourceRoute,
@@ -12,7 +13,6 @@ import { mappedConnectionOfFile, recordedConnection } from "./mapped-modules";
 import { RoutesOf } from "./mapped-routes";
 import { targetModule } from "./modules";
 import { objectLiteralToValue } from "./config-literal";
-import type { LiteralValue } from "./guards";
 import { isString } from "./scalar-guards";
 import {
   findResourceRecord,
@@ -105,11 +105,6 @@ export function writeRoutesRefusal(
       );
 }
 
-const ROW_WRITING_FORMS = [
-  { mode: "new", verb: "creates" },
-  { mode: "edit", verb: "edits" },
-] as const;
-
 function servesWrites(record: ResourceRecord): boolean {
   return (
     record.routes === undefined ||
@@ -117,23 +112,18 @@ function servesWrites(record: ResourceRecord): boolean {
   );
 }
 
-interface RowWritingForm {
-  verb: string;
-}
-
-/** A mode the builder cannot read as `"new"`, `"edit"` or `"view"` may be either writing mode. */
-const UNREAD_MODE: RowWritingForm = { verb: "may create or edit" };
-
 /** The rows a ResourceForm in this mode writes: none for `"view"` or no mode, any for a mode it cannot read. */
-function rowWritingForm(mode: string | undefined): RowWritingForm | undefined {
+function rowWritingVerb(mode: string | undefined): string | undefined {
   if (mode === undefined || mode === "view") {
     return undefined;
   }
-  return ROW_WRITING_FORMS.find((form) => form.mode === mode) ?? UNREAD_MODE;
+  if (mode === "new") return "creates";
+  if (mode === "edit") return "edits";
+  return "may create or edit";
 }
 
 /** A mode as text: the string it is, or the JSON of a value that is not one, such as `{ $expr }`. */
-function modeText(mode: LiteralValue | undefined): string | undefined {
+function modeText(mode: ConfigValue | undefined): string | undefined {
   return isString(mode) ? mode : JSON.stringify(mode);
 }
 
@@ -141,12 +131,12 @@ function modeText(mode: LiteralValue | undefined): string | undefined {
 function writingAttempt(
   type: string,
   record: ResourceRecord,
-  form: RowWritingForm | undefined,
+  verb: string | undefined,
   added: boolean,
 ): string | undefined {
   if (type === RESOURCE_FORM) {
     const what = added ? "add a form" : "turn a form into one";
-    return form && `${what} that ${form.verb} rows of "${record.ref}"`;
+    return verb && `${what} that ${verb} rows of "${record.ref}"`;
   }
   return servesWrites(record)
     ? `add a ${type} over "${record.ref}", whose table still serves create, edit and delete routes; map it again with \`writable: false\` to show it read-only`
@@ -157,11 +147,11 @@ function writingAttempt(
 function boundRefusal(
   type: string,
   record: ResourceRecord,
-  form: RowWritingForm | undefined,
+  verb: string | undefined,
   added: boolean,
 ): string | undefined {
   const connection = mappedConnectionOfFile(record.databaseFile);
-  const attempt = writingAttempt(type, record, form, added);
+  const attempt = writingAttempt(type, record, verb, added);
   return connection === undefined || attempt === undefined
     ? undefined
     : readOnlyRefusal(connection, attempt);
@@ -170,10 +160,10 @@ function boundRefusal(
 function assertBound(
   type: string,
   record: ResourceRecord | undefined,
-  form: RowWritingForm | undefined,
+  verb: string | undefined,
   added = true,
 ): void {
-  const refusal = record && boundRefusal(type, record, form, added);
+  const refusal = record && boundRefusal(type, record, verb, added);
   if (refusal) {
     throw new InvalidValueError(refusal);
   }
@@ -191,7 +181,7 @@ export function assertBlockAccess({
   assertBound(
     type,
     controller === undefined ? undefined : findResourceRecord(controller),
-    rowWritingForm(modeText(config.mode)),
+    rowWritingVerb(modeText(config.mode)),
   );
 }
 
@@ -210,20 +200,6 @@ function formMode({
   }
   const { value } = objectLiteralToValue(options);
   return modeText(Object.hasOwn(value, "$expr") ? value : value.mode);
-}
-
-function assertFormAccess(
-  target: BlockTarget,
-  before: string | undefined,
-): void {
-  const after = formMode(target);
-  const controllerNode = target.factoryCall.getArguments()[0];
-  if (after === before || target.type === undefined) {
-    return;
-  }
-  for (const record of controllerRecords(controllerNode)) {
-    assertBound(target.type, record, rowWritingForm(after), false);
-  }
 }
 
 /**
@@ -264,7 +240,15 @@ function controllerRecords(node: Node | undefined): ResourceRecord[] {
  */
 export function formGuard(target: BlockTarget): () => void {
   const before = formMode(target);
-  return () => assertFormAccess(target, before);
+  return () => {
+    const after = formMode(target);
+    if (after === before) {
+      return;
+    }
+    for (const record of controllerRecords(controllerNode(target))) {
+      assertBound(RESOURCE_FORM, record, rowWritingVerb(after), false);
+    }
+  };
 }
 
 /** A block as its source holds it: its type, the resources its controller may be, its form mode. */
@@ -346,9 +330,9 @@ export function draftGuard(
       if (kept && prior.mode === after.mode) {
         continue;
       }
-      const form = rowWritingForm(after.mode);
+      const verb = rowWritingVerb(after.mode);
       const refusal = after.records
-        .map((record) => boundRefusal(type, record, form, !kept))
+        .map((record) => boundRefusal(type, record, verb, !kept))
         .find((found) => found !== undefined);
       if (refusal) {
         return refusal;

@@ -2,7 +2,7 @@ import type { ConfigObject } from "@antelopejs/interface-dms-builder";
 import { type Expression, Node, SyntaxKind } from "ts-morph";
 import { isControllerLeadingBlock } from "./catalog";
 import { resolveAndUnwrap } from "./chain";
-import { propertyName } from "./config-literal";
+import { propertyKey as propertyNameKey } from "./constant-value";
 import { unwrapExpression } from "./expression";
 import { propertyKey } from "./paths";
 import { type EmitContext, serializeValue } from "./value";
@@ -32,7 +32,7 @@ export function patchSourceOptions(
       !Node.isShorthandPropertyAssignment(prop)
     )
       continue;
-    const key = propertyName(prop);
+    const key = propertyNameKey(prop.getNameNode());
     if (Object.hasOwn(lockedOptions, key)) continue;
     remaining.delete(key);
     if (!Object.hasOwn(config, key)) {

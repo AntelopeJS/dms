@@ -171,14 +171,10 @@ export function insertSortedNamedImport(
  * the file unsorted, and the next `format` reorders a file the author never
  * touched, putting a change they did not ask for in the same diff.
  */
-function importRank(specifier: string): [number, string] {
-  return [specifier.startsWith(".") ? 1 : 0, specifier];
-}
-
 function sortsBefore(a: string, b: string): boolean {
-  const [groupA, textA] = importRank(a);
-  const [groupB, textB] = importRank(b);
-  return groupA !== groupB ? groupA < groupB : textA < textB;
+  const relA = a.startsWith(".");
+  const relB = b.startsWith(".");
+  return relA !== relB ? !relA : a < b;
 }
 
 function insertSortedImport(
@@ -260,13 +256,8 @@ export function blockCallText(
   controllerText?: string,
 ): string {
   assertOneTabsSource(type, config);
-  const options = objectText(config, ctx);
-  if (controllerText !== undefined) {
-    return options
-      ? `${type}(${controllerText}, ${options})`
-      : `${type}(${controllerText})`;
-  }
-  return `${type}(${options})`;
+  const args = [controllerText, objectText(config, ctx)].filter(Boolean);
+  return `${type}(${args.join(", ")})`;
 }
 
 export function childArgText(
@@ -276,8 +267,7 @@ export function childArgText(
   slot?: string,
   meta?: ConfigObject,
 ): string {
-  const entries = slot === undefined ? {} : { slot };
-  const metaText = objectText({ ...entries, ...meta }, ctx);
+  const metaText = objectText({ slot, ...meta }, ctx);
   return `${JSON.stringify(id)}, ${valueText}${metaText ? `, ${metaText}` : ""}`;
 }
 

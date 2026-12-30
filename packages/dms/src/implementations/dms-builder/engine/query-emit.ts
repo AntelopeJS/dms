@@ -194,11 +194,7 @@ function responseEmission(
   if (output === "scalar") {
     return scalarResponse(scalar);
   }
-  const arrangement = response ?? "series";
-  if (arrangement === "series") {
-    return plainResponse("series", SERIES_TYPE);
-  }
-  const helped = RESPONSE_HELPERS.get(arrangement);
+  const helped = RESPONSE_HELPERS.get(response ?? "series");
   if (!helped) {
     return plainResponse("series", SERIES_TYPE);
   }
@@ -354,15 +350,13 @@ export function isPerTenantSchema(schema: string): boolean {
   return schema === TENANT_SCHEMA_NAME_VALUE;
 }
 
-function methodParamText(param: MethodParam): string {
-  return `${param.name}: ${param.type}`;
-}
-
 export function queryModelMethodText(
   spec: CompiledQuery,
   modelMethod: string,
 ): string {
-  const parameters = spec.chain.parameters.map(methodParamText).join(", ");
+  const parameters = spec.chain.parameters
+    .map((param) => `${param.name}: ${param.type}`)
+    .join(", ");
   return `${modelMethod}(${parameters}) ${spec.chain.body}`;
 }
 

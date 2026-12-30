@@ -59,14 +59,14 @@ type RefSentinel = {
   $ref: ConfigObject & { resource: string };
 };
 
-export function createImportCollector(opts?: {
-  resolveRef?: EmitContext["resolveRef"];
-}): ImportCollector {
+export function createImportCollector(
+  resolveRef?: EmitContext["resolveRef"],
+): ImportCollector {
   const imports: ImportRef[] = [];
   return {
     ctx: {
       addImport: (ref) => imports.push(ref),
-      resolveRef: opts?.resolveRef,
+      resolveRef,
     },
     imports,
   };

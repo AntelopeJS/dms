@@ -1,7 +1,9 @@
-import type { ColumnGroupSpec } from "@antelopejs/interface-dms-builder";
+import type {
+  ColumnGroupSpec,
+  ConfigValue,
+} from "@antelopejs/interface-dms-builder";
 import type { ClassDeclaration, Decorator, Node } from "ts-morph";
 import { z } from "zod";
-import type { LiteralValue } from "./guards";
 import { stringConstant } from "./constant-value";
 import { importedName } from "./expression";
 import { TABLE_VIEW_MODULE } from "./resource-emit";
@@ -45,7 +47,7 @@ export function columnGroupId(decorator: Decorator): string | undefined {
 /** The group a decorator declares, when it is a `@ColumnGroup` whose id and config the builder reads. */
 function groupOf(
   decorator: Decorator,
-  read: (node: Node) => LiteralValue,
+  read: (node: Node) => ConfigValue,
 ): ColumnGroupRead | undefined {
   const configArg = decorator.getArguments()[1];
   const id = columnGroupId(decorator);
@@ -67,7 +69,7 @@ function groupOf(
  */
 export function columnGroupsOf(
   apiClass: ClassDeclaration,
-  read: (node: Node) => LiteralValue,
+  read: (node: Node) => ConfigValue,
 ): ColumnGroupRead[] {
   return apiClass.getDecorators().flatMap((decorator) => {
     const group = groupOf(decorator, read);

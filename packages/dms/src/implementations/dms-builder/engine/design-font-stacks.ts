@@ -9,7 +9,8 @@ import type {
   DesignJsonObject,
   DesignUpdate,
 } from "@antelopejs/interface-dms-builder";
-import { isJsonObject, TOKEN_FILES } from "./design-layout";
+import { isJsonObject } from "./design-layout";
+import { TOKEN_FILES } from "./design-system-files";
 import { isString } from "./scalar-guards";
 
 type Categories = ReadonlyMap<string, FontCategory>;

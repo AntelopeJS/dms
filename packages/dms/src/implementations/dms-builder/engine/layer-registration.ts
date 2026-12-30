@@ -13,9 +13,10 @@ import { insertSortedNamedImport } from "./emit";
 import { posixRelative } from "./file-paths";
 import {
   compiledModulePath,
+  type ManifestFile,
   manifestPath,
   manifestWithDeclaration,
-  readManifest,
+  readManifestFile,
 } from "./layer-declaration";
 import {
   pruneUnusedImports,
@@ -285,6 +286,7 @@ function createFrontendModule(
 
 function declaration(
   root: string,
+  manifestFile: ManifestFile,
   main: string,
   barrel: SourceFile,
   moduleFile: string,
@@ -293,10 +295,13 @@ function declaration(
     main,
     posixRelative(path.dirname(barrel.getFilePath()), moduleFile),
   );
-  const text = manifestWithDeclaration(root, compiled);
-  return text === undefined
-    ? refusal(`${manifestPath(root)} cannot be read as a package manifest`)
-    : { ok: true, manifest: { path: manifestPath(root), text } };
+  return {
+    ok: true,
+    manifest: {
+      path: manifestPath(root),
+      text: manifestWithDeclaration(manifestFile, compiled),
+    },
+  };
 }
 
 /**
@@ -320,8 +325,9 @@ export function declareLayer(
   root: string,
   registration: LayerRegistration,
 ): Declaration {
-  const main = readManifest(root)?.main;
-  if (!main) {
+  const manifestFile = readManifestFile(root);
+  const main = manifestFile?.manifest.main;
+  if (!manifestFile || !main) {
     return refusal(
       `${manifestPath(root)} has no main naming the compiled entry: the frontend loader reads the frontend module from compiled JavaScript, so add one (for example "dist/index.js")`,
     );
@@ -348,7 +354,7 @@ export function declareLayer(
   if (current.kind === "module") {
     const moduleFile = importedModuleFile(barrel);
     return moduleFile
-      ? declaration(root, main, barrel, moduleFile.getFilePath())
+      ? declaration(root, manifestFile, main, barrel, moduleFile.getFilePath())
       : refusal(
           `${path.relative(root, barrel.getFilePath())} calls ${FRONTEND_MODULE_FUNCTION}() without importing it from a file of the project`,
         );
@@ -403,5 +409,5 @@ export function declareLayer(
   }
   addFrontendModuleImport(barrel);
   pruneUnusedImports(barrel, used);
-  return declaration(root, main, barrel, moduleFilePath);
+  return declaration(root, manifestFile, main, barrel, moduleFilePath);
 }

@@ -104,7 +104,7 @@ function routeMethod(spec: CompiledQuery): MethodDeclaration {
   return file.getClassOrThrow("Page").getMethodOrThrow("utilisation");
 }
 
-/** Whether a value is the `$bind` sentinel a parsed filter carries. */
+/** The `$bind` sentinel a parsed filter carries. */
 function bound(name: string): QueryParamValue {
   return { $bind: name };
 }

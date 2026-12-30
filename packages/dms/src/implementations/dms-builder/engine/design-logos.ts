@@ -44,7 +44,6 @@ export type DesignLogo = NonNullable<
 
 /** A save of the logos, as `stageDesignLogos` takes it. */
 export interface DesignLogoChange {
-  /** Absolute path of the design directory. */
   designDirectory: string;
   /** `brand.logo` as `theme.json` holds it before the save. */
   current: DesignLogo | undefined;
@@ -58,7 +57,6 @@ export interface DesignLogoChange {
   logos: LogoPaths;
   /** Files sent with the save, each replacing what `logos` says for its slot and mode; of two for one slot and mode, the last. */
   uploads: readonly LogoUpload[];
-  /** The name a screen reader announces for the logo. */
   alt?: string;
   /** Absolute path of the layer's `public/`, where the public paths of `logos` are read from. */
   publicDirectory?: string;
@@ -242,24 +240,15 @@ class LogoStaging {
   }
 
   chooseRequestedPaths(uploaded: Set<SlotMode>): void {
-    for (const [slot, pathsByMode] of Object.entries(this.change.logos)) {
-      const knownSlot = LOGO_SLOTS.find((known) => known === slot);
-      if (!knownSlot) {
-        this.issues.push({
-          pointer: `/logos/${slot}`,
-          message: `${slot} is not a logo slot`,
-        });
+    for (const slot of LOGO_SLOTS) {
+      const pathsByMode = this.change.logos[slot];
+      if (!pathsByMode) {
         continue;
       }
-      for (const [mode, value] of Object.entries(pathsByMode ?? {})) {
-        const knownMode = LOGO_MODES.find((known) => known === mode);
-        if (!knownMode) {
-          this.issues.push({
-            pointer: `/logos/${slot}/${mode}`,
-            message: `${mode} is not a mode: light or dark`,
-          });
-        } else if (!uploaded.has(keyOf(knownSlot, knownMode))) {
-          this.choosePath(knownSlot, knownMode, value);
+      for (const mode of LOGO_MODES) {
+        const value = pathsByMode[mode];
+        if (value !== undefined && !uploaded.has(keyOf(slot, mode))) {
+          this.choosePath(slot, mode, value);
         }
       }
     }

@@ -8,7 +8,6 @@ import {
   checkConnection,
   checkDatabase,
   noAnswerReason,
-  parseCheckInput,
   signInRefusal,
 } from "../../../implementations/dms-builder/engine";
 import { expectOk } from "./harness";
@@ -205,7 +204,7 @@ describe("what a PostgreSQL check sends of this computer", function () {
 
   it("refuses a URL that names a Unix socket, wherever it names it, and says to give a host, while a URL of a host is checked (fails on a check that hands `pg` a socket, where a server with `peer` sign-in takes a wrong password)", async () => {
     const check = (url: string) =>
-      checkConnection(parseCheckInput({ engine: "postgres", url }), true);
+      checkConnection({ engine: "postgres", url }, true);
     for (const url of [
       "postgres://app:pw@%2Fnonexistent-dms-socket-dir/shop",
       "postgresql://app:pw@%2fnonexistent-dms-socket-dir/shop",

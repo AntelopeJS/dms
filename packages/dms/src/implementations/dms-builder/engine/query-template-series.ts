@@ -75,9 +75,6 @@ function groupOf(params: SeriesParams): PlanGroup {
  * unordered, and a timeline wants its points in sequence.
  */
 function orderOf(params: SeriesParams): PlanOrder | undefined {
-  if (params.orderBy === undefined && params.direction === undefined) {
-    return { by: "group", direction: "asc" };
-  }
   return {
     by: isOneOf(ORDER_KEYS, params.orderBy) ? params.orderBy : "group",
     direction: isOneOf(ORDER_DIRECTIONS, params.direction)

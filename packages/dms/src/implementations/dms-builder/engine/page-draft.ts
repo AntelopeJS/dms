@@ -60,9 +60,6 @@ import {
   Transaction,
 } from "./writable";
 
-/** Source text of every block already on the page, keyed by its draft path. */
-type OriginalTexts = Map<string, string>;
-
 /** Named constants by where each sits, its path as `JSON.stringify` writes it. */
 type ConstantsByPath = Map<string, NamedConstant>;
 
@@ -77,7 +74,7 @@ interface BlockConstants {
 
 /** What every block already on the page was written as, by its draft path. */
 interface Originals {
-  texts: OriginalTexts;
+  texts: Map<string, string>;
   constants: Map<string, BlockConstants>;
   nodes: Map<string, BlockNode>;
   expressions: Map<string, Expression>;
@@ -432,9 +429,7 @@ export function setPageBlocks(
   }
   const transaction = new Transaction(context.sourceFile.getProject());
   transaction.track(context.sourceFile);
-  const { ctx, imports } = createImportCollector({
-    resolveRef: resourceRefResolver(),
-  });
+  const { ctx, imports } = createImportCollector(resourceRefResolver());
   const checkAccess = draftGuard(cls, draft);
   try {
     rewriteStatics(cls, draft, originals, ctx);

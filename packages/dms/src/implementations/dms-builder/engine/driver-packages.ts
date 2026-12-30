@@ -132,9 +132,7 @@ export function resolvedInterfaceDatabase(): string | undefined {
       return Manifest.parse(
         loadModuleFrom(base, "@antelopejs/interface-database/package.json"),
       ).version;
-    } catch {
-      continue;
-    }
+    } catch {}
   }
   return undefined;
 }

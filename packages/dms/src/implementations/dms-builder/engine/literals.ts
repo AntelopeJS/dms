@@ -13,10 +13,7 @@ export function getObjectProperty(
   name: string,
 ): Node | undefined {
   const prop = optionMember(obj, name);
-  if (!prop || !Node.isPropertyAssignment(prop)) {
-    return undefined;
-  }
-  return prop.getInitializer();
+  return Node.isPropertyAssignment(prop) ? prop.getInitializer() : undefined;
 }
 
 export function getBooleanProperty(
@@ -51,10 +48,6 @@ export function getCalleeName(call: CallExpression): string | undefined {
 export function getExtendsCall(
   cls: ClassDeclaration,
 ): CallExpression | undefined {
-  const ext = cls.getExtends();
-  if (!ext) {
-    return undefined;
-  }
-  const expr = ext.getExpression();
+  const expr = cls.getExtends()?.getExpression();
   return Node.isCallExpression(expr) ? expr : undefined;
 }

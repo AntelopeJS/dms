@@ -30,9 +30,7 @@ interface StaticText {
 export function blockStatics(cls: ClassDeclaration): PropertyDeclaration[] {
   return cls
     .getStaticProperties()
-    .filter((prop): prop is PropertyDeclaration =>
-      Node.isPropertyDeclaration(prop),
-    )
+    .filter(Node.isPropertyDeclaration)
     .filter((prop) => !prop.getName().startsWith("_"))
     .filter((prop) => {
       const init = prop.getInitializer();
@@ -143,25 +141,22 @@ export function replaceStatics(
   for (const [index, property] of inserted.entries()) {
     if (!texts[index].isVerbatim) property.formatText();
   }
-  const verbatim = inserted.flatMap((property, index) => {
-    if (!texts[index].isVerbatim) return [];
-    return [
-      {
-        start: property
-          .getFirstChildByKindOrThrow(SyntaxKind.EqualsToken)
-          .getEnd(),
-        end: property
-          .getLastChildByKindOrThrow(SyntaxKind.SemicolonToken)
-          .getStart(),
-        text: texts[index].initializer.replace(/^(?=\S)/, " "),
-      },
-    ];
-  });
   sourceFile.applyTextChanges(
-    verbatim.map((entry) => ({
-      span: { start: entry.start, length: entry.end - entry.start },
-      newText: entry.text,
-    })),
+    inserted.flatMap((property, index) => {
+      if (!texts[index].isVerbatim) return [];
+      const start = property
+        .getFirstChildByKindOrThrow(SyntaxKind.EqualsToken)
+        .getEnd();
+      const end = property
+        .getLastChildByKindOrThrow(SyntaxKind.SemicolonToken)
+        .getStart();
+      return [
+        {
+          span: { start, length: end - start },
+          newText: texts[index].initializer.replace(/^(?=\S)/, " "),
+        },
+      ];
+    }),
   );
   for (const { name, isVerbatim, needsIndent } of texts) {
     if (isVerbatim && needsIndent) {

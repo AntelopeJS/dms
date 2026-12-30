@@ -33,15 +33,25 @@ export function manifestPath(directory: string): string {
   return path.join(directory, MANIFEST_FILE);
 }
 
-export function readManifest(directory: string): PackageManifest | undefined {
+export interface ManifestFile {
+  text: string;
+  manifest: PackageManifest;
+}
+
+export function readManifestFile(directory: string): ManifestFile | undefined {
+  let text: string;
   let parsed: unknown;
   try {
-    const text = fs.readFileSync(manifestPath(directory), "utf8");
+    text = fs.readFileSync(manifestPath(directory), "utf8");
     parsed = JSON.parse(text.replace(BYTE_ORDER_MARK, ""));
   } catch {
     return undefined;
   }
-  return isPackageManifest(parsed) ? parsed : undefined;
+  return isPackageManifest(parsed) ? { text, manifest: parsed } : undefined;
+}
+
+export function readManifest(directory: string): PackageManifest | undefined {
+  return readManifestFile(directory)?.manifest;
 }
 
 /**
@@ -69,20 +79,9 @@ export function compiledModulePath(
 }
 
 export function manifestWithDeclaration(
-  directory: string,
+  { text, manifest: parsed }: ManifestFile,
   compiledPath: string,
-): string | undefined {
-  let text: string;
-  let parsed: unknown;
-  try {
-    text = fs.readFileSync(manifestPath(directory), "utf8");
-    parsed = JSON.parse(text.replace(BYTE_ORDER_MARK, ""));
-  } catch {
-    return undefined;
-  }
-  if (!isPackageManifest(parsed)) {
-    return undefined;
-  }
+): string {
   const indentation = INDENTED_KEY.exec(text)?.[1] ?? DEFAULT_INDENTATION;
   const manifest = { ...parsed, [DECLARATION_FIELD]: compiledPath };
   const mark = BYTE_ORDER_MARK.exec(text)?.[0] ?? "";

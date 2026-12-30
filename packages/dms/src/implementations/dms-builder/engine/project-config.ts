@@ -5,7 +5,6 @@ import type {
   ImportOverrideInput,
 } from "@antelopejs/interface-dms-builder";
 import {
-  type ArrayLiteralExpression,
   Node,
   type ObjectLiteralElementLike,
   type ObjectLiteralExpression,
@@ -438,7 +437,7 @@ export function existingOverrides(
       }));
   }
   return Node.isArrayLiteralExpression(initializer)
-    ? overridesOfArray(initializer)
+    ? initializer.getElements().map(overrideOf)
     : [];
 }
 
@@ -450,10 +449,4 @@ export function overrideOf(element: Node): ImportOverrideInput {
     source: literalString(propertyNamed(entry, "source")?.getInitializer()),
     id: literalString(propertyNamed(entry, "id")?.getInitializer()),
   };
-}
-
-function overridesOfArray(
-  array: ArrayLiteralExpression,
-): ImportOverrideInput[] {
-  return array.getElements().map(overrideOf);
 }
