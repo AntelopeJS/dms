@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { downloadFile } from "#dms-core/app/utils/downloadFile";
 import { useCopyFeedback } from "#dms-ui/app/entries/composables/clipboard/useCopyFeedback";
 interface SecurityBackupCodesModalProps {
   codes: string[];
@@ -26,8 +27,6 @@ const clipboard = useCopyFeedback(Number.POSITIVE_INFINITY);
 const isCopied = computed(() => clipboard.isCopied(true));
 const isDownloaded = ref(false);
 
-const displayCodes = computed(() => props.codes);
-
 watch(isOpen, (open) => {
   if (!open) return;
   clipboard.reset();
@@ -38,21 +37,17 @@ function codesText(): string {
   return [
     t("page.settings.security.backup.file_header", { account: props.account }),
     "",
-    ...displayCodes.value,
+    ...props.codes,
   ].join("\n");
 }
 
 async function copy(): Promise<void> {
-  if (await clipboard.copyText(displayCodes.value.join("\n"), true))
-    emit("saved");
+  if (await clipboard.copyText(props.codes.join("\n"), true)) emit("saved");
 }
 
 function download(): void {
   const url = URL.createObjectURL(new Blob([codesText()], { type: FILE_TYPE }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = FILE_NAME;
-  link.click();
+  downloadFile(url, FILE_NAME);
   URL.revokeObjectURL(url);
   isDownloaded.value = true;
   emit("saved");
@@ -91,7 +86,7 @@ function acknowledge(): void {
           class="border-default border-thin grid grid-cols-[repeat(auto-fill,minmax(max(8.5rem,calc(50%-1rem)),1fr))] gap-x-4 gap-y-1.5 rounded-md bg-(--dms-bg-muted) px-4 py-3.5"
         >
           <li
-            v-for="(code, index) in displayCodes"
+            v-for="(code, index) in props.codes"
             :key="code"
             class="text-highlighted text-md font-label flex items-center gap-2.5 font-semibold tracking-widest"
           >

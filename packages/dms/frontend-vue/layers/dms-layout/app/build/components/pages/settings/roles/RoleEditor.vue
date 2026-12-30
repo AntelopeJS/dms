@@ -144,14 +144,6 @@ const depthLabel = computed(() => ({
   total: depthCount.value,
 }));
 
-function expandLevel(): void {
-  expanded.value = expandOneLevel(levels.value, expanded.value);
-}
-
-function collapseLevel(): void {
-  expanded.value = collapseOneLevel(levels.value, expanded.value);
-}
-
 function toggleArea(id: string): void {
   const next = new Set(expanded.value);
   if (next.has(id)) next.delete(id);
@@ -161,8 +153,6 @@ function toggleArea(id: string): void {
 </script>
 
 <template>
-  <!-- v2 .cs-editor: the selected role's head, its name and description,
-       then the permission tree with its tools and the save bar. -->
   <DmsCardPanel
     as="section"
     :padded="false"
@@ -276,7 +266,7 @@ function toggleArea(id: string): void {
           :aria-label="t('page.settings.roles.editor.expand_level')"
           :title="t('page.settings.roles.editor.expand_level_hint')"
           data-role-tree-expand
-          @click="expandLevel"
+          @click="expanded = expandOneLevel(levels, expanded)"
         >
           <span class="hidden @3xl/editor:inline">
             {{ t("page.settings.roles.editor.expand") }}
@@ -291,7 +281,7 @@ function toggleArea(id: string): void {
           :aria-label="t('page.settings.roles.editor.collapse_level')"
           :title="t('page.settings.roles.editor.collapse_level_hint')"
           data-role-tree-collapse
-          @click="collapseLevel"
+          @click="expanded = collapseOneLevel(levels, expanded)"
         >
           <span class="hidden @3xl/editor:inline">
             {{ t("page.settings.roles.editor.collapse") }}

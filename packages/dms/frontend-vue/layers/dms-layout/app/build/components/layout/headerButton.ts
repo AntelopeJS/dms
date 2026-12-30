@@ -1,5 +1,8 @@
 import type { ButtonProps } from "@nuxt/ui";
 
+export const HEADER_ACTIONS_CLASS =
+  "flex w-full flex-wrap items-center gap-2 md:ms-auto md:w-auto";
+
 /** How a page header's button looks: outline while neutral, solid in any other color. */
 function defaultVariant(
   color: ButtonProps["color"] | undefined,

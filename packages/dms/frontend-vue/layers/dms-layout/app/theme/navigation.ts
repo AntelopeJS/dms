@@ -292,8 +292,6 @@ const dashboardSidebarTheme = {
  * defaults, so they win over them.
  *
  * Every class stays a literal string so Tailwind finds it when scanning.
- *
- * Navigation primitive themes, spread into `ui` of the app config.
  */
 export const navigationTheme = {
   stepper: stepperTheme,

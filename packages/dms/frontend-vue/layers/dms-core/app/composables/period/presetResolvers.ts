@@ -3,7 +3,6 @@ import {
   END_OF_DAY_MINUTES,
   END_OF_DAY_MS,
   END_OF_DAY_SECONDS,
-  MS_PER_DAY,
   MS_PER_HOUR,
   type PeriodPreset,
   type PeriodRange,
@@ -42,9 +41,7 @@ function endOfDay(date: Date): Date {
   );
 }
 
-function addDays(date: Date, amount: number): Date {
-  return new Date(date.getTime() + amount * MS_PER_DAY);
-}
+const HOURS_PER_DAY = 24;
 
 function addHours(date: Date, amount: number): Date {
   return new Date(date.getTime() + amount * MS_PER_HOUR);
@@ -104,7 +101,7 @@ const PRESET_RANGE_RESOLVERS: Record<
   (now: Date) => PeriodRange | null
 > = {
   "last-hour": (now) => ({ from: addHours(now, -1), to: now }),
-  "last-24h": (now) => ({ from: addDays(now, -1), to: now }),
+  "last-24h": (now) => ({ from: addHours(now, -HOURS_PER_DAY), to: now }),
   today: (now) => ({ from: startOfDay(now), to: endOfDay(now) }),
   yesterday: (now) => {
     const yesterday = startOfDayAfter(now, -1);
@@ -149,7 +146,6 @@ const PRESET_RANGE_RESOLVERS: Record<
   all: () => null,
 };
 
-const HOURS_PER_DAY = 24;
 const RELATIVE_PRESETS = new Set<PeriodPreset>(["last-hour", "last-24h"]);
 const UNBOUNDED_PRESETS = new Set<PeriodPreset>(["all", "custom"]);
 

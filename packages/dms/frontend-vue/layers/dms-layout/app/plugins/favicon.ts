@@ -1,17 +1,12 @@
 import { computed } from "vue";
 import type { DmsLogoSources } from "#dms-core/app/entries/shared/types/app-config";
 
-const ICON_TYPES: Record<
-  ReturnType<
-    NonNullable<ReturnType<typeof FILE_EXTENSION.exec>>[number]["toLowerCase"]
-  >,
-  string
-> = {
-  svg: "image/svg+xml",
-  png: "image/png",
-  ico: "image/x-icon",
-  webp: "image/webp",
-};
+const ICON_TYPES = new Map<string, string>([
+  ["svg", "image/svg+xml"],
+  ["png", "image/png"],
+  ["ico", "image/x-icon"],
+  ["webp", "image/webp"],
+]);
 const FILE_EXTENSION = /\.([a-z0-9]+)(?:[?#]|$)/i;
 const LIGHT_SCHEME_MEDIA = "(prefers-color-scheme: light)";
 const DARK_SCHEME_MEDIA = "(prefers-color-scheme: dark)";
@@ -25,7 +20,7 @@ type IconLink = {
 
 function iconLink(href: string, media?: string): IconLink {
   const extension = FILE_EXTENSION.exec(href)?.[1].toLowerCase() ?? "";
-  const type = ICON_TYPES[extension];
+  const type = ICON_TYPES.get(extension);
   const link: IconLink = { rel: "icon", href };
   if (type) link.type = type;
   if (media) link.media = media;

@@ -38,16 +38,9 @@ export function isSamePageQuery(
   left: Record<string, string>,
   right: Record<string, string>,
 ): boolean {
-  const kept = withoutViewState(left);
-  const other = withoutViewState(right);
-  const names = Object.keys(kept);
-  return (
-    names.length === Object.keys(other).length &&
-    names.every((name) => kept[name] === other[name])
-  );
+  return isSameRouteParams(withoutViewState(left), withoutViewState(right));
 }
 
-/** The layout URL of a page, asked for the given query. */
 export function layoutUrlWithQuery(
   layoutUrl: string,
   query: Record<string, string>,
@@ -71,7 +64,6 @@ export function fillRouteParams(
   });
 }
 
-/** Whether two sets of route parameters hold the same values. */
 export function isSameRouteParams(
   left: Record<string, string>,
   right: Record<string, string>,

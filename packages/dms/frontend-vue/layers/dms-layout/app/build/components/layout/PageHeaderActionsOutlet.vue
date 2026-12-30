@@ -12,6 +12,7 @@ import {
 import PageHeaderActionBar, {
   type LayoutHeaderAction,
 } from "./PageHeaderActionBar.vue";
+import { HEADER_ACTIONS_CLASS } from "./headerButton";
 import { injectPageHeaderActionsHost } from "#dms-ui/app/composables/layout/usePageHeaderActions";
 import { useServedHeaderActions } from "../../../composables/layout/useServedHeaderActions";
 
@@ -24,10 +25,7 @@ interface PageHeaderActionsOutletProps {
   servedParams?: Record<string, string>;
 }
 
-const props = withDefaults(defineProps<PageHeaderActionsOutletProps>(), {
-  servedQuery: undefined,
-  servedParams: undefined,
-});
+const props = defineProps<PageHeaderActionsOutletProps>();
 
 const route = useDmsRoute();
 const actions = useServedHeaderActions({
@@ -35,9 +33,6 @@ const actions = useServedHeaderActions({
   servedQuery: () => props.servedQuery,
   servedParams: () => props.servedParams,
 });
-
-const ROOT_CLASS =
-  "flex w-full flex-wrap items-center gap-2 md:ms-auto md:w-auto";
 
 const host = injectPageHeaderActionsHost();
 
@@ -59,7 +54,7 @@ const ActionsBar = defineComponent({
     hasActions.value && (!host || host.isReady.value)
       ? h(
           "div",
-          { "data-dms-page-header-actions": "", class: ROOT_CLASS },
+          { "data-dms-page-header-actions": "", class: HEADER_ACTIONS_CLASS },
           h(
             PageHeaderActionBar,
             {

@@ -27,7 +27,6 @@
         "description": "Ce compte possède la plateforme : il gère les modules, les paramètres et invite tous les autres.",
         "first_name": "Prénom",
         "last_name": "Nom",
-        "name_required": "Obligatoire",
         "setup_token": "Jeton d'installation",
         "setup_token_help": "Affiché dans les logs du serveur au démarrage de l'instance, ou valeur de DMS_SETUP_TOKEN.",
         "email": "E-mail professionnel",

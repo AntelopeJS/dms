@@ -245,11 +245,6 @@ const failureReason = computed(() =>
     : t("modules.error.reason_network"),
 );
 
-const skeletonItems = Array.from(
-  { length: SKELETON_PLACEHOLDER_COUNT },
-  (_, index) => index,
-);
-
 const SUMMARY_CARDS: Array<{
   key: keyof ReturnType<typeof summarizeModules>;
   icon: string;
@@ -325,7 +320,6 @@ const summaryCards = computed<StatGroupItem[]>(() =>
     </div>
 
     <template v-else>
-      <!-- Summary counts -->
       <DmsStatGroup
         class="mb-6"
         layout="cards"
@@ -338,7 +332,6 @@ const summaryCards = computed<StatGroupItem[]>(() =>
         :frontend-notice="frontendNotice"
       />
 
-      <!-- Installed -->
       <section>
         <DmsSectionHeader
           class="mb-3"
@@ -373,19 +366,17 @@ const summaryCards = computed<StatGroupItem[]>(() =>
           />
         </div>
 
-        <!-- Loading -->
         <div
           v-if="isInitiallyLoading"
           :class="MODULE_TILE_GRID_CLASS"
           aria-busy="true"
         >
           <ModuleTileSkeleton
-            v-for="placeholder in skeletonItems"
+            v-for="placeholder in SKELETON_PLACEHOLDER_COUNT"
             :key="placeholder"
           />
         </div>
 
-        <!-- Nothing installed -->
         <DmsCardPanel v-else-if="modules.length === 0" :padded="false">
           <DmsEmptyState
             icon="i-ph-package"

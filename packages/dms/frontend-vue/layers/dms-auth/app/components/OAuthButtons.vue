@@ -33,7 +33,6 @@ function startUrl(providerId: string): string {
 </script>
 
 <template>
-  <!-- v2 .au-oauth: secondary buttons first, then the mono "or" separator. -->
   <div v-if="providers.length" class="mt-6 grid gap-2.5">
     <UButton
       v-for="provider in providers"

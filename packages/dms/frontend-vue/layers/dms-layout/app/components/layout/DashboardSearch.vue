@@ -16,7 +16,6 @@ const { t } = useI18n();
 const forcedColorMode = useForcedColorMode();
 const appConfig = useDmsAppConfig();
 const { groups: sourceGroups } = useCommandPaletteGroups();
-const fuse = COMMAND_PALETTE_FUSE_OPTIONS;
 const {
   isOpen,
   searchTerm,
@@ -34,12 +33,11 @@ const input = { onKeydown: onInputKeydown };
 
 const MODAL_TRANSITION_CLASS = "transition-shadow duration-300";
 
-const ASSISTANT_EMPTY_CLASS = "p-0 text-start";
 const SEARCH_UI = { modal: MODAL_TRANSITION_CLASS };
 const ASSISTANT_UI = {
   modal: `${MODAL_TRANSITION_CLASS} shadow-[var(--dms-shadow-cmdk),var(--dms-assistant-halo)]`,
   input: "[&_input]:caret-secondary [&_[data-slot=leadingIcon]]:text-secondary",
-  empty: ASSISTANT_EMPTY_CLASS,
+  empty: "p-0 text-start",
 };
 
 const paletteUi = computed(() =>
@@ -99,7 +97,7 @@ onBeforeUnmount(() => {
     v-model:open="isOpen"
     v-model:search-term="searchTerm"
     :groups="groups"
-    :fuse="fuse"
+    :fuse="COMMAND_PALETTE_FUSE_OPTIONS"
     :color-mode="!isAssistantMode && forcedColorMode === undefined"
     :input="input"
     :icon="isAssistantMode ? assistant?.icon : undefined"

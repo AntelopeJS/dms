@@ -2,11 +2,7 @@
   "common": {
     "status": {
       "online": "En ligne",
-      "offline": "Hors ligne",
-      "restart": {
-        "title": "Redémarrage en cours...",
-        "description": "Veuillez patienter pendant que nous redémarrons votre application. Cette opération peut prendre quelques instants"
-      }
+      "offline": "Hors ligne"
     },
     "time": {
       "just_now": "À l'instant",

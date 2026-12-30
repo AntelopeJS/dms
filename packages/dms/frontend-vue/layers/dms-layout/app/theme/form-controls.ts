@@ -8,6 +8,7 @@ import {
   atomClassOf,
   leadingMarker,
 } from "#dms-ui/app/entries/utils/nuxtUiConfig";
+import { FIELD_OUTLINE_COMPOUNDS } from "./field-compounds";
 import { pinInputTheme } from "./pin-input";
 import { LABEL_MARKER_CLASS } from "#dms-ui/app/entries/utils/eyebrow";
 
@@ -55,16 +56,7 @@ const FIELD_DISABLED = "disabled:opacity-50";
  * its error border on hover and gets the error halo.
  */
 const FIELD_STATE_COMPOUNDS = [
-  {
-    color: "primary",
-    variant: ["outline", "subtle", "soft", "ghost"],
-    class: "outline-(--dms-accent-tint-strong)",
-  },
-  {
-    color: "error",
-    variant: ["outline", "subtle", "soft", "ghost"],
-    class: "outline-(--dms-error-tint)",
-  },
+  ...FIELD_OUTLINE_COMPOUNDS,
 
   {
     color: "primary",
@@ -253,16 +245,7 @@ const inputDateTheme = {
     size: FIELD_SIZES,
   },
   compoundVariants: [
-    {
-      color: "primary",
-      variant: ["outline", "subtle", "soft", "ghost"],
-      class: "outline-(--dms-accent-tint-strong)",
-    },
-    {
-      color: "error",
-      variant: ["outline", "subtle", "soft", "ghost"],
-      class: "outline-(--dms-error-tint)",
-    },
+    ...FIELD_OUTLINE_COMPOUNDS,
     {
       color: "primary",
       variant: ["soft", "ghost"],

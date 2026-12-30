@@ -168,5 +168,5 @@ export const useModuleStoreActions = (
     return { key, names };
   });
 
-  return { runStoreAction, frontendNotice };
+  return { runFromDialog, runStoreAction, frontendNotice };
 };

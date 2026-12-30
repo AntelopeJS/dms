@@ -16,26 +16,6 @@ function getValueByPath(
   return current;
 }
 
-function registerEventListeners(
-  eventNames: Set<string>,
-  handler: EventListener,
-) {
-  if (isUndefined(window)) return;
-  eventNames.forEach((eventName) => {
-    window.addEventListener(eventName, handler);
-  });
-}
-
-function unregisterEventListeners(
-  eventNames: Set<string>,
-  handler: EventListener,
-) {
-  if (isUndefined(window)) return;
-  eventNames.forEach((eventName) => {
-    window.removeEventListener(eventName, handler);
-  });
-}
-
 interface WatchEventDetail {
   component?: string;
   data?: unknown;
@@ -129,11 +109,15 @@ export function useWatch(
   }
 
   onMounted(() => {
-    registerEventListeners(requiredEvents, handleWatchEvent);
+    requiredEvents.forEach((eventName) => {
+      window.addEventListener(eventName, handleWatchEvent);
+    });
   });
 
   onUnmounted(() => {
-    unregisterEventListeners(requiredEvents, handleWatchEvent);
+    requiredEvents.forEach((eventName) => {
+      window.removeEventListener(eventName, handleWatchEvent);
+    });
   });
 
   return {

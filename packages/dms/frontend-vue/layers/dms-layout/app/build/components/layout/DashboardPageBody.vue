@@ -27,11 +27,7 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   hideHeader: false,
   icon: "i-ph-file",
-  title: undefined,
-  description: undefined,
   headerActions: () => [],
-  headerActionsQuery: undefined,
-  headerActionsParams: undefined,
   headerClass: "pb-6",
 });
 

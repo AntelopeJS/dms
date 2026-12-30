@@ -1,3 +1,4 @@
+import { downloadFile } from "#dms-core/app/utils/downloadFile";
 import type { CalendarOccurrence } from "./calendarModel";
 import { addDays } from "./calendarTime";
 import { decodeEntities } from "../../utils/htmlEntities";
@@ -139,12 +140,7 @@ export function calendarIcsFileName(
 export function downloadCalendarIcs(text: string, fileName: string): void {
   if (typeof document === "undefined") return;
   const url = URL.createObjectURL(new Blob([text], { type: ICS_MIME }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
-  document.body.append(link);
-  link.click();
-  link.remove();
+  downloadFile(url, fileName);
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 

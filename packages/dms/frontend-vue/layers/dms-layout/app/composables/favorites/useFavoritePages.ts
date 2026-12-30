@@ -47,16 +47,12 @@ export const useFavoritePages = () => {
   };
 
   const toggleFavorite = (page: FavoritePage): boolean => {
-    const index = favorites.value.findIndex((fav) => fav.path === page.path);
-
-    if (index !== -1) {
-      favorites.value.splice(index, 1);
-      syncToCookie();
+    if (isFavorite(page.path)) {
+      removeFavorite(page.path);
       return false;
     }
 
-    favorites.value.push(page);
-    syncToCookie();
+    addFavorite(page);
     return true;
   };
 

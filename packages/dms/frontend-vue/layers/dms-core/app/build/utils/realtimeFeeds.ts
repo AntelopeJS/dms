@@ -1,4 +1,5 @@
 import { isJsonObject, type JsonObject } from "./json";
+import { createRandomId } from "./randomId";
 import { isRecord } from "./record";
 import { isString } from "../../utils/type-check";
 
@@ -65,11 +66,7 @@ interface FeedEntry {
   retry?: ReturnType<typeof setTimeout>;
 }
 
-const createFeedId = (): string =>
-  `feed:${
-    globalThis.crypto?.randomUUID?.() ??
-    `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
-  }`;
+const createFeedId = (): string => `feed:${createRandomId()}`;
 
 const isAttached = async (response: Response): Promise<boolean> => {
   if (!response.ok) return false;

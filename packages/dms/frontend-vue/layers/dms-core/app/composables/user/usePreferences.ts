@@ -54,17 +54,16 @@ export const usePreferences = () => {
       : {},
   );
 
-  const commit = (next: UserPreferences, written?: string): boolean => {
+  const commit = (next: UserPreferences, written?: string): void => {
     if (!fitPreferencesBudget(next, MAX_PREFERENCES_COOKIE_BYTES, written)) {
       if (import.meta.env.DEV) {
         console.warn(
           `[DMS] A preference was not saved: the "${PREFERENCES_COOKIE_NAME}" cookie would exceed ${MAX_PREFERENCES_COOKIE_BYTES} bytes.`,
         );
       }
-      return false;
+      return;
     }
     preferenceCookie.value = encodePreferencesTree(next);
-    return true;
   };
 
   const getPreference = <T = unknown>(keyPath: string, defaultValue?: T): T => {

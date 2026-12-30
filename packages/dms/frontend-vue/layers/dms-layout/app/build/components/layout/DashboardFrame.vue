@@ -13,7 +13,6 @@ import {
 } from "#dms-ui/app/entries/composables/layout/sidePanelState";
 
 const DASHBOARD_STORAGE_KEY = "dms-dashboard";
-const DASHBOARD_SIZE_UNIT = "px";
 
 const REGION_PADDING_CLASS = "pb-12 lg:pb-16";
 
@@ -77,7 +76,7 @@ const { vars, headerRef } = useSidePanelRoom({ fallbackTop: HEADER_HEIGHT });
     class="dms-ground"
     data-dms-docks-side-panel
     :storage-key="DASHBOARD_STORAGE_KEY"
-    :unit="DASHBOARD_SIZE_UNIT"
+    unit="px"
     :style="vars"
   >
     <DashboardSidebar />

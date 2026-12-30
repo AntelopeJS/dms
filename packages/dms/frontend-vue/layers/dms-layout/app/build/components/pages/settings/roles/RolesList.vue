@@ -42,8 +42,6 @@ function coverage(count: number): number {
 </script>
 
 <template>
-  <!-- v2 .cs-rlist: a card of roles, each with its members and a coverage bar;
-       it sticks beside the editor while the permission tree scrolls. -->
   <DmsCardPanel
     as="aside"
     :padded="false"

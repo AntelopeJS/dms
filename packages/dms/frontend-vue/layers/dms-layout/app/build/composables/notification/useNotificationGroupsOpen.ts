@@ -1,3 +1,5 @@
+import { readStorage, writeStorage } from "../../utils/browser-storage";
+
 /** `localStorage` key prefix of the open or folded state of each preferences group. */
 export const NOTIFICATION_GROUP_STORAGE_PREFIX = "dms-notification-group:";
 
@@ -6,27 +8,6 @@ const FOLDED = "folded";
 
 function storageKey(categoryId: string): string {
   return `${NOTIFICATION_GROUP_STORAGE_PREFIX}${categoryId}`;
-}
-
-function readStorage(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Stores `value` under `key`. Answers `false` when the storage refuses it:
- * only the kept group choice is lost.
- */
-function writeStorage(key: string, value: string): boolean {
-  try {
-    localStorage.setItem(key, value);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 /**

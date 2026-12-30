@@ -68,6 +68,23 @@ export const checkboxTheme = {
   compoundVariants: CHOICE_CARD_COMPOUNDS("root"),
 };
 
+const CHOICE_GROUP_COMPOUNDS = [
+  { orientation: "horizontal", class: { fieldset: "gap-x-4.5 gap-y-2" } },
+  { orientation: "vertical", class: { fieldset: "gap-y-2" } },
+  {
+    orientation: "horizontal",
+    variant: "card",
+    class: {
+      fieldset: "grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-2.5",
+    },
+  },
+  {
+    orientation: "vertical",
+    variant: "card",
+    class: { fieldset: "gap-2.5" },
+  },
+];
+
 /** v2 radio: checked is a 5px accent ring around the field surface. */
 export const radioGroupTheme = {
   slots: {
@@ -90,22 +107,8 @@ export const radioGroupTheme = {
     variant: { card: { item: CHOICE_CARD, label: CHOICE_CARD_LABEL } },
   },
   compoundVariants: [
-    { orientation: "horizontal", class: { fieldset: "gap-x-4.5 gap-y-2" } },
-    { orientation: "vertical", class: { fieldset: "gap-y-2" } },
+    ...CHOICE_GROUP_COMPOUNDS,
     ...CHOICE_CARD_COMPOUNDS("item"),
-
-    {
-      orientation: "horizontal",
-      variant: "card",
-      class: {
-        fieldset: "grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-2.5",
-      },
-    },
-    {
-      orientation: "vertical",
-      variant: "card",
-      class: { fieldset: "gap-2.5" },
-    },
   ],
 };
 
@@ -113,22 +116,7 @@ export const radioGroupTheme = {
 export const checkboxGroupTheme = {
   slots: { legend: CHOICE_LEGEND },
   variants: { size: { md: { legend: "text-2xs" } } },
-  compoundVariants: [
-    { orientation: "horizontal", class: { fieldset: "gap-x-4.5 gap-y-2" } },
-    { orientation: "vertical", class: { fieldset: "gap-y-2" } },
-    {
-      orientation: "horizontal",
-      variant: "card",
-      class: {
-        fieldset: "grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-2.5",
-      },
-    },
-    {
-      orientation: "vertical",
-      variant: "card",
-      class: { fieldset: "gap-2.5" },
-    },
-  ],
+  compoundVariants: CHOICE_GROUP_COMPOUNDS,
 };
 
 /**

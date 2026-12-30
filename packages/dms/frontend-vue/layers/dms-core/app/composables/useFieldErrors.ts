@@ -47,15 +47,10 @@ export interface HandleApiErrorOptions {
 /**
  * The dashboard's error rule: an error that belongs to one field (a value
  * refused by validation, a wrong current password, an address already used,
- * a name already taken…) shows under that field only; anything else (network
- * failure, permission denied, rate limit, server error) is a toast.
- *
- * This module tells the two apart from what `$authFetch` / `$fetch` threw.
- *
- * Inline errors of a form, following the dashboard's error rule: a
- * field-tied error shows under its field (red text, the control marked
- * `aria-invalid` and described by it, focused on a failed submit), anything
- * else is a toast.
+ * a name already taken…) shows under that field only (red text, the control
+ * marked `aria-invalid` and described by it, focused on a failed submit);
+ * anything else (network failure, permission denied, rate limit, server error)
+ * is a toast.
  *
  * Bind `errors[field]` to the message element (id `errorId(field)`) and
  * `aria(field)` onto the control; call `clear(field)` when its value changes.

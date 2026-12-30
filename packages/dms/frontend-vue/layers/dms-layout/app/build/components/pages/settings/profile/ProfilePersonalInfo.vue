@@ -16,14 +16,6 @@ interface AvatarValue {
   key: string;
 }
 
-interface AvatarFieldComponent {
-  options?: AvatarFieldOptions;
-}
-
-interface AvatarField {
-  component?: AvatarFieldComponent;
-}
-
 interface ProfileResponse {
   name?: string;
   email?: string;
@@ -33,7 +25,7 @@ interface ProfileResponse {
 
 interface ProfilePersonalInfoProps {
   endpoint: string;
-  avatarField?: AvatarField;
+  avatarField?: { component?: { options?: AvatarFieldOptions } };
 }
 
 const props = defineProps<ProfilePersonalInfoProps>();
@@ -108,7 +100,6 @@ const changes = computed(() =>
     isNameChanged.value ? "$page.settings.profile.name" : "",
   ].filter(Boolean),
 );
-const canSave = computed(() => !!name.value.trim() && !isUploading.value);
 
 watch(name, () => fieldErrors.clear("name"));
 
@@ -173,16 +164,12 @@ function removeAvatar(): void {
   pickedAvatar.value = undefined;
 }
 
-function discard(): void {
-  applyProfile(saved.value);
-}
-
 async function save(): Promise<void> {
   if (!name.value.trim()) {
     await fieldErrors.setError("name", processApiMessage(REQUIRED_MESSAGE));
     return;
   }
-  if (!canSave.value) return;
+  if (isUploading.value) return;
   isSaving.value = true;
   const submitted = { name: name.value, avatar: avatar.value };
   try {
@@ -313,7 +300,6 @@ async function save(): Promise<void> {
             </span>
             <USkeleton
               v-if="!isProfileLoaded"
-              :aria-label="t('dms.a11y.loading')"
               aria-hidden="true"
               class="h-5 w-18.5 shrink-0 rounded-md"
             />
@@ -358,7 +344,7 @@ async function save(): Promise<void> {
       :dirty="isDirty"
       :saving="isSaving"
       :changes="changes"
-      @discard="discard"
+      @discard="applyProfile(saved)"
       @save="save"
     />
   </div>

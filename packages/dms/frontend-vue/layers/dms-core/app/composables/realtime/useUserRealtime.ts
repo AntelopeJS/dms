@@ -1,5 +1,6 @@
 import { effectScope } from "vue";
 import {
+  closeSession,
   createReconnector,
   joinSharedRealtimeConnection,
   recoverFromError,
@@ -237,21 +238,6 @@ const unauthorizedError = (): Error =>
     status: HTTP_UNAUTHORIZED,
   });
 
-const closeStraySession = (
-  sessionCloseUrl: string,
-  forConnection: string,
-  sessionId: string,
-) => {
-  void fetch(sessionCloseUrl, {
-    method: "POST",
-    headers: {
-      [CONNECTION_HEADER]: forConnection,
-      [SESSION_HEADER]: sessionId,
-    },
-    credentials: "include",
-  }).catch(() => {});
-};
-
 /**
  * Keeps a session of this tab on the browser's shared realtime connection
  * until cancelled: a new one each time the connection changes, its leader tab
@@ -298,7 +284,7 @@ const connectTab = (
     const sessionId = greeting?.sessionId;
     if (!isCurrent()) {
       if (isString(sessionId)) {
-        closeStraySession(sessionCloseUrl, forConnection, sessionId);
+        closeSession(sessionCloseUrl, forConnection, sessionId);
       }
       return;
     }
@@ -333,7 +319,7 @@ const connectTab = (
     if (retries.isCancelled() || !connectionId) return;
     const sessionId = state.sessionId.value;
     if (sessionId) {
-      closeStraySession(sessionCloseUrl, connectionId, sessionId);
+      closeSession(sessionCloseUrl, connectionId, sessionId);
       callbacks.onDisconnected();
     }
     await openSession(connectionId);

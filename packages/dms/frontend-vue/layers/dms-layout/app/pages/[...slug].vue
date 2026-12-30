@@ -428,15 +428,7 @@ if (import.meta.env.DEV) {
       const path = route.path;
       const prints = fingerprintComponents(next);
 
-      if (!next) {
-        animateLayout.value = false;
-        freshComponentIds.value = new Set();
-        snapshotPath = path;
-        snapshotPrints = prints;
-        return;
-      }
-
-      if (path !== snapshotPath) {
+      if (!next || path !== snapshotPath) {
         animateLayout.value = false;
         freshComponentIds.value = new Set();
         snapshotPath = path;

@@ -1,3 +1,8 @@
+import {
+  compareByOrder,
+  upsertOrderedEntry,
+} from "#dms-core/app/entries/utils/orderedRegistry";
+
 export interface FooterLink {
   id: string;
   label: string;
@@ -27,21 +32,8 @@ const DEFAULT_FOOTER_LINKS: FooterLink[] = [
 
 const links = ref<FooterLink[]>([...DEFAULT_FOOTER_LINKS]);
 
-function compareByOrder(a: FooterLink, b: FooterLink): number {
-  return a.order - b.order;
-}
-
 export function registerFooterLink(link: FooterLink): void {
-  const existingIndex = links.value.findIndex((entry) => entry.id === link.id);
-
-  if (existingIndex === -1) {
-    links.value = [...links.value, link];
-    return;
-  }
-
-  const next = [...links.value];
-  next[existingIndex] = link;
-  links.value = next;
+  links.value = upsertOrderedEntry(links.value, link);
 }
 
 /**

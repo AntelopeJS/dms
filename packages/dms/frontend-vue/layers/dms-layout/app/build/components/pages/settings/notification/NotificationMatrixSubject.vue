@@ -24,7 +24,6 @@ const emit = defineEmits<{
 const { t } = useI18n();
 
 const label = computed(() => t(props.subject.labelKey));
-const gridClass = computed(() => matrixGridClass(props.emailChannel === true));
 const isLocked = computed(() => props.subject.locked === true);
 /** E-mail follows the in-app notification: none is sent without it. */
 const isEmailDisabled = computed(() => isLocked.value || !props.enabled);
@@ -46,7 +45,7 @@ const onToggleEmail = (value: boolean) => {
 
 <template>
   <div
-    :class="gridClass"
+    :class="matrixGridClass(props.emailChannel === true)"
     class="border-muted border-t-thin min-h-12.5 py-2"
     role="row"
   >

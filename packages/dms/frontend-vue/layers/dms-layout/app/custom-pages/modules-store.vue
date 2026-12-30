@@ -146,11 +146,6 @@ function clearStoreFilters(): void {
   storeQuery.value = "";
   storeCategory.value = MODULE_CATEGORY_ALL;
 }
-
-const skeletonItems = Array.from(
-  { length: SKELETON_PLACEHOLDER_COUNT },
-  (_, index) => index,
-);
 </script>
 
 <template>
@@ -168,7 +163,7 @@ const skeletonItems = Array.from(
         aria-busy="true"
       >
         <ModuleTileSkeleton
-          v-for="placeholder in skeletonItems"
+          v-for="placeholder in SKELETON_PLACEHOLDER_COUNT"
           :key="placeholder"
           is-store
         />

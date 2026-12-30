@@ -32,7 +32,6 @@ interface LocalFetchOptions {
   responseType?: string;
 }
 
-/** The base the path of a relative request is read against. */
 const REQUEST_BASE = "http://local.invalid";
 
 /** The failure of a request answered locally with a refusal: what ofetch's `FetchError` carries, so blocks read it as they read the server's. */

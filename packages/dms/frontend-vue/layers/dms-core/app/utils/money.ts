@@ -92,9 +92,6 @@ export function majorToMinor(major: number, decimals: number): number {
   return shiftDecimalPoint(major, decimals);
 }
 
-/**
- * An amount stored in `unit` as an amount in the main unit of `currency`.
- */
 export function amountInMajorUnit(
   value: number,
   unit: MoneyUnit | undefined,

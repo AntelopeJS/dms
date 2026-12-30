@@ -171,11 +171,6 @@ export function storeAccount(
   return account;
 }
 
-function assertAccountInvariant(session: DmsSession, accountId: string) {
-  if (!accountId || session.accountId !== accountId)
-    throw new Error("Account session invariant violated");
-}
-
 /**
  * Write `session` as the current one, and as one of the stored accounts. The
  * frontend server stamps it with `updatedAt`, which lets the browser tell a
@@ -191,7 +186,6 @@ export function persistAccountSession(
   const id = accountId ?? session.accountId ?? randomUUID();
   session.accountId = id;
   const account = storeAccount(event, session, id, replaced);
-  assertAccountInvariant(session, account.accountId);
   event.session.write(session);
   return account;
 }

@@ -113,7 +113,6 @@ function opensSection(position: number): boolean {
 </script>
 
 <template>
-  <!-- v2 .cs-ptree -->
   <div
     class="px-2 pt-1.5 pb-2.5"
     role="tree"

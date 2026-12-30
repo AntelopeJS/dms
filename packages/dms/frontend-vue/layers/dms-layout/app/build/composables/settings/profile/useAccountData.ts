@@ -114,7 +114,6 @@ function useAccountDataContext() {
     $authFetch,
     confirm,
     processApiMessage,
-    toast,
     t,
     isExporting,
     isCheckingDeletion,

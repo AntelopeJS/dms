@@ -1,3 +1,5 @@
+import { FIELD_OUTLINE_COMPOUNDS } from "./field-compounds";
+
 /**
  * v2 code cells (`.au-otp`, `.cs-otp`): mono semibold digits on the field
  * surface, accent border plus halo on focus. Cells 28x32, 32x36, 38x44,
@@ -28,16 +30,7 @@ export const pinInputTheme = {
     },
   },
   compoundVariants: [
-    {
-      color: "primary",
-      variant: ["outline", "subtle", "soft", "ghost"],
-      class: "outline-(--dms-accent-tint-strong)",
-    },
-    {
-      color: "error",
-      variant: ["outline", "subtle", "soft", "ghost"],
-      class: "outline-(--dms-error-tint)",
-    },
+    ...FIELD_OUTLINE_COMPOUNDS,
     { color: "primary", highlight: true, class: "hover:ring-primary" },
     { color: "error", highlight: true, class: "hover:ring-error" },
     { fixed: false, size: "xs", class: "md:text-md" },

@@ -1,4 +1,3 @@
-/** One entry of the time zone picker. */
 export interface TimeZoneOption {
   /** IANA identifier (`Europe/Brussels`). */
   value: string;

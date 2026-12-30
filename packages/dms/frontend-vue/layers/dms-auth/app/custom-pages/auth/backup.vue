@@ -88,7 +88,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
       replace: true,
     });
   } catch (error: unknown) {
-    await showError(error, "page.backup.error_title", {
+    await showError(error, "page.2fa.error_title", {
       fields: ["code"],
       codes: { "error.invalid_backup_code": "code" },
       form,

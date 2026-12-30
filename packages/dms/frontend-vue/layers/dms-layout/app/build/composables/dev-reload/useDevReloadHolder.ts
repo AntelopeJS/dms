@@ -192,10 +192,6 @@ async function joinInFlight(
   }
 }
 
-function settled(state: CoordinatorState): Promise<void> {
-  return joinInFlight(state, () => false);
-}
-
 function awaitRouteDeadline(
   deps: DevReloadDeps,
   options?: AwaitRouteOptions,
@@ -255,7 +251,7 @@ export function createDevReloadCoordinator(
     requestRefresh: (path?: string) => requestRefresh(state, path),
     awaitRoute: (path: string, options?: AwaitRouteOptions) =>
       awaitRoute(state, path, options),
-    settled: () => settled(state),
+    settled: () => joinInFlight(state, () => false),
   };
 }
 

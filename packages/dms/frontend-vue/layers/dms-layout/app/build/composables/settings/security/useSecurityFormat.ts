@@ -51,12 +51,6 @@ export function useSecurityFormat() {
       new Date(value),
     );
 
-  const formatDateTime = (value: DateInput): string =>
-    regionalDateTimeFormat(locale.value, {
-      dateStyle: "medium",
-      timeStyle: "short",
-    }).format(new Date(value));
-
   const daysSince = (value: DateInput): number =>
     Math.max(
       0,
@@ -84,7 +78,6 @@ export function useSecurityFormat() {
 
   return {
     formatDate,
-    formatDateTime,
     formatRelative,
     daysSince,
     errorMessage,

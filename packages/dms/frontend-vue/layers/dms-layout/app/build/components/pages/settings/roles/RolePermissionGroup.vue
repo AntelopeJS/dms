@@ -29,7 +29,6 @@ const label = computed(() =>
 </script>
 
 <template>
-  <!-- v2 .cs-psub: a mono eyebrow heading with its own tri-state box. -->
   <div
     :data-permission-id="props.permissionId"
     :class="[

@@ -10,7 +10,6 @@ const props = defineProps<AuthBackLinkProps>();
 </script>
 
 <template>
-  <!-- v2 .au-back: the quiet way out, under the card content. -->
   <DmsLink
     :to="props.to"
     class="text-muted hover:text-highlighted text-md mt-3.5 flex items-center justify-center gap-1.5 transition-colors max-sm:min-h-8"

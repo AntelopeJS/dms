@@ -349,8 +349,6 @@ const tabsTheme = {
  * variants run after the defaults, so they win over them.
  *
  * Every class stays a literal string so Tailwind finds it when scanning.
- *
- * Action and label primitive themes, spread into `ui` of the app config.
  */
 export const actionsTheme = {
   button: buttonTheme,

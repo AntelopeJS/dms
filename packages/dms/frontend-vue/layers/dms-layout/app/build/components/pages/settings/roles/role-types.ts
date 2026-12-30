@@ -17,7 +17,6 @@ export interface RolePermissionNode {
   children?: RolePermissionNode[];
 }
 
-/** A member shown on a role. */
 export interface RoleMemberPreview {
   userId: string;
   name: string;
@@ -70,7 +69,6 @@ export interface RoleDraft {
   updatedAt?: string | null;
 }
 
-/** Body of the delete call. */
 export interface RoleDeleteRequest {
   /** Role given to the holders of the deleted one; none: they just lose it. */
   reassignTo: string | null;

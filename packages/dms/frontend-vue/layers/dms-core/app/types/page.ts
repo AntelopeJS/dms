@@ -113,7 +113,6 @@ export type SiteLayoutTree = Omit<PageInfo, "layoutUrl"> & {
   children: Record<string, SiteLayoutTree>;
   childrenOrders: string[];
   layoutUrl?: string;
-  hasAccess?: boolean;
   /** The tone of a `badge` the server counted (`navBadge`); neutral when absent. */
   badgeTone?: MenuItemBadgeTone;
 };

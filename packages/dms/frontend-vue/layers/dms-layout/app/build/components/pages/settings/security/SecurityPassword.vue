@@ -42,7 +42,6 @@ const { $authFetch } = useAuthFetch();
 const { processApiMessage } = useTranslation();
 const { overview, refresh } = useSecurityOverview();
 const { formatDate, daysSince } = useSecurityFormat();
-const { passwordSchema } = usePasswordStrength(ref(""));
 const adoptSessionHandoff = useSessionHandoff();
 
 const isEditing = ref(false);
@@ -153,7 +152,6 @@ async function submit(): Promise<void> {
   isCurrentInvalid.value = false;
   if (await focusFirstError()) return;
   isSaving.value = true;
-  isCurrentInvalid.value = false;
   try {
     const response = await proof.value?.prove((code) =>
       $authFetch<PasswordChangeResponse>(PASSWORD_URL, {

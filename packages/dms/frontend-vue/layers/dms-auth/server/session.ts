@@ -38,7 +38,6 @@ interface StatusError {
   status: number;
 }
 
-/** Whether `error` is an object or a function that carries a numeric HTTP `status`. */
 function hasStatus(error: unknown): error is StatusError {
   return (
     (typeof error === "object" || typeof error === "function") &&

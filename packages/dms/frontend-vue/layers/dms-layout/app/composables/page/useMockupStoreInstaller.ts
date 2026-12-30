@@ -1,8 +1,5 @@
 import type { StoreModuleInstaller } from "#dms-ui/app/entries/composables/block-preview/storeModuleInstaller";
-import {
-  ConfirmActionError,
-  useConfirm,
-} from "#dms-ui/app/composables/confirm";
+import { useConfirm } from "#dms-ui/app/composables/confirm";
 import {
   needsDependencyChoice,
   toModuleStoreEntry,
@@ -28,7 +25,10 @@ export const useMockupStoreInstaller = (): StoreModuleInstaller => {
       toModuleStoreEntry(entry),
     ),
   );
-  const { runStoreAction } = useModuleStoreActions(moduleStore, entries);
+  const { runFromDialog, runStoreAction } = useModuleStoreActions(
+    moduleStore,
+    entries,
+  );
   onMounted(() => moduleStore.start());
   onBeforeUnmount(() => moduleStore.stop());
 
@@ -65,19 +65,7 @@ export const useMockupStoreInstaller = (): StoreModuleInstaller => {
       confirmLabel: t("modules.store.actions.install"),
       confirmIcon: "i-ph-download-simple",
       icon: "i-ph-puzzle-piece",
-      onConfirm: async () => {
-        try {
-          await moduleStore.run("install", entry);
-        } catch (error) {
-          throw new ConfirmActionError(
-            {
-              fallbackKey: "modules.store.action_failed",
-              params: { module: title },
-            },
-            { cause: error },
-          );
-        }
-      },
+      onConfirm: () => runFromDialog("install", entry),
     });
   }
 

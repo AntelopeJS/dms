@@ -8,7 +8,6 @@ import {
   type RolesOverview,
 } from "./role-types";
 
-/** Body of the create and update calls. */
 interface RoleWriteBody {
   name: string;
   description: string;

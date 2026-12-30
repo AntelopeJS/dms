@@ -1,10 +1,6 @@
 import type { isFunction } from "../../utils/type-check";
 
-type CallableFunction = typeof isFunction extends (
-  value: Parameters<typeof isFunction>[0],
-) => value is infer Fn
-  ? Fn
-  : never;
+type CallableFunction = (...args: any[]) => Parameters<typeof isFunction>[0];
 
 const registeredFunctions = ref<Map<string, CallableFunction>>(new Map());
 

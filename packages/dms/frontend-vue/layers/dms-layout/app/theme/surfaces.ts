@@ -307,7 +307,6 @@ const accordionTheme = {
   },
 };
 
-/** Surface and feedback primitive themes, spread into `ui` of the app config. */
 export const surfacesTheme = {
   card: CARD_UI,
   dropdownMenu: menuTheme,

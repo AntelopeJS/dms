@@ -77,7 +77,6 @@ export interface StoreListingEntry {
   description: string;
   state: StoreModuleState;
   installedVersion?: string;
-  /** Where its code comes from. */
   source: ModuleSourceKind;
   /** Runs from a local or git working copy: active, but no store action. */
   isWorkingCopy?: boolean;

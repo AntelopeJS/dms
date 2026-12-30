@@ -6,20 +6,12 @@ export function useRealtimeTopic(
 ): void {
   const api = useUserRealtime();
 
-  let unsubscribe: (() => void) | undefined;
-
   watch(
     () => toValue(topic),
-    (next) => {
-      unsubscribe?.();
-      unsubscribe = undefined;
+    (next, _previous, onCleanup) => {
       if (!next) return;
-      unsubscribe = api.subscribe(next, handler);
+      onCleanup(api.subscribe(next, handler));
     },
     { immediate: true },
   );
-
-  onScopeDispose(() => {
-    unsubscribe?.();
-  });
 }

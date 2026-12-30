@@ -55,13 +55,10 @@ const DAYS_PER_WEEK = 7;
  * texts are British English and French of France (`core-en-GB.json`,
  * `core-fr-FR.json`), while the interface language is the bare tag.
  */
-const DMS_TEXT_LOCALES: Record<
-  Parameters<typeof regionalFormatLocale>[0],
-  ReturnType<typeof regionalFormatLocale>
-> = {
-  en: "en-GB",
-  fr: "fr-FR",
-};
+const DMS_TEXT_LOCALES = new Map<string, string>([
+  ["en", "en-GB"],
+  ["fr", "fr-FR"],
+]);
 
 /** `timeStyle` as the fields it stands for, when a date format replaces `dateStyle`. */
 const TIME_STYLE_FIELDS = {
@@ -299,7 +296,7 @@ export function withRegionalOptions(
  * translated into, is returned as is.
  */
 export function regionalFormatLocale(locale: string): string {
-  return DMS_TEXT_LOCALES[locale.toLowerCase()] ?? locale;
+  return DMS_TEXT_LOCALES.get(locale.toLowerCase()) ?? locale;
 }
 
 /** An `Intl.DateTimeFormat` with the user's preferences applied. */

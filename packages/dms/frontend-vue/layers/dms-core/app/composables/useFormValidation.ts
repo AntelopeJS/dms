@@ -1,9 +1,9 @@
 import { type Ref, watch } from "vue";
 import type { Form } from "@nuxt/ui";
-import type { ZodType, z } from "zod";
+import type { ZodType } from "zod";
 import {
   type I18nTranslate,
-  resolveApiMessage,
+  resolveI18nKey,
 } from "./translation/useTranslation";
 import { type ValidationIssue, validationIssueMessage } from "./useFieldErrors";
 import { isBoolean, isNumber, isObject, isString } from "../utils/type-check";
@@ -92,10 +92,6 @@ export function formIssueMessage(
   return isBlankValue(data) ? REQUIRED_MESSAGE : validationIssueMessage(issue);
 }
 
-const issueErrorMap: z.core.$ZodErrorMap = (issue) => ({
-  message: formIssueMessage(issue, issue.input),
-});
-
 /**
  * Wraps a zod schema for `UForm`: issues the schema does not word itself get
  * the dashboard's messages (translated), a `$key` message is translated, and
@@ -105,21 +101,19 @@ export function localizeSchema<Output, Input>(
   schema: ZodType<Output, Input>,
   translate: Translate,
 ): LocalizedSchema<Output> {
-  const resolve = (message: string) =>
-    message.startsWith("$") ? resolveApiMessage(translate, message) : message;
   return {
     "~standard": {
       version: 1,
       vendor: "dms",
       validate: async (value) => {
         const result = await schema.safeParseAsync(value, {
-          error: issueErrorMap,
+          error: (issue) => ({ message: formIssueMessage(issue, issue.input) }),
         });
         return result.success
           ? { value: result.data }
           : {
               issues: result.error.issues.map(({ message, path }) => ({
-                message: resolve(message),
+                message: resolveI18nKey(translate, message),
                 path,
               })),
             };
@@ -181,15 +175,12 @@ export function useLiveFormErrors(
   state: Parameters<typeof watch>[0],
 ): void {
   watch(
-    (): Record<
-      ReturnType<typeof Object.keys>[number],
-      Parameters<typeof isBlankValue>[0]
-    > => ({ ...state }),
+    () => new Map(Object.entries(state)),
     (current, previous) => {
       const handle = form.value;
       if (!handle) return;
-      for (const name of Object.keys(current)) {
-        if (current[name] === previous[name]) continue;
+      for (const [name, value] of current) {
+        if (value === previous.get(name)) continue;
         if (handle.getErrors(name).length === 0) continue;
         void handle.validate({ name, silent: true }).catch(() => undefined);
       }

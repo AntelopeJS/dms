@@ -2,71 +2,44 @@ import type { AnyFieldRule, FieldRule } from "./row-action-operators";
 import type { ActionConfirm } from "./confirm-dialog";
 import type { DataTypeFormatter } from "../composables/data-types/useDataType";
 
-export type FieldEqualsRule<
-  T extends NonNullable<Parameters<DataTypeFormatter>[3]> = NonNullable<
-    Parameters<DataTypeFormatter>[3]
-  >,
-> = FieldRule<T, "equals">;
+type RowRecord = NonNullable<Parameters<DataTypeFormatter>[3]>;
 
-export type FieldNotEqualsRule<
-  T extends NonNullable<Parameters<DataTypeFormatter>[3]> = NonNullable<
-    Parameters<DataTypeFormatter>[3]
-  >,
-> = FieldRule<T, "notEquals">;
+export type FieldEqualsRule<T extends RowRecord = RowRecord> = FieldRule<
+  T,
+  "equals"
+>;
 
-export type FieldInRule<
-  T extends NonNullable<Parameters<DataTypeFormatter>[3]> = NonNullable<
-    Parameters<DataTypeFormatter>[3]
-  >,
-> = FieldRule<T, "in">;
+export type FieldNotEqualsRule<T extends RowRecord = RowRecord> = FieldRule<
+  T,
+  "notEquals"
+>;
 
-export type FieldNotInRule<
-  T extends NonNullable<Parameters<DataTypeFormatter>[3]> = NonNullable<
-    Parameters<DataTypeFormatter>[3]
-  >,
-> = FieldRule<T, "notIn">;
+export type FieldInRule<T extends RowRecord = RowRecord> = FieldRule<T, "in">;
 
-export type AndRule<
-  T extends NonNullable<Parameters<DataTypeFormatter>[3]> = NonNullable<
-    Parameters<DataTypeFormatter>[3]
-  >,
-> = {
+export type FieldNotInRule<T extends RowRecord = RowRecord> = FieldRule<
+  T,
+  "notIn"
+>;
+
+export type AndRule<T extends RowRecord = RowRecord> = {
   and: RowActionRule<T>[];
 };
 
-export type OrRule<
-  T extends NonNullable<Parameters<DataTypeFormatter>[3]> = NonNullable<
-    Parameters<DataTypeFormatter>[3]
-  >,
-> = {
+export type OrRule<T extends RowRecord = RowRecord> = {
   or: RowActionRule<T>[];
 };
 
-export type NotRule<
-  T extends NonNullable<Parameters<DataTypeFormatter>[3]> = NonNullable<
-    Parameters<DataTypeFormatter>[3]
-  >,
-> = {
+export type NotRule<T extends RowRecord = RowRecord> = {
   not: RowActionRule<T>;
 };
 
-export type LogicalRule<
-  T extends NonNullable<Parameters<DataTypeFormatter>[3]> = NonNullable<
-    Parameters<DataTypeFormatter>[3]
-  >,
-> = AndRule<T> | OrRule<T> | NotRule<T>;
+export type LogicalRule<T extends RowRecord = RowRecord> =
+  AndRule<T> | OrRule<T> | NotRule<T>;
 
-export type RowActionRule<
-  T extends NonNullable<Parameters<DataTypeFormatter>[3]> = NonNullable<
-    Parameters<DataTypeFormatter>[3]
-  >,
-> = AnyFieldRule<T> | LogicalRule<T>;
+export type RowActionRule<T extends RowRecord = RowRecord> =
+  AnyFieldRule<T> | LogicalRule<T>;
 
-export interface RowActionConfig<
-  T extends NonNullable<Parameters<DataTypeFormatter>[3]> = NonNullable<
-    Parameters<DataTypeFormatter>[3]
-  >,
-> {
+export interface RowActionConfig<T extends RowRecord = RowRecord> {
   isEnabled?: boolean;
   /** An icon on the row (`true`) or an entry of its ⋯ menu (`false`). Unset: `details` and `edit` are icons, every other built-in action is in the menu. */
   isVisible?: boolean;

@@ -65,16 +65,6 @@ function numberFormatter<Options = Intl.NumberFormatOptions>(
 
 /** `formatPrice` writing in the project's currency an amount that names none. */
 function formatProjectPrice(
-  value: number,
-  locale?: string,
-  options?: PriceFormatOptions,
-): string;
-function formatProjectPrice(
-  value: Parameters<NumberFormat>[0],
-  locale?: string,
-  options?: PriceFormatOptions,
-): ReturnType<NumberFormat>;
-function formatProjectPrice(
   value: Parameters<NumberFormat>[0],
   locale?: string,
   options?: PriceFormatOptions,

@@ -52,8 +52,6 @@ const isCategoryOn = (category: NotificationCategory) => {
 
 useInstantSaveHeader(() => saveState.value);
 
-const gridClass = computed(() => matrixGridClass(hasEmailChannel.value));
-
 /** Names the direction the failed switch went back to, as v2 words it. */
 const failureMessage = computed(() => {
   const changes = Object.values(failedChanges.value ?? {});
@@ -78,7 +76,7 @@ const failureMessage = computed(() => {
     >
       <div
         :class="[
-          gridClass,
+          matrixGridClass(hasEmailChannel),
           EYEBROW_CLASS,
           'border-default text-dimmed border-b-thin h-8.5 bg-(--dms-bg-muted)',
         ]"

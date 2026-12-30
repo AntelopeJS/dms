@@ -1,3 +1,4 @@
+import { createRandomId } from "../../utils/randomId";
 import {
   buildPreviewUrl,
   isPreviewEntryLocked,
@@ -84,12 +85,6 @@ function pruneStaleSessions(now: number): void {
   });
 }
 
-function newPreviewId(): string {
-  return typeof crypto !== "undefined" && "randomUUID" in crypto
-    ? crypto.randomUUID()
-    : `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
-}
-
 let refreshGeneration = 0;
 
 function usePreviewState() {
@@ -122,7 +117,7 @@ function createPreviewSharing() {
 
   function start(input: PermissionPreviewInput, path: string): string {
     pruneStaleSessions(Date.now());
-    const id = newPreviewId();
+    const id = createRandomId();
     share(id, input);
     window.open(buildPreviewUrl(path, id), "_blank");
     return id;
@@ -244,10 +239,6 @@ export function usePermissionPreview() {
   const sharing = createPreviewSharing();
   const { start, update } = sharing;
 
-  function activate(): boolean {
-    return activatePreviewTab(state, sharing);
-  }
-
   async function refresh(path: string): Promise<void> {
     const session = state.session.value;
     if (!session) return;
@@ -307,7 +298,7 @@ export function usePermissionPreview() {
     isQuickActionHidden,
     start,
     update,
-    activate,
+    activate: () => activatePreviewTab(state, sharing),
     refresh,
     exit,
     purge,
