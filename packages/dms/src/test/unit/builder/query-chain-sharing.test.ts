@@ -4,22 +4,16 @@ import {
   ConfigureQuery,
   CreatePage,
 } from "../../../implementations/dms-builder";
-import { destroyFixture, expectOk } from "./harness";
+import { expectOk } from "./harness";
 import {
+  boundOn,
   PAGE,
   queryNamed,
   queryShop,
-  snapshotQueryShop,
+  useQueryShop,
 } from "./helpers/query-shop";
 
 const SECOND_PAGE = "/shop/second";
-
-/** Counts the orders whose `field` is the value the request gives as `v`. */
-function boundOn(field: string) {
-  return {
-    where: [{ field, op: "eq", value: { $param: { name: "v", in: "query" } } }],
-  };
-}
 
 function regionIs(value: string) {
   return { where: [{ field: "region", op: "eq", value }] };
@@ -30,14 +24,9 @@ function orders(params: ReturnType<typeof boundOn | typeof regionIs>) {
 }
 
 describe("two calculations that differ only inside a string, the name of a field or the text compared: taken for one, an edit answers ok and changes nothing, and a second page serves the first page's figure", () => {
-  before(async function () {
-    this.timeout(120_000);
-    await snapshotQueryShop();
-  });
+  useQueryShop();
 
   beforeEach(() => queryShop());
-
-  after(() => destroyFixture());
 
   it("filters on the other field once a bound query is configured to", async function () {
     this.timeout(60_000);

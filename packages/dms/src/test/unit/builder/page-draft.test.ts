@@ -2,8 +2,6 @@ import { expect } from "chai";
 import {
   AddBlock,
   ConfigureBlock,
-  CreateCategory,
-  CreatePage,
   GetPageStructure,
   PreviewLayout,
   RemoveBlock,
@@ -14,16 +12,16 @@ import type {
   ConfigValue,
   PageStructure,
 } from "@antelopejs/interface-dms-builder";
+import { destroyFixture, expectOk, type Fixture } from "./harness";
 import {
-  createFixture,
-  destroyFixture,
-  expectOk,
-  type Fixture,
-} from "./harness";
+  asBlockDrafts,
+  createBoardFixture,
+  PAGE,
+  PAGE_FILE,
+} from "./helpers/board-page";
 import { offContractPage } from "./helpers/off-contract";
+import { errorOf } from "./helpers/refusal";
 
-const PAGE = "/shop/board";
-const PAGE_FILE = "board/page.ts";
 const OP_TIMEOUT = 60_000;
 
 let app: Fixture;
@@ -291,11 +289,7 @@ function writesTheTreeAndThePageOptions(): void {
 
   it("writes the page's own options with the blocks, and takes out one sent empty", async function () {
     this.timeout(OP_TIMEOUT);
-    const blocks = (await structure()).blocks.map((block) => ({
-      name: block.name,
-      type: block.type ?? undefined,
-      config: block.config,
-    }));
+    const blocks = asBlockDrafts((await structure()).blocks);
     const ordered = expectOk(
       await SetPageBlocks(
         PAGE,
@@ -325,11 +319,7 @@ function writesTheTreeAndThePageOptions(): void {
 
   it("makes the page live with its blocks, reads it back, and takes it off", async function () {
     this.timeout(OP_TIMEOUT);
-    const blocks = (await structure()).blocks.map((block) => ({
-      name: block.name,
-      type: block.type ?? undefined,
-      config: block.config,
-    }));
+    const blocks = asBlockDrafts((await structure()).blocks);
     const live = expectOk(
       await SetPageBlocks(
         PAGE,
@@ -364,10 +354,7 @@ function guardsAndNarrowsTheTreeWrite(): void {
       { expectedVersion: "0000000000000000" },
     );
 
-    expect(result.ok).to.equal(false);
-    if (!result.ok) {
-      expect(result.error.code).to.equal("stale");
-    }
+    expect(errorOf(result)?.code).to.equal("stale");
     expect(
       (await structure()).blocks.length,
       "a stale write changes nothing",
@@ -515,19 +502,7 @@ function keepsTheNamesTheAuthorWrote(): void {
 describe("the page draft, how a page's block tree is written, previewed and rewritten: a preview writes nothing, and a whole-tree write is conditional", () => {
   before(async function () {
     this.timeout(120_000);
-    app = createFixture();
-    expectOk(
-      await CreateCategory({ name: "shop", displayName: "Shop" }),
-      "CreateCategory",
-    );
-    expectOk(
-      await CreatePage({
-        name: "board",
-        displayName: "Board",
-        category: "pages.shop",
-      }),
-      "CreatePage",
-    );
+    app = await createBoardFixture();
   });
 
   after(() => destroyFixture());

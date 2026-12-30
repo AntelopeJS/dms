@@ -9,11 +9,7 @@ import {
   stageDesignSystem,
   FileBatch,
 } from "../../../implementations/dms-builder/engine";
-import {
-  createDesignFixture,
-  designPath,
-  destroyDesignFixture,
-} from "./helpers/design-harness";
+import { designPath, useDesignFixture } from "./helpers/design-harness";
 import { projectFile, projectPath } from "./helpers/design-systems-harness";
 
 const name = (value: string) => designSystemNameSchema.parse(value);
@@ -23,13 +19,7 @@ function makeSystem(folder: string): void {
 }
 
 describe("the design systems of a project", () => {
-  beforeEach(() => {
-    createDesignFixture();
-  });
-
-  afterEach(() => {
-    destroyDesignFixture();
-  });
+  useDesignFixture();
 
   it("lists default alone, on the platform and over design/, when design-systems/ does not exist", () => {
     expect(listDesignSystems()).to.deep.equal([

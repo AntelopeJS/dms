@@ -1,10 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect } from "chai";
-import type {
-  MappedRelation,
-  MappedResource,
-} from "@antelopejs/interface-dms-builder";
 import {
   GetMapping,
   ListPages,
@@ -16,14 +12,15 @@ import {
   setCatalogConnectionsForTests,
   invalidateSourceIndex,
   resetWritableProject,
-  setModuleReloadForTests,
 } from "../../../implementations/dms-builder/engine";
+import { createFixture, expectOk, type Fixture } from "./harness";
 import {
-  createFixture,
-  destroyFixture,
-  expectOk,
-  type Fixture,
-} from "./harness";
+  asMapped,
+  connectStubCatalog,
+  mappedRelation,
+  moduleFile,
+  removeCatalog,
+} from "./helpers/mapped-catalog";
 import { builderRecord, setBuilderRecord } from "./helpers/module-manifest";
 import { projectFile } from "./helpers/project-files";
 import {
@@ -34,52 +31,11 @@ import {
   MODULE,
   OP_TIMEOUT,
 } from "./mapped-database";
-import { reloadedAtOnce } from "./reload-stub";
 import { defined } from "../../helpers/defined";
 
 let app: Fixture;
 
-/** What the workspace sends to map a relation again from what GetMapping read back. */
-function asMapped(entry: MappedRelation): MappedResource {
-  const { resource } = entry;
-  const mapped: MappedResource = {
-    relation: resource.relation,
-    title: resource.title.value,
-    tableView: resource.tableView.value,
-    writable: resource.writable.value,
-    fields: resource.fields
-      .filter((field) => entry.included.includes(field.column))
-      .map((field) =>
-        field.relation
-          ? {
-              column: field.column,
-              label: field.label.value,
-              listable: field.listable.value,
-              filterable: field.filterable.value,
-              sortable: field.sortable.value,
-              searchable: field.searchable.value,
-              relation: field.relation.value,
-            }
-          : {
-              column: field.column,
-              label: field.label.value,
-              listable: field.listable.value,
-              filterable: field.filterable.value,
-              sortable: field.sortable.value,
-              searchable: field.searchable.value,
-              declared: field.declared.value,
-            },
-      ),
-  };
-  if (resource.label.value) {
-    mapped.label = resource.label.value;
-  }
-  return mapped;
-}
-
-function moduleFile(relative: string): string {
-  return projectFile(app.root, path.join("modules", MODULE, "src", relative));
-}
+const accountsMapped = () => mappedRelation("sales.accounts", "erp");
 
 function readsTheMappingBack(): void {
   it("reads a mapped relation back as its current choices", async () => {
@@ -330,11 +286,8 @@ function keepsRelationLabelsAndHandWrittenTitles(): void {
   });
 
   it("relabels the columns pointing at a relation mapped again under a new label", async () => {
-    const read = await GetMapping("erp", MODULE);
-    const accounts = (read.ok ? read.data : []).find(
-      (entry) => entry.resource.relation === "sales.accounts",
-    );
-    const other = accounts?.resource.fields.find(
+    const accounts = await accountsMapped();
+    const other = accounts.resource.fields.find(
       (field) => field.column !== "name" && field.accepts.includes("string"),
     )?.column;
     expect(other, "a second text column on sales.accounts").to.be.a("string");
@@ -360,11 +313,8 @@ function keepsRelationLabelsAndHandWrittenTitles(): void {
   });
 
   it("refuses to leave a relation without a label while a column shows it by its label", async () => {
-    const read = await GetMapping("erp", MODULE);
-    const accounts = (read.ok ? read.data : []).find(
-      (entry) => entry.resource.relation === "sales.accounts",
-    );
-    const { label: _label, ...unlabelled } = asMapped(defined(accounts));
+    const accounts = await accountsMapped();
+    const { label: _label, ...unlabelled } = asMapped(accounts);
     const refused = await MapResources({
       module: MODULE,
       connection: "erp",
@@ -386,10 +336,7 @@ function keepsRelationLabelsAndHandWrittenTitles(): void {
     );
     resetWritableProject();
     invalidateSourceIndex();
-    const read = await GetMapping("erp", MODULE);
-    const accounts = (read.ok ? read.data : []).find(
-      (entry) => entry.resource.relation === "sales.accounts",
-    );
+    const accounts = await accountsMapped();
     expectOk(
       await MapResources({
         module: MODULE,
@@ -481,16 +428,11 @@ describe("mapping again a database already mapped: a relation mapped again from 
 
   before(async () => {
     app = createFixture({ modules: [MODULE], connectionAccess: ERP_WRITES });
-    setCatalogConnectionsForTests({ erp: FAKE_CATALOG });
-    setModuleReloadForTests(reloadedAtOnce);
+    connectStubCatalog(FAKE_CATALOG);
     expectOk(await MapResources(INPUT), "MapResources");
   });
 
-  after(() => {
-    setCatalogConnectionsForTests();
-    setModuleReloadForTests();
-    destroyFixture();
-  });
+  after(removeCatalog);
 
   readsTheMappingBack();
   makesThePageFollowTheTableView();

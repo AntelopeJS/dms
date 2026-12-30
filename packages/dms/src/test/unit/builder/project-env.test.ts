@@ -17,6 +17,7 @@ import {
 import { onFullDisk } from "./helpers/full-disk";
 import { gitInit } from "./helpers/processes";
 import { projectFile } from "./helpers/project-files";
+import { thrownError } from "./helpers/refusal";
 
 const OP_TIMEOUT = 60_000;
 const VARIABLE = "ERP_DATABASE_URL";
@@ -29,15 +30,7 @@ function envFile(): string {
 }
 
 function refusal(write: () => void): string {
-  try {
-    write();
-  } catch (error) {
-    if (error instanceof Error) {
-      return error.message;
-    }
-    throw error;
-  }
-  throw new Error("the write was expected to be refused");
+  return thrownError(write).message;
 }
 
 describe("a project variable written by the builder: the URL its form takes goes to a `.env` git ignores, and nowhere else", function () {

@@ -6,23 +6,13 @@ import type {
   MappedRelation,
   MappedResource,
 } from "@antelopejs/interface-dms-builder";
-import type { RelationDescription } from "@antelopejs/interface-database-catalog";
 import { GetMapping, MapResources } from "../../../implementations/dms-builder";
-import {
-  setCatalogConnectionsForTests,
-  setModuleReloadForTests,
-} from "../../../implementations/dms-builder/engine";
 import { defined } from "../../helpers/defined";
-import {
-  createFixture,
-  destroyFixture,
-  expectOk,
-  type Fixture,
-} from "./harness";
+import { createFixture, expectOk, type Fixture } from "./harness";
+import { connectCatalog, removeCatalog } from "./helpers/mapped-catalog";
 import { Column, Relation } from "./helpers/shop-orders";
 import { projectFile } from "./helpers/project-files";
 import { MODULE, OP_TIMEOUT } from "./mapped-database";
-import { reloadedAtOnce } from "./reload-stub";
 
 const INVOICES = Relation("invoices", [
   Column("id", "string", { nullable: false }),
@@ -103,26 +93,10 @@ describe("mapping a price column states the unit its database column stores", fu
 
   before(() => {
     app = createFixture({ modules: [MODULE] });
-    setCatalogConnectionsForTests({
-      shop: {
-        async ListRelations(): Promise<RelationDescription[]> {
-          return [INVOICES];
-        },
-        async DescribeRelations(
-          relations: string[],
-        ): Promise<RelationDescription[]> {
-          return relations.includes("shop.invoices") ? [INVOICES] : [];
-        },
-      },
-    });
-    setModuleReloadForTests(reloadedAtOnce);
+    connectCatalog([INVOICES]);
   });
 
-  after(() => {
-    setCatalogConnectionsForTests();
-    setModuleReloadForTests();
-    destroyFixture();
-  });
+  after(removeCatalog);
 
   it("writes minor for an integer column and major for a decimal, a float or a column the database only sampled (fails when every price is major, or numeric is minor)", async () => {
     expectOk(await MapResources(invoicesInput()), "MapResources");

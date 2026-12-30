@@ -1,6 +1,5 @@
 import { expect } from "chai";
 import {
-  ListResources,
   MapResources,
   PreviewMapResources,
 } from "../../../implementations/dms-builder";
@@ -9,15 +8,12 @@ import {
   answerText,
   connectCatalog,
   listing,
+  mappedTables,
   mappingOf,
   removeCatalog,
   textTable,
 } from "./helpers/mapped-catalog";
 import { MODULE, OP_TIMEOUT } from "./mapped-database";
-
-async function mappedTables(): Promise<string[]> {
-  return (await ListResources()).map((resource) => resource.tableName).sort();
-}
 
 describe("mapping tables and columns named as the generated code or the language names something else: a mapping that writes them as they come fails the whole call on a compiler error", function () {
   this.timeout(OP_TIMEOUT);

@@ -9,21 +9,14 @@ import {
   removeDatabaseConnection,
   projectVariable,
 } from "../../../implementations/dms-builder/engine";
-import {
-  createFixture,
-  destroyFixture,
-  expectOk,
-  type Fixture,
-} from "./harness";
-import { gitInit } from "./helpers/processes";
+import { destroyFixture, expectOk, type Fixture } from "./harness";
 import { builderRecord, moduleFolderExists } from "./helpers/module-manifest";
 import { projectFile, withFileEdited } from "./helpers/project-files";
 import { defined } from "../../helpers/defined";
 import {
-  connect,
+  createConnectedErpFixture,
   DATABASE,
   PASSWORD,
-  tablesEntry,
   URL,
 } from "./helpers/database-connection-fixture";
 
@@ -502,16 +495,7 @@ describe("a database connection after it was made: its details edited, then take
   this.timeout(OP_TIMEOUT);
 
   before(() => {
-    app = createFixture({ modules: ["dms-builder", "dms-assistant"] });
-    gitInit(app.root);
-    fs.writeFileSync(path.join(app.root, ".gitignore"), ".env\n");
-    connect("erp", {
-      op: "CreateLocalModule",
-      id: "erp-tables",
-      path: "modules/erp-tables",
-      entry: tablesEntry("erp"),
-      connection: "erp",
-    });
+    app = createConnectedErpFixture();
   });
 
   after(destroyFixture);

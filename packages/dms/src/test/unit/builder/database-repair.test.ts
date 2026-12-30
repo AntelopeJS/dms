@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-import type { InterfaceConnection } from "@antelopejs/interface-core";
 import { expect } from "chai";
 import {
   ownModuleId,
@@ -11,15 +10,18 @@ import {
   destroyFixture,
   expectOk,
   type Fixture,
+  readConfig,
 } from "./harness";
-import { projectFile } from "./helpers/project-files";
+import {
+  BOTH_DATABASES as BOTH,
+  CATALOG,
+  DATABASE,
+  databaseConnectionsOf as lookupOf,
+} from "./helpers/database-connection-fixture";
 import { refusalOf } from "./helpers/refusal";
 
 const OP_TIMEOUT = 120_000;
-const DATABASE = "@antelopejs/interface-database";
-const CATALOG = "@antelopejs/interface-database-catalog";
 const OWN = ownModuleId();
-const BOTH = ["builder-db-erp", "mongodb"];
 
 const wiring = new Map([
   [OWN, BOTH],
@@ -29,17 +31,6 @@ const wiring = new Map([
   ["mongodb", ["mongodb"]],
   ["builder-db-erp", ["builder-db-erp"]],
 ]);
-
-function lookupOf(modules: Map<string, string[]>) {
-  return (moduleId: string, interfaceId: string): InterfaceConnection[] =>
-    interfaceId !== DATABASE
-      ? []
-      : (modules.get(moduleId) ?? []).map((provider, index) => ({
-          path: `${provider}.js`,
-          provider,
-          selected: index === 0,
-        }));
-}
 
 const lookup = lookupOf(wiring);
 
@@ -132,10 +123,6 @@ let fixture: Fixture;
 
 function configPath(): string {
   return path.join(fixture.root, "antelope.config.ts");
-}
-
-function readConfig(): string {
-  return projectFile(fixture.root, "antelope.config.ts");
 }
 
 describe("the repair of the dms-database entries of connections made before the connect flow registered each database with dms-database: it adds what is missing and leaves what the console set", function () {

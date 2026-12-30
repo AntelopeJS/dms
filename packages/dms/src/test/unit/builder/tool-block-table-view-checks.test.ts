@@ -17,6 +17,7 @@ import {
   freshMappedApp,
   installShopCatalog,
   ordersPage,
+  ordersRef,
   pageSource,
   removeShopCatalog,
 } from "./helpers/table-view-shop";
@@ -32,13 +33,6 @@ async function configureTable(patch: Record<string, JsonValue>) {
     path: `${ref}#table`,
     patch,
   });
-}
-
-async function ordersRef(): Promise<string> {
-  const orders = (await Builder.ListResources()).find(
-    (resource) => resource.tableName === "orders",
-  );
-  return defined(orders).ref;
 }
 
 async function addTable(config: Record<string, JsonValue>) {

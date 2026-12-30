@@ -13,6 +13,7 @@ import {
   PageSchema,
   valueFree,
 } from "./helpers/mapped-orders";
+import { fileText } from "./helpers/file-text";
 import { projectFile } from "./helpers/project-files";
 import { MODULE, OP_TIMEOUT } from "./mapped-database";
 
@@ -60,11 +61,7 @@ async function addOwnSelect(page: string): Promise<void> {
  */
 function unrecordRowLiterals(): () => void {
   const manifest = path.join(fixture().root, "modules", MODULE, "package.json");
-  const record = ManifestSchema.parse(
-    JSON.parse(
-      projectFile(fixture().root, path.relative(fixture().root, manifest)),
-    ),
-  );
+  const record = ManifestSchema.parse(JSON.parse(fileText(manifest)));
   const { rowLiterals, ...unrecorded } = record.dmsBuilder.database;
   expect(rowLiterals).to.not.have.lengthOf(0);
   fs.writeFileSync(
@@ -152,10 +149,7 @@ describe("[unit] the builder tools over a resource mapped by dms 0.20.8 or befor
       ),
     ).data.page.filepath;
     for (const file of [...orders.files, page]) {
-      const code = projectFile(
-        fixture().root,
-        path.relative(fixture().root, file),
-      );
+      const code = fileText(file);
       fs.writeFileSync(file, code.replaceAll("Zq paid", "Settled"));
     }
     const fields = await valueFree("builder_resource_structure", {

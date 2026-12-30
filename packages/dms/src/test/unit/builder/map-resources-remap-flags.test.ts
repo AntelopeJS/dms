@@ -2,23 +2,14 @@ import { expect } from "chai";
 import { MapResources } from "../../../implementations/dms-builder";
 import { expectOk } from "./harness";
 import {
-  freshApp,
-  installShopCatalog,
   ordersFlag,
   ordersInput,
   pageSource,
-  removeShopCatalog,
+  useShopCatalog,
 } from "./helpers/table-view-shop";
-import { OP_TIMEOUT } from "./mapped-database";
 
 describe("a remap that leaves out the tabs and options its page holds: one that writes the columns without what those options need drops the tabs and leaves views the page refuses to load with", function () {
-  this.timeout(OP_TIMEOUT);
-
-  before(installShopCatalog);
-
-  beforeEach(freshApp);
-
-  after(removeShopCatalog);
+  useShopCatalog(this);
 
   it("lets the table filter and sort the columns its tabs, views and grouping use when a remap leaves them out", async () => {
     expectOk(

@@ -1,6 +1,6 @@
-import { createHash } from "node:crypto";
 import path from "node:path";
 import { expect } from "chai";
+import type { SourceFile } from "ts-morph";
 import {
   stageDesignLogos,
   stageLogoMigration,
@@ -11,6 +11,7 @@ import {
   createLogoProject,
   type LogoProject,
   OTHER_PNG,
+  ownedLogoName,
   PNG_LOGO,
   SVG_LOGO,
   upload,
@@ -19,14 +20,8 @@ import {
 const UNSAFE_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script><rect onclick="alert(1)" width="8" height="8"/></svg>';
 
-function ownedName(
-  slot: string,
-  mode: string,
-  bytes: Buffer,
-  extension = "png",
-): string {
-  const hash = createHash("sha256").update(bytes).digest("hex").slice(0, 8);
-  return `brand/${slot}-${mode}-${hash}.${extension}`;
+function ownedName(slot: string, mode: string, bytes: Buffer): string {
+  return `brand/${ownedLogoName(slot, mode, bytes)}`;
 }
 
 function pointers(staged: StagedDesignLogos): string[] {
@@ -52,6 +47,18 @@ function change(overrides: Partial<Parameters<typeof stageDesignLogos>[0]>) {
     uploads: [],
     publicDirectory: project.publicDirectory,
     ...overrides,
+  });
+}
+
+function migrateConfig(
+  config: SourceFile,
+  current?: Parameters<typeof stageLogoMigration>[0]["current"],
+) {
+  return stageLogoMigration({
+    appConfig: config,
+    publicDirectory: project.publicDirectory,
+    designDirectory: project.designDirectory,
+    current,
   });
 }
 
@@ -232,12 +239,7 @@ function migratesTheAppConfig(): void {
         "/branding/default-dark-1.png",
       ),
     );
-    const staged = stageLogoMigration({
-      appConfig: config,
-      publicDirectory: project.publicDirectory,
-      designDirectory: project.designDirectory,
-      current: undefined,
-    });
+    const staged = migrateConfig(config);
     const light = ownedName("default", "light", PNG_LOGO);
     const dark = ownedName("default", "dark", OTHER_PNG);
     expect(staged.logo).to.deep.equal({
@@ -257,18 +259,16 @@ function migratesTheAppConfig(): void {
     project.writeDesign("brand/design.svg", SVG_LOGO);
     project.writeDesign("brand/icon.svg", SVG_LOGO);
     project.writePublic("branding/logo.png", PNG_LOGO);
-    const staged = stageLogoMigration({
-      appConfig: appConfig(
+    const staged = migrateConfig(
+      appConfig(
         `export default defineDmsAppConfig({ branding: { logo: { default: { light: "/branding/logo.png" } } } });\n`,
       ),
-      publicDirectory: project.publicDirectory,
-      designDirectory: project.designDirectory,
-      current: {
+      {
         alt: "Design",
         default: { light: "brand/design.svg" },
         collapsed: { light: "brand/icon.svg" },
       },
-    });
+    );
     expect(staged.logo).to.deep.equal({
       alt: "Design",
       default: { light: ownedName("default", "light", PNG_LOGO) },
@@ -281,14 +281,12 @@ function migratesTheAppConfig(): void {
     project.writeDesign("brand/a.svg", SVG_LOGO);
     project.writeDesign("brand/b.svg", SVG_LOGO);
     project.writePublic("branding/legacy.png", PNG_LOGO);
-    const staged = stageLogoMigration({
-      appConfig: appConfig(
+    const staged = migrateConfig(
+      appConfig(
         `export default defineDmsAppConfig({ branding: { logo: { default: { light: "/branding/legacy.png" } } } });\n`,
       ),
-      publicDirectory: project.publicDirectory,
-      designDirectory: project.designDirectory,
-      current: { default: { light: "brand/a.svg", dark: "brand/b.svg" } },
-    });
+      { default: { light: "brand/a.svg", dark: "brand/b.svg" } },
+    );
     expect(staged.logo).to.deep.equal({
       default: { light: ownedName("default", "light", PNG_LOGO) },
     });
@@ -299,12 +297,7 @@ function migratesTheAppConfig(): void {
     const config = appConfig(
       `export default defineDmsAppConfig({\n  branding: { logo: { default: { light: "/branding/logo.png" } } },\n});\n`,
     );
-    stageLogoMigration({
-      appConfig: config,
-      publicDirectory: project.publicDirectory,
-      designDirectory: project.designDirectory,
-      current: undefined,
-    });
+    migrateConfig(config);
     expect(config.getFullText()).to.equal(
       "export default defineDmsAppConfig({});\n",
     );
@@ -315,13 +308,7 @@ function leavesWhatCodeSets(): void {
   it("migrates beside a property the app config sets in code, and leaves one that a spread may hide", () => {
     project.writePublic("branding/logo.png", PNG_LOGO);
     const logo = `branding: { logo: { default: { light: "/branding/logo.png" } } }`;
-    const migrate = (source: string) =>
-      stageLogoMigration({
-        appConfig: appConfig(source),
-        publicDirectory: project.publicDirectory,
-        designDirectory: project.designDirectory,
-        current: undefined,
-      });
+    const migrate = (source: string) => migrateConfig(appConfig(source));
     expect(
       migrate(
         `const ui = { colors: { primary: "violet" } };\nexport default defineDmsAppConfig({ ui, ${logo} });\n`,
@@ -342,12 +329,7 @@ function leavesWhatCodeSets(): void {
     const source = `const LOGO = "/branding/logo.svg";\nexport default defineDmsAppConfig({ branding: { logo: { default: { light: LOGO } } } });\n`;
     const config = appConfig(source);
     const current = { default: { light: "brand/design.svg" } };
-    const staged = stageLogoMigration({
-      appConfig: config,
-      publicDirectory: project.publicDirectory,
-      designDirectory: project.designDirectory,
-      current,
-    });
+    const staged = migrateConfig(config, current);
     expect(staged.logo).to.deep.equal(current);
     expect(staged.writes).to.deep.equal([]);
     expect(staged.warnings.map((warning) => warning.code)).to.deep.equal([
@@ -359,12 +341,7 @@ function leavesWhatCodeSets(): void {
   it("changes nothing in an app config without branding.logo", () => {
     const source = `export default defineDmsAppConfig({ ui: { colors: { primary: "violet" } } });\n`;
     const config = appConfig(source);
-    const staged = stageLogoMigration({
-      appConfig: config,
-      publicDirectory: project.publicDirectory,
-      designDirectory: project.designDirectory,
-      current: undefined,
-    });
+    const staged = migrateConfig(config);
     expect(staged).to.deep.equal({
       logo: undefined,
       writes: [],

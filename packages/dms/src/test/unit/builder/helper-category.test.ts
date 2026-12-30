@@ -1,5 +1,3 @@
-import fs from "node:fs";
-import path from "node:path";
 import { expect } from "chai";
 import {
   ConfigureCategory,
@@ -7,6 +5,7 @@ import {
   ListPages,
 } from "../../../implementations/dms-builder";
 import { createFixture, destroyFixture, type Fixture } from "./harness";
+import { writeHandPage } from "./helpers/board-page";
 
 const OP_TIMEOUT = 60_000;
 
@@ -59,10 +58,7 @@ describe("categories declared through a helper function, two levels deep: a page
   before(function () {
     this.timeout(120_000);
     app = createFixture();
-    fs.mkdirSync(path.join(app.root, "src", "library"));
-    app.write("library/sections.ts", SECTIONS);
-    app.write("library/page.ts", PAGE);
-    app.write("index.ts", 'import "./library/page";\n\nexport {};\n');
+    writeHandPage(app, "library", PAGE, { "sections.ts": SECTIONS });
   });
 
   after(() => destroyFixture());

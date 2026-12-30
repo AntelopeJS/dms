@@ -1,19 +1,11 @@
 import { expect } from "chai";
 import { UpdateDesign } from "../../../implementations/dms-builder";
-import {
-  createDesignFixture,
-  designFileNames,
-  destroyDesignFixture,
-  OP_TIMEOUT,
-} from "./helpers/design-harness";
+import { designFileNames, useDesignFixture } from "./helpers/design-harness";
 
 const TOKEN = { $type: "dimension", $value: { value: 1, unit: "px" } };
 
 describe("a token group that holds only a property the compiler does not support; a merge that drops the group as empty answers ok and stores nothing", function () {
-  this.timeout(OP_TIMEOUT);
-
-  beforeEach(() => createDesignFixture());
-  afterEach(() => destroyDesignFixture());
+  useDesignFixture(this);
 
   it("refuses the update at that property, and writes nothing", async () => {
     for (const property of ["$root", "$ref", "$extends"]) {

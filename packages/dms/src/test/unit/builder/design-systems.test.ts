@@ -1,7 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect } from "chai";
-import type { DesignUpdate } from "@antelopejs/interface-dms-builder";
 import { UpdateDesign } from "../../../implementations/dms-builder";
 import {
   compiledValues,
@@ -14,6 +13,7 @@ import { z } from "zod";
 import { expectOk } from "./harness";
 import {
   createDesignFixture,
+  designUpdate as update,
   destroyDesignFixture,
   OP_TIMEOUT,
 } from "./helpers/design-harness";
@@ -23,22 +23,14 @@ import {
   folderSnapshot,
   projectFile,
   projectPath,
+  writeProjectFile,
 } from "./helpers/design-systems-harness";
-
-function update(change: Omit<DesignUpdate, "action">): DesignUpdate {
-  return { action: "Tune the design system", ...change };
-}
 
 async function setRole(palette: string): Promise<void> {
   expectOk(
     await UpdateDesign(update({ theme: { roles: { primary: palette } } })),
     "UpdateDesign",
   );
-}
-
-function writeProjectFile(text: string, ...parts: string[]): void {
-  fs.mkdirSync(path.dirname(projectPath(...parts)), { recursive: true });
-  fs.writeFileSync(projectPath(...parts), text);
 }
 
 function writeDraftOf027(
@@ -113,19 +105,7 @@ async function prepareProject(): Promise<Project> {
   };
 }
 
-describe("the migration of design drafts into design systems", function () {
-  this.timeout(OP_TIMEOUT);
-
-  let project: Project;
-
-  beforeEach(async () => {
-    project = await prepareProject();
-  });
-
-  afterEach(() => {
-    destroyDesignFixture();
-  });
-
+function migratesValidDrafts(getProject: () => Project): void {
   it("answers the migrated mockups in order, each with the system named after it", () => {
     expect(migrateDesignDrafts()).to.deep.equal([
       { mockup: "kiosk", system: "kiosk" },
@@ -151,6 +131,7 @@ describe("the migration of design drafts into design systems", function () {
   });
 
   it("makes each system compile to the values its own draft compiled to, not design/'s or the other draft's", () => {
+    const project = getProject();
     expect(project.shopValues).to.not.deep.equal(project.kioskValues);
     migrateDesignDrafts();
     expect(compiledAt("design-systems", "shop")).to.deep.equal(
@@ -207,7 +188,9 @@ describe("the migration of design drafts into design systems", function () {
   it("leaves the spec of a mockup with no draft byte for byte as it was", () => {
     migrateDesignDrafts();
     expect(
-      projectFile("mockups", "plain", "spec.json").equals(project.plainSpec),
+      projectFile("mockups", "plain", "spec.json").equals(
+        getProject().plainSpec,
+      ),
     ).to.equal(true);
   });
 
@@ -219,7 +202,7 @@ describe("the migration of design drafts into design systems", function () {
     expect(
       fs.existsSync(projectPath("mockups", "kiosk", "design-draft")),
     ).to.equal(false);
-    expect(folderSnapshot("design")).to.deep.equal(project.designBefore);
+    expect(folderSnapshot("design")).to.deep.equal(getProject().designBefore);
   });
 
   it("finds nothing the second time and changes no file", () => {
@@ -228,9 +211,9 @@ describe("the migration of design drafts into design systems", function () {
     expect(migrateDesignDrafts()).to.deep.equal([]);
     expect(folderSnapshot("")).to.deep.equal(after);
   });
-});
+}
 
-describe("the migration of design drafts it leaves alone or renames", function () {
+describe("the migration of design drafts into design systems", function () {
   this.timeout(OP_TIMEOUT);
 
   let project: Project;
@@ -239,9 +222,9 @@ describe("the migration of design drafts it leaves alone or renames", function (
     project = await prepareProject();
   });
 
-  afterEach(() => {
-    destroyDesignFixture();
-  });
+  afterEach(destroyDesignFixture);
+
+  migratesValidDrafts(() => project);
 
   it("gives a mockup named default the system default-2, never writing design/", () => {
     createMockup("default");

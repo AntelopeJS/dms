@@ -8,11 +8,8 @@ import {
   MapResources,
   PreviewMapResources,
 } from "../../../implementations/dms-builder";
-import {
-  setCatalogConnectionsForTests,
-  setModuleReloadForTests,
-} from "../../../implementations/dms-builder/engine";
-import { createFixture, destroyFixture, expectOk } from "./harness";
+import { createFixture, expectOk } from "./harness";
+import { connectStubCatalog, removeCatalog } from "./helpers/mapped-catalog";
 import {
   ERP_WRITES,
   FAKE_CATALOG,
@@ -20,7 +17,6 @@ import {
   MODULE,
   OP_TIMEOUT,
 } from "./mapped-database";
-import { reloadedAtOnce } from "./reload-stub";
 
 function countries(
   tableView: boolean,
@@ -49,16 +45,11 @@ describe("mapping with approved page removals: a mapping that removes a page onl
 
   before(async () => {
     createFixture({ modules: [MODULE], connectionAccess: ERP_WRITES });
-    setCatalogConnectionsForTests({ erp: FAKE_CATALOG });
-    setModuleReloadForTests(reloadedAtOnce);
+    connectStubCatalog(FAKE_CATALOG);
     expectOk(await MapResources(INPUT), "MapResources");
   });
 
-  after(() => {
-    setCatalogConnectionsForTests();
-    setModuleReloadForTests();
-    destroyFixture();
-  });
+  after(removeCatalog);
 
   beforeEach(async () => {
     expectOk(await MapResources(countries(true)), "restore the TableView");

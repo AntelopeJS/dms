@@ -33,6 +33,7 @@ describe("extending an import leaves no declaration the builder mangled in the a
     );
     const text = add(file, "chartCardData");
 
+    expect(text).to.contain("chartCardData");
     expect(text).to.contain(`\n} from "${MODULE}";`);
     for (const line of text.split("\n")) {
       expect(

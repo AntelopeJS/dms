@@ -9,6 +9,8 @@ import type {
 } from "@antelopejs/interface-database-catalog";
 import type { AnalysisInput } from "../../../implementations/dms-builder/engine";
 
+export { Column } from "./helpers/shop-orders";
+
 const WRITES = { insert: false, update: false, delete: false };
 
 export const INFO: CatalogInfo = {
@@ -17,25 +19,6 @@ export const INFO: CatalogInfo = {
   database: "erp",
   role: "erp_reader",
 };
-
-/** A column as the catalog describes it, read as its first declaration. */
-export function Column(
-  name: string,
-  declared: string,
-  extra: Partial<ColumnDescription> = {},
-): ColumnDescription {
-  return {
-    name,
-    native: declared,
-    nullable: true,
-    hasDefault: false,
-    generated: false,
-    identity: null,
-    accepts: [{ declared }],
-    comment: null,
-    ...extra,
-  };
-}
 
 export function Reference(
   from: string,

@@ -1,5 +1,7 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
+import { setBuilderConfig } from "../../../../config";
 import {
   isOptionalString,
   isStringRecord,
@@ -55,6 +57,20 @@ function isTsConfigFile(value: unknown): value is TsConfigFile {
 /** A fixture project's file, as text. */
 export function projectFile(root: string, relativePath: string): string {
   return fs.readFileSync(path.join(root, relativePath), "utf8");
+}
+
+/** Sets up and tears down a bare temporary project directory pointed to by builder config. */
+export function useTempBuilderProject(): () => string {
+  let root = "";
+  before(() => {
+    root = fs.mkdtempSync(path.join(os.tmpdir(), "dms-builder-project-"));
+    setBuilderConfig({ projectRoot: root });
+  });
+  after(() => {
+    setBuilderConfig(undefined);
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+  return () => root;
 }
 
 /** Every file under a fixture project's directory, at any depth, as one text. */

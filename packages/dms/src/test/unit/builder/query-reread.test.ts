@@ -1,6 +1,6 @@
 import { expect } from "chai";
 import { AddQuery, SetPageBlocks } from "../../../implementations/dms-builder";
-import { destroyFixture, expectOk, type Fixture } from "./harness";
+import { expectOk, type Fixture } from "./harness";
 import {
   editByHand,
   MODEL_FILE,
@@ -8,7 +8,7 @@ import {
   queryAsRead,
   queryNamed,
   queryShop,
-  snapshotQueryShop,
+  useQueryShop,
 } from "./helpers/query-shop";
 
 const PAID = '.filter((row) => row.key("status").eq("paid"))';
@@ -16,10 +16,7 @@ const PAID = '.filter((row) => row.key("status").eq("paid"))';
 let app: Fixture;
 
 describe("a model method a developer edits after the builder wrote it: a read that answered the text the builder last wrote would make the next save erase the edit", () => {
-  before(async function () {
-    this.timeout(120_000);
-    await snapshotQueryShop();
-  });
+  useQueryShop();
 
   beforeEach(async function () {
     this.timeout(60_000);
@@ -39,8 +36,6 @@ describe("a model method a developer edits after the builder wrote it: a read th
       `this.table${PAID}.count()`,
     );
   });
-
-  after(() => destroyFixture());
 
   it("reports the filter the developer added", async () => {
     expect((await queryNamed("orders")).params).to.deep.equal({

@@ -16,26 +16,17 @@ import {
   configure,
   editOrdersController,
   freshMappedApp,
-  installShopCatalog,
   ordersControllerPath,
   ordersControllerText,
   ordersFlag,
   ordersPage,
   pageSource,
   refusal,
-  removeShopCatalog,
+  setOnTable,
+  useShopCatalog,
 } from "./helpers/table-view-shop";
-import { MODULE, OP_TIMEOUT } from "./mapped-database";
+import { MODULE } from "./mapped-database";
 import { defined } from "../../helpers/defined";
-
-async function setOnTable(
-  patch: Parameters<typeof ConfigureBlock>[1],
-): Promise<void> {
-  expectOk(
-    await ConfigureBlock(`${(await ordersPage()).ref}#table`, patch),
-    "ConfigureBlock",
-  );
-}
 
 function setsTheDisplays(): void {
   it("offers a kanban grouped by a single-choice column", async () => {
@@ -481,13 +472,7 @@ function setsTheFooterFigures(): void {
 }
 
 describe("setting displays, views and footer figures on a table page", function () {
-  this.timeout(OP_TIMEOUT);
-
-  before(installShopCatalog);
-
-  beforeEach(freshMappedApp);
-
-  after(removeShopCatalog);
+  useShopCatalog(this, freshMappedApp);
 
   describe("displays", () => {
     setsTheDisplays();

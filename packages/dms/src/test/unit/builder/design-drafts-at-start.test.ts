@@ -1,27 +1,20 @@
 import fs from "node:fs";
-import path from "node:path";
 import { expect } from "chai";
 import { z } from "zod";
 import { startBuilder } from "../../../builder";
 import { getBuilderConfig, setBuilderConfig } from "../../../config";
 import {
   createDesignFixture,
-  designPath,
   destroyDesignFixture,
   OP_TIMEOUT,
 } from "./helpers/design-harness";
-import { projectFile } from "./helpers/design-systems-harness";
+import {
+  projectFile,
+  projectPath,
+  writeProjectFile,
+} from "./helpers/design-systems-harness";
 
 const DRAFT_THEME = `${JSON.stringify({ roles: { primary: "violet" } }, null, 2)}\n`;
-
-function projectPath(...parts: string[]): string {
-  return path.join(path.dirname(designPath("")), ...parts);
-}
-
-function writeProjectFile(text: string, ...parts: string[]): void {
-  fs.mkdirSync(path.dirname(projectPath(...parts)), { recursive: true });
-  fs.writeFileSync(projectPath(...parts), text);
-}
 
 function writeDraftOf027(): void {
   writeProjectFile(

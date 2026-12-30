@@ -127,6 +127,14 @@ describe("a project that is its configuration alone, with no `tsconfig.json`, no
       root,
       "modules/builder-db-erp-tables/package.json",
     );
+    expect(Object.keys(manifest.dependencies ?? {})).to.have.members([
+      "@antelopejs/interface-api",
+      "@antelopejs/interface-core",
+      "@antelopejs/interface-data-api",
+      "@antelopejs/interface-database",
+      "@antelopejs/interface-database-decorators",
+      "@antelopejs/interface-dms",
+    ]);
     expect(manifest.dependencies).to.deep.equal(builderCodeInterfaces());
   });
 

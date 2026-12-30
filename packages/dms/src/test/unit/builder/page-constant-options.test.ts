@@ -1,5 +1,3 @@
-import fs from "node:fs";
-import path from "node:path";
 import { expect } from "chai";
 import {
   ConfigurePage,
@@ -12,6 +10,7 @@ import {
   expectOk,
   type Fixture,
 } from "./harness";
+import { asBlockDrafts, writeHandPage } from "./helpers/board-page";
 
 const OP_TIMEOUT = 60_000;
 const PAGE = "/board/overview";
@@ -99,9 +98,7 @@ describe("page options written as constants: the builder reads the values they h
   before(function () {
     this.timeout(120_000);
     app = createFixture();
-    fs.mkdirSync(path.join(app.root, "src", "board"));
-    app.write(FILE, SOURCE);
-    app.write("index.ts", 'import "./board/page";\n\nexport {};\n');
+    writeHandPage(app, "board", SOURCE);
   });
 
   after(() => destroyFixture());
@@ -145,11 +142,7 @@ describe("page options written as constants: the builder reads the values they h
     expectOk(
       await SetPageBlocks(PAGE, {
         page: { displayName, icon, order, hidden, description },
-        blocks: blocks.map((block) => ({
-          name: block.name,
-          type: block.type ?? undefined,
-          config: block.config,
-        })),
+        blocks: asBlockDrafts(blocks),
       }),
       "SetPageBlocks",
     );
@@ -182,11 +175,7 @@ describe("page options written as constants: the builder reads the values they h
     expectOk(
       await SetPageBlocks(ARCHIVE, {
         page: { displayName: page.displayName },
-        blocks: blocks.map((block) => ({
-          name: block.name,
-          type: block.type ?? undefined,
-          config: block.config,
-        })),
+        blocks: asBlockDrafts(blocks),
       }),
       "SetPageBlocks",
     );

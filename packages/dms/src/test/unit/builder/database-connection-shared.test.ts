@@ -3,19 +3,12 @@ import path from "node:path";
 import { expect } from "chai";
 import { ConfigureProject } from "../../../implementations/dms-builder";
 import { removeDatabaseConnection } from "../../../implementations/dms-builder/engine";
+import { destroyFixture, expectOk, type Fixture } from "./harness";
 import {
-  createFixture,
-  destroyFixture,
-  expectOk,
-  type Fixture,
-} from "./harness";
-import {
-  connect,
+  createConnectedErpFixture,
   PASSWORD,
-  tablesEntry,
 } from "./helpers/database-connection-fixture";
 import { moduleFolderExists } from "./helpers/module-manifest";
-import { gitInit } from "./helpers/processes";
 import { projectFile } from "./helpers/project-files";
 import { refusalOf } from "./helpers/refusal";
 
@@ -28,16 +21,7 @@ describe("removing a connection that shares something with the rest of the proje
   this.timeout(OP_TIMEOUT);
 
   beforeEach(() => {
-    app = createFixture({ modules: ["dms-builder", "dms-assistant"] });
-    gitInit(app.root);
-    fs.writeFileSync(path.join(app.root, ".gitignore"), ".env\n");
-    connect("erp", {
-      op: "CreateLocalModule",
-      id: "erp-tables",
-      path: "modules/erp-tables",
-      entry: tablesEntry("erp"),
-      connection: "erp",
-    });
+    app = createConnectedErpFixture();
   });
 
   after(destroyFixture);

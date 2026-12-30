@@ -8,6 +8,7 @@ import {
   OP_TIMEOUT,
   readDesignJson,
   readLayerFile,
+  useDesignFixture,
 } from "./helpers/design-harness";
 import { compiledDesign } from "./helpers/theme-migration-oracle";
 import { migrate, reasonOf } from "./helpers/theme-migration";
@@ -64,10 +65,7 @@ describe("migrating a theme layer: a value for both modes over the design's own;
 });
 
 describe("migrating a theme layer: a role on a palette of the layer; a migration that only looks for the palette's name refuses every move", function () {
-  this.timeout(OP_TIMEOUT);
-
-  beforeEach(() => createDesignFixture());
-  afterEach(() => destroyDesignFixture());
+  useDesignFixture(this);
 
   it("keeps the role when steps of its palette stay in the layer or do not exist, and moves the rest", async () => {
     const last = `  --color-brand-950: color-mix(in srgb, #10b981 40%, black);\n`;

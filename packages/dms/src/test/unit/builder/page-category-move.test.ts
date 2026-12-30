@@ -180,6 +180,7 @@ describe("a page moved to another category: only the page asked for moves, whate
       pageClass("board", "category: settingsCategory"),
     );
     const named = await pageRefs();
+    expect(named).to.deep.equal(["/settings/board"]);
     await writeShop(
       'import { settingsCategory as settings } from "@antelopejs/interface-dms/page";',
       pageClass("board", "category: settings"),

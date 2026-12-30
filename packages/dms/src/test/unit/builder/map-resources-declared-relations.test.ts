@@ -1,48 +1,16 @@
 import { expect } from "chai";
-import type {
-  MappedField,
-  MappedResource,
-  MapResourcesInput,
-} from "@antelopejs/interface-dms-builder";
-import type { RelationDescription } from "@antelopejs/interface-database-catalog";
-import { GetMapping, MapResources } from "../../../implementations/dms-builder";
+import type { MappedField } from "@antelopejs/interface-dms-builder";
+import { MapResources } from "../../../implementations/dms-builder";
+import { expectOk } from "./harness";
 import {
-  setCatalogConnectionsForTests,
-  setModuleReloadForTests,
-} from "../../../implementations/dms-builder/engine";
-import { INFO } from "./analysis-catalog";
-import { createFixture, destroyFixture, expectOk } from "./harness";
-import { SHOP } from "./helpers/shop-orders";
-import { MODULE, OP_TIMEOUT } from "./mapped-database";
-import { reloadedAtOnce } from "./reload-stub";
-import { defined } from "../../helpers/defined";
-
-let described: RelationDescription[] = SHOP;
-
-function customers(overrides: Partial<MappedResource> = {}): MappedResource {
-  return {
-    relation: "shop.customers",
-    label: "name",
-    tableView: true,
-    writable: false,
-    fields: [{ column: "name" }],
-    ...overrides,
-  };
-}
-
-function orders(fields: MappedField[]): MappedResource {
-  return {
-    relation: "shop.orders",
-    label: "reference",
-    tableView: true,
-    writable: false,
-    fields,
-  };
-}
-
-function inputOf(...resources: MappedResource[]): MapResourcesInput {
-  return { module: MODULE, connection: "shop", resources };
-}
+  closeShop,
+  customers,
+  inputOf,
+  openShop,
+  orders,
+} from "./helpers/label-defaults-shop";
+import { mappedRelation } from "./helpers/mapped-catalog";
+import { OP_TIMEOUT } from "./mapped-database";
 
 const PLAIN: MappedField[] = [
   { column: "reference" },
@@ -51,60 +19,17 @@ const PLAIN: MappedField[] = [
 ];
 
 async function customerRelation(): Promise<string | undefined> {
-  const read = await GetMapping("shop", MODULE);
-  expectOk(read, "GetMapping");
-  const entry = (read.ok ? read.data : []).find(
-    (candidate) => candidate.resource.relation === "shop.orders",
-  );
-  expect(entry, "orders in GetMapping").to.not.equal(undefined);
-  return defined(entry).resource.fields.find(
-    (field) => field.column === "customer_id",
-  )?.relation?.value;
+  const entry = await mappedRelation("shop.orders");
+  return entry.resource.fields.find((field) => field.column === "customer_id")
+    ?.relation?.value;
 }
 
 describe("mapping a declared foreign key left without a relation", function () {
   this.timeout(OP_TIMEOUT);
 
-  beforeEach(() => {
-    described = SHOP;
-    createFixture({ modules: [MODULE] });
-    setCatalogConnectionsForTests({
-      shop: {
-        async Info() {
-          return INFO;
-        },
-        async ListRelations() {
-          return described;
-        },
-        async DescribeRelations(relations: string[]) {
-          return described.filter((description) =>
-            relations.includes(`${description.schema}.${description.name}`),
-          );
-        },
-        async Profile() {
-          throw new Error("the profile timed out");
-        },
-        async CheckReference() {
-          return {
-            status: "ok",
-            value: {
-              containment: 1,
-              checkedRows: 10,
-              sampled: false,
-              targetIsKey: true,
-            },
-          };
-        },
-      },
-    });
-    setModuleReloadForTests(reloadedAtOnce);
-  });
+  beforeEach(openShop);
 
-  afterEach(() => {
-    setCatalogConnectionsForTests();
-    setModuleReloadForTests();
-    destroyFixture();
-  });
+  afterEach(closeShop);
 
   it("makes the column a relation column onto a target of the batch", async () => {
     expectOk(

@@ -10,19 +10,20 @@ import type {
   PlanQuery,
   PlanStream,
 } from "../../../implementations/dms-builder/engine";
-import type {
-  QueryPoint,
-  ResourceFieldStructure,
-} from "@antelopejs/interface-dms-builder";
-
-function field(name: string, dataType: string): ResourceFieldStructure {
-  return { name, dataType: { $dataType: dataType } };
-}
+import type { QueryPoint } from "@antelopejs/interface-dms-builder";
+import { PERIOD_BOUNDS } from "../../helpers/builder-orders";
+import { resourceField as field } from "./helpers/query-shop";
+import { errorOf } from "./helpers/refusal";
 
 const FIELDS = [
   field("amount", "number"),
   field("status", "string"),
   field("createdAt", "date"),
+];
+
+const TWO_MONTHS: QueryPoint[] = [
+  { x: 202601, y: 150 },
+  { x: 202602, y: 30 },
 ];
 
 /** What a table answers once awaited: a number for a scalar plan, one point per group for a grouped one. */
@@ -126,12 +127,8 @@ function answersAsTheRouteWould(): void {
   });
 
   it("answers points for a series, in the shape a chart reads", async () => {
-    const rows = [
-      { x: 202601, y: 150 },
-      { x: 202602, y: 30 },
-    ];
     const result = await runPlanPreview(
-      tableAnswering(rows),
+      tableAnswering(TWO_MONTHS),
       { query: MONTHLY },
       FIELDS,
     );
@@ -140,18 +137,14 @@ function answersAsTheRouteWould(): void {
     if (result.ok) {
       expect(result.data.output).to.equal("series");
       expect(result.data.response, "nothing arranged them").to.equal(undefined);
-      expect(result.data.body).to.deep.equal({ series: rows });
+      expect(result.data.body).to.deep.equal({ series: TWO_MONTHS });
       expect(result.data.truncated).to.equal(false);
     }
   });
 
   it("arranges the points the way the route would, when asked for a card", async () => {
-    const rows = [
-      { x: 202601, y: 150 },
-      { x: 202602, y: 30 },
-    ];
     const result = await runPlanPreview(
-      tableAnswering(rows),
+      tableAnswering(TWO_MONTHS),
       { query: MONTHLY_CARD },
       FIELDS,
     );
@@ -165,15 +158,11 @@ function answersAsTheRouteWould(): void {
       expect(result.data.body).to.have.property("value", 180);
       expect(result.data.body)
         .to.have.property("series")
-        .that.does.not.deep.equal(rows);
+        .that.does.not.deep.equal(TWO_MONTHS);
     }
   });
 
   it("reads a response named constructor as the default series arrangement", async () => {
-    const rows = [
-      { x: 202601, y: 150 },
-      { x: 202602, y: 30 },
-    ];
     const request = previewRequestFromSearch(
       new URLSearchParams({
         query: JSON.stringify({ ...MONTHLY, response: "constructor" }),
@@ -186,7 +175,7 @@ function answersAsTheRouteWould(): void {
       return;
     }
     const result = await runPlanPreview(
-      tableAnswering(rows),
+      tableAnswering(TWO_MONTHS),
       request.data,
       FIELDS,
     );
@@ -194,25 +183,18 @@ function answersAsTheRouteWould(): void {
     expect(result.ok).to.equal(true);
     if (result.ok) {
       expect(result.data.response, "nothing arranged them").to.equal(undefined);
-      expect(result.data.body).to.deep.equal({ series: rows });
+      expect(result.data.body).to.deep.equal({ series: TWO_MONTHS });
     }
   });
 }
 
 function answersThePeriodBeforeAndStopsAtItsLimit(): void {
   it("answers the period before too, when the card compares against it", async () => {
-    const rows = [
-      { x: 202601, y: 150 },
-      { x: 202602, y: 30 },
-    ];
     const compared = {
       ...MONTHLY_CARD,
       params: {
         ...MONTHLY.params,
-        where: [
-          { field: "createdAt", op: "ge", value: { $param: { name: "from" } } },
-          { field: "createdAt", op: "le", value: { $param: { name: "to" } } },
-        ],
+        where: PERIOD_BOUNDS,
       },
       compare: true,
     };
@@ -220,7 +202,7 @@ function answersThePeriodBeforeAndStopsAtItsLimit(): void {
     const preceding = { compareFrom: "2026-01-01", compareTo: "2026-01-31" };
 
     const result = await runPlanPreview(
-      tableAnswering(rows),
+      tableAnswering(TWO_MONTHS),
       { query: compared, args: { ...bounds, ...preceding } },
       FIELDS,
     );
@@ -236,7 +218,7 @@ function answersThePeriodBeforeAndStopsAtItsLimit(): void {
     }
 
     const alone = await runPlanPreview(
-      tableAnswering(rows),
+      tableAnswering(TWO_MONTHS),
       { query: compared, args: bounds },
       FIELDS,
     );
@@ -249,7 +231,7 @@ function answersThePeriodBeforeAndStopsAtItsLimit(): void {
     }
 
     const blank = await runPlanPreview(
-      tableAnswering(rows),
+      tableAnswering(TWO_MONTHS),
       {
         query: compared,
         args: { ...bounds, compareFrom: "", compareTo: "" },
@@ -294,10 +276,7 @@ function refusesWhatItCannotRun(): void {
       FIELDS,
     );
 
-    expect(result.ok).to.equal(false);
-    if (!result.ok) {
-      expect(result.error.code).to.equal("invalid_config");
-    }
+    expect(errorOf(result)?.code).to.equal("invalid_config");
   });
 
   it("refuses a parameter the template does not declare, as AddQuery does", async () => {
@@ -307,18 +286,15 @@ function refusesWhatItCannotRun(): void {
       FIELDS,
     );
 
-    expect(result.ok).to.equal(false);
-    if (!result.ok) {
-      expect(result.error).to.deep.equal({
-        code: "invalid_config",
-        issues: [
-          {
-            pointer: "/bogus",
-            message: 'template "count" declares no parameter "bogus"',
-          },
-        ],
-      });
-    }
+    expect(errorOf(result)).to.deep.equal({
+      code: "invalid_config",
+      issues: [
+        {
+          pointer: "/bogus",
+          message: 'template "count" declares no parameter "bogus"',
+        },
+      ],
+    });
   });
 
   it("refuses a template it does not know", async () => {
@@ -337,12 +313,9 @@ function refusesWhatItCannotRun(): void {
       FIELDS,
     );
 
-    expect(result.ok).to.equal(false);
-    if (!result.ok) {
-      expect(JSON.stringify(result.error)).to.contain(
-        "relation does not exist",
-      );
-    }
+    expect(JSON.stringify(errorOf(result))).to.contain(
+      "relation does not exist",
+    );
   });
 }
 
@@ -440,10 +413,7 @@ describe("a preview asked for by address: a card on the builder's canvas reads i
     );
 
     for (const result of [missing, garbled, nameless]) {
-      expect(result.ok).to.equal(false);
-      if (!result.ok) {
-        expect(result.error.code).to.equal("invalid_config");
-      }
+      expect(errorOf(result)?.code).to.equal("invalid_config");
     }
   });
 });

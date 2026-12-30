@@ -1,30 +1,16 @@
 import { expect } from "chai";
 import type { TableViewSettings } from "@antelopejs/interface-dms-builder";
-import {
-  ConfigureBlock,
-  ConfigureTableView,
-} from "../../../implementations/dms-builder";
-import { expectOk } from "./harness";
+import { ConfigureTableView } from "../../../implementations/dms-builder";
 import {
   configure,
   editOrdersPage,
   freshMappedApp,
-  installShopCatalog,
   ordersPage,
   pageSource,
   refusal,
-  removeShopCatalog,
+  setOnTable,
+  useShopCatalog,
 } from "./helpers/table-view-shop";
-import { OP_TIMEOUT } from "./mapped-database";
-
-async function setOnTable(
-  patch: Parameters<typeof ConfigureBlock>[1],
-): Promise<void> {
-  expectOk(
-    await ConfigureBlock(`${(await ordersPage()).ref}#table`, patch),
-    "ConfigureBlock",
-  );
-}
 
 /** Applies the settings and answers the messages of the settings they dropped. */
 async function dropped(settings: TableViewSettings): Promise<string[]> {
@@ -161,13 +147,7 @@ function refusesReferencesInCode(): void {
 }
 
 describe("removing a display from a table page removes what names it: left behind, a view, the display of phones or an empty list of displays stops the page from registering", function () {
-  this.timeout(OP_TIMEOUT);
-
-  before(installShopCatalog);
-
-  beforeEach(freshMappedApp);
-
-  after(removeShopCatalog);
+  useShopCatalog(this, freshMappedApp);
 
   dropsWhatNamesTheDisplay();
   refusesReferencesInCode();

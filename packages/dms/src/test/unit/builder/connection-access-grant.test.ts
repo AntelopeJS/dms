@@ -1,9 +1,6 @@
-import { ImplementInterface } from "@antelopejs/interface-core";
-import * as Builder from "@antelopejs/interface-dms-builder";
 import type { ProjectConfigStep } from "@antelopejs/interface-dms-builder";
 import { expect } from "chai";
 import { z } from "zod";
-import * as implementation from "../../../implementations/dms-builder";
 import {
   ConfigureModule,
   MapResources,
@@ -13,10 +10,11 @@ import {
   recordLaunchEnvironment,
   setCatalogConnectionsForTests,
 } from "../../../implementations/dms-builder/engine";
-import { expectOk, setConnectionAccess } from "./harness";
+import { expectOk, setConnectionAccess, useBuilderInterface } from "./harness";
 import {
   confirmedCall,
   countries,
+  expectCountriesReadOnly,
   RAISE_REFUSED,
   READ_ONLY,
   refusalOf,
@@ -49,9 +47,7 @@ describe("[unit] builder_configure_project never raises a connection's access", 
   this.timeout(OP_TIMEOUT);
   useErpFixture();
 
-  before(() => {
-    ImplementInterface(Builder, implementation);
-  });
+  useBuilderInterface();
 
   it("refuses raising it in full mode, naming the two owner routes", async () => {
     setConnectionAccess({ erp: "read" });
@@ -63,9 +59,7 @@ describe("[unit] builder_configure_project never raises a connection's access", 
     );
     expect(text).to.include("PUT /api/database/connections/<id>/access");
     expect(text).to.include("POST /database/project");
-    expect(refusalOf(await MapResources(countries(true)))).to.include(
-      READ_ONLY,
-    );
+    await expectCountriesReadOnly();
   });
 
   it("is not served in MCP mode", async () => {
@@ -74,18 +68,14 @@ describe("[unit] builder_configure_project never raises a connection's access", 
       await reply("safe", accessSteps({ erp: "read-write" })),
     );
     expect(error.message).to.include("not available in MCP mode");
-    expect(refusalOf(await MapResources(countries(true)))).to.include(
-      READ_ONLY,
-    );
+    await expectCountriesReadOnly();
   });
 
   it("lowers it to read", async () => {
     setConnectionAccess({ erp: "read-write" });
     const answer = await confirmedCall(accessSteps({ erp: "read" }));
     expect(answer.isError, answer.content[0]?.text).to.equal(undefined);
-    expect(refusalOf(await MapResources(countries(true)))).to.include(
-      READ_ONLY,
-    );
+    await expectCountriesReadOnly();
   });
 
   it("lowers one connection while restating another's unchanged read-write", async () => {
@@ -94,9 +84,7 @@ describe("[unit] builder_configure_project never raises a connection's access", 
       accessSteps({ erp: "read", archive: "read-write" }),
     );
     expect(answer.isError, answer.content[0]?.text).to.equal(undefined);
-    expect(refusalOf(await MapResources(countries(true)))).to.include(
-      READ_ONLY,
-    );
+    await expectCountriesReadOnly();
   });
 
   it("refuses a variable supplying it", async () => {
@@ -132,9 +120,7 @@ describe("[unit] builder_configure_project never writes read-write into a base t
   this.timeout(OP_TIMEOUT);
   useErpFixture();
 
-  before(() => {
-    ImplementInterface(Builder, implementation);
-  });
+  useBuilderInterface();
 
   afterEach(() => {
     recordLaunchEnvironment(undefined);
@@ -152,9 +138,7 @@ describe("[unit] builder_configure_project never writes read-write into a base t
     expect(answer.isError).to.equal(true);
     expect(answer.content[0]?.text).to.include(RAISE_REFUSED);
     recordLaunchEnvironment("production");
-    expect(refusalOf(await MapResources(countries(true)))).to.include(
-      READ_ONLY,
-    );
+    await expectCountriesReadOnly();
   });
 
   it("refuses the restatement when only an envOverrides variable grants read-write", async () => {
@@ -171,9 +155,7 @@ describe("[unit] builder_configure_project never writes read-write into a base t
     expect(answer.isError).to.equal(true);
     expect(answer.content[0]?.text).to.include(RAISE_REFUSED);
     delete process.env.ERP_ACCESS;
-    expect(refusalOf(await MapResources(countries(true)))).to.include(
-      READ_ONLY,
-    );
+    await expectCountriesReadOnly();
   });
 });
 
@@ -189,9 +171,7 @@ describe("[unit] builder_configure_project reads the access as antelope.config.t
   this.timeout(OP_TIMEOUT);
   const erp = useErpFixture();
 
-  before(() => {
-    ImplementInterface(Builder, implementation);
-  });
+  useBuilderInterface();
 
   afterEach(() => {
     delete process.env.ERP_ACCESS;
@@ -308,9 +288,7 @@ describe("[unit] each operation reads the configuration it loaded", function () 
   it("leaves the server's environment as it was when the project's .env holds variables", async () => {
     erp.app().write("../.env", "ANT_2283_PROBE=from-dotenv\n");
     setConnectionAccess({ erp: "read" });
-    expect(refusalOf(await MapResources(countries(true)))).to.include(
-      READ_ONLY,
-    );
+    await expectCountriesReadOnly();
     expect(process.env.ANT_2283_PROBE).to.equal(undefined);
   });
 
@@ -325,9 +303,7 @@ describe("[unit] each operation reads the configuration it loaded", function () 
         'process.loadEnvFile(join(__dirname, ".env.local"));',
       ],
     );
-    expect(refusalOf(await MapResources(countries(true)))).to.include(
-      READ_ONLY,
-    );
+    await expectCountriesReadOnly();
     expect(process.env.ANT_2283_LOCAL).to.equal(undefined);
   });
 
@@ -344,9 +320,7 @@ describe("[unit] each operation reads the configuration it loaded", function () 
       ],
     );
     try {
-      expect(refusalOf(await MapResources(countries(true)))).to.include(
-        READ_ONLY,
-      );
+      await expectCountriesReadOnly();
       expect(process.env.ANT_2283_OTHER).to.equal("set-by-other-code");
     } finally {
       delete process.env.ANT_2283_OTHER;
@@ -370,9 +344,7 @@ describe("[unit] each operation reads the configuration it loaded", function () 
         "}",
       ],
     );
-    expect(refusalOf(await MapResources(countries(true)))).to.include(
-      READ_ONLY,
-    );
+    await expectCountriesReadOnly();
     expect(process.env.ANT_2283_LOADED).to.equal(undefined);
   });
 });

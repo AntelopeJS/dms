@@ -3,16 +3,7 @@ import {
   emitPlan,
   planFilters,
 } from "../../../implementations/dms-builder/engine";
-import type { ResourceFieldStructure } from "@antelopejs/interface-dms-builder";
-
-/**
- * A field as the plan reads it. The emitter only ever asks for the DataType, from
- * which it resolves the TS type a literal is rendered as and a bound parameter is
- * typed with.
- */
-function field(name: string, dataType: string): ResourceFieldStructure {
-  return { name, dataType: { $dataType: dataType } };
-}
+import { resourceField as field } from "./helpers/query-shop";
 
 const FIELDS = [
   field("amount", "number"),

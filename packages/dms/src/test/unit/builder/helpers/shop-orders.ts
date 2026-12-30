@@ -105,6 +105,12 @@ export const FIELDS: MappedField[] = [
   { column: "total", display: { kind: "price" } },
 ];
 
+export const NULL_DISPLAY_FIELDS: MappedField[] = [
+  { column: "reference" },
+  { column: "status", filterable: true, display: null },
+  { column: "total", display: null },
+];
+
 export function ordersInput(
   overrides: Partial<MappedResource> = {},
 ): MapResourcesInput {

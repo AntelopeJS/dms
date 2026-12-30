@@ -2,23 +2,16 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect } from "chai";
 import {
-  AddBlock,
-  CreateCategory,
-  CreatePage,
-} from "../../../implementations/dms-builder";
-import {
   getWritableProject,
   indexedProject,
 } from "../../../implementations/dms-builder/engine";
+import { destroyFixture, expectOk, type Fixture, TSCONFIG } from "./harness";
 import {
-  createFixture,
-  destroyFixture,
-  expectOk,
-  type Fixture,
-  TSCONFIG,
-} from "./harness";
+  addBannerBlock,
+  createLabelsBoard,
+  failedFiles,
+} from "./helpers/board-page";
 
-const PAGE = "/shop/board";
 const OP_TIMEOUT = 60_000;
 
 let app: Fixture;
@@ -86,44 +79,16 @@ function writeTsconfig(paths: Record<string, string[]>): void {
 
 async function addBanner() {
   banners += 1;
-  return AddBlock({
-    page: PAGE,
-    name: `banner${banners}`,
-    type: "Banner",
-    config: { title: `Banner ${banners}` },
-  });
-}
-
-function failedFiles(result: Awaited<ReturnType<typeof addBanner>>): string[] {
-  return !result.ok && result.error.code === "typecheck_failed"
-    ? result.error.diagnostics.map((diagnostic) =>
-        path.normalize(diagnostic.file),
-      )
-    : [];
+  return addBannerBlock(`banner${banners}`);
 }
 
 describe("[unit] the install state or the tsconfig changed between two builder operations: the next operation typechecks with the new resolution, and one after which nothing of the kind changed keeps both parses of the app", () => {
   before(async function () {
     this.timeout(120_000);
-    app = createFixture();
-    writeLabelsVersion(app.root, "v1", "draft");
-    installLabels(app.root, "v1");
-    app.write(
-      "labels.ts",
-      `import { label } from "fixture-labels";\n\nexport const status = label("draft");\n`,
-    );
-    expectOk(
-      await CreateCategory({ name: "shop", displayName: "Shop" }),
-      "CreateCategory",
-    );
-    expectOk(
-      await CreatePage({
-        name: "board",
-        displayName: "Board",
-        category: "pages.shop",
-      }),
-      "CreatePage",
-    );
+    app = await createLabelsBoard((fixture) => {
+      writeLabelsVersion(fixture.root, "v1", "draft");
+      installLabels(fixture.root, "v1");
+    });
   });
 
   after(() => destroyFixture());

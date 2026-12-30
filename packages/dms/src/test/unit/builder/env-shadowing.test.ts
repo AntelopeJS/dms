@@ -4,24 +4,20 @@ import { expect } from "chai";
 import { startBuilder } from "../../../builder";
 import { getBuilderConfig, setBuilderConfig } from "../../../config";
 import {
-  configureProjectWithVariables,
   envFileText,
   recordInheritedVariables,
   setConnectionUrl,
   setProjectVariable,
 } from "../../../implementations/dms-builder/engine";
+import { destroyFixture, expectOk, type Fixture } from "./harness";
 import {
-  createFixture,
-  destroyFixture,
-  expectOk,
-  type Fixture,
-} from "./harness";
-import { gitInit } from "./helpers/processes";
+  connect,
+  createGitEnvFixture,
+} from "./helpers/database-connection-fixture";
 import { projectFile } from "./helpers/project-files";
+import { thrownError } from "./helpers/refusal";
 
 const OP_TIMEOUT = 120_000;
-const CATALOG = "@antelopejs/interface-database-catalog";
-const DATABASE = "@antelopejs/interface-database";
 const VARIABLE = "BUILDER_DB_ERP_URL";
 const URL = "postgres://reader:secret@db.example:5432/erp";
 const SHELL_URL = "postgres://other:secret@shell.example:5432/erp";
@@ -45,57 +41,13 @@ function startWith(inherited: string | undefined): void {
   recordInheritedVariables(envFileText());
 }
 
-function refusal(write: () => void): string {
-  try {
-    write();
-  } catch (error) {
-    if (error instanceof Error) {
-      return error.message;
-    }
-    throw error;
-  }
-  throw new Error("the write was expected to be refused");
-}
-
 describe("the URL the builder writes for a connection variable the starting environment already sets", function () {
   this.timeout(OP_TIMEOUT);
 
   before(() => {
-    app = createFixture({ modules: ["dms-builder"] });
-    gitInit(app.root);
-    fs.writeFileSync(path.join(app.root, ".gitignore"), ".env\n");
+    app = createGitEnvFixture(["dms-builder", "dms-assistant"]);
     startWith(undefined);
-    expectOk(
-      configureProjectWithVariables(
-        [
-          {
-            op: "AddModule",
-            id: "builder-db-erp",
-            entry: {
-              source: {
-                type: "package",
-                package: "@antelopejs/postgres",
-                version: "^0.2.1",
-              },
-              config: { mode: "external" },
-              env: { url: VARIABLE },
-              exportPriority: { [DATABASE]: -1 },
-            },
-          },
-          {
-            op: "ConfigureModule",
-            id: "dms-builder",
-            entry: {
-              importOverrides: [
-                { interface: CATALOG, source: "builder-db-erp", id: "erp" },
-              ],
-            },
-          },
-        ],
-        [{ name: VARIABLE, value: URL }],
-      ),
-      "connecting erp",
-    );
+    connect("erp", undefined, { url: URL });
   });
 
   after(() => {
@@ -113,7 +65,9 @@ describe("the URL the builder writes for a connection variable the starting envi
     expect(result.ok).to.equal(false);
     expect(JSON.stringify(result)).to.match(SHADOWED);
     expect(projectFile(app.root, ".env")).to.equal(before);
-    expect(refusal(() => setProjectVariable(VARIABLE, URL))).to.match(SHADOWED);
+    expect(
+      thrownError(() => setProjectVariable(VARIABLE, URL)).message,
+    ).to.match(SHADOWED);
   });
 
   it("records the variables at each start of the builder, against the .env it loaded", async () => {
@@ -123,9 +77,9 @@ describe("the URL the builder writes for a connection variable the starting envi
       startWith(undefined);
       process.env[VARIABLE] = SHELL_URL;
       await startBuilder(false, "default");
-      expect(refusal(() => setProjectVariable(VARIABLE, URL))).to.match(
-        SHADOWED,
-      );
+      expect(
+        thrownError(() => setProjectVariable(VARIABLE, URL)).message,
+      ).to.match(SHADOWED);
       fs.writeFileSync(envFile(), `${VARIABLE}="${SHELL_URL}"\n`);
       await startBuilder(false, "default");
       setProjectVariable(VARIABLE, URL);

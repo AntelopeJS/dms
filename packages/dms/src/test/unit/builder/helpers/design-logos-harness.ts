@@ -1,8 +1,18 @@
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import type { LogoUpload } from "@antelopejs/interface-dms-builder";
 import { Project, type SourceFile } from "ts-morph";
+
+export function ownedLogoName(
+  slot: string,
+  mode: string,
+  bytes: Buffer,
+): string {
+  const hash = createHash("sha256").update(bytes).digest("hex").slice(0, 8);
+  return `${slot}-${mode}-${hash}.png`;
+}
 
 export const PNG_LOGO = Buffer.from([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13,

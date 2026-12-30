@@ -12,11 +12,8 @@ import {
   CardBody,
   compileApp,
   daysAgo,
-  ORDER_FIELDS,
-  ORDER_SEEDS,
-  PERIOD_BOUNDS,
   pointsOf,
-  savedQueryRoute,
+  saveOrderStatsQueries,
   SeriesBody,
   totalOf,
 } from "../helpers/builder-orders";
@@ -149,32 +146,11 @@ describe("[integration] builder journeys: the app the builder writes, compiled a
 
   it("builder-period-bound-series-and-comparison-card-answer-over-http (fails when the app does not compile, or when its routes answer other orders than those of the period the query string bounds and, for the card, of the period before it; the page's declared bounds are query-response.test.ts's)", async () => {
     const { shop, bridge } = session();
-    const created = await callTool(bridge, "builder_create_resource", {
-      name: "order",
-      schema: ORDER_SCHEMA,
-      fields: ORDER_FIELDS,
-      seeds: ORDER_SEEDS,
-    });
-    expect(created.isError, created.text).to.equal(false);
-    const query = { page: shop.PAGE, resource: "order", template: "series" };
-    const seriesRoute = await savedQueryRoute(bridge, {
-      ...query,
-      name: "periodOrders",
-      params: { groupBy: "status", where: PERIOD_BOUNDS },
-    });
-    const cardRoute = await savedQueryRoute(bridge, {
-      ...query,
-      name: "periodRevenue",
-      params: {
-        op: "sum",
-        field: "amount",
-        groupBy: "createdAt",
-        bucket: "month",
-        where: PERIOD_BOUNDS,
-      },
-      response: "card",
-      compare: true,
-    });
+    const { seriesRoute, cardRoute } = await saveOrderStatsQueries(
+      bridge,
+      shop.PAGE,
+      ORDER_SCHEMA,
+    );
     await runApp();
     await RegisterSchema(ORDER_SCHEMA);
 

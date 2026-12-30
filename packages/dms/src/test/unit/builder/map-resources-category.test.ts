@@ -9,14 +9,12 @@ import {
 } from "../../../implementations/dms-builder";
 import { expectOk } from "./harness";
 import {
-  freshApp,
-  installShopCatalog,
   ordersInput,
   ordersPage,
   pageSource,
-  removeShopCatalog,
+  useShopCatalog,
 } from "./helpers/table-view-shop";
-import { MODULE, OP_TIMEOUT } from "./mapped-database";
+import { MODULE } from "./mapped-database";
 
 async function createSection(name: string): Promise<string> {
   return expectOk(
@@ -39,13 +37,7 @@ function ordersOnly(extra: Partial<MappedResource> = {}) {
 }
 
 describe("the category of a mapped table's page", function () {
-  this.timeout(OP_TIMEOUT);
-
-  before(installShopCatalog);
-
-  beforeEach(freshApp);
-
-  after(removeShopCatalog);
+  useShopCatalog(this);
 
   it("writes a new page inside the category the resource names", async () => {
     const section = await createSection("sales");
@@ -165,13 +157,7 @@ describe("the category of a mapped table's page", function () {
 });
 
 describe("the caption of a mapped table", function () {
-  this.timeout(OP_TIMEOUT);
-
-  before(installShopCatalog);
-
-  beforeEach(freshApp);
-
-  after(removeShopCatalog);
+  useShopCatalog(this);
 
   it("is the page's title on a new page, a remap and a moved page", async () => {
     const section = await createSection("sales");

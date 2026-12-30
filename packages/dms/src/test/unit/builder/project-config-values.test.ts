@@ -3,28 +3,16 @@ import {
   AddModule,
   ConfigureModule,
 } from "../../../implementations/dms-builder";
-import {
-  createFixture,
-  destroyFixture,
-  expectOk,
-  type Fixture,
-} from "./harness";
-import { projectFile } from "./helpers/project-files";
+import { createFixture, destroyFixture, expectOk, readConfig } from "./harness";
 import { refusalOf } from "./helpers/refusal";
 
 const OP_TIMEOUT = 60_000;
-
-let app: Fixture;
-
-function readConfig(): string {
-  return projectFile(app.root, "antelope.config.ts");
-}
 
 describe("a configuration step with a value that has no literal of its own", function () {
   this.timeout(OP_TIMEOUT);
 
   beforeEach(() => {
-    app = createFixture({ modules: ["erp"] });
+    createFixture({ modules: ["erp"] });
   });
 
   after(destroyFixture);

@@ -4,19 +4,10 @@ import { GetDesign, UpdateDesign } from "../../../implementations/dms-builder";
 import { previewDesign } from "../../../implementations/dms-builder/engine/design-preview";
 import { expectOk } from "./harness";
 import {
-  createDesignFixture,
-  destroyDesignFixture,
-  OP_TIMEOUT,
+  INTER_FILES,
+  useDesignFixture,
   writeDesignFile,
 } from "./helpers/design-harness";
-
-const INTER_FILES = [
-  "latin-ext-wght-italic.woff2",
-  "latin-ext-wght-normal.woff2",
-  "latin-wght-italic.woff2",
-  "latin-wght-normal.woff2",
-  "OFL.txt",
-];
 
 async function expectPreviewToMatch(update: DesignUpdate): Promise<void> {
   const previewed = expectOk(await previewDesign(update), "previewDesign");
@@ -29,14 +20,11 @@ async function expectPreviewToMatch(update: DesignUpdate): Promise<void> {
 }
 
 describe("the preview of a design update; a preview that patches the document alone differs from what the write stores", function () {
-  this.timeout(OP_TIMEOUT);
-
-  beforeEach(() => createDesignFixture());
-  afterEach(() => destroyDesignFixture());
+  useDesignFixture(this);
 
   it("follows a hosted font named alone with the fallbacks the write gives it", async () => {
     for (const name of INTER_FILES) {
-      writeDesignFile(`fonts/inter-5.3.0-${name}`, "wOF2");
+      writeDesignFile(`fonts/${name}`, "wOF2");
     }
     await expectPreviewToMatch({
       action: "Set the font",

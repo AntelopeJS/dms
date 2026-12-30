@@ -7,13 +7,11 @@ import { expect } from "chai";
 import { GetDesign, UpdateDesign } from "../../../implementations/dms-builder";
 import { expectOk } from "./harness";
 import {
-  createDesignFixture,
-  destroyDesignFixture,
   layerPath,
-  OP_TIMEOUT,
   readDesignJson,
   readLayerFile,
   registerProjectLayer,
+  useDesignFixture,
 } from "./helpers/design-harness";
 import {
   CLIENT_A_STYLESHEET,
@@ -81,10 +79,7 @@ function whats(entries: readonly { what: string }[]): string[] {
 }
 
 describe("migrating the console's theme layer to design/ (V9 replayed)", function () {
-  this.timeout(OP_TIMEOUT);
-
-  beforeEach(() => createDesignFixture());
-  afterEach(() => destroyDesignFixture());
+  useDesignFixture(this);
 
   it("moves the console's palette, roles and logos, 11 of 11 palette values identical, and drops its assistant formulas, which read the secondary the DMS default already gives the assistant, since the default holds an assistant formula V9 lacked (fails when a layer covering some assistant formulas pins the role)", async () => {
     const result = await migrated(fixture("console"));
@@ -193,10 +188,7 @@ describe("migrating the console's theme layer to design/ (V9 replayed)", functio
 });
 
 describe("migrating the other theme layers of V9 to design/", function () {
-  this.timeout(OP_TIMEOUT);
-
-  beforeEach(() => createDesignFixture());
-  afterEach(() => destroyDesignFixture());
+  useDesignFixture(this);
 
   it("moves a client's fonts, shadows, palette and pinned primary, 17 of 17 values identical", async () => {
     const report = reportOf(await migrated(fixture("client-a")));
@@ -256,10 +248,7 @@ describe("migrating the other theme layers of V9 to design/", function () {
 });
 
 describe("replaying a theme layer migration", function () {
-  this.timeout(OP_TIMEOUT);
-
-  beforeEach(() => createDesignFixture());
-  afterEach(() => destroyDesignFixture());
+  useDesignFixture(this);
 
   for (const layer of THEME_LAYERS) {
     it(`changes no file the second time in ${layer.name}`, async () => {

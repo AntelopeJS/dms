@@ -2,25 +2,28 @@ import { expect } from "chai";
 import {
   AddQuery,
   ConfigureQuery,
-  CreateCategory,
-  CreatePage,
   CreateResource,
-  GetPageStructure,
 } from "../../../implementations/dms-builder";
 import type { AddQueryInput } from "@antelopejs/interface-dms-builder";
 import {
   queryRouteMethodText,
   type CompiledQuery,
 } from "../../../implementations/dms-builder/engine";
+import { PERIOD_BOUNDS } from "../../helpers/builder-orders";
 import {
   createFixture,
   destroyFixture,
   expectOk,
   type Fixture,
 } from "./harness";
+import {
+  createShopCategory,
+  createShopPage,
+  PAGE,
+  PAGE_FILE,
+} from "./helpers/board-page";
+import { queryNamed } from "./helpers/query-shop";
 
-const PAGE = "/shop/board";
-const PAGE_FILE = "board/page.ts";
 const OP_TIMEOUT = 60_000;
 
 let app: Fixture;
@@ -37,17 +40,6 @@ const MONTHLY: AddQueryInput = {
     bucket: "month",
   },
 };
-
-/** The same, with the bounds the page's period selector supplies. */
-const PERIOD_BOUNDS = [
-  { field: "createdAt", op: "ge", value: { $param: { name: "from" } } },
-  { field: "createdAt", op: "le", value: { $param: { name: "to" } } },
-];
-
-async function queryNamed(name: string) {
-  const structure = expectOk(await GetPageStructure(PAGE), "GetPageStructure");
-  return structure.queries.find((query) => query.name === name);
-}
 
 function arrangesOneCalculationPerBlock(): void {
   it("answers the points themselves by default", async function () {
@@ -319,10 +311,7 @@ describe("how a query's answer is arranged for whichever block reads it, a chart
   before(async function () {
     this.timeout(120_000);
     app = createFixture();
-    expectOk(
-      await CreateCategory({ name: "shop", displayName: "Shop" }),
-      "CreateCategory",
-    );
+    await createShopCategory();
     expectOk(
       await CreateResource({
         name: "order",
@@ -341,14 +330,7 @@ describe("how a query's answer is arranged for whichever block reads it, a chart
       }),
       "CreateResource",
     );
-    expectOk(
-      await CreatePage({
-        name: "board",
-        displayName: "Board",
-        category: "pages.shop",
-      }),
-      "CreatePage",
-    );
+    await createShopPage();
   });
 
   after(() => destroyFixture());

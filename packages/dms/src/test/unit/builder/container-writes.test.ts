@@ -1,29 +1,22 @@
 import { expect } from "chai";
-import type { BuilderError, OpResult } from "@antelopejs/interface-dms-builder";
+import type { OpResult } from "@antelopejs/interface-dms-builder";
 import {
   AddBlock,
   ComposePage,
   ConfigureBlock,
-  CreateCategory,
-  CreatePage,
   MoveBlock,
   RemoveBlock,
   SetPageBlocks,
 } from "../../../implementations/dms-builder";
-import {
-  createFixture,
-  destroyFixture,
-  expectOk,
-  type Fixture,
-} from "./harness";
+import { destroyFixture, expectOk, type Fixture } from "./harness";
+import { createBoardFixture, PAGE, PAGE_FILE } from "./helpers/board-page";
+import { errorOf } from "./helpers/refusal";
 
 interface Operation {
   name: string;
   run: () => Promise<OpResult<unknown>>;
 }
 
-const PAGE = "/shop/board";
-const PAGE_FILE = "board/page.ts";
 const SHARED_FILE = "board/shared.ts";
 const OP_TIMEOUT = 60_000;
 const CARD = { type: "KpiCard", config: { title: "New" } };
@@ -196,10 +189,6 @@ function pageOf(statics: Record<string, string>, imports = ""): string {
   return `import { HStack, KpiCard } from "@antelopejs/interface-dms/base";\n${imports}${emptyPage.replace(/\{\}\n$/, () => `{\n${members}}\n`)}`;
 }
 
-function errorOf(result: OpResult<unknown>): BuilderError | undefined {
-  return result.ok ? undefined : result.error;
-}
-
 function refusesNamesAPageCannotHold(): void {
   it("SetPageBlocks points at the second of two children of one name (fails when the pointer leaves out children)", async () => {
     app.write(PAGE_FILE, pageOf({}));
@@ -269,19 +258,7 @@ describe("[unit] writing a container's children keeps the code around them", fun
 
   before(async function () {
     this.timeout(120_000);
-    app = createFixture();
-    expectOk(
-      await CreateCategory({ name: "shop", displayName: "Shop" }),
-      "CreateCategory",
-    );
-    expectOk(
-      await CreatePage({
-        name: "board",
-        displayName: "Board",
-        category: "pages.shop",
-      }),
-      "CreatePage",
-    );
+    app = await createBoardFixture();
     emptyPage = app.read(PAGE_FILE);
     app.write(SHARED_FILE, SHARED);
   });

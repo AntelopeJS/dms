@@ -1,12 +1,11 @@
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { expect } from "chai";
-import { setBuilderConfig } from "../../../config";
 import {
   dmsDatabaseId,
   StepRefusal,
 } from "../../../implementations/dms-builder/engine";
+import { useTempBuilderProject } from "./helpers/project-files";
 
 const DMS_DATABASE_PACKAGE = "@antelopejs/dms-database";
 
@@ -23,30 +22,22 @@ ${modules}
 `;
 }
 
-let root: string;
+let rootOf: () => string;
 
 function writeConfig(modules: string): void {
-  fs.writeFileSync(path.join(root, "antelope.config.ts"), config(modules));
+  fs.writeFileSync(path.join(rootOf(), "antelope.config.ts"), config(modules));
 }
 
 function writeManifest(folder: string, name: string): void {
-  fs.mkdirSync(path.join(root, folder), { recursive: true });
+  fs.mkdirSync(path.join(rootOf(), folder), { recursive: true });
   fs.writeFileSync(
-    path.join(root, folder, "package.json"),
+    path.join(rootOf(), folder, "package.json"),
     JSON.stringify({ name }),
   );
 }
 
 describe("the entry that is dms-database, which lists the connections registered on it: the builder finds it however the project keyed it, by the module's id, by the package it installs, or by the name of a local checkout", () => {
-  before(() => {
-    root = fs.mkdtempSync(path.join(os.tmpdir(), "dms-builder-dms-database-"));
-    setBuilderConfig({ projectRoot: root });
-  });
-
-  after(() => {
-    setBuilderConfig(undefined);
-    fs.rmSync(root, { recursive: true, force: true });
-  });
+  rootOf = useTempBuilderProject();
 
   it("is the module with the id dms-database", () => {
     writeConfig(

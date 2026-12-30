@@ -1,20 +1,23 @@
 import fs from "node:fs";
-import net from "node:net";
 import os from "node:os";
 import path from "node:path";
+import { setTimeout as pause } from "node:timers/promises";
 import { expect } from "chai";
-import { z } from "zod";
 import {
   checkDatabase,
   setProbeBasesForTests,
 } from "../../../implementations/dms-builder/engine";
+import {
+  mysqlGreeting,
+  mysqlPacket,
+  tcpRecorder,
+} from "./helpers/database-servers";
 
 /** How long a spec of several checks may take: each check starts a Node process for its probe. */
 const PROCESS_TIMEOUT_MS = 20_000;
 
 const TIMEOUT_MS = 200;
 const DEADLINE_MS = TIMEOUT_MS * 3;
-const TcpAddress = z.object({ port: z.number() });
 
 /** The variables libuv adds to a child's environment on Windows, from the parent's, whatever it is given. */
 const WINDOWS_REQUIRED = new Set([
@@ -65,43 +68,6 @@ async function withStandIn<Result>(
   }
 }
 
-/** A server that counts the sockets a probe opens to it and how many are still open. */
-function socketCounter(): Promise<{
-  port: number;
-  open: () => number;
-  opened: () => number;
-  close: () => Promise<void>;
-}> {
-  const sockets = new Set<net.Socket>();
-  let opened = 0;
-  const server = net.createServer((socket) => {
-    opened += 1;
-    sockets.add(socket);
-    socket.on("close", () => sockets.delete(socket));
-    socket.on("error", () => undefined);
-  });
-  return new Promise((resolve) => {
-    server.listen(0, "127.0.0.1", () => {
-      resolve({
-        port: TcpAddress.parse(server.address()).port,
-        open: () => sockets.size,
-        opened: () => opened,
-        close: () =>
-          new Promise((closed) => {
-            for (const socket of sockets) {
-              socket.destroy();
-            }
-            server.close(() => closed());
-          }),
-      });
-    });
-  });
-}
-
-function pause(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 describe("a database check runs its driver's probe in a process of its own", function () {
   this.timeout(PROCESS_TIMEOUT_MS);
   it("answers a probe that throws on a socket event as unreachable, and this process keeps running (fails on a check that runs the probe in this process, where an uncaught throw on a socket event ends it)", async () => {
@@ -124,7 +90,7 @@ describe("a database check runs its driver's probe in a process of its own", fun
   });
 
   it("ends a probe that never answers at the deadline, and leaves no socket of it open (fails on a check that waits for a probe that never answers, or leaves its connection open)", async () => {
-    const server = await socketCounter();
+    const server = await tcpRecorder();
     try {
       const started = performance.now();
       const answer = await withStandIn(
@@ -146,7 +112,7 @@ exports.probe = ({ url }) => {
       expect(answer.reason).to.equal("The database did not answer in time.");
       expect(elapsed).to.be.lessThan(DEADLINE_MS + 1000);
       await pause(300);
-      expect(server.opened()).to.equal(1);
+      expect(server.connections()).to.equal(1);
       expect(server.open()).to.equal(0);
     } finally {
       await server.close();
@@ -157,52 +123,27 @@ exports.probe = ({ url }) => {
 describe("what a database check's probe process survives and gets", function () {
   this.timeout(PROCESS_TIMEOUT_MS);
   it("answers a MySQL server that coalesces its OK and a short error packet, and this process keeps running (fails on a check that a MySQL server can end by writing its sign-in OK and a 1-byte error packet in one write)", async () => {
-    const frame = (sequence: number, hex: string) => {
-      const payload = Buffer.from(hex, "hex");
-      const head = Buffer.alloc(4);
-      head.writeUIntLE(payload.length, 0, 3);
-      head[3] = sequence;
-      return Buffer.concat([head, payload]);
-    };
-    const greeting = [
-      "0a",
-      Buffer.from("8.4.0\0").toString("hex"),
-      "01000000",
-      "4141414141414141",
-      "00",
-      "0fa2",
-      "ff",
-      "0200",
-      "0800",
-      "15",
-      "00".repeat(10),
-      "414141414141414141414141",
-      "00",
-      Buffer.from("mysql_native_password\0").toString("hex"),
-    ].join("");
-    const server = net.createServer((socket) => {
-      socket.on("error", () => undefined);
-      socket.write(frame(0, greeting));
+    const server = await tcpRecorder((socket) => {
+      socket.write(mysqlGreeting());
       socket.once("data", () =>
         socket.write(
-          Buffer.concat([frame(2, "00000002000000"), frame(0, "ff")]),
+          Buffer.concat([
+            mysqlPacket(2, "00000002000000"),
+            mysqlPacket(0, "ff"),
+          ]),
         ),
       );
     });
-    await new Promise<void>((listening) =>
-      server.listen(0, "127.0.0.1", () => listening()),
-    );
     try {
-      const port = TcpAddress.parse(server.address()).port;
       const answer = await checkDatabase(
         "mysql",
-        `mysql://u:p@127.0.0.1:${port}/db`,
+        `mysql://u:p@127.0.0.1:${server.port}/db`,
         TIMEOUT_MS * 5,
       );
       expect(answer.canRead).to.equal(false);
       expect(answer.reason).to.be.a("string");
     } finally {
-      await new Promise((closed) => server.close(closed));
+      await server.close();
     }
   }).timeout(PROCESS_TIMEOUT_MS);
 });
@@ -328,6 +269,7 @@ describe("what a database check's probe process gets", function () {
             TIMEOUT_MS,
           ),
       );
+      expect(answer.reason).to.include("environment: ");
       expect(answer.reason).to.not.include("DMS_ISOLATION_SECRET");
       const names = /environment: (.*)$/.exec(answer.reason ?? "")?.[1] ?? "";
       const passed = names === "" ? [] : names.split(",");

@@ -2,8 +2,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect } from "chai";
 import { ListEntryConnections } from "../../../implementations/dms-builder";
-import { createFixture, destroyFixture, type Fixture } from "./harness";
-import { projectFile } from "./helpers/project-files";
+import {
+  createFixture,
+  destroyFixture,
+  type Fixture,
+  readConfig,
+} from "./harness";
 import { refusalOf } from "./helpers/refusal";
 
 const OP_TIMEOUT = 60_000;
@@ -47,10 +51,6 @@ export default defineConfig({
 `;
 
 let app: Fixture;
-
-function readConfig(): string {
-  return projectFile(app.root, "antelope.config.ts");
-}
 
 describe("listing the connections of a module entry, which a one-time migration moves onto the DMS's entry with every binding as written (fails on a reader that skips a disabled entry, drops a binding it cannot read, or writes)", function () {
   this.timeout(OP_TIMEOUT);

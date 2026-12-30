@@ -4,20 +4,16 @@ import {
   ConfigureQuery,
   SetPageBlocks,
 } from "../../../implementations/dms-builder";
-import { destroyFixture, expectOk, type Fixture } from "./harness";
+import { expectOk, type Fixture } from "./harness";
+import { PERIOD_BOUNDS as PERIOD } from "../../helpers/builder-orders";
 import {
   editByHand,
   PAGE,
   PAGE_FILE,
   queryAsRead,
   queryShop,
-  snapshotQueryShop,
+  useQueryShop,
 } from "./helpers/query-shop";
-
-const PERIOD = [
-  { field: "createdAt", op: "ge", value: { $param: { name: "from" } } },
-  { field: "createdAt", op: "le", value: { $param: { name: "to" } } },
-];
 const BY_STATUS = { op: "sum", field: "amount", groupBy: "status" };
 
 let app: Fixture;
@@ -144,16 +140,11 @@ function leavesOtherCodeAlone(): void {
 }
 
 describe("what a developer changed in a query's route: rewritten from the query's parameters alone, the route loses the change without a word", () => {
-  before(async function () {
-    this.timeout(120_000);
-    await snapshotQueryShop();
-  });
+  useQueryShop();
 
   beforeEach(() => {
     app = queryShop();
   });
-
-  after(() => destroyFixture());
 
   keepsTheLabel();
   leavesOtherCodeAlone();

@@ -1,19 +1,8 @@
 import { expect } from "chai";
-import {
-  AddBlock,
-  CreateCategory,
-  CreatePage,
-  RemoveBlock,
-} from "../../../implementations/dms-builder";
-import {
-  createFixture,
-  destroyFixture,
-  expectOk,
-  type Fixture,
-} from "./harness";
+import { AddBlock, RemoveBlock } from "../../../implementations/dms-builder";
+import { destroyFixture, expectOk, type Fixture } from "./harness";
+import { createBoardFixture, PAGE, PAGE_FILE } from "./helpers/board-page";
 
-const PAGE = "/shop/board";
-const PAGE_FILE = "board/page.ts";
 const OP_TIMEOUT = 60_000;
 
 let app: Fixture;
@@ -22,19 +11,9 @@ let empty = "";
 describe("a block removed from a page takes the import and the constant only it read: the app compiles with `noUnusedLocals`, so a block whose factory nothing else calls could not be removed at all", () => {
   before(async function () {
     this.timeout(120_000);
-    app = createFixture({ compilerOptions: { noUnusedLocals: true } });
-    expectOk(
-      await CreateCategory({ name: "shop", displayName: "Shop" }),
-      "CreateCategory",
-    );
-    expectOk(
-      await CreatePage({
-        name: "board",
-        displayName: "Board",
-        category: "pages.shop",
-      }),
-      "CreatePage",
-    );
+    app = await createBoardFixture({
+      compilerOptions: { noUnusedLocals: true },
+    });
     empty = app.read(PAGE_FILE);
   });
 

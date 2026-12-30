@@ -12,10 +12,16 @@ import {
   moduleCode,
   valueFree,
   mapOrders,
-  writtenWithRowValues,
+  mapOrdersWithRowValues,
   connectDatabase,
   mappingOfOrders,
 } from "./helpers/mapped-orders";
+
+function expectNoRowValues(code: string): void {
+  for (const value of ROW_VALUES) {
+    expect(code, `the module's code holds ${value}`).to.not.include(value);
+  }
+}
 
 describe("[unit] the builder tools over a mapped module's code read and keep the column references a mapping writes for badge items, tabs and currency (fails on an edit that writes a row's value)", function () {
   this.timeout(OP_TIMEOUT);
@@ -53,9 +59,7 @@ describe("[unit] the builder tools over a mapped module's code read and keep the
       expect(edit).to.include('"kind":"modify"');
     }
     const code = moduleCode();
-    for (const value of ROW_VALUES) {
-      expect(code, `the module's code holds ${value}`).to.not.include(value);
-    }
+    expectNoRowValues(code);
     expect(code).to.include("State");
     expect(code).to.include("Placed orders");
     expect(code).to.include("groupByField");
@@ -65,13 +69,11 @@ describe("[unit] the builder tools over a mapped module's code read and keep the
   });
 
   it("rewrites a module mapped before, which holds values of its rows, as references when it is mapped again", async () => {
-    await writtenWithRowValues(await mapOrders());
+    await mapOrdersWithRowValues();
     expect(moduleCode()).to.include("zq_paid");
     await valueFree("builder_map_resources", MAPPED);
     const code = moduleCode();
-    for (const value of ROW_VALUES) {
-      expect(code, `the module's code holds ${value}`).to.not.include(value);
-    }
+    expectNoRowValues(code);
     expect(code).to.match(ITEMS_FROM_STATUS);
     expect(code).to.match(CURRENCY_FROM_CURRENCY);
     expect(code).to.match(TABS_FROM_STATUS);
@@ -90,9 +92,7 @@ describe("[unit] the builder tools over a mapped module's code read and keep the
       ),
     );
     const code = moduleCode();
-    for (const value of ROW_VALUES) {
-      expect(code, `the module's code holds ${value}`).to.not.include(value);
-    }
+    expectNoRowValues(code);
     expect(code).to.include(
       'new DefaultDataTypes.PriceType({ unit: "major" })',
     );

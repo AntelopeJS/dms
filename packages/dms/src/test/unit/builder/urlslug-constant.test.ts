@@ -1,8 +1,7 @@
-import fs from "node:fs";
-import path from "node:path";
 import { expect } from "chai";
 import { ListPages } from "../../../implementations/dms-builder";
 import { createFixture, destroyFixture, type Fixture } from "./harness";
+import { writeHandPage } from "./helpers/board-page";
 
 const OP_TIMEOUT = 60_000;
 
@@ -39,9 +38,7 @@ describe("urlSlug written as a constant, a category's and a page's: the page lis
   before(function () {
     this.timeout(120_000);
     app = createFixture();
-    fs.mkdirSync(path.join(app.root, "src", "board"));
-    app.write("board/page.ts", SOURCE);
-    app.write("index.ts", 'import "./board/page";\n\nexport {};\n');
+    writeHandPage(app, "board", SOURCE);
   });
 
   after(() => destroyFixture());

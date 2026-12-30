@@ -5,11 +5,7 @@ import {
   readBucketExpression,
   type QueryPlan,
 } from "../../../implementations/dms-builder/engine";
-import type { ResourceFieldStructure } from "@antelopejs/interface-dms-builder";
-
-function field(name: string, dataType: string): ResourceFieldStructure {
-  return { name, dataType: { $dataType: dataType } };
-}
+import { resourceField as field } from "./helpers/query-shop";
 
 const FIELDS = [
   field("amount", "number"),

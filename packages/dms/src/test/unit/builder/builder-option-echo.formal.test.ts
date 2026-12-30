@@ -17,6 +17,7 @@ import {
   expectOk,
   type Fixture,
 } from "./harness";
+import { asBlockDrafts, PAGE_FILE } from "./helpers/board-page";
 import {
   CALL_HELPERS,
   isRead,
@@ -54,7 +55,6 @@ const PAGE = "/board/overview";
 const CATEGORY = "pages.board";
 const MODULE = "modules.shop";
 const MODULE_PAGES = "modules.shop.pages";
-const PAGE_FILE = "board/page.ts";
 const CATEGORY_FILE = "board/category.ts";
 const MODULE_FILE = "board/module.ts";
 const INDEX =
@@ -297,11 +297,7 @@ async function saveBlocksAsRead(
   expectOk(
     await SetPageBlocks(PAGE, {
       page,
-      blocks: blocks.map((block) => ({
-        name: block.name,
-        type: block.type ?? undefined,
-        config: block.config,
-      })),
+      blocks: asBlockDrafts(blocks),
     }),
     "SetPageBlocks",
   );
@@ -423,14 +419,16 @@ async function roundTrip(options: Options): Promise<void> {
   }
 }
 
+function setupEchoFixture(): void {
+  app = createFixture();
+  fs.mkdirSync(path.join(app.root, "src", "board"), { recursive: true });
+  app.write("index.ts", INDEX);
+}
+
 describe("formal: reading builder options and writing them back is a no-op", function () {
   this.timeout(0);
 
-  before(() => {
-    app = createFixture();
-    fs.mkdirSync(path.join(app.root, "src", "board"), { recursive: true });
-    app.write("index.ts", INDEX);
-  });
+  before(setupEchoFixture);
 
   after(() => destroyFixture());
 
@@ -496,11 +494,7 @@ const FETCH_URL: OptionSpelling = {
 describe("formal: findings of the option echo on the code today", function () {
   this.timeout(120_000);
 
-  before(() => {
-    app = createFixture();
-    fs.mkdirSync(path.join(app.root, "src", "board"), { recursive: true });
-    app.write("index.ts", INDEX);
-  });
+  before(setupEchoFixture);
 
   after(() => destroyFixture());
 

@@ -1,28 +1,22 @@
 import { ImplementInterface } from "@antelopejs/interface-core";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import * as Builder from "@antelopejs/interface-dms-builder";
-import type { ProjectConfigStep } from "@antelopejs/interface-dms-builder";
 import { expect } from "chai";
 import { z } from "zod";
 import * as implementation from "../../../implementations/dms-builder";
 import {
-  configureProjectWithVariables,
   setCatalogConnectionsForTests,
   startAnalysis,
 } from "../../../implementations/dms-builder/engine";
 import { mockupTool } from "../../helpers/mockup-mcp";
-import { createFixture, destroyFixture, expectOk } from "./harness";
+import { createFixture, destroyFixture } from "./harness";
+import { connect, tablesEntry } from "./helpers/database-connection-fixture";
 import { ERP_CONNECTION } from "./helpers/mapped-orders";
+import { McpRefusalSchema } from "./helpers/refusal";
 
 const OP_TIMEOUT = 120_000;
 const SESSION = "analyse-bound-modules";
-const CATALOG = "@antelopejs/interface-database-catalog";
-const DATABASE = "@antelopejs/interface-database";
 
-const RefusalSchema = z.object({
-  ok: z.literal(false),
-  error: z.object({ code: z.string(), detail: z.string() }),
-});
 const IssuesSchema = z.object({
   ok: z.literal(false),
   error: z.object({
@@ -31,68 +25,13 @@ const IssuesSchema = z.object({
   }),
 });
 
-/** The steps that connect `connection` through its own driver, its tables module made with it when named. */
-function connectSteps(
-  connection: string,
-  tables: string | undefined,
-): ProjectConfigStep[] {
-  const driver = `builder-db-${connection}`;
-  const catalog = {
-    importOverrides: [{ interface: CATALOG, source: driver, id: connection }],
-  };
-  const tablesSteps: ProjectConfigStep[] =
-    tables === undefined
-      ? []
-      : [
-          {
-            op: "CreateLocalModule",
-            id: tables,
-            path: `modules/${tables}`,
-            entry: {
-              importOverrides: [{ interface: DATABASE, source: driver }],
-            },
-            connection,
-          },
-        ];
-  return [
-    {
-      op: "AddModule",
-      id: driver,
-      entry: {
-        source: {
-          type: "package",
-          package: "@antelopejs/postgres",
-          version: "^0.2.1",
-        },
-        config: { mode: "external" },
-        env: { url: `BUILDER_DB_${connection.toUpperCase()}_URL` },
-        exportPriority: { [DATABASE]: -1 },
-      },
-    },
-    ...tablesSteps,
-    { op: "ConfigureModule", id: "dms-builder", entry: catalog },
-  ];
-}
-
-function connect(connection: string, tables?: string): void {
-  expectOk(
-    configureProjectWithVariables(connectSteps(connection, tables), [
-      {
-        name: `BUILDER_DB_${connection.toUpperCase()}_URL`,
-        value: `postgres://reader@db.example:5432/${connection}`,
-      },
-    ]),
-    `connecting ${connection}`,
-  );
-}
-
 async function refusalOf(args: JsonValue) {
   const answer = await mockupTool("builder_analyse_database").call(
     args,
     SESSION,
   );
   expect(answer.isError).to.equal(true);
-  return RefusalSchema.parse(JSON.parse(answer.content[0]?.text ?? "null"))
+  return McpRefusalSchema.parse(JSON.parse(answer.content[0]?.text ?? "null"))
     .error;
 }
 
@@ -101,8 +40,14 @@ describe("[unit] builder_analyse_database names the modules bound to the connect
 
   before(() => {
     ImplementInterface(Builder, implementation);
-    createFixture({ modules: ["dms-builder"] });
-    connect("erp", "erp-tables");
+    createFixture({ modules: ["dms-builder", "dms-assistant"] });
+    connect("erp", {
+      op: "CreateLocalModule",
+      id: "erp-tables",
+      path: "modules/erp-tables",
+      entry: tablesEntry("erp"),
+      connection: "erp",
+    });
     connect("crm");
     setCatalogConnectionsForTests({ erp: ERP_CONNECTION, crm: ERP_CONNECTION });
   });

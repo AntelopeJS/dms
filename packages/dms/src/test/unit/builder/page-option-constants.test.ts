@@ -1,21 +1,20 @@
 import { expect } from "chai";
 import type { PageDraft } from "@antelopejs/interface-dms-builder";
 import {
-  CreateCategory,
-  CreatePage,
   GetPageStructure,
   SetPageBlocks,
 } from "../../../implementations/dms-builder";
+import { destroyFixture, expectOk, type Fixture } from "./harness";
 import {
-  createFixture,
-  destroyFixture,
-  expectOk,
-  type Fixture,
-} from "./harness";
+  asBlockDrafts,
+  createRevenueBoard,
+  PAGE,
+  PAGE_FILE,
+} from "./helpers/board-page";
 
-const PAGE = "/shop/board";
-const PAGE_FILE = "board/page.ts";
 const OP_TIMEOUT = 60_000;
+const IMPORTED_OPTIONS =
+  "permission: { id: `${SHOP_SCOPE}.board` },\n  live: { maxRate: SHOP_RATE }";
 
 let app: Fixture;
 
@@ -39,14 +38,7 @@ async function save(page: NonNullable<PageDraft["page"]>): Promise<string> {
   expectOk(
     await SetPageBlocks(
       PAGE,
-      {
-        page,
-        blocks: blocks.map((block) => ({
-          name: block.name,
-          type: block.type ?? undefined,
-          config: block.config,
-        })),
-      },
+      { page, blocks: asBlockDrafts(blocks) },
       { expectedVersion: version },
     ),
     "SetPageBlocks",
@@ -63,46 +55,21 @@ async function echo(): Promise<string> {
 /** A board page holding the constants the tests read, in a fresh app. */
 async function createBoard(this: Mocha.Context): Promise<void> {
   this.timeout(120_000);
-  app = createFixture();
-  app.write(
-    "shop-api.ts",
-    'export const SHOP_SCOPE = "shop";\nexport const SHOP_RATE = 5;\n',
+  app = await createRevenueBoard(
+    [
+      'import { SHOP_RATE, SHOP_SCOPE } from "../shop-api";',
+      "",
+      'const BOARD_ID = "shop.board";',
+      "const RATE = 10;",
+      "",
+    ],
+    (fixture) => {
+      fixture.write(
+        "shop-api.ts",
+        'export const SHOP_SCOPE = "shop";\nexport const SHOP_RATE = 5;\n',
+      );
+    },
   );
-  expectOk(
-    await CreateCategory({ name: "shop", displayName: "Shop" }),
-    "CreateCategory",
-  );
-  expectOk(
-    await CreatePage({
-      name: "board",
-      displayName: "Board",
-      category: "pages.shop",
-    }),
-    "CreatePage",
-  );
-  expectOk(
-    await SetPageBlocks(PAGE, {
-      blocks: [
-        { name: "revenueKpi", type: "KpiCard", config: { title: "Revenue" } },
-      ],
-    }),
-    "SetPageBlocks",
-  );
-  const page = app
-    .read(PAGE_FILE)
-    .replace(
-      "@RegisterPage(",
-      [
-        'import { SHOP_RATE, SHOP_SCOPE } from "../shop-api";',
-        "",
-        'const BOARD_ID = "shop.board";',
-        "const RATE = 10;",
-        "",
-        "@RegisterPage(",
-      ].join("\n"),
-    );
-  expect(page, "the fixture holds the constants").to.contain("const BOARD_ID");
-  app.write(PAGE_FILE, page);
 }
 
 describe("a page option written with constants, saved through a draft: `permission` and `live` keep their named values when a draft save sends them back unchanged, as a block's options do", () => {
@@ -111,9 +78,7 @@ describe("a page option written with constants, saved through a draft: `permissi
 
   it("reads the values the constants hold", async function () {
     this.timeout(OP_TIMEOUT);
-    handWrite(
-      "permission: { id: `${SHOP_SCOPE}.board` },\n  live: { maxRate: SHOP_RATE }",
-    );
+    handWrite(IMPORTED_OPTIONS);
     const { page } = expectOk(await GetPageStructure(PAGE), "GetPageStructure");
 
     expect(page.permission).to.deep.equal({ id: "shop.board" });
@@ -131,9 +96,7 @@ describe("a page option written with constants, saved through a draft: `permissi
 
   it("keeps an imported constant and a template sent back unchanged", async function () {
     this.timeout(OP_TIMEOUT);
-    handWrite(
-      "permission: { id: `${SHOP_SCOPE}.board` },\n  live: { maxRate: SHOP_RATE }",
-    );
+    handWrite(IMPORTED_OPTIONS);
     const written = await echo();
 
     expect(written).to.contain("permission: { id: `${SHOP_SCOPE}.board` }");
@@ -157,9 +120,7 @@ describe("a page option written with constants, saved through a draft: `permissi
 
   it("writes an edited imported constant and template as the values", async function () {
     this.timeout(OP_TIMEOUT);
-    handWrite(
-      "permission: { id: `${SHOP_SCOPE}.board` },\n  live: { maxRate: SHOP_RATE }",
-    );
+    handWrite(IMPORTED_OPTIONS);
     const written = await save({
       permission: { id: "shop.admin" },
       live: { maxRate: 30 },

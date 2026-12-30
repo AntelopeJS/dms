@@ -9,7 +9,6 @@ import {
 import {
   latestAnalysis,
   setCatalogConnectionsForTests,
-  setModuleReloadForTests,
 } from "../../../implementations/dms-builder/engine";
 import { Column, Relation } from "./analysis-catalog";
 import { projectDirectory } from "./helpers/project-files";
@@ -22,19 +21,15 @@ import {
   jobOf,
   LABELS,
   MEASURE_CONCURRENCY,
+  measuredCalls,
   MODULE,
   POLL_MS,
   profiled,
   RELATIONS,
   restartedAnalysis,
 } from "./helpers/analysis-job";
-import {
-  createFixture,
-  destroyFixture,
-  expectOk,
-  type Fixture,
-} from "./harness";
-import { reloadedAtOnce } from "./reload-stub";
+import { connectStubCatalog, removeCatalog } from "./helpers/mapped-catalog";
+import { createFixture, expectOk, type Fixture } from "./harness";
 import { defined } from "../../helpers/defined";
 
 const OP_TIMEOUT = 120_000;
@@ -80,12 +75,7 @@ function proposesWhatIsMappable(): void {
     expect(second.id).to.not.equal(first.id);
     expect(second.proposal).to.deep.equal(first.proposal);
     expect(second.progress).to.deep.equal(first.progress);
-    expect(
-      calls.filter(
-        (call) =>
-          call.startsWith("Profile:") || call.startsWith("CheckReference:"),
-      ),
-    ).to.deep.equal([]);
+    expect(measuredCalls()).to.deep.equal([]);
   });
 }
 
@@ -109,12 +99,7 @@ function keepsItsMeasuresOnDisk(): void {
     }
     expect(second.status).to.equal("done");
     expect(second.proposal).to.deep.equal(first.proposal);
-    expect(
-      calls.filter(
-        (call) =>
-          call.startsWith("Profile:") || call.startsWith("CheckReference:"),
-      ),
-    ).to.deep.equal([]);
+    expect(measuredCalls()).to.deep.equal([]);
   });
 }
 
@@ -461,15 +446,10 @@ describe("an analysis job", function () {
 
   before(() => {
     app = createFixture({ modules: [MODULE] });
-    setCatalogConnectionsForTests({ erp: catalogOver(RELATIONS) });
-    setModuleReloadForTests(reloadedAtOnce);
+    connectStubCatalog(catalogOver(RELATIONS));
   });
 
-  after(() => {
-    setCatalogConnectionsForTests();
-    setModuleReloadForTests();
-    destroyFixture();
-  });
+  after(removeCatalog);
 
   proposesWhatIsMappable();
   boundsItsCatalogCalls();

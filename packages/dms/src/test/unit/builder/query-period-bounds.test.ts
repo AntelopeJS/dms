@@ -2,13 +2,8 @@ import { expect } from "chai";
 import type { AddQueryInput } from "@antelopejs/interface-dms-builder";
 import { AddQuery } from "../../../implementations/dms-builder";
 import { runPlanPreview } from "../../../implementations/dms-builder/engine";
-import { destroyFixture, expectOk, type Fixture } from "./harness";
-import {
-  PAGE,
-  PAGE_FILE,
-  queryShop,
-  snapshotQueryShop,
-} from "./helpers/query-shop";
+import { expectOk, type Fixture } from "./harness";
+import { PAGE, PAGE_FILE, queryShop, useQueryShop } from "./helpers/query-shop";
 import { rowTable } from "./helpers/row-table";
 
 const EARLIEST = 'new Date("0001-01-01T00:00:00.000Z")';
@@ -33,16 +28,11 @@ function comparing(where: (typeof FROM)[]): AddQueryInput {
 }
 
 describe("the period a query binds, whatever order its filters come in: paired by position, an upper bound written first is read as the start of the period, and the page counts nothing", () => {
-  before(async function () {
-    this.timeout(120_000);
-    await snapshotQueryShop();
-  });
+  useQueryShop();
 
   beforeEach(() => {
     app = queryShop();
   });
-
-  after(() => destroyFixture());
 
   it("leaves the end open when the request omits an upper bound written first", async function () {
     this.timeout(60_000);

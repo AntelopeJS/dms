@@ -2,21 +2,19 @@ import { expect } from "chai";
 import { createConnection } from "mysql2/promise";
 import { checkDatabase } from "../../../implementations/dms-builder/engine";
 import {
-  CLOSE_SETTLE_MS,
-  closedPort,
+  liveConnectionCloseCases,
+  liveRefusalAndUnreachableCases,
+} from "./helpers/database-check-cases";
+import {
   type Container,
   dockerAvailable,
   LIVE_SUITE_NOTE,
-  relay,
-  relayIgnoringGoodbye,
   removeContainer,
   secretOf,
   type Stall,
-  silentServer,
   START_TIMEOUT_MS,
   startContainer,
   waitFor,
-  watchClientSockets,
 } from "./helpers/database-servers";
 
 const TIMEOUT_MS = 1000;
@@ -166,21 +164,6 @@ function accessCases(live: Live): void {
     expect(answer.reason).to.equal("This account cannot read this database.");
   });
 
-  it("answers a refused password as a server that answered, without the password", async () => {
-    const answer = await checkDatabase(
-      "mysql",
-      live.url("reader", WRONG_SECRET),
-      TIMEOUT_MS,
-    );
-    expect(answer).to.deep.equal({
-      reachable: true,
-      canRead: false,
-      canWrite: false,
-      reason: "The database refused this user name or password.",
-    });
-    expect(JSON.stringify(answer)).to.not.include(WRONG_SECRET);
-  });
-
   it("answers a database the server does not have, and one the account may not use", async () => {
     const missing = await checkDatabase(
       "mysql",
@@ -216,28 +199,13 @@ function accessCases(live: Live): void {
 const OPT_IN = "allowPublicKeyRetrieval=true";
 
 function connectionCases(live: Live): void {
-  it("answers a port nothing listens on, and a server that never speaks, as unreachable", async () => {
-    const port = await closedPort();
-    const refused = await checkDatabase(
-      "mysql",
+  liveRefusalAndUnreachableCases({
+    engine: "mysql",
+    timeoutMs: TIMEOUT_MS,
+    wrongSecret: WRONG_SECRET,
+    refusedUrl: () => live.url("reader", WRONG_SECRET),
+    unreachableUrl: (port) =>
       `mysql://reader:${WRONG_SECRET}@127.0.0.1:${port}/shop`,
-      TIMEOUT_MS,
-    );
-    expect(refused).to.include({ reachable: false, canRead: false });
-    expect(JSON.stringify(refused)).to.not.include(WRONG_SECRET);
-    const silent = await silentServer();
-    try {
-      const started = performance.now();
-      const answer = await checkDatabase(
-        "mysql",
-        `mysql://reader:${WRONG_SECRET}@127.0.0.1:${silent.port}/shop`,
-        TIMEOUT_MS,
-      );
-      expect(performance.now() - started).to.be.lessThan(TIMEOUT_MS * 3);
-      expect(answer.reason).to.equal("The database did not answer in time.");
-    } finally {
-      await silent.close();
-    }
   });
 
   it("connects to the socket path the URL names, not to its host and port", async () => {
@@ -249,55 +217,15 @@ function connectionCases(live: Live): void {
     expect(answer).to.include({ reachable: false, canRead: false });
   });
 
-  it("closes its connections once it has answered", async () => {
-    const proxy = await relay(live.port());
-    try {
-      const answer = await checkDatabase(
-        "mysql",
-        `mysql://root:${ADMIN_SECRET}@127.0.0.1:${proxy.port}/shop?${OPT_IN}`,
-        TIMEOUT_MS,
-      );
-      expect(answer).to.include({ reachable: true });
-      expect(await proxy.openAfter(CLOSE_SETTLE_MS)).to.equal(0);
-    } finally {
-      await proxy.close();
-    }
-  });
-
-  it("answers what the database said, and shuts its socket, when the server ignores the goodbye", async () => {
-    const proxy = await relayIgnoringGoodbye(live.port(), saysGoodbye);
-    const sockets = watchClientSockets(proxy.port);
-    try {
-      const answer = await checkDatabase(
-        "mysql",
-        `mysql://root:${ADMIN_SECRET}@127.0.0.1:${proxy.port}/shop?${OPT_IN}`,
-        TIMEOUT_MS,
-      );
-      expect(answer).to.include({
-        reachable: true,
-        canRead: true,
-        canWrite: true,
-      });
-      expect(await sockets.leftOpenAfter(CLOSE_SETTLE_MS)).to.equal(0);
-    } finally {
-      sockets.stop();
-      await proxy.close();
-    }
-  });
-
-  it("closes its connections once the server stops answering after the sign-in", async () => {
-    const proxy = await relay(live.port(), stallsAtFirstQuery);
-    try {
-      const answer = await checkDatabase(
-        "mysql",
-        `mysql://root:${ADMIN_SECRET}@127.0.0.1:${proxy.port}/shop?${OPT_IN}`,
-        TIMEOUT_MS,
-      );
-      expect(answer.reason).to.equal("The database did not answer in time.");
-      expect(await proxy.openAfter(CLOSE_SETTLE_MS)).to.equal(0);
-    } finally {
-      await proxy.close();
-    }
+  liveConnectionCloseCases({
+    engine: "mysql",
+    timeoutMs: TIMEOUT_MS,
+    port: () => live.port(),
+    url: (port) =>
+      `mysql://root:${ADMIN_SECRET}@127.0.0.1:${port}/shop?${OPT_IN}`,
+    stall: stallsAtFirstQuery,
+    goodbye: saysGoodbye,
+    accessOnIgnoreGoodbye: { reachable: true, canRead: true, canWrite: true },
   });
 }
 

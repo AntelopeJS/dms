@@ -8,6 +8,12 @@ import { Column, Input, Profiled, Relation } from "./analysis-catalog";
 
 const MIXED = "objectId 60% | string 40%";
 const SPLIT = "int 60% | string 40%";
+const splitColumn = (name: string) =>
+  Column(name, "string", {
+    native: SPLIT,
+    accepts: [],
+    unsupported: `no native type covers 80% of the sampled values: ${SPLIT}`,
+  });
 
 const ORDERS = Relation({
   relation: "erp.orders",
@@ -15,16 +21,8 @@ const ORDERS = Relation({
   columns: [
     Column("_id", "string", { nullable: false, hasDefault: true }),
     Column("name", "string"),
-    Column("customer", "string", {
-      native: SPLIT,
-      accepts: [],
-      unsupported: `no native type covers 80% of the sampled values: ${SPLIT}`,
-    }),
-    Column("password", "string", {
-      native: SPLIT,
-      accepts: [],
-      unsupported: `no native type covers 80% of the sampled values: ${SPLIT}`,
-    }),
+    splitColumn("customer"),
+    splitColumn("password"),
     Column("payload", "string", {
       native: "binData 100%",
       accepts: [],

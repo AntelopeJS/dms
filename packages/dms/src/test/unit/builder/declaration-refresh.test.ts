@@ -1,19 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect } from "chai";
+import { destroyFixture, expectOk, type Fixture } from "./harness";
 import {
-  AddBlock,
-  CreateCategory,
-  CreatePage,
-} from "../../../implementations/dms-builder";
-import {
-  createFixture,
-  destroyFixture,
-  expectOk,
-  type Fixture,
-} from "./harness";
+  addBannerBlock as addBanner,
+  createLabelsBoard,
+  failedFiles,
+} from "./helpers/board-page";
 
-const PAGE = "/shop/board";
 const OP_TIMEOUT = 60_000;
 
 let app: Fixture;
@@ -32,36 +26,13 @@ function writeLabelsPackage(accepted: string): void {
   );
 }
 
-async function addBanner(name: string) {
-  return AddBlock({
-    page: PAGE,
-    name,
-    type: "Banner",
-    config: { title: name },
-  });
-}
-
 describe("[unit] a declaration file edited between two builder operations: the next operation typechecks against the new text (fails on an engine that keeps the parse it read first and accepts code the dependency no longer does)", () => {
   before(async function () {
     this.timeout(120_000);
-    app = createFixture();
-    writeLabelsPackage("draft");
-    app.write(
-      "labels.ts",
-      `import { label } from "fixture-labels";\n\nexport const status = label("draft");\n`,
-    );
-    expectOk(
-      await CreateCategory({ name: "shop", displayName: "Shop" }),
-      "CreateCategory",
-    );
-    expectOk(
-      await CreatePage({
-        name: "board",
-        displayName: "Board",
-        category: "pages.shop",
-      }),
-      "CreatePage",
-    );
+    app = await createLabelsBoard((fixture) => {
+      app = fixture;
+      writeLabelsPackage("draft");
+    });
   });
 
   after(() => destroyFixture());
@@ -74,13 +45,9 @@ describe("[unit] a declaration file edited between two builder operations: the n
     const result = await addBanner("second");
 
     expect(result.ok).to.equal(false);
-    const diagnostics =
-      !result.ok && result.error.code === "typecheck_failed"
-        ? result.error.diagnostics
-        : [];
-    expect(
-      diagnostics.map((diagnostic) => path.normalize(diagnostic.file)),
-    ).to.deep.equal([path.join(app.root, "src", "labels.ts")]);
+    expect(failedFiles(result)).to.deep.equal([
+      path.join(app.root, "src", "labels.ts"),
+    ]);
   });
 
   it("keeps its last text while a reinstall or `rimraf dist` removes it, and resolves it once back (fails on an engine that drops it, which leaves its importers unresolved once it is back, as TypeScript keeps a failed resolution of an unchanged file)", async function () {

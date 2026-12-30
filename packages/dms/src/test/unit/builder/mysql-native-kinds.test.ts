@@ -1,27 +1,25 @@
 import { expect } from "chai";
-import type {
-  MappedResource,
-  MapResourcesInput,
-  MappingProposal,
-} from "@antelopejs/interface-dms-builder";
+import type { MappingProposal } from "@antelopejs/interface-dms-builder";
 import type { RelationDescription } from "@antelopejs/interface-database-catalog";
 import { GetMapping, MapResources } from "../../../implementations/dms-builder";
-import {
-  proposeMapping,
-  setCatalogConnectionsForTests,
-  setModuleReloadForTests,
-} from "../../../implementations/dms-builder/engine";
+import { proposeMapping } from "../../../implementations/dms-builder/engine";
 import {
   Column as AnalysedColumn,
-  INFO,
   Input,
   Profiled,
   Relation as AnalysedRelation,
 } from "./analysis-catalog";
-import { createFixture, destroyFixture, expectOk } from "./harness";
+import { expectOk } from "./harness";
+import {
+  closeShop,
+  customers as customerResource,
+  describeShopAs,
+  inputOf as mapping,
+  openShop,
+  orders as orderResource,
+} from "./helpers/label-defaults-shop";
 import { Column, Relation } from "./helpers/shop-orders";
 import { MODULE, OP_TIMEOUT } from "./mapped-database";
-import { reloadedAtOnce } from "./reload-stub";
 
 const SAME_KIND: [reference: string, key: string][] = [
   ["int(11)", "bigint(20) unsigned"],
@@ -59,28 +57,12 @@ function orders(reference: string): RelationDescription {
   ]);
 }
 
-function mapping(...resources: MappedResource[]): MapResourcesInput {
-  return { module: MODULE, connection: "shop", resources };
-}
+const CUSTOMERS_RESOURCE = customerResource();
 
-const CUSTOMERS_RESOURCE: MappedResource = {
-  relation: "shop.customers",
-  label: "name",
-  tableView: true,
-  writable: false,
-  fields: [{ column: "name" }],
-};
-
-const ORDERS_RESOURCE: MappedResource = {
-  relation: "shop.orders",
-  label: "reference",
-  tableView: true,
-  writable: false,
-  fields: [
-    { column: "reference" },
-    { column: "customer_id", relation: "shop.customers" },
-  ],
-};
+const ORDERS_RESOURCE = orderResource([
+  { column: "reference" },
+  { column: "customer_id", relation: "shop.customers" },
+]);
 
 function proposed(reference: string, key: string): MappingProposal {
   const target = AnalysedRelation({
@@ -155,36 +137,9 @@ describe("the analysis of a MySQL or MariaDB catalog", () => {
 describe("mapping a MySQL or MariaDB relation column", function () {
   this.timeout(OP_TIMEOUT);
 
-  let described: RelationDescription[] = [];
+  beforeEach(openShop);
 
-  beforeEach(() => {
-    createFixture({ modules: [MODULE] });
-    setCatalogConnectionsForTests({
-      shop: {
-        async Info() {
-          return INFO;
-        },
-        async ListRelations() {
-          return described;
-        },
-        async DescribeRelations(relations: string[]) {
-          return described.filter((description) =>
-            relations.includes(`${description.schema}.${description.name}`),
-          );
-        },
-        async Profile() {
-          throw new Error("the profile timed out");
-        },
-      },
-    });
-    setModuleReloadForTests(reloadedAtOnce);
-  });
-
-  afterEach(() => {
-    setCatalogConnectionsForTests();
-    setModuleReloadForTests();
-    destroyFixture();
-  });
+  afterEach(closeShop);
 
   async function ordersMapped() {
     const read = await GetMapping("shop", MODULE);
@@ -196,7 +151,7 @@ describe("mapping a MySQL or MariaDB relation column", function () {
 
   for (const [reference, key] of SAME_KIND) {
     it(`maps ${reference} onto the key ${key}, which no foreign key declares`, async () => {
-      described = [customers(key), orders(reference)];
+      describeShopAs([customers(key), orders(reference)]);
       const result = await MapResources(
         mapping(CUSTOMERS_RESOURCE, ORDERS_RESOURCE),
       );
@@ -216,7 +171,7 @@ describe("mapping a MySQL or MariaDB relation column", function () {
 
   for (const [reference, key] of DIFFERENT_KIND) {
     it(`leaves orders out for ${reference} onto the key ${key}, saying no value of one can find a row of the other`, async () => {
-      described = [customers(key), orders(reference)];
+      describeShopAs([customers(key), orders(reference)]);
       const result = await MapResources(
         mapping(CUSTOMERS_RESOURCE, ORDERS_RESOURCE),
       );

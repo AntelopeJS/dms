@@ -1,18 +1,8 @@
 import { expect } from "chai";
-import {
-  AddBlock,
-  CreateCategory,
-  CreatePage,
-} from "../../../implementations/dms-builder";
-import {
-  createFixture,
-  destroyFixture,
-  expectOk,
-  type Fixture,
-} from "./harness";
+import { AddBlock } from "../../../implementations/dms-builder";
+import { destroyFixture, expectOk, type Fixture } from "./harness";
+import { createBoardFixture, PAGE, PAGE_FILE } from "./helpers/board-page";
 
-const PAGE = "/shop/board";
-const PAGE_FILE = "board/page.ts";
 const BASE = '"@antelopejs/interface-dms/base"';
 const VALUE_IMPORT = `import { KpiCard } from ${BASE};`;
 const OP_TIMEOUT = 60_000;
@@ -41,19 +31,7 @@ async function addStack(): Promise<string> {
 describe("a block added to a page that imports the module of its factory whole (`import * as`) or for its types only gets an import of its own: added to the author's declaration, the name throws or cannot be called", () => {
   before(async function () {
     this.timeout(120_000);
-    app = createFixture();
-    expectOk(
-      await CreateCategory({ name: "shop", displayName: "Shop" }),
-      "CreateCategory",
-    );
-    expectOk(
-      await CreatePage({
-        name: "board",
-        displayName: "Board",
-        category: "pages.shop",
-      }),
-      "CreatePage",
-    );
+    app = await createBoardFixture();
     expectOk(
       await AddBlock({
         page: PAGE,

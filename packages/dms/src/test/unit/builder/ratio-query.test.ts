@@ -4,23 +4,20 @@ import { expect } from "chai";
 import {
   AddQuery,
   ConfigureQuery,
-  CreateCategory,
-  CreatePage,
   CreateResource,
-  GetPageStructure,
   RemoveQuery,
 } from "../../../implementations/dms-builder";
-import type {
-  AddQueryInput,
-  OpResult,
-  ValidationIssue,
-} from "@antelopejs/interface-dms-builder";
+import type { AddQueryInput } from "@antelopejs/interface-dms-builder";
+import { PERIOD_BOUNDS as PERIOD } from "../../helpers/builder-orders";
 import {
   createFixture,
   destroyFixture,
   expectOk,
   type Fixture,
 } from "./harness";
+import { createShopCategory, createShopPage } from "./helpers/board-page";
+import { queryNamed as findQuery } from "./helpers/query-shop";
+import { invalidConfigIssues as refusedIssues } from "./helpers/refusal";
 
 const PAGE = "/shop/fleet";
 const PAGE_FILE = "fleet/page.ts";
@@ -30,10 +27,6 @@ const OP_TIMEOUT = 60_000;
 let app: Fixture;
 
 const RENTED = { field: "status", op: "eq", value: "rented" };
-const PERIOD = [
-  { field: "createdAt", op: "ge", value: { $param: { name: "from" } } },
-  { field: "createdAt", op: "le", value: { $param: { name: "to" } } },
-];
 const IN_PERIOD = {
   numerator: { where: [RENTED, ...PERIOD] },
   denominator: { where: PERIOD },
@@ -49,22 +42,8 @@ const UTILISATION: AddQueryInput = {
   compare: true,
 };
 
-/**
- * The issues of an `invalid_config` refusal. Any other outcome throws, so the
- * assertions over the issues are never skipped by a refusal of another shape.
- */
-function refusedIssues(result: OpResult<unknown>): ValidationIssue[] {
-  if (result.ok || result.error.code !== "invalid_config") {
-    throw new Error(
-      `expected an invalid_config refusal, got ${JSON.stringify(result)}`,
-    );
-  }
-  return result.error.issues;
-}
-
-async function queryNamed(name: string) {
-  const structure = expectOk(await GetPageStructure(PAGE), "GetPageStructure");
-  return structure.queries.find((query) => query.name === name);
+function queryNamed(name: string) {
+  return findQuery(name, PAGE);
 }
 
 function writesARatio(): void {
@@ -336,10 +315,7 @@ describe('a ratio query written through the builder: the template behind a card 
   before(async function () {
     this.timeout(120_000);
     app = createFixture({ compilerOptions: { noUnusedLocals: true } });
-    expectOk(
-      await CreateCategory({ name: "shop", displayName: "Shop" }),
-      "CreateCategory",
-    );
+    await createShopCategory();
     expectOk(
       await CreateResource({
         name: "bike",
@@ -358,14 +334,7 @@ describe('a ratio query written through the builder: the template behind a card 
       }),
       "CreateResource",
     );
-    expectOk(
-      await CreatePage({
-        name: "fleet",
-        displayName: "Fleet",
-        category: "pages.shop",
-      }),
-      "CreatePage",
-    );
+    await createShopPage("fleet", "Fleet");
   });
 
   after(() => destroyFixture());

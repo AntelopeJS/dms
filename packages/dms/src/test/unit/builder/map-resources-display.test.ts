@@ -1,22 +1,16 @@
 import { expect } from "chai";
-import type {
-  MappedField,
-  MappedRelation,
-  MappedResource,
-} from "@antelopejs/interface-dms-builder";
-import { GetMapping, MapResources } from "../../../implementations/dms-builder";
+import { MapResources } from "../../../implementations/dms-builder";
+import { createFixture, expectOk } from "./harness";
 import {
-  setCatalogConnectionsForTests,
-  setModuleReloadForTests,
-} from "../../../implementations/dms-builder/engine";
-import {
-  createFixture,
-  destroyFixture,
-  expectOk,
-  type Fixture,
-} from "./harness";
+  asMapped as echoed,
+  connectCatalog,
+  mappedRelation,
+  moduleFile,
+  removeCatalog,
+} from "./helpers/mapped-catalog";
 import {
   ITEMS_FROM_STATUS,
+  NULL_DISPLAY_FIELDS,
   ordersInput,
   SHOP,
   STATUS,
@@ -24,92 +18,20 @@ import {
   handEditedTabs,
   pageText,
 } from "./helpers/shop-orders";
-import { projectFile } from "./helpers/project-files";
 import { installedPriceTypeHasCurrency } from "./helpers/installed-interface";
 import { MODULE, OP_TIMEOUT } from "./mapped-database";
-import { reloadedAtOnce } from "./reload-stub";
-import path from "node:path";
-import { defined } from "../../helpers/defined";
 
-let app: Fixture;
-
-function moduleFile(relative: string): string {
-  return projectFile(app.root, path.join("modules", MODULE, "src", relative));
-}
-
-function echoed(entry: MappedRelation): MappedResource {
-  const { resource } = entry;
-  const mapped: MappedResource = {
-    relation: resource.relation,
-    title: resource.title.value,
-    tableView: resource.tableView.value,
-    writable: resource.writable.value,
-    fields: resource.fields
-      .filter((field) => entry.included.includes(field.column))
-      .map((field) => {
-        const sent: MappedField = {
-          column: field.column,
-          label: field.label.value,
-          listable: field.listable.value,
-          filterable: field.filterable.value,
-          sortable: field.sortable.value,
-          searchable: field.searchable.value,
-        };
-        if (field.relation) {
-          sent.relation = field.relation.value;
-        } else {
-          sent.declared = field.declared.value;
-        }
-        if (field.display) {
-          sent.display = field.display.value;
-        }
-        return sent;
-      }),
-  };
-  if (resource.label.value) {
-    mapped.label = resource.label.value;
-  }
-  if (resource.tabs) {
-    mapped.tabs = resource.tabs.value;
-  }
-  return mapped;
-}
-
-async function ordersMapped(): Promise<MappedRelation> {
-  const read = await GetMapping("shop", MODULE);
-  expectOk(read, "GetMapping");
-  const found = (read.ok ? read.data : []).find(
-    (entry) => entry.resource.relation === "shop.orders",
-  );
-  expect(found, "shop.orders mapped").to.not.equal(undefined);
-  return defined(found);
-}
+const ordersMapped = () => mappedRelation("shop.orders");
 
 describe("mapping columns with a display and a TableView with tabs, then the page's tabs replaced the way a person editing the page would", function () {
   this.timeout(OP_TIMEOUT);
 
   before(() => {
-    app = createFixture({ modules: [MODULE] });
-    setCatalogConnectionsForTests({
-      shop: {
-        async ListRelations() {
-          return SHOP;
-        },
-        async DescribeRelations(relations: string[]) {
-          return SHOP.filter((description) =>
-            relations.includes(`${description.schema}.${description.name}`),
-          );
-        },
-      },
-    });
-    setModuleReloadForTests(reloadedAtOnce);
+    createFixture({ modules: [MODULE] });
+    connectCatalog(SHOP);
   });
 
-  after(() => {
-    setCatalogConnectionsForTests();
-    setModuleReloadForTests();
-    destroyFixture();
-  });
+  after(removeCatalog);
 
   writesEachDisplay();
   writesTheTabsAndReadsThemBack();
@@ -226,11 +148,7 @@ function keepsTheTabsAPersonEdited(): void {
     expectOk(
       await MapResources(
         ordersInput({
-          fields: [
-            { column: "reference" },
-            { column: "status", filterable: true, display: null },
-            { column: "total", display: null },
-          ],
+          fields: NULL_DISPLAY_FIELDS,
           tabs: null,
         }),
       ),

@@ -253,18 +253,29 @@ async function readRowsStaysUnderCap(): Promise<void> {
     limit: DATA_ROW_CAP + 1,
   });
   expect(past.isError, past.text).to.equal(true);
+  let checked = 0;
   await fc.assert(
     fc.asyncProperty(
-      argumentsOf(tool.inputSchema, dataOptions()),
+      fc.record(
+        {
+          page: fc.constant(sales.page),
+          table: fc.constant(sales.table),
+          offset: fc.integer({ min: 0, max: MEMBER_SALES_ROWS - 1 }),
+          limit: fc.integer({ min: 1, max: DATA_ROW_CAP }),
+        },
+        { requiredKeys: ["page", "table"] },
+      ),
       async (args) => {
         const { text, isError } = await callTwice(tool, args);
-        if (isError) return;
+        expect(isError, text).to.equal(false);
         const { rows } = RowsSchema.parse(JSON.parse(text));
         expect(rows.length, text).to.be.at.most(DATA_ROW_CAP);
+        checked += 1;
       },
     ),
     { seed: SEED, numRuns: READ_RUNS },
   );
+  expect(checked).to.equal(READ_RUNS);
 }
 
 /** An answer a tool's own argument check gave: the arguments never reached its work. */

@@ -11,11 +11,8 @@ import {
   CardBody,
   compileApp,
   daysAgo,
-  ORDER_FIELDS,
-  ORDER_SEEDS,
-  PERIOD_BOUNDS,
   pointsOf,
-  savedQueryRoute,
+  saveOrderStatsQueries,
   SeriesBody,
   totalOf,
 } from "../helpers/builder-orders";
@@ -23,7 +20,6 @@ import {
   type BuilderSession,
   useBuilderSession,
 } from "../helpers/builder-session";
-import { callTool } from "../helpers/mcp-bridge-process";
 import { parseBody } from "../helpers/parse-body";
 import { usePostgres } from "../helpers/postgres-server";
 import {
@@ -78,35 +74,8 @@ const UncomparedCardBody = z
 const suite = dockerAvailable ? describe : describe.skip;
 
 /** The routes of a series query and of a card query that compares, both over the period bounds. */
-async function saveStatsQueries({ shop, bridge }: BuilderSession) {
-  const created = await callTool(bridge, "builder_create_resource", {
-    name: "order",
-    schema: ORDER_SCHEMA,
-    fields: ORDER_FIELDS,
-    seeds: ORDER_SEEDS,
-  });
-  expect(created.isError, created.text).to.equal(false);
-  const query = { page: shop.PAGE, resource: "order", template: "series" };
-  return {
-    seriesRoute: await savedQueryRoute(bridge, {
-      ...query,
-      name: "periodOrders",
-      params: { groupBy: "status", where: PERIOD_BOUNDS },
-    }),
-    cardRoute: await savedQueryRoute(bridge, {
-      ...query,
-      name: "periodRevenue",
-      params: {
-        op: "sum",
-        field: "amount",
-        groupBy: "createdAt",
-        bucket: "month",
-        where: PERIOD_BOUNDS,
-      },
-      response: "card",
-      compare: true,
-    }),
-  };
+function saveStatsQueries({ shop, bridge }: BuilderSession) {
+  return saveOrderStatsQueries(bridge, shop.PAGE, ORDER_SCHEMA);
 }
 
 /**

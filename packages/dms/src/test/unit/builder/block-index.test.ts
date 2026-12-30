@@ -2,20 +2,12 @@ import { expect } from "chai";
 import {
   AddBlock,
   ComposePage,
-  CreateCategory,
-  CreatePage,
   GetPageStructure,
   SetPageBlocks,
 } from "../../../implementations/dms-builder";
-import {
-  createFixture,
-  destroyFixture,
-  expectOk,
-  type Fixture,
-} from "./harness";
+import { destroyFixture, expectOk, type Fixture } from "./harness";
+import { createBoardFixture, PAGE, PAGE_FILE } from "./helpers/board-page";
 
-const PAGE = "/shop/board";
-const PAGE_FILE = "board/page.ts";
 const OP_TIMEOUT = 60_000;
 const NEW_CARD = { name: "added", type: "KpiCard", config: { title: "Added" } };
 
@@ -43,19 +35,7 @@ async function blockNames(): Promise<string[]> {
 describe("the index of a block added to a page counts the blocks the page structure lists: counting a helper static puts the block one place early, and an index below zero reaches the class editor, which throws", () => {
   before(async function () {
     this.timeout(120_000);
-    app = createFixture();
-    expectOk(
-      await CreateCategory({ name: "shop", displayName: "Shop" }),
-      "CreateCategory",
-    );
-    expectOk(
-      await CreatePage({
-        name: "board",
-        displayName: "Board",
-        category: "pages.shop",
-      }),
-      "CreatePage",
-    );
+    app = await createBoardFixture();
     page = `import { KpiCard } from "@antelopejs/interface-dms/base";\n${app
       .read(PAGE_FILE)
       .replace(/\) \{\}\s*$/, STATICS)}`;

@@ -93,6 +93,88 @@ function portOf(server: net.Server): number {
   return TcpAddress.parse(server.address()).port;
 }
 
+export interface TcpRecorder {
+  port: number;
+  received: () => string;
+  connections: () => number;
+  open: () => number;
+  close: () => Promise<void>;
+}
+
+/** A local TCP server that tracks open sockets, connection count and every byte received. */
+export function tcpRecorder(
+  serve?: (
+    socket: net.Socket,
+    record: (chunk: Buffer | string) => void,
+  ) => void,
+): Promise<TcpRecorder> {
+  const chunks: Buffer[] = [];
+  const sockets = new Set<net.Socket>();
+  let opened = 0;
+  const record = (chunk: Buffer | string) => {
+    chunks.push(Buffer.from(chunk));
+  };
+  const server = net.createServer((socket) => {
+    opened += 1;
+    sockets.add(socket);
+    socket.on("close", () => sockets.delete(socket));
+    socket.on("error", () => undefined);
+    if (serve) {
+      serve(socket, record);
+    } else {
+      socket.on("data", record);
+    }
+  });
+  return new Promise((resolve) => {
+    server.listen(0, "127.0.0.1", () => {
+      resolve({
+        port: portOf(server),
+        received: () => Buffer.concat(chunks).toString("latin1"),
+        connections: () => opened,
+        open: () => sockets.size,
+        close: () =>
+          new Promise((closed) => {
+            for (const socket of sockets) {
+              socket.destroy();
+            }
+            server.close(() => closed());
+          }),
+      });
+    });
+  });
+}
+
+export function mysqlPacket(sequence: number, payloadHex: string): Buffer {
+  const body = Buffer.from(payloadHex, "hex");
+  const head = Buffer.alloc(4);
+  head.writeUIntLE(body.length, 0, 3);
+  head[3] = sequence;
+  return Buffer.concat([head, body]);
+}
+
+/** A MySQL greeting for mysql_native_password, so the client answers with its handshake and user. */
+export function mysqlGreeting(): Buffer {
+  return mysqlPacket(
+    0,
+    [
+      "0a",
+      Buffer.from("8.4.0\0").toString("hex"),
+      "01000000",
+      "4141414141414141",
+      "00",
+      "0fa2",
+      "ff",
+      "0200",
+      "0800",
+      "15",
+      "00".repeat(10),
+      "414141414141414141414141",
+      "00",
+      Buffer.from("mysql_native_password\0").toString("hex"),
+    ].join(""),
+  );
+}
+
 /** A local port nothing listens on. */
 export async function closedPort(): Promise<number> {
   const server = net.createServer();

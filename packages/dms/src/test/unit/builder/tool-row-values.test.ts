@@ -2,18 +2,17 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect } from "chai";
 import { mockupTool, run } from "../../helpers/mockup-mcp";
-import { projectFile } from "./helpers/project-files";
+import { fileText } from "./helpers/file-text";
 import { MODULE, OP_TIMEOUT } from "./mapped-database";
 import {
   CONNECTION,
   ORDERS,
   PageSchema,
   createOpsCategory,
-  valueFree,
-  mapOrders,
-  writtenWithRowValues,
-  connectDatabase,
   fixture,
+  valueFree,
+  mapOrdersWithRowValues,
+  connectDatabase,
 } from "./helpers/mapped-orders";
 
 describe("[unit] the tools that read a connected database answer its shape, never a value of a row, such as a profile's range, category values or months, a proposal's badge items or currency, or a written file's diff, and write none into the module they map", function () {
@@ -79,8 +78,7 @@ describe("[unit] the builder tools over a module mapped before references hide t
   connectDatabase();
 
   it("reads the code back with the values it holds from rows hidden, and keeps them on an edit", async () => {
-    const orders = await mapOrders();
-    await writtenWithRowValues(orders);
+    const orders = await mapOrdersWithRowValues();
     const fields = await valueFree("builder_resource_structure", {
       ref: orders.ref,
     });
@@ -126,11 +124,7 @@ describe("[unit] the builder tools over a module mapped before references hide t
       replace: true,
     });
     expect(slashed.isError).to.equal(true);
-    const code = [...orders.files, pageFile]
-      .map((file) =>
-        projectFile(fixture().root, path.relative(fixture().root, file)),
-      )
-      .join("\n");
+    const code = [...orders.files, pageFile].map(fileText).join("\n");
     expect(code).to.include("State");
     expect(code).to.include("Placed orders");
     expect(code).to.include("groupByField");
@@ -140,8 +134,7 @@ describe("[unit] the builder tools over a module mapped before references hide t
   });
 
   it("keeps the values hidden on a mapped page moved into another category", async () => {
-    const orders = await mapOrders();
-    await writtenWithRowValues(orders);
+    const orders = await mapOrdersWithRowValues();
     await createOpsCategory(MODULE);
     const moved = await valueFree("builder_configure_page", {
       pageRef: orders.page,

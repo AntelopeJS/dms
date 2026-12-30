@@ -1,33 +1,22 @@
 import { expect } from "chai";
-import type {
-  BuilderError,
-  DesignUpdate,
-  OpResult,
-} from "@antelopejs/interface-dms-builder";
 import { GetDesign, UpdateDesign } from "../../../implementations/dms-builder";
 import { expectOk } from "./harness";
 import {
   createDesignFixture,
   designFileNames,
+  designUpdate as update,
   destroyDesignFixture,
   OP_TIMEOUT,
   readDesignFile,
   writeDesignFile,
 } from "./helpers/design-harness";
+import { errorOf } from "./helpers/refusal";
 
 const CLAY = {
   colorSpace: "srgb",
   components: [180 / 255, 95 / 255, 60 / 255],
   hex: "#b45f3c",
 };
-
-function update(change: Omit<DesignUpdate, "action">): DesignUpdate {
-  return { action: "Tune the design system", ...change };
-}
-
-function errorOf<T>(result: OpResult<T>): BuilderError | undefined {
-  return result.ok ? undefined : result.error;
-}
 
 describe("a design/ laid out by hand", function () {
   this.timeout(OP_TIMEOUT);

@@ -1,20 +1,12 @@
 import { expect } from "chai";
 import {
   AddBlock,
-  CreateCategory,
-  CreatePage,
   GetPageStructure,
   SetPageBlocks,
 } from "../../../implementations/dms-builder";
-import {
-  createFixture,
-  destroyFixture,
-  expectOk,
-  type Fixture,
-} from "./harness";
+import { destroyFixture, expectOk, type Fixture } from "./harness";
+import { createBoardFixture, PAGE, PAGE_FILE } from "./helpers/board-page";
 
-const PAGE = "/shop/board";
-const PAGE_FILE = "board/page.ts";
 const TOTALS = 'export class Totals {\n  static readonly currency = "EUR";\n}';
 
 let app: Fixture;
@@ -23,19 +15,7 @@ describe("a page class without a name, after another class of its file (fails on
   this.timeout(60_000);
 
   before(async () => {
-    app = createFixture();
-    expectOk(
-      await CreateCategory({ name: "shop", displayName: "Shop" }),
-      "CreateCategory",
-    );
-    expectOk(
-      await CreatePage({
-        name: "board",
-        displayName: "Board",
-        category: "pages.shop",
-      }),
-      "CreatePage",
-    );
+    app = await createBoardFixture();
     expectOk(
       await AddBlock({
         page: PAGE,

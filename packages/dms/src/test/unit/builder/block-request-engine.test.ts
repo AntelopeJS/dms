@@ -25,6 +25,7 @@ import {
   refusedPointers,
   writeShop,
 } from "./helpers/block-requests";
+import { invalidConfigIssues } from "./helpers/refusal";
 
 /** A KpiCard loading `fetchUrl`, added by the engine as hand-written code would hold it. */
 async function kpi(parent: string | undefined, name: string, fetchUrl: string) {
@@ -273,11 +274,7 @@ function configureCases(): void {
 
 /** The pointers of an engine refusal, failing when the operation was not refused. */
 function enginePointers(answer: OpResult<unknown>): string[] {
-  expect(answer.ok, JSON.stringify(answer)).to.equal(false);
-  if (answer.ok || answer.error.code !== "invalid_config") {
-    expect.fail(JSON.stringify(answer));
-  }
-  return answer.error.issues.map(({ pointer }) => pointer);
+  return invalidConfigIssues(answer).map(({ pointer }) => pointer);
 }
 
 /** The engine's own entry points, called for an agent without the MCP tools in front. */

@@ -5,14 +5,13 @@ import { expect } from "chai";
 import { UpdateDesign } from "../../../implementations/dms-builder";
 import { expectOk } from "./harness";
 import {
-  createDesignFixture,
   designFileNames,
-  destroyDesignFixture,
+  INTER_FILES,
   layerPath,
-  OP_TIMEOUT,
   readDesignFile,
   readLayerFile,
   registerProjectLayer,
+  useDesignFixture,
   writeDesignFile,
   writeLayerFile,
 } from "./helpers/design-harness";
@@ -33,14 +32,6 @@ const ASSISTANT_DARK = `--dms-assistant-halo: 0 0 0 8px color-mix(in srgb, var(-
   --dms-assistant-tint: color-mix(in srgb, var(--ui-color-ROLE-400) 12%, transparent);
   --dms-assistant-line: color-mix(in srgb, var(--ui-color-ROLE-400) 40%, transparent);`;
 
-const INTER_FILES = [
-  "inter-5.3.0-latin-ext-wght-italic.woff2",
-  "inter-5.3.0-latin-ext-wght-normal.woff2",
-  "inter-5.3.0-latin-wght-italic.woff2",
-  "inter-5.3.0-latin-wght-normal.woff2",
-  "inter-5.3.0-OFL.txt",
-];
-
 function interFace(file: string): string {
   return `@font-face {
   font-family: "Inter";
@@ -53,10 +44,7 @@ function interFace(file: string): string {
 }
 
 describe("migrating a theme layer: what stays", function () {
-  this.timeout(OP_TIMEOUT);
-
-  beforeEach(() => createDesignFixture());
-  afterEach(() => destroyDesignFixture());
+  useDesignFixture(this);
 
   it("keeps a variable also declared outside a root rule, which would win where it lost before", async () => {
     const report = await migrate(
@@ -143,10 +131,7 @@ export default defineDmsAppConfig({
 });
 
 describe("migrating a theme layer: what moves", function () {
-  this.timeout(OP_TIMEOUT);
-
-  beforeEach(() => createDesignFixture());
-  afterEach(() => destroyDesignFixture());
+  useDesignFixture(this);
 
   it("drops a light-only copy of the assistant formulas for the role the input role follows already", async () => {
     const report = await migrate(
@@ -197,10 +182,7 @@ describe("migrating a theme layer: what moves", function () {
 });
 
 describe("migrating a theme layer: fonts and an existing design", function () {
-  this.timeout(OP_TIMEOUT);
-
-  beforeEach(() => createDesignFixture());
-  afterEach(() => destroyDesignFixture());
+  useDesignFixture(this);
 
   it("copies the files of a hosted font a moved token names first into design/fonts, and leaves its faces' rules out", async () => {
     const files = Object.fromEntries(
@@ -215,7 +197,7 @@ describe("migrating a theme layer: fonts and an existing design", function () {
         .join("\n")}\n:root {\n  --font-sans: "Inter", sans-serif;\n}\n`,
       files,
     );
-    expect(designFileNames("fonts")).to.deep.equal([...INTER_FILES].sort());
+    expect(designFileNames("fonts")).to.deep.equal(INTER_FILES);
     expect(fs.existsSync(layerPath(STYLESHEET))).to.equal(false);
     expect(
       report.kept.filter(({ what }) => what === "font file"),
@@ -282,10 +264,7 @@ describe("migrating a theme layer: fonts and an existing design", function () {
 });
 
 describe("migrating a theme layer: values the design cannot hold", function () {
-  this.timeout(OP_TIMEOUT);
-
-  beforeEach(() => createDesignFixture());
-  afterEach(() => destroyDesignFixture());
+  useDesignFixture(this);
 
   it("keeps a color whose channels CSS does not read, a length in an rgb() or a saturation in px", async () => {
     const report = await migrate(
@@ -320,10 +299,7 @@ describe("migrating a theme layer: values the design cannot hold", function () {
 });
 
 describe("migrating a theme layer over a design that does not parse", function () {
-  this.timeout(OP_TIMEOUT);
-
-  beforeEach(() => createDesignFixture());
-  afterEach(() => destroyDesignFixture());
+  useDesignFixture(this);
 
   it("refuses with the design's problems and leaves the layer as it was", async () => {
     const stylesheet = ":root {\n  --color-brand-500: #10b981;\n}\n";
@@ -344,10 +320,7 @@ describe("migrating a theme layer over a design that does not parse", function (
 });
 
 describe("migrating a theme layer: files outside the layer", function () {
-  this.timeout(OP_TIMEOUT);
-
-  beforeEach(() => createDesignFixture());
-  afterEach(() => destroyDesignFixture());
+  useDesignFixture(this);
 
   const PALETTE = ":root {\n  --color-brand-500: #10b981;\n}\n";
 

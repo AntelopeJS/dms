@@ -1,9 +1,5 @@
 import { expect } from "chai";
-import {
-  AddBlock,
-  CreateCategory,
-  CreatePage,
-} from "../../../implementations/dms-builder";
+import { AddBlock } from "../../../implementations/dms-builder";
 import {
   commit,
   isError,
@@ -11,15 +7,9 @@ import {
   contentVersion,
   Transaction,
 } from "../../../implementations/dms-builder/engine";
-import {
-  createFixture,
-  destroyFixture,
-  expectOk,
-  type Fixture,
-} from "./harness";
+import { destroyFixture, expectOk, type Fixture } from "./harness";
+import { createBoardFixture, PAGE, PAGE_FILE } from "./helpers/board-page";
 
-const PAGE = "/shop/board";
-const PAGE_FILE = "board/page.ts";
 const OP_TIMEOUT = 60_000;
 
 let app: Fixture;
@@ -45,19 +35,7 @@ function openTransaction() {
 describe("an outside save from the developer's editor between a builder write's read and its flush: the write refuses as `stale` and leaves it on disk (fails on a flush that does not compare)", () => {
   before(async function () {
     this.timeout(120_000);
-    app = createFixture();
-    expectOk(
-      await CreateCategory({ name: "shop", displayName: "Shop" }),
-      "CreateCategory",
-    );
-    expectOk(
-      await CreatePage({
-        name: "board",
-        displayName: "Board",
-        category: "pages.shop",
-      }),
-      "CreatePage",
-    );
+    app = await createBoardFixture();
   });
 
   after(() => destroyFixture());

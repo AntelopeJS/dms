@@ -1,5 +1,3 @@
-import fs from "node:fs";
-import path from "node:path";
 import { expect } from "chai";
 import {
   AddBlock,
@@ -14,6 +12,7 @@ import {
   expectOk,
   type Fixture,
 } from "./harness";
+import { writeHandPage } from "./helpers/board-page";
 
 const OP_TIMEOUT = 60_000;
 
@@ -63,9 +62,7 @@ describe("a page whose id is a constant: listed under it, and one the builder ca
   before(function () {
     this.timeout(120_000);
     app = createFixture();
-    fs.mkdirSync(path.join(app.root, "src", "board"));
-    app.write("board/page.ts", SOURCE);
-    app.write("index.ts", 'import "./board/page";\n\nexport {};\n');
+    writeHandPage(app, "board", SOURCE);
   });
 
   after(() => destroyFixture());
