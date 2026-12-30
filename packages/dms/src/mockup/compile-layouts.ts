@@ -12,8 +12,7 @@ import {
   LAYOUT_ASIDE_DEFAULT_WIDTH,
   LAYOUT_REGION_DEFAULT_HEIGHTS,
 } from "./model";
-import type { SketchScope } from "./sketch";
-import { drawSketch } from "./sketch-draw";
+import { drawSketch, type SketchScope } from "./sketch";
 
 /** The custom layouts of a spec as the viewer draws them, by id. */
 export type CustomLayouts = ReadonlyMap<string, MockupCustomLayoutState>;

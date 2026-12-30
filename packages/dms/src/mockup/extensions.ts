@@ -43,14 +43,6 @@ type ExtensionOrdered = Pick<
   "id" | "before" | "after" | "order"
 >;
 
-/** The pages that extend one target, in the order their blocks are drawn: around the target's own blocks, as `.before` and `.after` anchor them, or after them. */
-export interface ExtensionGroups<Page extends ExtensionOrdered> {
-  before: Page[];
-  after: Page[];
-  /** The pages with no anchor, appended after the target's own blocks. */
-  end: Page[];
-}
-
 function byPlacement(left: ExtensionOrdered, right: ExtensionOrdered): number {
   const order = (left.order ?? 0) - (right.order ?? 0);
   if (order !== 0) return order;
@@ -58,30 +50,10 @@ function byPlacement(left: ExtensionOrdered, right: ExtensionOrdered): number {
   return left.id < right.id ? -1 : 1;
 }
 
-/**
- * Sorts the pages that extend one target, given in spec order, into the
- * groups a `RegisterPageExtension` class lands in: those with a `before`
- * anchor, those with an `after` anchor and those with none. Within a group,
- * the lower `order` goes first (a missing one is 0), then the lower page id,
- * then the earlier in the spec.
- */
-export function extensionOrder<Page extends ExtensionOrdered>(
-  pages: readonly Page[],
-): ExtensionGroups<Page> {
-  const sorted = (members: Page[]): Page[] => members.toSorted(byPlacement);
-  return {
-    before: sorted(pages.filter((page) => page.before !== undefined)),
-    after: sorted(
-      pages.filter(
-        (page) => page.before === undefined && page.after !== undefined,
-      ),
-    ),
-    end: sorted(
-      pages.filter(
-        (page) => page.before === undefined && page.after === undefined,
-      ),
-    ),
-  };
+function groupRank(page: ExtensionOrdered): number {
+  if (page.before !== undefined) return 0;
+  if (page.after !== undefined) return 1;
+  return 2;
 }
 
 /** What a target page's blocks are drawn from: the keys of its own blocks, in order, and the children of each. */
@@ -154,9 +126,9 @@ interface Spot<Page extends ExtensionOrdered> {
  * extension injected into the target: a page whose anchor the target declares
  * no block for goes after the last block too, and is listed in `unknown`. The
  * pages sit next to their anchor, inside whatever other modules inject at the
- * same place; among themselves they go by {@link extensionOrder}'s tie-break. A
- * target the project does not register draws the extending pages alone, before
- * group, after group, then the rest.
+ * same place; among themselves they go by `order` (missing as 0), then page id,
+ * then spec order. A target the project does not register draws the extending
+ * pages alone, before group, after group, then the rest.
  */
 export function planExtensions<Page extends ExtensionOrdered>(
   target: ExtensionTarget | undefined,
@@ -167,9 +139,13 @@ export function planExtensions<Page extends ExtensionOrdered>(
     page,
   });
   if (!target) {
-    const { before, after, end } = extensionOrder(pages);
     return {
-      slots: [...before, ...after, ...end].map(pageSlot),
+      slots: pages
+        .toSorted(
+          (left, right) =>
+            groupRank(left) - groupRank(right) || byPlacement(left, right),
+        )
+        .map(pageSlot),
       unknown: [],
     };
   }

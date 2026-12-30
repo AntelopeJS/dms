@@ -9,12 +9,12 @@ import {
   type RequestContext,
 } from "@antelopejs/interface-api";
 import { z } from "zod";
-import { anchorPointer, locateBlock } from "./anchor";
+import { anchorSite, locateBlock } from "./anchor";
+import { pointerSchema } from "./annotations";
 import { parseSpec } from "./parse-spec";
 import { MOCKUP_API } from "./fixtures";
-import { parseMockupName } from "./model";
 import { MockupOwnerController } from "./owner-controller";
-import { HTTP_BAD_REQUEST, HTTP_CONFLICT, notFound } from "./refusals";
+import { HTTP_CONFLICT, nameOf, notFound, readBody } from "./refusals";
 import type { PresenceBoard } from "./presence-board";
 import {
   type Acquisition,
@@ -33,17 +33,12 @@ import {
 } from "./source";
 
 const HTTP_FORBIDDEN = 403;
-const MAX_POINTER = 2048;
 
 const lockBodySchema = z
   .object({
     viewer: viewerIdSchema,
     /** The spec JSON pointer of the node the viewer is about to edit; none renews the lock the viewer holds, wherever its block is. */
-    path: z
-      .string()
-      .max(MAX_POINTER)
-      .regex(/^(?:\/[^/]*)*$/)
-      .optional(),
+    path: pointerSchema.optional(),
     /** The digest of the spec the viewer read the block's pointer in: a take needs it, so that a write landed meanwhile cannot move the pointer to another block. */
     digest: z.string().optional(),
   })
@@ -142,15 +137,8 @@ export function registerPresenceRoutes(
       @JSONBody() body: unknown,
     ): Promise<LockAnswer> {
       const owner = await this.owner();
-      const name = parseMockupName(rawName);
-      if (!name) throw notFound("mockup");
-      const parsed = lockBodySchema.safeParse(body);
-      if (!parsed.success) {
-        throw new HTTPResult(HTTP_BAD_REQUEST, {
-          message: parsed.error.message,
-        });
-      }
-      const { viewer, path, digest } = parsed.data;
+      const name = nameOf(rawName);
+      const { viewer, path, digest } = readBody(lockBodySchema, body);
       if (!board.viewerOf(name, viewer, owner.userId)) throw notOnMockup();
       if (path === undefined) {
         const renewal = board.renew(name, { id: viewer, userId: owner.userId });
@@ -174,7 +162,7 @@ export function registerPresenceRoutes(
           if (current !== digest) return { kind: "stale", digest: current };
           const read = parseSpec(text);
           if (!read.ok) return { kind: "spec_invalid", errors: read.issues };
-          const anchored = anchorPointer(read.spec, path);
+          const anchored = anchorSite(read.spec, { path });
           if (!anchored) return { kind: "no_node" };
           if (locateBlock(read.spec, anchored.anchor)?.path !== path) {
             return { kind: "ambiguous" };
@@ -208,8 +196,7 @@ export function registerPresenceRoutes(
       @Context() context: RequestContext,
     ): Promise<ReleaseAnswer> {
       const owner = await this.owner();
-      const name = parseMockupName(rawName);
-      if (!name) throw notFound("mockup");
+      const name = nameOf(rawName);
       const viewer: ViewerId | undefined = parseViewerId(
         context.url.searchParams.get("viewer"),
       );

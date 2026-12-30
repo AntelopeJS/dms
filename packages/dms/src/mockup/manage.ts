@@ -1,13 +1,5 @@
 import { randomBytes } from "node:crypto";
-import {
-  cp,
-  lstat,
-  realpath,
-  rename,
-  rm,
-  stat,
-  writeFile,
-} from "node:fs/promises";
+import { cp, lstat, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { serialized } from "./annotations-file";
 import { removeHistory, renameHistory } from "./history";
 import { join } from "node:path";
@@ -16,7 +8,6 @@ import {
   BUILD_FILE,
   EXPORT_PDF_FILE,
   isNothingThere,
-  MISSING_FILE,
   mockupDirectory,
   parseFsError,
   SPEC_FILE,
@@ -56,21 +47,7 @@ export interface MockupNamed {
 
 async function exists(path: string): Promise<boolean> {
   try {
-    await stat(path);
-    return true;
-  } catch (error) {
-    if (parseFsError(error).code === MISSING_FILE) return false;
-    throw error;
-  }
-}
-
-/** Whether the folder of `name` holds a `spec.json` entry of any kind, read or not. */
-async function hasSpecEntry(
-  mockupsDir: string,
-  name: MockupName,
-): Promise<boolean> {
-  try {
-    await lstat(join(mockupDirectory(mockupsDir, name), SPEC_FILE));
+    await lstat(path);
     return true;
   } catch (error) {
     if (isNothingThere(parseFsError(error))) return false;
@@ -142,7 +119,9 @@ export function deleteMockup(
   name: MockupName,
 ): Promise<ManageResult> {
   return withSpecLock(mockupsDir, name, async () => {
-    if (!(await hasSpecEntry(mockupsDir, name))) return { kind: "no_mockup" };
+    if (!(await exists(join(mockupDirectory(mockupsDir, name), SPEC_FILE)))) {
+      return { kind: "no_mockup" };
+    }
     await rm(mockupDirectory(mockupsDir, name), {
       recursive: true,
       force: true,

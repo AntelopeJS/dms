@@ -1,23 +1,17 @@
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { expect } from "chai";
 import { z } from "zod";
 import {
   COALESCE_WINDOW_MS,
-  type MockupName,
   type MockupWriteGroup,
-  mockupNameSchema,
   mockupWriteGroupSchema,
   readVersions,
   recordVersion,
 } from "../../../mockup";
+import { at, DESK, useProject } from "../../helpers/mockup-history";
 
 const pageIdsSchema = z.object({
   pages: z.array(z.object({ id: z.string() })),
 });
-const DESK: MockupName = mockupNameSchema.parse("desk");
-const START = Date.parse("2026-01-01T10:00:00.000Z");
 const FIX_DELAY_MS = 90_000;
 const LONG_REPLY_MS = 5 * 60_000;
 
@@ -36,18 +30,8 @@ function group(raw: string): MockupWriteGroup {
   return mockupWriteGroupSchema.parse(raw);
 }
 
-function at(offsetMs: number): Date {
-  return new Date(START + offsetMs);
-}
-
 describe("[unit] mockup history: write groups", () => {
-  let root = "";
-  const mockups = () => join(root, "mockups");
-  beforeEach(async () => {
-    root = await mkdtemp(join(tmpdir(), "dms-mockup-write-groups-"));
-    await mkdir(join(mockups(), "desk"), { recursive: true });
-  });
-  afterEach(() => rm(root, { recursive: true, force: true }));
+  const mockups = useProject();
 
   const seqs = async () =>
     (await readVersions(mockups(), DESK)).map(({ seq, by }) => [seq, by]);

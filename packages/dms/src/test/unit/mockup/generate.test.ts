@@ -1,4 +1,3 @@
-import Ajv2020 from "ajv/dist/2020";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
@@ -13,7 +12,7 @@ import {
   MOCKUP_API as BASE,
   serveMockupRoutes,
 } from "../../helpers/mockup-routes";
-import { MOCKUP_SPEC_SCHEMA } from "../../helpers/mockup-spec-schema";
+import { validateMockupSpec as validate } from "../../helpers/mockup-spec-schema";
 
 const DEMO = mockupNameSchema.parse("demo");
 
@@ -407,10 +406,6 @@ describe("[unit] mockup $generate fixtures: where a fixture is read", () => {
 });
 
 describe("[unit] mockup $generate fixtures: JSON Schema", () => {
-  const validate = new Ajv2020({ validateFormats: false }).compile(
-    MOCKUP_SPEC_SCHEMA,
-  );
-
   function check(fixtures: JsonObject): boolean {
     return validate({
       version: 1,

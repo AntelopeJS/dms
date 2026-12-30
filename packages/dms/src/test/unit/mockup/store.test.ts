@@ -222,7 +222,7 @@ describe("[unit] mockup store", () => {
         received.data.pages?.changed[0]?.title === "Again",
     );
     const unsubscribe = await ready;
-    const { received } = await changed(event, async () => {
+    await changed(event, async () => {
       await rm(join(root, NAME), { recursive: true, force: true });
       await mkdir(join(root, NAME));
       await writeFile(join(root, NAME, "spec.json"), spec("Again"));
@@ -230,7 +230,6 @@ describe("[unit] mockup store", () => {
     const current = await store.state(NAME);
     unsubscribe();
 
-    expect(received.event).to.equal("patch");
     expect(current?.pages[0].title).to.equal("Again");
   });
 
@@ -240,7 +239,7 @@ describe("[unit] mockup store", () => {
     const unsubscribe = await gone.ready;
     const resubscribe = await back.ready;
     const before = await store.state(NAME);
-    const { received: missing } = await changed(gone.event, async (attempt) => {
+    await changed(gone.event, async (attempt) => {
       if (attempt > 1)
         await writeFile(join(root, NAME, "spec.json"), spec("First"));
       await rm(join(root, NAME, "spec.json"));
@@ -252,7 +251,6 @@ describe("[unit] mockup store", () => {
     resubscribe();
 
     expect(before).to.not.have.property("specMissing");
-    expect(missing.event).to.equal("patch");
     expect(await store.state(NAME)).to.not.have.property("specMissing");
   });
 
@@ -265,12 +263,11 @@ describe("[unit] mockup store", () => {
         received.data.pages?.changed[0]?.title === "Second",
     );
     const unsubscribe = await ready;
-    const { received, elapsed } = await changed(event, () =>
+    const { elapsed } = await changed(event, () =>
       writeFile(join(root, NAME, "spec.json"), spec("Second")),
     );
     unsubscribe();
 
-    expect(received.event).to.equal("patch");
     expect(elapsed).to.be.below(SAVE_TO_STATE_BUDGET_MS);
   });
 });

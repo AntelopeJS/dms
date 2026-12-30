@@ -1,7 +1,4 @@
-import type {
-  CategorySummary,
-  PageStructure,
-} from "@antelopejs/interface-dms-builder";
+import type { PageStructure } from "@antelopejs/interface-dms-builder";
 import { expect } from "chai";
 import {
   type JsonObject,
@@ -10,44 +7,13 @@ import {
   specSchema,
   withBuiltPages,
 } from "../../../mockup";
-import {
-  type BlockDraft,
-  stubPages,
-  structureOf,
-} from "../../helpers/live-page";
-
-const KPI: BlockDraft[] = [
-  {
-    name: "revenue",
-    type: "KpiCard",
-    config: { title: "Revenue", fetchUrl: "/api/books/revenue" },
-  },
-];
-
-const CATEGORIES: CategorySummary[] = [
-  { ref: "pages", displayName: "$menu.section.pages", section: true },
-  { ref: "sales", displayName: "Sales", section: true },
-];
-
-/** A built page of the app with id `id`, filed in `section` at `order` of its category. */
-function built(
-  ref: string,
-  id: string,
-  section: string,
-  order: number,
-): PageStructure {
-  const structure = structureOf(ref, KPI);
-  return {
-    ...structure,
-    page: { ...structure.page, id, category: section, section, order },
-  };
-}
+import { builtPage, CATEGORIES, stubPages } from "../../helpers/live-page";
 
 /** The project's pages, listed out of the menu's order, its Home away from `/`. */
 const APP: PageStructure[] = [
-  built("/orders", "orders", "sales", 1),
-  built("/reports", "reports", "pages", 1),
-  built("/home", "home", "pages", 0),
+  builtPage("/orders", "sales", 1, { id: "orders" }),
+  builtPage("/reports", "pages", 1, { id: "reports" }),
+  builtPage("/home", "pages", 0, { id: "home" }),
 ];
 
 const NAME = mockupNameSchema.parse("clients");

@@ -84,10 +84,13 @@ describe("[unit] mockup tables: inline edit and footer", () => {
     });
 
     expect(compiled.issues).to.deep.equal([]);
-    expect(compiled.warnings.map(({ path }) => path)).to.not.include.members([
+    const warningPaths = compiled.warnings.map(({ path }) => path);
+    expect(warningPaths).to.not.include(
       "/pages/0/tree/0/options/footer/summary",
+    );
+    expect(warningPaths).to.not.include(
       "/pages/0/tree/0/options/footer/legend",
-    ]);
+    );
     expect(tableOf(compiled).footer).to.deep.equal({
       countLabel: "{count} orders",
       legend: "status",

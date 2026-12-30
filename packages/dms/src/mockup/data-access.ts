@@ -10,12 +10,12 @@ import {
 import {
   type Json,
   type JsonObject,
-  jsonObjectSchema,
   jsonPointer,
   type MockupData,
   type MockupIssue,
   type MockupNode,
   type MockupSpec,
+  specValueAt,
 } from "./model";
 import { userText } from "./warning-text";
 
@@ -107,20 +107,6 @@ const WRITING_OPTIONS: readonly WritingOption[] = [
   },
 ];
 
-/** The value at `at` under `options`, when every step on the way is an object holding the next key. */
-function valueAt(
-  options: JsonObject | undefined,
-  at: readonly string[],
-): Json | undefined {
-  let value: Json | undefined = options;
-  for (const key of at) {
-    const object = jsonObjectSchema.safeParse(value);
-    if (!object.success || !Object.hasOwn(object.data, key)) return undefined;
-    value = object.data[key];
-  }
-  return value;
-}
-
 /** An option as a message names it: its path, and its value when it is a word, as `mode "edit"`. */
 function optionText(at: readonly string[], value: Json | undefined): string {
   const word = z.string().safeParse(value);
@@ -139,7 +125,9 @@ function writingNow(node: MockupNode): WritingNow[] {
   const drawn = blockTypeOf(node);
   return WRITING_OPTIONS.filter(({ type }) => drawn === type).flatMap(
     ({ at, writes, fix }) => {
-      const value = valueAt(node.options, at);
+      const value = node.options
+        ? specValueAt(node.options, jsonPointer(at))
+        : undefined;
       return writes(value) ? [{ at, value, fix }] : [];
     },
   );

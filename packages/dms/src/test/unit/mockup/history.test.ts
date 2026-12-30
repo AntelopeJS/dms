@@ -214,47 +214,6 @@ describe("[unit] mockup history: coalescing", () => {
     expect(await readVersions(mockups, DESK)).to.have.length(2);
   });
 
-  it("never folds writes by different authors", async () => {
-    await recordVersion(mockups, DESK, specOf(page("a", "A")), {
-      by: "ai",
-      at: at(0),
-    });
-    await recordVersion(mockups, DESK, specOf(page("b", "B")), {
-      by: "you",
-      at: at(1000),
-    });
-
-    expect(await readVersions(mockups, DESK)).to.have.length(2);
-  });
-
-  it("never folds into a sealed version", async () => {
-    await recordVersion(mockups, DESK, specOf(page("a", "A")), {
-      by: "you",
-      sealed: true,
-      at: at(0),
-    });
-    await recordVersion(mockups, DESK, specOf(page("b", "B")), {
-      by: "you",
-      at: at(1000),
-    });
-
-    expect(await readVersions(mockups, DESK)).to.have.length(2);
-  });
-
-  it("never folds a sealed write into the version before it", async () => {
-    await recordVersion(mockups, DESK, specOf(page("a", "A")), {
-      by: "you",
-      at: at(0),
-    });
-    await recordVersion(mockups, DESK, specOf(page("b", "B")), {
-      by: "you",
-      sealed: true,
-      at: at(1000),
-    });
-
-    expect(await readVersions(mockups, DESK)).to.have.length(2);
-  });
-
   it("coalesces writes through writeSpec on the clock of the day", async () => {
     mock.timers.enable({ apis: ["Date"], now: START });
     await writeSpec(mockups, DESK, specOf(page("a", "A")), { by: "ai" });

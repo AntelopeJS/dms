@@ -1,4 +1,3 @@
-import Ajv2020 from "ajv/dist/2020";
 import { expect } from "chai";
 import {
   compileSpec,
@@ -6,13 +5,9 @@ import {
   mockupNameSchema,
 } from "../../../mockup";
 import { parsed, refused as issuesOf } from "../../helpers/mockup-issues";
-import { MOCKUP_SPEC_SCHEMA } from "../../helpers/mockup-spec-schema";
+import { validateMockupSpec as validate } from "../../helpers/mockup-spec-schema";
 
 const NAME = mockupNameSchema.parse("kiosk");
-
-const validate = new Ajv2020({ validateFormats: false }).compile(
-  MOCKUP_SPEC_SCHEMA,
-);
 
 const KIOSK: JsonObject = {
   id: "kiosk",

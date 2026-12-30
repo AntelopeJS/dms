@@ -1,30 +1,14 @@
 import { expect } from "chai";
 import { z } from "zod";
+import { compileSpec, mockupNameSchema, parseSpec } from "../../../mockup";
 import {
-  compileSpec,
-  type ConvertedPage,
-  convertPage,
-  mockupNameSchema,
-  openOracle,
-  parseSpec,
-} from "../../../mockup";
-import {
-  BOOK_RESOURCE,
   type BlockDraft,
-  structureOf,
+  convertBooks as convert,
 } from "../../helpers/live-page";
 
 const NAME = mockupNameSchema.parse("books");
-const REF = "/books";
 const IN_CODE = "Defined by an expression in code; preserved unchanged on save";
 const CAPTION = "Set in code: edit it in code.";
-
-function convert(blocks: BlockDraft[]): ConvertedPage {
-  return convertPage(structureOf(REF, blocks), "books", {
-    oracle: openOracle(NAME, "books"),
-    resources: new Map([[BOOK_RESOURCE.ref, BOOK_RESOURCE]]),
-  });
-}
 
 function locked(
   name: string,

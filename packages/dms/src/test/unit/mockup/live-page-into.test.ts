@@ -15,53 +15,22 @@ import {
   specSchema,
 } from "../../../mockup";
 import {
-  type BlockDraft,
+  builtPage,
+  CATEGORIES as BASE_CATEGORIES,
   stubPages,
-  structureOf,
 } from "../../helpers/live-page";
 
-const BLOCKS: BlockDraft[] = [
-  {
-    name: "revenue",
-    type: "KpiCard",
-    config: { title: "Revenue", fetchUrl: "/api/books/revenue" },
-  },
-];
-
-const PAGES_SECTION: CategorySummary = {
-  ref: "pages",
-  displayName: "$menu.section.pages",
-  section: true,
-};
-const SALES: CategorySummary = {
-  ref: "sales",
-  displayName: "Sales",
-  icon: "i-ph-storefront",
-  section: true,
-};
+const [PAGES_SECTION, BASE_SALES] = BASE_CATEGORIES;
+const SALES: CategorySummary = { ...BASE_SALES, icon: "i-ph-storefront" };
 const CATEGORIES = [PAGES_SECTION, SALES];
-
-/** A live page of the app in `section`, sorted by `order` in its category. */
-function livePage(
-  ref: string,
-  section: string,
-  order: number,
-  version?: string,
-): PageStructure {
-  const structure = structureOf(ref, BLOCKS, version);
-  return {
-    ...structure,
-    page: { ...structure.page, category: section, section, order },
-  };
-}
 
 /** The app: Dashboard and Reports in Pages, Orders, Invoices and Refunds in Sales, in that order. */
 const APP = [
-  livePage("/dashboard", "pages", 1),
-  livePage("/reports", "pages", 2),
-  livePage("/orders", "sales", 1),
-  livePage("/invoices", "sales", 2),
-  livePage("/refunds", "sales", 3),
+  builtPage("/dashboard", "pages", 1),
+  builtPage("/reports", "pages", 2),
+  builtPage("/orders", "sales", 1),
+  builtPage("/invoices", "sales", 2),
+  builtPage("/refunds", "sales", 3),
 ];
 
 const MOCKUP = mockupNameSchema.parse("redesign");
@@ -203,7 +172,7 @@ describe("[unit] a live page converted into a mockup that holds it, or cannot ta
 
     const changed = APP.map((structure) =>
       structure.page.ref === "/orders"
-        ? livePage("/orders", "sales", 1, "fedcba9876543210")
+        ? { ...builtPage("/orders", "sales", 1), version: "fedcba9876543210" }
         : structure,
     );
     const replaced = await t.into("/orders", { replace: true }, changed);

@@ -46,13 +46,7 @@ function installedState(
 ): MockupInstalledModule | undefined {
   const context = {
     ...moduleContext({ catalog: CATALOG }),
-    runtime: running.map((id) => ({
-      id,
-      packageName: PACKAGE,
-      isPackageSource: true,
-      status: "active",
-      localPath: "/work/module",
-    })),
+    runtime: running.map((id) => runningModule(PACKAGE, id)),
     registry: readRegistrySnapshot(),
   };
   const [state] = moduleStates([ID], context);
@@ -62,6 +56,11 @@ function installedState(
 /** Registers, as the AntelopeJS modules `OWNER` and `OTHER`, what dms-saas registers and what a second module adds; answers how to undo it. */
 async function registerFakeModules(): Promise<Array<() => void>> {
   const undo: Array<() => void> = [];
+  async function register(page: ReturnType<typeof PageController>) {
+    const metadata = GetMetadata(page, PageMetadata);
+    await metadata.Register();
+    undo.push(() => metadata.Dispose());
+  }
   const gate = { id: ID, order: 0, gate: () => ({ allowed: true as const }) };
   const extension = {
     extensionName: "MreqMembersExtension",
@@ -86,14 +85,13 @@ async function registerFakeModules(): Promise<Array<() => void>> {
       [BILLING, "Billing"],
       [EXPORT, "Data export"],
     ]) {
-      const page = PageController(id, {
-        displayName: name,
-        icon: "i-ph-gear",
-        category: workspaceSettingsCategory,
-      });
-      const metadata = GetMetadata(page, PageMetadata);
-      await metadata.Register();
-      undo.push(() => metadata.Dispose());
+      await register(
+        PageController(id, {
+          displayName: name,
+          icon: "i-ph-gear",
+          category: workspaceSettingsCategory,
+        }),
+      );
     }
     const group = Category("mreg-group", {
       displayName: "Group",
@@ -106,57 +104,52 @@ async function registerFakeModules(): Promise<Array<() => void>> {
       hidden: true,
     });
     undo.push(() => pageInternal.RegisterCategory.unregister(hiddenGroup));
-    const hiddenSetting = PageController(HIDDEN_SETTING, {
-      displayName: "Hidden setting",
-      category: workspaceSettingsCategory,
-      hidden: true,
-    });
-    const hiddenSettingMetadata = GetMetadata(hiddenSetting, PageMetadata);
-    await hiddenSettingMetadata.Register();
-    undo.push(() => hiddenSettingMetadata.Dispose());
-    const hidden = PageController("mreg-hidden", {
-      displayName: "Hidden",
-      module: ID,
-      hidden: true,
-    });
-    const hiddenMetadata = GetMetadata(hidden, PageMetadata);
-    await hiddenMetadata.Register();
-    undo.push(() => hiddenMetadata.Dispose());
+    await register(
+      PageController(HIDDEN_SETTING, {
+        displayName: "Hidden setting",
+        category: workspaceSettingsCategory,
+        hidden: true,
+      }),
+    );
+    await register(
+      PageController("mreg-hidden", {
+        displayName: "Hidden",
+        module: ID,
+        hidden: true,
+      }),
+    );
     pageInternal.RegisterPageExtension.register(extension);
     undo.push(() => pageInternal.RegisterPageExtension.unregister(extension));
     RegisterTenantAccessGate(gate);
     undo.push(() => tenantAccess.RegisterTenantAccessGate.unregister(gate));
   });
   await RunWithModuleContext({ module: OTHER }, async () => {
-    const own = PageController("mreg-other-settings", {
-      displayName: "Not the module's",
-      category: workspaceSettingsCategory,
-    });
-    const ownMetadata = GetMetadata(own, PageMetadata);
-    await ownMetadata.Register();
-    undo.push(() => ownMetadata.Dispose());
-    const declared = PageController("mreg-workspaces", {
-      displayName: "Workspaces",
-      description: "Every workspace of the app.",
-      module: ID,
-    });
-    const declaredMetadata = GetMetadata(declared, PageMetadata);
-    await declaredMetadata.Register();
-    undo.push(() => declaredMetadata.Dispose());
+    await register(
+      PageController("mreg-other-settings", {
+        displayName: "Not the module's",
+        category: workspaceSettingsCategory,
+      }),
+    );
+    await register(
+      PageController("mreg-workspaces", {
+        displayName: "Workspaces",
+        description: "Every workspace of the app.",
+        module: ID,
+      }),
+    );
     const section = Category("mreg-section", {
       displayName: "Section",
       module: ID,
     });
     undo.push(() => pageInternal.RegisterCategory.unregister(section));
-    const filed = PageController("mreg-zeta", {
-      displayName: "Zeta",
-      module: ID,
-      category: section,
-      order: -1,
-    });
-    const filedMetadata = GetMetadata(filed, PageMetadata);
-    await filedMetadata.Register();
-    undo.push(() => filedMetadata.Dispose());
+    await register(
+      PageController("mreg-zeta", {
+        displayName: "Zeta",
+        module: ID,
+        category: section,
+        order: -1,
+      }),
+    );
   });
   return undo;
 }
@@ -277,18 +270,6 @@ describe("[unit] mockup modules read from the DMS registries", () => {
 
   it("names no tenancy for a module that owns no tenant access gate (fails when every installed module is multi-tenant)", () => {
     expect(installedState([OTHER])?.tenancy).to.equal(undefined);
-  });
-});
-
-describe("[unit] an installed module's menu read from the registries", () => {
-  let undo: Array<() => void> = [];
-
-  before(async () => {
-    undo = await registerFakeModules();
-  });
-
-  after(() => {
-    for (const restore of undo.reverse()) restore();
   });
 
   it("lists the pages in menu order, not full-id order, and the categories they sit under (fails when the pages stay in full-id order or the module's categories are not stated)", () => {

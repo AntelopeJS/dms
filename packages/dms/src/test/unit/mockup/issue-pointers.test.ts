@@ -1,49 +1,19 @@
 import { expect } from "chai";
-import {
-  compileSpec,
-  type Json,
-  type MockupIssue,
-  mockupNameSchema,
-  parseSpec,
-} from "../../../mockup";
+import { type Json, parseSpec } from "../../../mockup";
 import { agentText } from "../../helpers/mockup";
-
-const DEMO = mockupNameSchema.parse("demo");
-
-const ROWS = [{ _id: "o1", customer: "Acme", total: 120, supplier: "Bolt" }];
+import {
+  compiled,
+  rowActions as customAction,
+  spec,
+  table,
+} from "../../helpers/mockup-issues";
 
 const AT = "/pages/0/tree/0/options";
 
-function issuesOf(node: Json): MockupIssue[] {
-  const spec = {
-    version: 1,
-    pages: [
-      { id: "home", title: "Home", fixtures: { orders: ROWS }, tree: [node] },
-    ],
-  };
-  const read = parseSpec(JSON.stringify(spec));
-  if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return compileSpec(DEMO, read.spec).issues;
-}
-
-function table(options: Record<string, Json>): Json {
-  return {
-    type: "TableView",
-    options: {
-      caption: "Orders",
-      fetchUrl: "fixture:orders",
-      columns: { customer: { type: "string" }, total: { type: "number" } },
-      ...options,
-    },
-  };
-}
+const issuesOf = (node: Json) => compiled(spec([node]));
 
 const NO_PHOTO =
   'the table has no column "photo"; its columns are customer, total';
-
-function customAction(action: Json): Json {
-  return table({ rowActions: { custom: [action] } });
-}
 
 describe("[unit] mockup issues: a column a table option names", () => {
   const columnReferences: [string, Record<string, Json>, string][] = [

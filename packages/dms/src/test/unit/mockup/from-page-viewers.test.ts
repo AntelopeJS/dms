@@ -51,6 +51,49 @@ const refusalSchema = z.object({
 describe("[unit] mockup: a page converted over a mockup a viewer holds a block of", () => {
   const served = serveMockupRoutes(JSON.stringify(SPEC), { pages: LIVE });
 
+  async function withTwoViewers(
+    run: (ctx: {
+      owner: ReturnType<typeof served>["owner"];
+      bea: ReturnType<typeof authorizedClient>;
+      mine: string;
+      hers: string;
+      specPath: string;
+      before: string;
+      replaceAs: (viewer: string) => Promise<{ status: number; data: unknown }>;
+    }) => Promise<void>,
+  ) {
+    const { owner, ownerToken, dir } = served();
+    const specPath = join(dir, "mockups", "desk", "spec.json");
+    await writeFile(specPath, JSON.stringify(SPEC));
+    const beaToken = (await registerUser({ owner: true, name: "Bea" }))
+      .accessToken;
+    const bea = authorizedClient(beaToken);
+    const [mine, hers] = [randomUUID(), randomUUID()];
+    const streams = [
+      await followEvents("desk", ownerToken, mine),
+      await followEvents("desk", beaToken, hers),
+    ];
+    try {
+      await lock(owner, mine, FIRST);
+      await lock(bea, hers, SECOND);
+      const { digest } = sourceSchema.parse(
+        (await owner.get(`${BASE}/desk/spec`)).data,
+      );
+      const before = await readFile(specPath, "utf8");
+      const replaceAs = (viewer: string) =>
+        owner.post(`${BASE}/from-page`, {
+          path: REF,
+          replace: true,
+          mockup: "desk",
+          digest,
+          viewer,
+        });
+      await run({ owner, bea, mine, hers, specPath, before, replaceAs });
+    } finally {
+      for (const stream of streams) stream.close();
+    }
+  }
+
   it("is refused while another viewer holds a block the conversion changes, naming the holder and leaving the file as it was, and written once the block is let go (fails when a replace from a page ignores the locks)", async () => {
     const { owner, ownerToken, dir } = served();
     const specPath = join(dir, "mockups", "desk", "spec.json");
@@ -88,34 +131,8 @@ describe("[unit] mockup: a page converted over a mockup a viewer holds a block o
     }
   });
 
-  it("is not refused by a block the caller's own viewer holds, only by the blocks another viewer holds (fails when a replace names no viewer, or any viewer id excuses a lock)", async () => {
-    const { owner, ownerToken, dir } = served();
-    const specPath = join(dir, "mockups", "desk", "spec.json");
-    await writeFile(specPath, JSON.stringify(SPEC));
-    const beaToken = (await registerUser({ owner: true, name: "Bea" }))
-      .accessToken;
-    const bea = authorizedClient(beaToken);
-    const [mine, hers] = [randomUUID(), randomUUID()];
-    const streams = [
-      await followEvents("desk", ownerToken, mine),
-      await followEvents("desk", beaToken, hers),
-    ];
-    try {
-      await lock(owner, mine, FIRST);
-      await lock(bea, hers, SECOND);
-      const read = sourceSchema.parse(
-        (await owner.get(`${BASE}/desk/spec`)).data,
-      );
-      const before = await readFile(specPath, "utf8");
-      const replaceAs = (viewer: string) =>
-        owner.post(`${BASE}/from-page`, {
-          path: REF,
-          replace: true,
-          mockup: "desk",
-          digest: read.digest,
-          viewer,
-        });
-
+  it("is not refused by a block the caller's own viewer holds, only by the blocks another viewer holds (fails when a replace names no viewer, or any viewer id excuses a lock)", () =>
+    withTwoViewers(async ({ bea, mine, hers, specPath, before, replaceAs }) => {
       const refused = await replaceAs(mine);
       const unknown = await replaceAs(randomUUID());
 
@@ -131,38 +148,11 @@ describe("[unit] mockup: a page converted over a mockup a viewer holds a block o
 
       expect(replaced.status).to.equal(200);
       expect(await readFile(specPath, "utf8")).to.not.equal(before);
-    } finally {
-      for (const stream of streams) stream.close();
-    }
-  });
+    }));
 
-  it("is not excused by the viewer id of another user, which only the viewer's own user may name (fails when a replace accepts a viewer id whichever user holds it)", async () => {
-    const { owner, ownerToken, dir } = served();
-    const specPath = join(dir, "mockups", "desk", "spec.json");
-    await writeFile(specPath, JSON.stringify(SPEC));
-    const beaToken = (await registerUser({ owner: true, name: "Bea" }))
-      .accessToken;
-    const bea = authorizedClient(beaToken);
-    const [mine, hers] = [randomUUID(), randomUUID()];
-    const streams = [
-      await followEvents("desk", ownerToken, mine),
-      await followEvents("desk", beaToken, hers),
-    ];
-    try {
-      await lock(owner, mine, FIRST);
-      await lock(bea, hers, SECOND);
-      const read = sourceSchema.parse(
-        (await owner.get(`${BASE}/desk/spec`)).data,
-      );
-      const before = await readFile(specPath, "utf8");
-
-      const refused = await owner.post(`${BASE}/from-page`, {
-        path: REF,
-        replace: true,
-        mockup: "desk",
-        digest: read.digest,
-        viewer: hers,
-      });
+  it("is not excused by the viewer id of another user, which only the viewer's own user may name (fails when a replace accepts a viewer id whichever user holds it)", () =>
+    withTwoViewers(async ({ hers, specPath, before, replaceAs }) => {
+      const refused = await replaceAs(hers);
 
       expect(refused.status).to.equal(409);
       expect(refusalSchema.parse(refused.data).errors).to.deep.equal([
@@ -170,8 +160,5 @@ describe("[unit] mockup: a page converted over a mockup a viewer holds a block o
         { path: SECOND, message: "Bea is editing this block" },
       ]);
       expect(await readFile(specPath, "utf8")).to.equal(before);
-    } finally {
-      for (const stream of streams) stream.close();
-    }
-  });
+    }));
 });

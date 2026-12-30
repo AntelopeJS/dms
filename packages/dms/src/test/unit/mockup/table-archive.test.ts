@@ -24,12 +24,6 @@ const ORDERS = [
   { _id: "o5", customer: "Evergreen", total: 220 },
 ];
 
-const ARCHIVED_ORDERS: JsonObject[] = [
-  { _id: "a1", customer: "Acme", isArchived: true },
-  { _id: "a2", customer: "Brightline" },
-  { _id: "a3", customer: "Corvid", isArchived: false },
-];
-
 function tableSpec(options: JsonObject): Json {
   return {
     version: 1,
@@ -37,7 +31,7 @@ function tableSpec(options: JsonObject): Json {
       {
         id: "orders",
         title: "Orders",
-        fixtures: { orders: ORDERS, archived: ARCHIVED_ORDERS },
+        fixtures: { orders: ORDERS },
         tree: [
           {
             type: "TableView",
@@ -153,18 +147,17 @@ describe("[unit] a mockup table without archive mode", () => {
 describe("[unit] the archive routes of a mockup table in archive mode", () => {
   const served = serveMockupRoutes(JSON.stringify(tableSpec({})));
   let owner: AxiosInstance;
-  const rows = (key: string) =>
-    `${BASE}/desk/pages/orders/fixtures/${key}/rows`;
+  const ROWS = `${BASE}/desk/pages/orders/fixtures/orders/rows`;
 
   before(() => {
     ({ owner } = served());
   });
 
   it("answers an archive or a restore as done and keeps nothing, and 404 for another change (fails when a mockup's archive cannot be pressed)", async () => {
-    const archived = await owner.put(`${rows("orders")}/archive?ids=o1`, {});
-    const restored = await owner.put(`${rows("orders")}/restore?ids=o4`, {});
+    const archived = await owner.put(`${ROWS}/archive?ids=o1`, {});
+    const restored = await owner.put(`${ROWS}/restore?ids=o4`, {});
     const other = await owner.put(
-      `${rows("orders")}/erase?ids=o1`,
+      `${ROWS}/erase?ids=o1`,
       {},
       {
         validateStatus: () => true,

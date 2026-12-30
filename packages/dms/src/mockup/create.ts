@@ -32,13 +32,10 @@ export interface MockupCreation {
   references?: readonly ReferenceFile[];
 }
 
-/** Why a create wrote nothing. */
-export type CreateRefusal = { kind: "no_free_name" };
-
 /** What a create answers: the name, and the file names saved under `references/`. */
 export type CreateResult =
   | ({ kind: "done"; references: string[] } & MockupNamed)
-  | CreateRefusal;
+  | { kind: "no_free_name" };
 
 /** Today's blank spec: one empty Home page. */
 function blankSpec(title: string): JsonObject {
@@ -84,15 +81,12 @@ export async function createMockup(
   pages: LivePages = BUILDER_PAGES,
 ): Promise<CreateResult> {
   const [firstName] = candidateNames(request.title);
-  const blank = blankSpec(request.title);
-  const seeded = firstName
-    ? await seedOwnedPages(
-        blank,
-        firstName,
-        pages,
-        await projectCompile(mockupsDir),
-      )
-    : blank;
+  const seeded = await seedOwnedPages(
+    blankSpec(request.title),
+    firstName,
+    pages,
+    await projectCompile(mockupsDir),
+  );
   const spec = request.connection
     ? { ...seeded, data: { ...request.connection } }
     : seeded;

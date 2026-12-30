@@ -1,4 +1,3 @@
-import Ajv2020 from "ajv/dist/2020";
 import { expect } from "chai";
 import {
   compileSpec,
@@ -6,7 +5,7 @@ import {
   WIRING_REASONS,
   type JsonObject,
 } from "../../../mockup";
-import { MOCKUP_SPEC_SCHEMA } from "../../helpers/mockup-spec-schema";
+import { validateMockupSpec as validate } from "../../helpers/mockup-spec-schema";
 import type { BlockDraft } from "../../helpers/live-page";
 import { planEdited } from "../../helpers/mockup-apply";
 import { parsed, refused } from "../../helpers/mockup-issues";
@@ -22,10 +21,6 @@ function specWith(page: JsonObject) {
     pages: [{ id: "kiosk", title: "Kiosk", tree: [], ...page }],
   };
 }
-
-const validate = new Ajv2020({ validateFormats: false }).compile(
-  MOCKUP_SPEC_SCHEMA,
-);
 
 function compiledPage(page: JsonObject) {
   const [compiled] = compileSpec(NAME, parsed(specWith(page))).pages;

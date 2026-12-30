@@ -26,10 +26,10 @@ export interface Entry extends MockupStateParts {
   /** The state this entry makes, built once. */
   state?: MockupState;
   /**
-   * The `modulesVersion` the entry was compiled at, set on every entry: the
-   * real settings and the pages a spec extends, as well as what a catalog
-   * module registers, are read from the runtime, so the entry is stale once
-   * the version moves.
+   * The `modulesVersion` the entry was compiled at, set on every parsed entry
+   * (absent on last-good fallback entries): the real settings and the pages a
+   * spec extends, as well as what a catalog module registers, are read from
+   * the runtime, so the entry is stale once the version moves.
    */
   registryVersion?: number;
   /** The digest of the project files the compile read: the named compositions and the list of design systems. Absent on an entry that compiled nothing. */

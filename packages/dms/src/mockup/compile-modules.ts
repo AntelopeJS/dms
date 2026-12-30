@@ -85,11 +85,7 @@ function designIssues(
 
 /** The loader of a compile whose state a viewer draws: the dashboard's real settings, the pages of the installed modules and the custom components of the project's modules are read along with the rest. */
 export const loadForViewer: ModuleLoader = (modules, targets) =>
-  loadModuleContext(modules, {
-    targets,
-    withSettings: true,
-    withModulePages: true,
-  });
+  loadModuleContext(modules, { targets, forViewer: true });
 
 /**
  * {@link compileSpec} with the spec's `modules` read against what the project

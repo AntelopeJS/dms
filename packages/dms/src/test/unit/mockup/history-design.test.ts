@@ -1,6 +1,5 @@
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
 import {
@@ -82,47 +81,49 @@ const written = z.union([
   }),
 ]);
 
-describe("[unit] the design version a mockup version records", function () {
+function useDesk() {
   const served = serveMockupRoutes(JSON.stringify(spec("Home")));
-  let owner: AxiosInstance;
-  let root: string;
+  const owner = () => served().owner;
+  const root = () => served().dir;
 
   beforeEach(async () => {
-    ({ owner, dir: root } = served());
     await Promise.all(
       [".antelope", "design", "design-systems"].map((folder) =>
-        rm(join(root, folder), { recursive: true, force: true }),
+        rm(join(root(), folder), { recursive: true, force: true }),
       ),
     );
     await writeFile(
-      join(root, "mockups", "desk", "spec.json"),
+      join(root(), "mockups", "desk", "spec.json"),
       JSON.stringify(spec("Home")),
     );
   });
 
   async function setDesign(brand: string, system?: string): Promise<void> {
     const folder = system
-      ? join(root, "design-systems", system)
-      : join(root, "design");
+      ? join(root(), "design-systems", system)
+      : join(root(), "design");
     await mkdir(folder, { recursive: true });
     await writeFile(join(folder, "theme.json"), themeText(brand));
   }
 
-  async function put(title: string, design?: string): Promise<void> {
-    await sealedWrite(root, title, design);
-  }
+  const put = (title: string, design?: string) =>
+    sealedWrite(root(), title, design);
+  const listed = async () =>
+    list.parse((await owner().get(HISTORY)).data).versions;
 
-  async function listed() {
-    return list.parse((await owner.get(HISTORY)).data).versions;
-  }
+  return { owner, root, setDesign, put, listed };
+}
+
+describe("[unit] the design version a mockup version records", function () {
+  const { owner, root, setDesign, put, listed } = useDesk();
 
   it("records the newest version of the platform system with a write, and the list and the version answer say so", async () => {
     await setDesign("One");
     await put("Orders");
 
     const [newest] = await listed();
-    const answer = version.parse((await owner.get(`${HISTORY}/2`)).data);
-    const kept = await listDesignVersions(root, DEFAULT_DESIGN_SYSTEM);
+    const answer = version.parse((await owner().get(`${HISTORY}/2`)).data);
+    const kept = await listDesignVersions(root(), DEFAULT_DESIGN_SYSTEM);
 
     expect(kept.map(({ seq }) => seq)).to.deep.equal([1]);
     const expected = {
@@ -168,24 +169,24 @@ describe("[unit] the design version a mockup version records", function () {
     await setDesign("Two");
 
     const recorded = await recordDiskText(
-      join(root, "mockups"),
+      join(root(), "mockups"),
       DESK,
-      await readFile(join(root, "mockups", "desk", "spec.json"), "utf8"),
+      await readFile(join(root(), "mockups", "desk", "spec.json"), "utf8"),
     );
 
     const kept = await readVersionsIn(
-      designHistoryDirectory(root, DEFAULT_DESIGN_SYSTEM),
+      designHistoryDirectory(root(), DEFAULT_DESIGN_SYSTEM),
     );
     expect(recorded).to.equal(undefined);
     expect(kept.map(({ seq }) => seq)).to.deep.equal([1]);
   });
 
   it("answers no design for a version recorded without one", async () => {
-    await mkdir(join(root, ".antelope", "mockup-history", "desk"), {
+    await mkdir(join(root(), ".antelope", "mockup-history", "desk"), {
       recursive: true,
     });
     await writeFile(
-      join(root, ".antelope", "mockup-history", "desk", "1.json"),
+      join(root(), ".antelope", "mockup-history", "desk", "1.json"),
       JSON.stringify({
         seq: 1,
         at: new Date().toISOString(),
@@ -196,7 +197,7 @@ describe("[unit] the design version a mockup version records", function () {
     );
 
     const [old] = await listed();
-    const answer = version.parse((await owner.get(`${HISTORY}/1`)).data);
+    const answer = version.parse((await owner().get(`${HISTORY}/1`)).data);
 
     expect(old.design).to.equal(undefined);
     expect(answer.design).to.equal(undefined);
@@ -204,67 +205,29 @@ describe("[unit] the design version a mockup version records", function () {
 });
 
 describe("[unit] restoring a mockup version with its design system", function () {
-  const served = serveMockupRoutes(JSON.stringify(spec("Home")));
-  let owner: AxiosInstance;
-  let root: string;
+  const { owner, root, setDesign, put, listed } = useDesk();
 
-  beforeEach(async () => {
-    ({ owner, dir: root } = served());
-    await Promise.all(
-      [".antelope", "design", "design-systems"].map((folder) =>
-        rm(join(root, folder), { recursive: true, force: true }),
-      ),
-    );
-    await writeFile(
-      join(root, "mockups", "desk", "spec.json"),
-      JSON.stringify(spec("Home")),
-    );
-  });
-
-  async function setTheme(brand: string): Promise<void> {
-    await mkdir(join(root, "design"), { recursive: true });
-    await writeFile(join(root, "design", "theme.json"), themeText(brand));
-  }
-
-  async function put(title: string): Promise<void> {
-    await sealedWrite(root, title);
-  }
-
-  async function theme(): Promise<string> {
-    return readFile(join(root, "design", "theme.json"), "utf8");
-  }
-
-  async function newest() {
-    return version.parse((await owner.get(`${HISTORY}/${await top()}`)).data);
-  }
-
-  async function top(): Promise<number> {
-    const [first] = list.parse((await owner.get(HISTORY)).data).versions;
-    return first.seq;
-  }
-
-  async function restore(seq: number, body?: { design: boolean }) {
-    return written.parse(
-      (await owner.post(`${HISTORY}/${seq}/restore`, body)).data,
-    );
-  }
-
-  async function designSeqs(): Promise<number[]> {
-    return (await listDesignVersions(root, DEFAULT_DESIGN_SYSTEM)).map(
+  const theme = () => readFile(join(root(), "design", "theme.json"), "utf8");
+  const top = async () => (await listed())[0].seq;
+  const newest = async () =>
+    version.parse((await owner().get(`${HISTORY}/${await top()}`)).data);
+  const restore = async (seq: number, body?: { design: boolean }) =>
+    written.parse((await owner().post(`${HISTORY}/${seq}/restore`, body)).data);
+  const designSeqs = async () =>
+    (await listDesignVersions(root(), DEFAULT_DESIGN_SYSTEM)).map(
       ({ seq }) => seq,
     );
-  }
 
   async function twoDesigns(): Promise<void> {
-    await setTheme("One");
+    await setDesign("One");
     await put("Orders");
-    await setTheme("Two");
+    await setDesign("Two");
     await put("Customers");
   }
 
   it("brings the design system back as a new version equal to the recorded one when asked, and the restored mockup version records it", async () => {
     await twoDesigns();
-    const recorded = await listDesignVersions(root, DEFAULT_DESIGN_SYSTEM);
+    const recorded = await listDesignVersions(root(), DEFAULT_DESIGN_SYSTEM);
 
     const result = await restore(2, { design: true });
     const after = await newest();
@@ -279,7 +242,7 @@ describe("[unit] restoring a mockup version with its design system", function ()
       current: true,
       platform: true,
     });
-    const [restored] = await listDesignVersions(root, DEFAULT_DESIGN_SYSTEM);
+    const [restored] = await listDesignVersions(root(), DEFAULT_DESIGN_SYSTEM);
     expect(restored).to.include({
       summary: "Restored version 1",
       by: "you",
@@ -301,7 +264,7 @@ describe("[unit] restoring a mockup version with its design system", function ()
 
   it("takes back a hand edit made after the newest recorded design version when asked (fails when the newest recorded version counts as the files on disk)", async () => {
     await twoDesigns();
-    await setTheme("Three");
+    await setDesign("Three");
 
     const result = await restore(3, { design: true });
 
@@ -311,10 +274,10 @@ describe("[unit] restoring a mockup version with its design system", function ()
   });
 
   it("leaves the design system as it is when the pages of the version are refused (fails when the design is restored before the spec is checked)", async () => {
-    await setTheme("One");
-    await recordRefusedPages(root);
+    await setDesign("One");
+    await recordRefusedPages(root());
     const refusedSeq = await top();
-    await setTheme("Two");
+    await setDesign("Two");
     await put("Customers");
 
     const result = await restore(refusedSeq, { design: true });
@@ -324,10 +287,10 @@ describe("[unit] restoring a mockup version with its design system", function ()
   });
 
   it("refuses the whole restore when the design version no longer compiles, and writes neither the pages nor the design", async () => {
-    await mkdir(join(root, "design"), { recursive: true });
-    await writeFile(join(root, "design", "theme.json"), "{ not json");
+    await mkdir(join(root(), "design"), { recursive: true });
+    await writeFile(join(root(), "design", "theme.json"), "{ not json");
     await put("Orders");
-    await setTheme("Fine");
+    await setDesign("Fine");
     await put("Customers");
     const before = await top();
 

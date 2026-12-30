@@ -14,7 +14,7 @@ import type { ControllerBlock } from "./controller-blocks";
 import { checkFixture, dataUrl, fixtureKeyOf, parseRows } from "./fixtures";
 import type { FixtureScope } from "./fixtures";
 import type { JsonObject, MockupNode } from "./model";
-import { jsonObjectSchema, jsonPointer, zodIssues } from "./model";
+import { jsonPointer, toJsonObject, zodIssues } from "./model";
 import { rewriteLinkObject } from "./page-links";
 import {
   buildColumn,
@@ -134,7 +134,7 @@ function buildMatrix(
       capabilities: source.capabilities ?? FIXTURE_ROWS_CAPABILITIES,
       columns,
     }).serializeSync();
-    return jsonObjectSchema.parse(JSON.parse(JSON.stringify(built.options)));
+    return toJsonObject(built.options ?? {});
   } catch (error) {
     scope.issues.push({
       path: pointer,

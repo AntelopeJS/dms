@@ -56,12 +56,11 @@ import {
   fixtureKeySchema,
   jsonObjectSchema,
   pageIdSchema,
-  parseMockupName,
   stateParts,
 } from "./model";
 import { MockupOwnerController } from "./owner-controller";
 import { projectRootOf } from "./files";
-import { type MockupSubject, notFound, seqOf } from "./refusals";
+import { checkParam, nameOf, notFound, seqOf } from "./refusals";
 import { userText } from "./warning-text";
 import { viewOf } from "./anchor";
 import type { PresenceBoard } from "./presence-board";
@@ -97,7 +96,7 @@ export type MockupVersionDeletion =
 /** What `GET /api/mockup/:name/history/:seq` answers: the version, and how it draws. */
 export interface MockupVersionAnswer extends Omit<
   MockupVersionSummary,
-  "design"
+  "design" | "parent"
 > {
   /** The design version it was made with, and whether that is still the newest of its system. */
   design?: MockupDesignState;
@@ -112,22 +111,6 @@ export interface MockupVersionAnswer extends Omit<
    * where its block or page is in this version's spec.
    */
   annotations: MockupAnnotation[];
-}
-
-function nameOf(raw: string): MockupName {
-  const name = parseMockupName(raw);
-  if (!name) throw notFound("mockup");
-  return name;
-}
-
-function checkParam(
-  schema: z.ZodType<string>,
-  raw: string,
-  what: MockupSubject,
-): string {
-  const parsed = schema.safeParse(raw);
-  if (!parsed.success) throw notFound(what);
-  return parsed.data;
 }
 
 /**
@@ -172,8 +155,6 @@ interface CompiledVersion extends BatchSource {
   version: MockupVersion;
   /** The mockup the version was recorded for, as the viewer draws it. */
   state: MockupState;
-  /** Each page's fixtures, keyed by page id. */
-  fixtures: Map<string, JsonObject>;
 }
 
 /** A compiled version, and the stamp of the file it was compiled from. */
@@ -221,7 +202,7 @@ async function compileVersion(
     ...stateParts(compiled),
     warnings: compiled.warnings,
   };
-  return { version, state, ...source, fixtures: compiled.fixtures };
+  return { version, state, ...source };
 }
 
 /**
@@ -448,27 +429,6 @@ export function registerHistoryRoutes(
   registerCompositionRoutes(mockupsDir);
   const compiledOf = compiledVersions(mockupsDir);
 
-  async function versionOf(rawName: string, rawSeq: string) {
-    const name = nameOf(rawName);
-    const version = await readVersion(mockupsDir, name, seqOf(rawSeq));
-    if (!version) throw notFound("version");
-    return { name, version };
-  }
-
-  async function fixtureOf(
-    rawName: string,
-    rawSeq: string,
-    rawPage: string,
-    rawKey: string,
-  ): Promise<Json> {
-    const compiled = await compiledOf(rawName, rawSeq);
-    const page = checkParam(pageIdSchema, rawPage, "page");
-    const key = checkParam(fixtureKeySchema, rawKey, "fixture");
-    const fixtures = compiled.fixtures.get(page);
-    if (!fixtures || !Object.hasOwn(fixtures, key)) throw notFound("fixture");
-    return fixtures[key];
-  }
-
   class MockupHistoryController extends Controller(
     MOCKUP_API,
     MockupOwnerController,
@@ -516,7 +476,9 @@ export function registerHistoryRoutes(
       @RawBody() body: Buffer,
     ): Promise<SpecWriteResult> {
       await this.assertOwner();
-      const { name, version } = await versionOf(rawName, rawSeq);
+      const name = nameOf(rawName);
+      const version = await readVersion(mockupsDir, name, seqOf(rawSeq));
+      if (!version) throw notFound("version");
       return restoreVersion(
         mockupsDir,
         presence,
@@ -543,7 +505,12 @@ export function registerHistoryRoutes(
       @Parameter("key") rawKey: string,
     ): Promise<Json> {
       await this.assertOwner();
-      return fixtureOf(rawName, rawSeq, rawPage, rawKey);
+      const compiled = await compiledOf(rawName, rawSeq);
+      const page = checkParam(pageIdSchema, rawPage, "page");
+      const key = checkParam(fixtureKeySchema, rawKey, "fixture");
+      const fixtures = compiled.fixtures.get(page);
+      if (!fixtures || !Object.hasOwn(fixtures, key)) throw notFound("fixture");
+      return fixtures[key];
     }
 
     /** Every fixture the page of that version reads, as the batch of a page of the mockup as it is now. */

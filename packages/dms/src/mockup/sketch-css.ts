@@ -32,24 +32,14 @@ const VENDOR_PREFIX = /^-(?:webkit|moz|ms|o)-/;
 /** How many brackets and functions CSS may nest. */
 const MAX_DEPTH = 64;
 
-/** Loads a URL from its first argument, which must be a quoted local string. */
-type UrlLoadingFunction = "url";
-
-/** Loads the strings it holds as images. */
-type ImageLoadingFunction = "image";
-
-/** Holds strings as text, never as a URL. */
-type TextHoldingFunction = "text";
-
-/** Holds values, and no string at all. */
-type ValueHoldingFunction = "value";
-
-/** What a function does with what it holds. */
-type FunctionKind =
-  | UrlLoadingFunction
-  | ImageLoadingFunction
-  | TextHoldingFunction
-  | ValueHoldingFunction;
+/**
+ * What a function does with what it holds:
+ * - `url`: loads a URL from its first argument, which must be a quoted local string.
+ * - `image`: loads the strings it holds as images.
+ * - `text`: holds strings as text, never as a URL.
+ * - `value`: holds values, and no string at all.
+ */
+type FunctionKind = "url" | "image" | "text" | "value";
 
 /** Every function a sketch's CSS may call, by name once unescaped, lower-cased and stripped of a vendor prefix. */
 const FUNCTIONS: ReadonlyMap<string, FunctionKind> = new Map([

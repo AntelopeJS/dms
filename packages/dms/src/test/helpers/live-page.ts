@@ -6,10 +6,30 @@ import type {
   PageStructure,
   ResourceStructure,
 } from "@antelopejs/interface-dms-builder";
-import type { LivePages, MockupNode } from "../../mockup";
+import {
+  type ConvertedPage,
+  convertPage,
+  type LivePages,
+  type MockupNode,
+  mockupNameSchema,
+  openOracle,
+} from "../../mockup";
 
 /** The design the listing reads: tests that keep no capture can pass any fingerprint. */
 export const noCaptureDesign = async () => "design";
+
+export const KPI_BLOCKS: BlockDraft[] = [
+  {
+    name: "revenue",
+    type: "KpiCard",
+    config: { title: "Revenue", fetchUrl: "/api/books/revenue" },
+  },
+];
+
+export const CATEGORIES: CategorySummary[] = [
+  { ref: "pages", displayName: "$menu.section.pages", section: true },
+  { ref: "sales", displayName: "Sales", section: true },
+];
 
 /** A block as a test writes it: its path is derived from where it sits. */
 export interface BlockDraft {
@@ -57,6 +77,30 @@ export function structureOf(
     queries: [],
     version,
   };
+}
+
+export function builtPage(
+  ref: string,
+  section: string,
+  order: number,
+  extra: Partial<PageStructure["page"]> = {},
+  blocks: BlockDraft[] = KPI_BLOCKS,
+): PageStructure {
+  const structure = structureOf(ref, blocks);
+  return {
+    ...structure,
+    page: { ...structure.page, category: section, section, order, ...extra },
+  };
+}
+
+const BOOKS_MOCKUP = mockupNameSchema.parse("books");
+
+/** Converts `/books` with `blocks` against {@link BOOK_RESOURCE}. */
+export function convertBooks(blocks: BlockDraft[]): ConvertedPage {
+  return convertPage(structureOf("/books", blocks), "books", {
+    oracle: openOracle(BOOKS_MOCKUP, "books"),
+    resources: new Map([[BOOK_RESOURCE.ref, BOOK_RESOURCE]]),
+  });
 }
 
 export const BOOK_RESOURCE: ResourceStructure = {

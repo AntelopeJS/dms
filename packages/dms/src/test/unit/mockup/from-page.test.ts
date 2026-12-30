@@ -13,6 +13,7 @@ import {
 import {
   BOOK_RESOURCE,
   type BlockDraft,
+  convertBooks as convert,
   structureOf,
   unmappedPaths,
 } from "../../helpers/live-page";
@@ -24,13 +25,6 @@ import {
 
 const NAME = mockupNameSchema.parse("books");
 const REF = "/books";
-
-function convert(blocks: BlockDraft[]): ConvertedPage {
-  return convertPage(structureOf(REF, blocks), "books", {
-    oracle: openOracle(NAME, "books"),
-    resources: new Map([[BOOK_RESOURCE.ref, BOOK_RESOURCE]]),
-  });
-}
 
 function issuesOf(converted: ConvertedPage) {
   const read = parseSpec(

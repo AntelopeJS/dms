@@ -1,5 +1,3 @@
-import type { BlockOptionSchema } from "@antelopejs/interface-dms/base/block-types";
-import { describeOptions } from "@antelopejs/interface-dms/base/block-registry/internal/describe";
 import { getDataTypeId } from "@antelopejs/interface-dms/base/data-types";
 import {
   type GroupedOptions,
@@ -11,7 +9,6 @@ import {
   type TableViewViewsOptions,
 } from "@antelopejs/interface-dms/base/table-view";
 import { serializeTableViewDisplays } from "@antelopejs/interface-dms/base/table-view/internal/factory-helpers";
-import { groupOrderSchema } from "@antelopejs/interface-dms/base/table-view/internal/group-order";
 import {
   offeredDisplayIds,
   validateDefaultDisplay,
@@ -64,17 +61,7 @@ export const strictTabsSchema = z.array(
 const kanbanSchema = TableViewSchema.shape.kanban.unwrap().strict();
 
 /** The grouped display, as `TableView` takes it. */
-const groupedSchema = z
-  .object({
-    groupByField: z.string(),
-    by: z.enum(["value", "day", "week"]).optional(),
-    order: z.union([z.literal("items"), groupOrderSchema]).optional(),
-    collapsible: z.boolean().optional(),
-    count: z.boolean().optional(),
-    pinned: z.boolean().optional(),
-    pinnedLabel: z.string().optional(),
-  })
-  .strict() satisfies z.ZodType<GroupedOptions>;
+const groupedSchema = TableViewSchema.shape.grouped.unwrap().strict();
 
 const viewSchema = z
   .object({
@@ -153,11 +140,6 @@ export const tableOptionsSchema = z.object({
     ),
 });
 
-/** {@link tableOptionsSchema}, described for the JSON Schema. */
-export function describeTableOptions(): Record<string, BlockOptionSchema> {
-  return describeOptions(tableOptionsSchema);
-}
-
 /** A mockup table's options that reach beyond its columns. */
 export type TableOptions = z.infer<typeof tableOptionsSchema> &
   Pick<
@@ -202,11 +184,14 @@ function holdsSeveral(type: { options?: { multiple?: boolean } }): boolean {
 /** Collects what a table's options get wrong about its columns. */
 class ColumnCheck {
   readonly issues: MockupIssue[] = [];
+  private readonly built: ReadonlyMap<string, TableViewSourceColumn>;
 
   constructor(
     private readonly columns: TableColumns,
     private readonly pointer: string,
-  ) {}
+  ) {
+    this.built = new Map(Object.entries(columns.built));
+  }
 
   refuse(
     at: string,
@@ -232,18 +217,14 @@ class ColumnCheck {
   }
 
   typeOf(name: string): string | undefined {
-    const { built } = this.columns;
-    return Object.hasOwn(built, name)
-      ? getDataTypeId(built[name].type)
-      : undefined;
+    const built = this.built.get(name);
+    return built && getDataTypeId(built.type);
   }
 
   /** Whether the column `name` holds several values, refused at `at` for `use`, which takes one. */
   refusesSeveral(at: string, name: string, use: string): boolean {
-    const { built } = this.columns;
-    if (!Object.hasOwn(built, name) || !holdsSeveral(built[name].type)) {
-      return false;
-    }
+    const built = this.built.get(name);
+    if (!built || !holdsSeveral(built.type)) return false;
     this.refuse(
       at,
       `${use} takes a column of one value, and "${name}" holds several: leave typeOptions.multiple out, or name another column`,

@@ -2,8 +2,8 @@ import type {
   CategorySummary,
   PageSummary,
 } from "@antelopejs/interface-dms-builder";
+import { compareText } from "../implementations/dms/services";
 import type { MockupCategory, MockupSpec, MockupSpecPage } from "./model";
-import { compareText } from "./module-states";
 
 /** A sidebar entry, a page or a category, as the menu sorts its siblings. */
 interface MenuEntry {

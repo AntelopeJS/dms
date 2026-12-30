@@ -88,7 +88,7 @@ describe("[unit] mockup annotation anchors: following a block", () => {
   it("keeps a note on its block through a whole-spec write that keeps the ids (fails when the write drops the anchor's id)", async () => {
     await put(sketch("<p>a</p>"), sketch("<p>b</p>"));
     const { id, anchor } = await annotate("home", "/pages/0/tree/1");
-    const anchored = anchor?.block ?? "";
+    const anchored = anchor.block;
 
     await put(
       sketch("<p>x</p>"),
@@ -113,7 +113,7 @@ describe("[unit] mockup annotation anchors: a stamped id", () => {
     await edit({
       op: "add",
       path: "/pages/0/tree/0",
-      value: block("<p>b</p>", anchor?.block ?? ""),
+      value: block("<p>b</p>", anchor.block),
     });
 
     expect(await served(id)).to.include({ text: "tighten", status: "open" });
@@ -155,7 +155,7 @@ describe("[unit] mockup annotation anchors: a stamped id", () => {
 
     await edit({ op: "add", path: "/pages/0/tree/0", value: titled("New") });
 
-    expect(anchor?.block).to.match(STAMPED_ID);
+    expect(anchor.block).to.match(STAMPED_ID);
     expect(anchor).to.deep.include({ steps: ["title"] });
     await expectBlockAt(id, "/pages/1/tree/0/children/0", "title", "Two");
   });
@@ -184,7 +184,7 @@ describe("[unit] mockup annotation anchors: a stamped id", () => {
   it("gives a note no location when a copy written straight to spec.json keeps its stamped id (fails when the first block with that id takes the note)", async () => {
     await put(sketch("<p>original</p>"));
     const { id, anchor } = await annotate("home", "/pages/0/tree/0");
-    const stamped = anchor?.block ?? "";
+    const stamped = anchor.block;
 
     await writeFile(
       join(defaultMockupsDir(), NAME, "spec.json"),
@@ -304,7 +304,7 @@ describe("[unit] mockup annotation anchors: telling blocks apart", () => {
   it("refuses a note on a copy written straight to spec.json with its original's stamped id, and stamps nothing (fails when the note anchors on the shared id and later moves to the original)", async () => {
     await put(sketch("<p>original</p>"));
     const { anchor } = await annotate("home", "/pages/0/tree/0");
-    const stamped = anchor?.block ?? "";
+    const stamped = anchor.block;
     const text = JSON.stringify(
       spec(block("<p>original</p>", stamped), block("<p>copy</p>", stamped)),
     );

@@ -2,7 +2,7 @@ import { applyArchiveModeDefaultRules } from "@antelopejs/interface-dms/base/hel
 import type { TableViewRowActionOptions } from "@antelopejs/interface-dms/base/table-view";
 import { serializeRowActions } from "@antelopejs/interface-dms/base/table-view/internal/factory-helpers";
 import type { JsonObject, MockupIssue } from "./model";
-import { jsonObjectSchema } from "./model";
+import { toJsonObject } from "./model";
 import { userText } from "./warning-text";
 
 /**
@@ -23,7 +23,8 @@ export type DrawnActions = Pick<
 
 const ARCHIVE_ACTIONS = ["archive", "restore"] as const;
 
-function isOn(action: DrawnActions[keyof DrawnActions]): boolean {
+/** Whether a row action is turned on: `true`, or a config not turned off. */
+export function isOn(action: DrawnActions[keyof DrawnActions]): boolean {
   if (action === undefined || action === false) return false;
   return action === true || action.isEnabled !== false;
 }
@@ -54,22 +55,17 @@ export function archiveActionIssues(
  * archived ones. Duplicate and delete, which a mockup does not draw, stay off.
  */
 export function ruleArchiveMode(actions: DrawnActions): DrawnActions {
-  const ruled = applyArchiveModeDefaultRules(
-    {
-      ...actions,
-      edit: actions.edit ?? false,
-      duplicate: false,
-      delete: false,
-    },
-    ARCHIVE_FIELD,
+  return (
+    applyArchiveModeDefaultRules(
+      {
+        ...actions,
+        edit: actions.edit ?? false,
+        duplicate: false,
+        delete: false,
+      },
+      ARCHIVE_FIELD,
+    ) ?? {}
   );
-  return {
-    add: ruled?.add,
-    edit: ruled?.edit,
-    details: ruled?.details,
-    archive: ruled?.archive,
-    restore: ruled?.restore,
-  };
 }
 
 /**
@@ -79,7 +75,5 @@ export function ruleArchiveMode(actions: DrawnActions): DrawnActions {
  */
 export function archiveModeRowActions(ruled: DrawnActions): JsonObject {
   const { archive, restore } = serializeRowActions(ruled);
-  return jsonObjectSchema.parse(
-    JSON.parse(JSON.stringify({ archive, restore, showArchived: true })),
-  );
+  return toJsonObject({ archive, restore, showArchived: true });
 }

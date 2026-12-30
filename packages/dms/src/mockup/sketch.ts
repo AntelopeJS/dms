@@ -260,8 +260,10 @@ function drawnAt(
   source: SketchSource,
   htmlAt: string,
   site: SketchSite,
+  noun = "sketch",
 ): SketchSource {
-  const checked = checkSketch(source, {
+  const { html, css } = source;
+  const checked = checkSketch(css === undefined ? { html } : { html, css }, {
     pageLink: (id) => site.links(id, htmlAt),
   });
   if (checked.ok) {
@@ -271,14 +273,29 @@ function drawnAt(
   for (const { field, what } of checked.refusals) {
     site.issues.push({
       path: field === "html" ? htmlAt : `${site.at}/css`,
-      message: `a sketch is static HTML and CSS, so it may not hold ${what}`,
+      message: `a ${noun} is static HTML and CSS, so it may not hold ${what}`,
       ...userText(
-        "Sketch holds forbidden markup",
+        `${noun.charAt(0).toUpperCase()}${noun.slice(1)} holds forbidden markup`,
         "Keep it to static HTML and CSS",
       ),
     });
   }
   return { html: "" };
+}
+
+/**
+ * The sketch the viewer draws for `source`, a sketch the spec holds at
+ * `pointer` and `noun` names: markup or CSS the sketch check refuses is listed
+ * at its field of `scope.issues` and the sketch emitted empty, so none of it
+ * reaches the frame.
+ */
+export function drawSketch(
+  source: SketchSource,
+  pointer: string,
+  noun: string,
+  scope: SketchScope,
+): SketchSource {
+  return drawnAt(source, `${pointer}/html`, { ...scope, at: pointer }, noun);
 }
 
 /**

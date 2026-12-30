@@ -2,7 +2,6 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
-import Ajv2020 from "ajv/dist/2020";
 import { expect } from "chai";
 import { z } from "zod";
 import { answerMcpMessage } from "../../../mcp/protocol";
@@ -18,7 +17,7 @@ import {
 import { readDefinition } from "../../../utils/named-compositions";
 import type { BlockDraft } from "../../helpers/live-page";
 import { planEdited } from "../../helpers/mockup-apply";
-import { MOCKUP_SPEC_SCHEMA } from "../../helpers/mockup-spec-schema";
+import { validateMockupSpec as validate } from "../../helpers/mockup-spec-schema";
 import { recordProjectPath } from "../../../config";
 
 const DESK = mockupNameSchema.parse("desk");
@@ -71,7 +70,6 @@ describe("[unit] a mockup Composition linked to the custom component that builds
       options: { tree: TREE, builtBy: BUILT_BY },
     };
     const { tree, issues, warnings } = compiledTree(node);
-    const validate = new Ajv2020({ strict: false }).compile(MOCKUP_SPEC_SCHEMA);
     const spec = {
       version: 1,
       pages: [

@@ -5,8 +5,7 @@ import type {
   MockupSidebarWidgetState,
 } from "./model";
 import { SIDEBAR_WIDGET_DEFAULT_HEIGHT } from "./model";
-import type { SketchScope } from "./sketch";
-import { drawSketch } from "./sketch-draw";
+import { drawSketch, type SketchScope } from "./sketch";
 
 /**
  * The widget the viewer draws for `widget`, under the sketch rules: markup

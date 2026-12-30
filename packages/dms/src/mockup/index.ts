@@ -46,6 +46,7 @@ export * from "./built-sync";
 export * from "./extensions";
 export * from "./parse-spec";
 export * from "./create";
+export { CreatedWatcher } from "./created-watch";
 export * from "./files";
 export * from "./fixtures";
 export * from "./from-page";

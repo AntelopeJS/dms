@@ -39,7 +39,7 @@ import { loadStoreCatalog } from "../store";
 import { buildMockupSchema } from "./json-schema";
 import type { JsonObject, MockupName, MockupState } from "./model";
 import { MockupOwnerController } from "./owner-controller";
-import { HTTP_BAD_REQUEST, HTTP_CONFLICT, nameOf, notFound } from "./refusals";
+import { HTTP_CONFLICT, nameOf, notFound, readBody } from "./refusals";
 import { followOnFeed } from "./session-feeds";
 import { parseViewerId } from "./presence";
 import { PresenceBoard, type PresenceViewer } from "./presence-board";
@@ -463,13 +463,8 @@ function registerAnnotationRoutes(store: MockupStore) {
     ): Promise<MockupAnnotation> {
       await this.assertOwner();
       const name = nameOf(rawName);
-      const draft = annotationDraftSchema.safeParse(body);
-      if (!draft.success) {
-        throw new HTTPResult(HTTP_BAD_REQUEST, {
-          message: draft.error.message,
-        });
-      }
-      const created = await createAnnotation(name, draft.data, mockupsDir);
+      const draft = readBody(annotationDraftSchema, body);
+      const created = await createAnnotation(name, draft, mockupsDir);
       if (created.kind !== "created") throw refusal(created);
       return created.annotation;
     }
@@ -481,13 +476,8 @@ function registerAnnotationRoutes(store: MockupStore) {
     ): Promise<ImportedAnnotations> {
       await this.assertOwner();
       const name = nameOf(rawName);
-      const comments = annotationImportSchema.safeParse(body);
-      if (!comments.success) {
-        throw new HTTPResult(HTTP_BAD_REQUEST, {
-          message: comments.error.message,
-        });
-      }
-      const outcome = await importAnnotations(name, comments.data, mockupsDir);
+      const comments = readBody(annotationImportSchema, body);
+      const outcome = await importAnnotations(name, comments, mockupsDir);
       if (outcome.kind !== "imported") throw refusal(outcome);
       return outcome.imported;
     }
@@ -502,18 +492,8 @@ function registerAnnotationRoutes(store: MockupStore) {
       const name = nameOf(rawName);
       const id = annotationIdSchema.safeParse(rawId);
       if (!id.success) throw notFound("annotation");
-      const patch = annotationPatchSchema.safeParse(body);
-      if (!patch.success) {
-        throw new HTTPResult(HTTP_BAD_REQUEST, {
-          message: patch.error.message,
-        });
-      }
-      const updated = await updateAnnotation(
-        name,
-        id.data,
-        patch.data,
-        mockupsDir,
-      );
+      const patch = readBody(annotationPatchSchema, body);
+      const updated = await updateAnnotation(name, id.data, patch, mockupsDir);
       if (updated.kind !== "updated") throw refusal(updated);
       return updated.annotation;
     }

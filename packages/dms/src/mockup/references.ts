@@ -1,7 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { basename, extname, join } from "node:path";
 import { z } from "zod";
-import { isControlChar } from "../validation";
 
 /** The folder of a mockup that holds the files its author attached as references. */
 export const REFERENCES_DIRECTORY = "references";
@@ -49,6 +48,7 @@ const MAX_FILE_NAME_BYTES = 255;
 const BASE64_PATTERN = /^[A-Za-z0-9+/]*={0,2}$/;
 const BASE64_GROUP = 4;
 const SEPARATORS = /[\\/]/u;
+const CONTROL_CHARACTERS = /\p{Cc}/gu;
 const UNSAFE_CHARACTERS = /[<>:"|?*]/gu;
 const LEADING_DOTS = /^\.+/u;
 const EMPTY_NAME_STEM = "file";
@@ -102,7 +102,7 @@ function cappedName(stem: string, end: string): string {
 export function safeReferenceName(raw: string): string | undefined {
   const segment = raw.split(SEPARATORS).pop() ?? "";
   const cleaned = segment
-    .replace(/./gsu, (character) => (isControlChar(character) ? "" : character))
+    .replace(CONTROL_CHARACTERS, "")
     .replace(UNSAFE_CHARACTERS, "_")
     .trim()
     .replace(LEADING_DOTS, "")

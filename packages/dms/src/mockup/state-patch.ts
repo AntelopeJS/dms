@@ -15,7 +15,6 @@ function allFields<const Listed extends readonly FieldKey[]>(
   return fields;
 }
 
-/** The keys of a {@link MockupState} besides its name, its revision and its pages: each is sent whole when it changed. */
 const STATE_FIELDS = allFields([
   "title",
   "firstPageDrawing",

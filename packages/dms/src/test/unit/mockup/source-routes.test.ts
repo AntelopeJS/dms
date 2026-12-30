@@ -1,31 +1,11 @@
-import {
-  mkdir,
-  mkdtemp,
-  readdir,
-  readFile,
-  rm,
-  writeFile,
-} from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect } from "chai";
-import {
-  getRegisteredRoutes,
-  UnregisterRoute,
-} from "@antelopejs/interface-api";
 import { z } from "zod";
 import {
-  closeMockupStreams,
-  createMockupEngine,
-  type MockupEngine,
-  MockupStore,
-  registerMockupRoutes,
-} from "../../../mockup";
-import type { AxiosInstance } from "axios";
-import { authorizedClient, registerUser } from "../../helpers/auth";
-
-const BASE = "/api/mockup";
-let client: AxiosInstance;
+  MOCKUP_API as BASE,
+  serveMockupRoutes,
+} from "../../helpers/mockup-routes";
 
 const SPEC = {
   version: 1,
@@ -60,53 +40,32 @@ const catalogSchema = z.object({
 });
 
 describe("[unit] mockup spec source routes", () => {
-  let base: string;
-  let specPath: string;
-  let engine: MockupEngine;
-  const routeIds: number[] = [];
+  const served = serveMockupRoutes(JSON.stringify(SPEC));
+  const client = () => served().owner;
+  const specPath = () => join(served().dir, "mockups", "desk", "spec.json");
 
-  before(async () => {
-    client = authorizedClient(
-      (await registerUser({ owner: true })).accessToken,
-    );
-    base = await mkdtemp(join(tmpdir(), "dms-mockup-source-"));
-    await mkdir(join(base, "mockups", "desk"), { recursive: true });
-    specPath = join(base, "mockups", "desk", "spec.json");
-    engine = createMockupEngine(new MockupStore(join(base, "mockups")));
-    registerMockupRoutes(engine);
-    routeIds.push(
-      ...getRegisteredRoutes()
-        .filter((route) => route.location.startsWith(BASE))
-        .map((route) => Number(route.id)),
-    );
-  });
-
-  beforeEach(() => writeFile(specPath, JSON.stringify(SPEC)));
-
-  after(async () => {
-    routeIds.forEach(UnregisterRoute);
-    closeMockupStreams(engine);
-    engine.store.close();
-    await rm(base, { recursive: true, force: true });
-  });
+  beforeEach(() => writeFile(specPath(), JSON.stringify(SPEC)));
 
   it("serves the spec as written, before any compilation", async () => {
-    const answer = await client.get(`${BASE}/desk/spec`);
+    const answer = await client().get(`${BASE}/desk/spec`);
 
     expect(answer.status).to.equal(200);
     expect(sourceSchema.parse(answer.data).spec).to.deep.equal(SPEC);
   });
 
   it("answers 304 with no body to a read that lists the ETag it was sent, and the whole spec once the file changed (fails when each read sends the spec again, or a changed spec is answered 304)", async () => {
-    const first = await client.get(`${BASE}/desk/spec`);
+    const first = await client().get(`${BASE}/desk/spec`);
     const etag = String(first.headers.etag);
     const ifNoneMatch = (value: string) => ({
       headers: { "If-None-Match": value },
       validateStatus: () => true,
     });
-    const same = await client.get(`${BASE}/desk/spec`, ifNoneMatch(etag));
-    await writeFile(specPath, JSON.stringify({ ...SPEC, title: "By the AI" }));
-    const changed = await client.get(`${BASE}/desk/spec`, ifNoneMatch(etag));
+    const same = await client().get(`${BASE}/desk/spec`, ifNoneMatch(etag));
+    await writeFile(
+      specPath(),
+      JSON.stringify({ ...SPEC, title: "By the AI" }),
+    );
+    const changed = await client().get(`${BASE}/desk/spec`, ifNoneMatch(etag));
 
     expect(first.headers["cache-control"]).to.equal("private, no-cache");
     expect(same.status).to.equal(304);
@@ -121,7 +80,7 @@ describe("[unit] mockup spec source routes", () => {
 
   it("writes a valid spec and answers the digest the next read serves", async () => {
     const { digest } = sourceSchema.parse(
-      (await client.get(`${BASE}/desk/spec`)).data,
+      (await client().get(`${BASE}/desk/spec`)).data,
     );
     const renamed = {
       ...SPEC,
@@ -129,10 +88,10 @@ describe("[unit] mockup spec source routes", () => {
     };
 
     const written = writeSchema.parse(
-      (await client.put(`${BASE}/desk/spec`, { spec: renamed, digest })).data,
+      (await client().put(`${BASE}/desk/spec`, { spec: renamed, digest })).data,
     );
     const reread = sourceSchema.parse(
-      (await client.get(`${BASE}/desk/spec`)).data,
+      (await client().get(`${BASE}/desk/spec`)).data,
     );
 
     expect(written.ok && written.digest).to.equal(reread.digest);
@@ -141,28 +100,31 @@ describe("[unit] mockup spec source routes", () => {
 
   it("refuses a write based on a spec that changed since it was read", async () => {
     const { digest } = sourceSchema.parse(
-      (await client.get(`${BASE}/desk/spec`)).data,
+      (await client().get(`${BASE}/desk/spec`)).data,
     );
-    await writeFile(specPath, JSON.stringify({ ...SPEC, title: "By the AI" }));
+    await writeFile(
+      specPath(),
+      JSON.stringify({ ...SPEC, title: "By the AI" }),
+    );
 
-    const refused = await client.put(`${BASE}/desk/spec`, {
+    const refused = await client().put(`${BASE}/desk/spec`, {
       spec: SPEC,
       digest,
     });
 
     expect(refused.status).to.equal(409);
-    expect(JSON.parse(await readFile(specPath, "utf8"))).to.deep.equal({
+    expect(JSON.parse(await readFile(specPath(), "utf8"))).to.deep.equal({
       ...SPEC,
       title: "By the AI",
     });
   });
 
   it("refuses a spec with an unknown block and leaves the file as it was", async () => {
-    const before = await readFile(specPath, "utf8");
+    const before = await readFile(specPath(), "utf8");
 
     const refused = writeSchema.parse(
       (
-        await client.put(`${BASE}/desk/spec`, {
+        await client().put(`${BASE}/desk/spec`, {
           spec: {
             ...SPEC,
             pages: [{ ...SPEC.pages[0], tree: [{ type: "Nope" }] }],
@@ -172,7 +134,7 @@ describe("[unit] mockup spec source routes", () => {
     );
 
     expect(refused.ok).to.equal(false);
-    expect(await readFile(specPath, "utf8")).to.equal(before);
+    expect(await readFile(specPath(), "utf8")).to.equal(before);
   });
 
   it("refuses a from-page request that names no page, or replaces without the digest it read, and writes nothing", async () => {
@@ -181,18 +143,20 @@ describe("[unit] mockup spec source routes", () => {
         {},
         { path: "/books", replace: true },
         { path: "/books", ref: "/x" },
-      ].map((body) => client.post(`${BASE}/from-page`, body)),
+      ].map((body) => client().post(`${BASE}/from-page`, body)),
     );
 
     expect(answers.map((answer) => answer.status)).to.deep.equal([
       400, 400, 400,
     ]);
-    expect(await readdir(join(base, "mockups"))).to.deep.equal(["desk"]);
+    expect(await readdir(join(served().dir, "mockups"))).to.deep.equal([
+      "desk",
+    ]);
   });
 
   it("lists the registered block types with their described options", async () => {
     const catalog = catalogSchema.parse(
-      (await client.get(`${BASE}/schema/blocks`)).data,
+      (await client().get(`${BASE}/schema/blocks`)).data,
     );
     const kpi = catalog.blocks.find((block) => block.type === "KpiCard");
 

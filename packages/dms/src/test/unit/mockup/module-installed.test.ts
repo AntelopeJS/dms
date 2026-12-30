@@ -21,23 +21,6 @@ import {
 const DEMO = mockupNameSchema.parse("demo");
 
 const BILLING_PAGE = "saas.billing";
-const REGISTRY_WITH_PAGES = (() => {
-  const registry = saasRegistry(SAAS_MODULE_ID);
-  return {
-    ...registry,
-    pages: [
-      ...registry.pages,
-      {
-        fullId: BILLING_PAGE,
-        title: "Billing",
-        hidden: false,
-        owner: SAAS_MODULE_ID,
-        module: "saas",
-        blocks: [],
-      },
-    ],
-  };
-})();
 
 function specOf(modules: unknown[] | undefined, pages: JsonObject[]) {
   const read = parseSpec(
@@ -110,31 +93,21 @@ describe("[unit] the modules a mockup has beside the spec's", () => {
   it("states a mockup that lists no module with the modules the project runs, and with none when it runs none (fails when a spec without `modules` shows no installed module)", async () => {
     const running = await compile(undefined, saasContext());
     const bare = await compile(undefined, moduleContext());
+    const empty = await compile([], moduleContext());
 
     expect(running.modules?.map((state) => state.id)).to.deep.equal(["saas"]);
     expect(bare).to.not.have.property("modules");
+    expect(empty).to.not.have.property("modules");
   });
 
   it("lists exactly the catalog modules the project neither runs nor the spec lists as absent (fails when a listed module that is not installed, or an installed one, is absent, or the list holds an id the catalog lacks)", async () => {
-    const compiled = await compile(
-      ["mailing"],
-      moduleContext({
-        running: ["saas"],
-        registry: saasRegistry(SAAS_MODULE_ID),
-      }),
-    );
+    const compiled = await compile(["mailing"], saasContext());
 
     expect(compiled.absentModules).to.deep.equal(["ai", "media"]);
   });
 
   it("names no absent module when the mockup has every catalog module or no catalog was read (fails when the key is an empty list)", async () => {
-    const all = await compile(
-      ["ai", "mailing", "media"],
-      moduleContext({
-        running: ["saas"],
-        registry: saasRegistry(SAAS_MODULE_ID),
-      }),
-    );
+    const all = await compile(["ai", "mailing", "media"], saasContext());
     const unread = await compile(undefined, moduleContext({ catalog: [] }));
 
     expect(all).to.not.have.property("absentModules");
@@ -142,22 +115,15 @@ describe("[unit] the modules a mockup has beside the spec's", () => {
   });
 
   it("lists a page that extends a page of a running module the spec does not list in that module's root (fails when only the spec's listed modules own a menu)", async () => {
-    const compiled = await compile(
-      undefined,
-      moduleContext({
-        running: ["saas"],
-        registry: REGISTRY_WITH_PAGES,
-      }),
-      [
-        HOME,
-        {
-          id: "billing-extra",
-          title: "Extra",
-          extends: BILLING_PAGE,
-          tree: [],
-        },
-      ],
-    );
+    const compiled = await compile(undefined, saasContext(), [
+      HOME,
+      {
+        id: "billing-extra",
+        title: "Extra",
+        extends: BILLING_PAGE,
+        tree: [],
+      },
+    ]);
 
     expect(pageOf(compiled.pages, "billing-extra")?.place).to.deep.equal({
       kind: "extension",
@@ -196,6 +162,7 @@ describe("[unit] the pages an installed module owns in a mockup's state", () => 
 
     expect(compiled.modulePages).to.deep.equal([first, second]);
     expect(stateParts(compiled).modulePages).to.deep.equal([first, second]);
+    expect(compiled.pages.map((page) => page.id)).to.deep.equal(["home"]);
   });
 
   it("leaves the key out when the loader read none (fails when an empty list is carried, which every viewer then keeps)", async () => {

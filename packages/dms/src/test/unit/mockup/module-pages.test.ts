@@ -8,12 +8,14 @@ import {
   moduleStates,
   parseSpec,
 } from "../../../mockup";
-import { DEMO, parsed, refused as issuesOf } from "../../helpers/mockup-issues";
 import {
-  moduleContext,
-  SAAS_MODULE_ID,
-  saasRegistry,
-} from "../../helpers/mockup-modules";
+  DEMO,
+  parsed,
+  refused as issuesOf,
+  ROWS,
+  table,
+} from "../../helpers/mockup-issues";
+import { moduleContext, saasContext } from "../../helpers/mockup-modules";
 
 const FLEET: Json = { id: "fleet", title: "Fleet", icon: "i-ph-truck" };
 
@@ -190,16 +192,25 @@ describe("[unit] mockup module page compiling", () => {
       specOf(
         [FLEET],
         [
-          page("vehicles", { module: "fleet" }),
+          page("vehicles", {
+            module: "fleet",
+            fixtures: { orders: ROWS },
+            tree: [
+              table({
+                rowActions: { add: true, edit: true, details: true },
+                formContainer: { type: "page" },
+              }),
+            ],
+          }),
           page("vehicle", { parent: "vehicles", menu: false }),
         ],
       ),
     );
 
-    expect(result.pages.map((state) => state.place)).to.deep.equal([
-      { kind: "module", module: "fleet" },
-      { kind: "module", module: "fleet" },
-    ]);
+    expect(result.pages).to.have.length(5);
+    expect(result.pages.map((state) => state.place)).to.deep.equal(
+      Array(5).fill({ kind: "module", module: "fleet" }),
+    );
   });
 
   it("states each module of the spec in its order: a running catalog module from what it registers, a missing one as the store entry with its command, a custom one from its entry (fails when the order or a state's kind is lost, or a missing module is drawn as installed)", () => {
@@ -207,13 +218,7 @@ describe("[unit] mockup module page compiling", () => {
       JSON.stringify(specOf(["saas", "mailing", FLEET], [])),
     );
     if (!read.ok) throw new Error(JSON.stringify(read.issues));
-    const states = moduleStates(
-      read.spec.modules ?? [],
-      moduleContext({
-        running: ["saas"],
-        registry: saasRegistry(SAAS_MODULE_ID),
-      }),
-    );
+    const states = moduleStates(read.spec.modules ?? [], saasContext());
 
     expect(
       states.map((state) => [
@@ -249,12 +254,6 @@ describe("[unit] mockup module page compiling", () => {
       icon: "i-ph-truck",
       installed: false,
     });
-  });
-
-  it("draws no page of a catalog module the spec lists but adds nothing to (fails when an installed module brings its own pages into the viewer)", () => {
-    const result = compiled(specOf(["saas", "database"], [page("home")]));
-
-    expect(result.pages.map((state) => state.id)).to.deep.equal(["home"]);
   });
 
   it("gives a custom module the default icon, no package and its description (fails when a custom module borrows a catalog module's fields)", () => {

@@ -2,7 +2,6 @@ import { expect } from "chai";
 import {
   type ExtensionSlot,
   extensionMenu,
-  extensionOrder,
   menuModule,
   targetModule,
   planExtensions,
@@ -15,63 +14,6 @@ interface Extension {
   after?: string;
   order?: number;
 }
-
-const ids = (pages: readonly Extension[]): string[] =>
-  pages.map((page) => page.id);
-
-describe("[unit] mockup page extension ordering", () => {
-  it("splits the pages into the before, after and end groups by their anchor (fails when an unanchored page lands before the target's blocks or a before page lands after)", () => {
-    const groups = extensionOrder([
-      { id: "tail" },
-      { id: "head", before: "table" },
-      { id: "foot", after: "table" },
-    ]);
-
-    expect(ids(groups.before)).to.deep.equal(["head"]);
-    expect(ids(groups.after)).to.deep.equal(["foot"]);
-    expect(ids(groups.end)).to.deep.equal(["tail"]);
-  });
-
-  it("orders a group by ascending order, a missing one counting as 0 (fails when the order is read as spec order, or a missing order sorts last)", () => {
-    const groups = extensionOrder([
-      { id: "b", before: "table", order: 5 },
-      { id: "a", before: "table" },
-      { id: "c", before: "table", order: -1 },
-    ]);
-
-    expect(ids(groups.before)).to.deep.equal(["c", "a", "b"]);
-  });
-
-  it("breaks an equal order by page id, not by spec order (fails when equal orders keep the spec's order)", () => {
-    const groups = extensionOrder([
-      { id: "zeta", after: "table", order: 1 },
-      { id: "alpha", after: "table", order: 1 },
-      { id: "mid", after: "table", order: 1 },
-    ]);
-
-    expect(ids(groups.after)).to.deep.equal(["alpha", "mid", "zeta"]);
-  });
-
-  it("keeps the spec's order for pages that tie on order and id, and never mutates its input (fails when the sort reorders equal pages or sorts in place)", () => {
-    const tied: Extension[] = [
-      { id: "same", order: 0, before: "x" },
-      { id: "same", order: 0, before: "y" },
-    ];
-    const input = [...tied];
-
-    const groups = extensionOrder(input);
-
-    expect(groups.before.map((page) => page.before)).to.deep.equal(["x", "y"]);
-    expect(input).to.deep.equal(tied);
-  });
-
-  it("treats a page with both anchors as a before page (fails when it is listed in two groups or dropped)", () => {
-    const groups = extensionOrder([{ id: "both", before: "a", after: "b" }]);
-
-    expect(ids(groups.before)).to.deep.equal(["both"]);
-    expect(groups.after).to.deep.equal([]);
-  });
-});
 
 /** The slots as readable text: `page:<id>` for an extending page, the block's key, and a block's children in brackets. */
 function drawnOrder(slots: ExtensionSlot<Extension>[]): string[] {

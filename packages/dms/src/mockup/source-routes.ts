@@ -18,9 +18,9 @@ import { withExtensionBaselines } from "./built-sync";
 import { type SampleEntry, sampleEntries } from "./component-samples";
 import { etagMatches } from "./etag";
 import { MOCKUP_API } from "./fixtures";
-import { jsonObjectSchema, type JsonObject, parseMockupName } from "./model";
+import { jsonObjectSchema, type JsonObject } from "./model";
 import { MockupOwnerController } from "./owner-controller";
-import { notFound } from "./refusals";
+import { HTTP_CONFLICT, nameOf, notFound, readBody } from "./refusals";
 import { viewOf } from "./anchor";
 import type { PresenceBoard } from "./presence-board";
 import { viewerIdSchema } from "./presence";
@@ -37,8 +37,6 @@ import {
 
 const HTTP_OK = 200;
 const HTTP_NOT_MODIFIED = 304;
-const HTTP_BAD_REQUEST = 400;
-const HTTP_CONFLICT = 409;
 const HTTP_UNPROCESSABLE = 422;
 
 /**
@@ -103,12 +101,6 @@ export function registerSpecRoutes(
   presence: PresenceBoard,
   buildReader?: PageReader,
 ) {
-  function nameOf(raw: string) {
-    const name = parseMockupName(raw);
-    if (!name) throw notFound("mockup");
-    return name;
-  }
-
   class MockupSourceController extends Controller(
     MOCKUP_API,
     MockupOwnerController,
@@ -173,17 +165,14 @@ export function registerSpecRoutes(
     ): Promise<SpecWriteResult> {
       const owner = await this.owner();
       const name = nameOf(rawName);
-      const parsed = writeBodySchema.safeParse(body);
-      if (!parsed.success) {
-        throw new HTTPResult(HTTP_BAD_REQUEST, {
-          message: parsed.error.message,
-        });
-      }
-      const { spec, digest } = parsed.data;
+      const {
+        spec,
+        digest,
+        viewer: sentViewer,
+      } = readBody(writeBodySchema, body);
       const viewer =
-        parsed.data.viewer &&
-        presence.viewerOf(name, parsed.data.viewer, owner.userId)
-          ? parsed.data.viewer
+        sentViewer && presence.viewerOf(name, sentViewer, owner.userId)
+          ? sentViewer
           : undefined;
       return withSpecLock(mockupsDir, name, async (write) => {
         const current = await readSpecSource(mockupsDir, name);
@@ -206,7 +195,7 @@ export function registerSpecRoutes(
           presence.noteWrite(
             name,
             written.digest,
-            parsed.data.viewer === undefined ? undefined : owner.name,
+            sentViewer === undefined ? undefined : owner.name,
           );
           presence.settle(name, viewOf(spec));
         }

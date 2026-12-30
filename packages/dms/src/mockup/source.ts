@@ -27,10 +27,10 @@ import {
 import {
   amendNewest,
   type DesignUse,
+  historyDirectory,
   type MockupVersion,
-  newestVersion,
+  readNewestVersionIn,
   type RecordOptions,
-  readVersion,
   recordVersion,
   removeHistory,
 } from "./history";
@@ -166,7 +166,7 @@ export async function readSpecText(
 
 /**
  * `spec.json` as written, or undefined when the mockup has none. A spec that
- * does not read answers no spec and why, so a write can replace it.
+ * does not read answers no spec and a digest of why, so a write can replace it.
  */
 export async function readSpecSource(
   mockupsDir: string,
@@ -377,9 +377,7 @@ async function isNewestSpec(
   name: MockupName,
   spec: JsonObject,
 ): Promise<boolean> {
-  const seq = await newestVersion(mockupsDir, name);
-  const newest =
-    seq === undefined ? undefined : await readVersion(mockupsDir, name, seq);
+  const newest = await readNewestVersionIn(historyDirectory(mockupsDir, name));
   return newest !== undefined && isDeepStrictEqual(newest.spec, spec);
 }
 

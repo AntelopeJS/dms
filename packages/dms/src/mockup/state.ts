@@ -433,43 +433,35 @@ export interface MockupState {
   warnings: MockupWarning[];
 }
 
+const STATE_PART_KEYS = [
+  "title",
+  "categories",
+  "sidebar",
+  "topBar",
+  "dock",
+  "modules",
+  "entities",
+  "tenants",
+  "connection",
+  "settings",
+  "modulePages",
+  "moduleComponents",
+  "absentModules",
+] as const satisfies readonly (keyof MockupState)[];
+
 /** The parts of a {@link MockupState} a spec may leave out, each absent rather than undefined when it does. */
 export type MockupStateParts = Pick<
   MockupState,
-  | "title"
-  | "categories"
-  | "sidebar"
-  | "topBar"
-  | "dock"
-  | "modules"
-  | "entities"
-  | "tenants"
-  | "connection"
-  | "settings"
-  | "modulePages"
-  | "moduleComponents"
-  | "absentModules"
+  (typeof STATE_PART_KEYS)[number]
 >;
 
 /** The parts `source` sets, without a key for one it leaves undefined. */
 export function stateParts(source: MockupStateParts): MockupStateParts {
   const parts: MockupStateParts = {};
-  if (source.title !== undefined) parts.title = source.title;
-  if (source.categories !== undefined) parts.categories = source.categories;
-  if (source.sidebar !== undefined) parts.sidebar = source.sidebar;
-  if (source.topBar !== undefined) parts.topBar = source.topBar;
-  if (source.dock !== undefined) parts.dock = source.dock;
-  if (source.modules !== undefined) parts.modules = source.modules;
-  if (source.entities !== undefined) parts.entities = source.entities;
-  if (source.tenants !== undefined) parts.tenants = source.tenants;
-  if (source.connection !== undefined) parts.connection = source.connection;
-  if (source.settings !== undefined) parts.settings = source.settings;
-  if (source.modulePages !== undefined) parts.modulePages = source.modulePages;
-  if (source.moduleComponents !== undefined) {
-    parts.moduleComponents = source.moduleComponents;
-  }
-  if (source.absentModules !== undefined) {
-    parts.absentModules = source.absentModules;
+  for (const key of STATE_PART_KEYS) {
+    if (source[key] !== undefined) {
+      Object.assign(parts, { [key]: source[key] });
+    }
   }
   return parts;
 }

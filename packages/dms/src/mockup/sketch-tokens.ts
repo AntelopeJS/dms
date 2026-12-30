@@ -1,53 +1,6 @@
-import {
-  type CSSToken,
-  isTokenAtKeyword,
-  isTokenBadString,
-  isTokenBadURL,
-  isTokenCloseCurly,
-  isTokenCloseParen,
-  isTokenCloseSquare,
-  isTokenColon,
-  isTokenComma,
-  isTokenDelim,
-  isTokenFunction,
-  isTokenHash,
-  isTokenIdent,
-  isTokenNumeric,
-  isTokenOpenCurly,
-  isTokenOpenParen,
-  isTokenOpenSquare,
-  isTokenSemicolon,
-  isTokenString,
-  isTokenURL,
-  isTokenWhiteSpaceOrComment,
-  tokenize,
-} from "@csstools/css-tokenizer";
+import * as tokenizer from "@csstools/css-tokenizer";
 
-export type { CSSToken };
-
-const tokenizer = {
-  isTokenAtKeyword,
-  isTokenBadString,
-  isTokenBadURL,
-  isTokenCloseCurly,
-  isTokenCloseParen,
-  isTokenCloseSquare,
-  isTokenColon,
-  isTokenComma,
-  isTokenDelim,
-  isTokenFunction,
-  isTokenHash,
-  isTokenIdent,
-  isTokenNumeric,
-  isTokenOpenCurly,
-  isTokenOpenParen,
-  isTokenOpenSquare,
-  isTokenSemicolon,
-  isTokenString,
-  isTokenURL,
-  isTokenWhiteSpaceOrComment,
-  tokenize,
-};
+export type { CSSToken } from "@csstools/css-tokenizer";
 
 /**
  * Whether the tokenizer reads `url(x)` as one url token for `x`, as the CSS
@@ -56,15 +9,15 @@ const tokenizer = {
  * refuses to load rather than pass CSS it never read.
  */
 function readsCss(): boolean {
-  const tokens = tokenize({ css: "url(x)" });
+  const tokens = tokenizer.tokenize({ css: "url(x)" });
   const [first, end] = tokens;
   return (
     tokens.length === 2 &&
     first !== undefined &&
-    isTokenURL(first) &&
+    tokenizer.isTokenURL(first) &&
     first[4].value === "x" &&
     end !== undefined &&
-    !isTokenURL(end)
+    !tokenizer.isTokenURL(end)
   );
 }
 

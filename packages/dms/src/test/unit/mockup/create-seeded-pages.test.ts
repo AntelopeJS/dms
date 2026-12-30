@@ -19,6 +19,9 @@ import {
 } from "../../../mockup";
 import {
   type BlockDraft,
+  builtPage as built,
+  CATEGORIES,
+  KPI_BLOCKS as KPI,
   stubPages,
   structureOf,
 } from "../../helpers/live-page";
@@ -34,13 +37,6 @@ const DESK = JSON.stringify({
   pages: [{ id: "home", title: "Home", tree: [] }],
 });
 
-const KPI: BlockDraft[] = [
-  {
-    name: "revenue",
-    type: "KpiCard",
-    config: { title: "Revenue", fetchUrl: "/api/books/revenue" },
-  },
-];
 const CHANGED: BlockDraft[] = [
   {
     name: "refunds",
@@ -54,11 +50,6 @@ const CHANGED: BlockDraft[] = [
   },
 ];
 
-const CATEGORIES: CategorySummary[] = [
-  { ref: "pages", displayName: "$menu.section.pages", section: true },
-  { ref: "sales", displayName: "Sales", section: true },
-];
-
 const namedSchema = z.object({ name: z.string() });
 const sourceSchema = z.object({ spec: jsonObjectSchema, digest: z.string() });
 
@@ -68,27 +59,6 @@ function blankOf(title: string): JsonObject {
     version: 1,
     title,
     pages: [{ id: "home", title: "Home", tree: [] }],
-  };
-}
-
-/** A built page of the app, filed in `section` at `order` of its category. */
-function built(
-  ref: string,
-  section: string,
-  order: number,
-  extra: Partial<PageStructure["page"]> = {},
-  blocks: BlockDraft[] = KPI,
-): PageStructure {
-  const structure = structureOf(ref, blocks);
-  return {
-    ...structure,
-    page: {
-      ...structure.page,
-      category: section,
-      section,
-      order,
-      ...extra,
-    },
   };
 }
 

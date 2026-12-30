@@ -20,13 +20,11 @@ const CHILDREN: JsonObject = {
   },
 };
 
-function propsSchema(props: Record<string, z.ZodType>): JsonObject {
-  const { $schema: _draft, ...schema } = jsonObjectSchema.parse(
-    z.toJSONSchema(z.strictObject(props).partial(), {
-      target: "draft-2020-12",
-    }),
+function schemaOf(schema: z.ZodType): JsonObject {
+  const { $schema: _draft, ...json } = jsonObjectSchema.parse(
+    z.toJSONSchema(schema, { target: "draft-2020-12" }),
   );
-  return schema;
+  return json;
 }
 
 function atomNode(
@@ -43,7 +41,7 @@ function atomNode(
     additionalProperties: false,
     properties: {
       component: { const: name },
-      props: propsSchema(props),
+      props: schemaOf(z.strictObject(props).partial()),
       ...(slots.includes("default") && { children: CHILDREN }),
       ...(named.length > 0 && {
         slots: {
@@ -63,13 +61,9 @@ export const COMPOSITION_NODE: JsonObject = {
   ),
 };
 
-const { $schema: _builtByDraft, ...BUILT_BY } = jsonObjectSchema.parse(
-  z.toJSONSchema(builtBySchema, { target: "draft-2020-12" }),
-);
-
 /** The custom component that builds the Composition on the real page, as JSON Schema. */
 const BUILT_BY_OPTION_SCHEMA: JsonObject = {
-  ...BUILT_BY,
+  ...schemaOf(builtBySchema),
   description:
     "The custom component that builds this Composition on the real page, where it reads the data a composition cannot: the name its frontend layer registers it under. page_verify pairs the page block drawing it with this one.",
 };
@@ -88,9 +82,7 @@ const TREE_OPTIONS: JsonObject = {
 };
 
 /** A named composition's name, as JSON Schema. */
-export const { $schema: _draft, ...COMPOSITION_NAME } = jsonObjectSchema.parse(
-  z.toJSONSchema(compositionNameSchema, { target: "draft-2020-12" }),
-);
+export const COMPOSITION_NAME: JsonObject = schemaOf(compositionNameSchema);
 
 const USE_OPTIONS: JsonObject = {
   type: "object",

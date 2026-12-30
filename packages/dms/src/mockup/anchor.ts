@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { z } from "zod";
-import type { JsonObject, MockupIssue, MockupNode, MockupSpec } from "./model";
+import type { JsonObject, MockupIssue, MockupSpec } from "./model";
 import {
   isHeldOutsideSpec,
   jsonPointer,
@@ -293,10 +293,10 @@ export function onDrawnPage<Note extends Partial<NoteSite>>(
     : note;
 }
 
-/** Where the node `site` names is in `tree`: its page is the one that holds the node, or the one the viewer draws it on. */
+/** Where the node `site` names is in `tree`: its page, when given, is the one that holds the node, or the one the viewer draws it on. */
 function addressOfSite(
   tree: BlockTree,
-  site: NodeSite,
+  site: { path: string; page?: string },
 ): NodeAddress | undefined {
   const match = NODE_POINTER.exec(site.path);
   if (!match) return undefined;
@@ -309,10 +309,15 @@ function addressOfSite(
     ],
   };
   const holder = tree.pages[address.page]?.id;
-  return holder !== undefined &&
-    (holder === site.page || drawnPageId(tree, holder) === site.page)
-    ? address
-    : undefined;
+  if (holder === undefined) return undefined;
+  if (
+    site.page !== undefined &&
+    holder !== site.page &&
+    drawnPageId(tree, holder) !== site.page
+  ) {
+    return undefined;
+  }
+  return address;
 }
 
 /** The chain of nodes from a root of a page's tree down to the node at `address`. */
@@ -331,7 +336,7 @@ function chainTo(
   return chain;
 }
 
-function freshId(taken: ReadonlySet<string>): string {
+function freshId(taken: ReadonlyMap<string, number>): string {
   for (;;) {
     const body = Array.from(
       { length: STAMP_LENGTH },
@@ -340,13 +345,6 @@ function freshId(taken: ReadonlySet<string>): string {
     const id = `${STAMP_PREFIX}${body}`;
     if (!taken.has(id) && !TRAILING_NUMBER.test(id)) return id;
   }
-}
-
-function stampNode(spec: MockupSpec, address: NodeAddress, id: string): void {
-  const [root, ...children] = address.indexes;
-  let node: MockupNode | undefined = spec.pages[address.page]?.tree[root];
-  for (const index of children) node = node?.children?.[index];
-  if (node) node.id = id;
 }
 
 /** Whether a note can anchor on a node with this id: none yet, or one anchoring stamped that no other node of the spec carries. */
@@ -367,8 +365,6 @@ function idCounts(tree: BlockTree): Map<string, number> {
   return counts;
 }
 
-const PAGE_OF_POINTER = new RegExp(`^/pages/${INDEX}/`);
-
 /**
  * Anchors the node `site` names in `spec` on the nearest node, from it up to
  * its root, that has no id or an id anchoring stamped that no other node
@@ -381,7 +377,7 @@ const PAGE_OF_POINTER = new RegExp(`^/pages/${INDEX}/`);
  */
 export function anchorSite(
   spec: MockupSpec,
-  site: NodeSite,
+  site: { path: string; page?: string },
 ): Anchored | undefined {
   const address = addressOfSite(spec, site);
   const chain = address && chainTo(spec, address);
@@ -396,26 +392,11 @@ export function anchorSite(
   }
   const id = chain[depth].id;
   if (id !== undefined) return { anchor: { block: id, steps } };
-  const taken = new Set(counts.keys());
   const reached = {
     page: address.page,
     indexes: address.indexes.slice(0, depth + 1),
   };
-  const stamp = { path: pointerOf(reached), id: freshId(taken) };
-  stampNode(spec, reached, stamp.id);
+  const stamp = { path: pointerOf(reached), id: freshId(counts) };
+  chain[depth].id = stamp.id;
   return { anchor: { block: stamp.id, steps }, stamp };
-}
-
-/**
- * {@link anchorSite} for a node named by its spec JSON pointer alone: its page
- * is the one the pointer's page index names in `spec`. Undefined when the
- * pointer names no page or no node.
- */
-export function anchorPointer(
-  spec: MockupSpec,
-  path: string,
-): Anchored | undefined {
-  const index = PAGE_OF_POINTER.exec(path)?.[1];
-  const page = index === undefined ? undefined : spec.pages[Number(index)]?.id;
-  return page === undefined ? undefined : anchorSite(spec, { page, path });
 }
