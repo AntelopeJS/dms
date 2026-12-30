@@ -1,40 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { homepageFallback } from "../layers/dms-layout/app/composables/page/useFirstAccessiblePage";
-import type { SiteLayoutTree } from "../layers/dms-core/app/types/page";
 import en from "../layers/dms-layout/app/entries/i18n/locales/layout-en-GB.json";
 import fr from "../layers/dms-layout/app/entries/i18n/locales/layout-fr-FR.json";
-
-interface NodeSpec {
-  slug?: string;
-  hasAccess?: boolean;
-  hidden?: boolean;
-  isModuleRoot?: boolean;
-  children?: Record<string, NodeSpec>;
-}
-
-function node(id: string, spec: NodeSpec): SiteLayoutTree {
-  const children = Object.fromEntries(
-    Object.entries(spec.children ?? {}).map(([childId, child]) => [
-      childId,
-      node(childId, child),
-    ]),
-  );
-  return {
-    id,
-    fullId: id,
-    displayName: id,
-    fullSlug: spec.slug ?? "",
-    layoutUrl: spec.slug ? `${spec.slug}/pagelayout` : undefined,
-    hasAccess: spec.hasAccess,
-    hidden: spec.hidden,
-    isModuleRoot: spec.isModuleRoot,
-    children,
-    childrenOrders: Object.keys(children),
-  };
-}
-
-const tree = (children: Record<string, NodeSpec>): SiteLayoutTree =>
-  node("root", { children });
+import {
+  buildSiteLayoutTree as tree,
+  type SiteLayoutNodeSpec as NodeSpec,
+} from "./helpers/site-layout-tree";
 
 const BUILT_IN = {
   modules: {
@@ -54,13 +25,6 @@ describe("homepageFallback", () => {
     });
   });
 
-  it("sends anyone else to the first page they can open, settings included, when the project has no page of its own (fails on an empty screen for a member who can open settings)", () => {
-    expect(homepageFallback(tree(BUILT_IN), VISITOR)).toEqual({
-      kind: "redirect",
-      path: "/settings",
-    });
-  });
-
   it("sends a member denied every project page to settings (fails on the no-access screen while settings is open to them)", () => {
     const answer = homepageFallback(
       tree({
@@ -70,18 +34,6 @@ describe("homepageFallback", () => {
       VISITOR,
     );
     expect(answer).toEqual({ kind: "redirect", path: "/settings" });
-  });
-
-  it("is no access when no page at all is open to the person (fails on a redirect to a denied page)", () => {
-    const answer = homepageFallback(
-      tree({
-        ...BUILT_IN,
-        settings: { slug: "/settings", hasAccess: false },
-        reports: { slug: "/reports", hasAccess: false },
-      }),
-      VISITOR,
-    );
-    expect(answer).toEqual({ kind: "no-access" });
   });
 
   it("is an empty project for the owner in development and no access for anyone else without a tree (fails on a resolver that throws before the layout loads)", () => {

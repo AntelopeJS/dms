@@ -1,20 +1,17 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
-  computed,
   createApp,
   defineComponent,
   h,
   nextTick,
-  onMounted,
-  onUnmounted,
   ref,
-  watch,
   type App,
   type Ref,
 } from "vue";
 import NotificationPopover from "../layers/dms-layout/app/entries/components/notification/NotificationPopover";
 import { useNavBadges } from "../layers/dms-ui/app/entries/composables/navigation/useNavBadges";
+import { installAuthSettingsRuntime } from "./helpers/auth-settings-runtime";
 import { stubDmsState } from "./helpers/dms-state-stub";
 import { defined } from "./helpers/defined";
 import { Passthrough } from "./helpers/passthrough";
@@ -92,14 +89,7 @@ const Card = defineComponent({
 });
 
 function installRuntime(): void {
-  Object.entries({
-    ref,
-    computed,
-    watch,
-    nextTick,
-    onMounted,
-    onUnmounted,
-  }).forEach(([key, value]) => vi.stubGlobal(key, value));
+  installAuthSettingsRuntime();
   stubDmsState(state);
   vi.stubGlobal("useI18n", () => ({ t: (key: string) => key, locale: "en" }));
   vi.stubGlobal("useDmsUserSession", () => ({ loggedIn: ref(true) }));
@@ -115,9 +105,7 @@ function installRuntime(): void {
     setupObserver: vi.fn(),
     disconnectObserver: vi.fn(),
   }));
-  vi.stubGlobal("NotificationEvents", { NOTIFICATION_RECEIVED: "received" });
   vi.stubGlobal("FormEvents", { SUBMIT_SUCCESS: "submit-success" });
-  vi.stubGlobal("navigateDms", vi.fn());
 }
 
 async function mountPopover(): Promise<void> {

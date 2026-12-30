@@ -5,7 +5,6 @@ import {
   createApp,
   defineComponent,
   h,
-  nextTick,
   ref,
   watch,
   type App,
@@ -16,6 +15,7 @@ import {
   type ApiAnswer,
 } from "./helpers/api-data-runtime";
 import { defined } from "./helpers/defined";
+import { flushTicks as flush } from "./helpers/flush";
 import { Passthrough } from "./helpers/passthrough";
 
 const authFetch = vi.fn();
@@ -45,11 +45,6 @@ const EmptyState = defineComponent({
 
 let app: App;
 let host: HTMLDivElement;
-
-async function flush(): Promise<void> {
-  for (let tick = 0; tick < 4; tick++) await nextTick();
-  await new Promise((resolve) => setTimeout(resolve));
-}
 
 function consentRequest(extra: Record<string, ApiAnswer>): ApiAnswer {
   return {

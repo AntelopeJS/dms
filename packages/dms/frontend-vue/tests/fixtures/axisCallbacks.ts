@@ -45,7 +45,6 @@ function numberCallbackIn(
   };
 }
 
-/** The auto-range bounds callbacks of the options' Y axis. */
 export function autoBoundsOf(options: RawOptionSection): AutoBounds {
   const yaxis = sectionIn(options, "yaxis");
   return {
@@ -54,7 +53,6 @@ export function autoBoundsOf(options: RawOptionSection): AutoBounds {
   };
 }
 
-/** The formatter of the options' Y axis labels. */
 export function yAxisLabelFormatter(
   options: RawOptionSection,
 ): (value: number) => string {

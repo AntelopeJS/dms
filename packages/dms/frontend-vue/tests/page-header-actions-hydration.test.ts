@@ -8,12 +8,10 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  computed,
   createSSRApp,
   defineComponent,
   h,
   nextTick,
-  reactive,
   ref,
   type App,
   type Component,
@@ -25,7 +23,7 @@ import {
   providePageHeaderActions,
   usePageHeaderActions,
 } from "../layers/dms-ui/app/composables/layout/usePageHeaderActions";
-import { stubMiscActions } from "./helpers/misc-runtime";
+import { stubPageHeaderActionsRuntime } from "./helpers/misc-runtime";
 
 const { default: PageHeaderActionsOutlet } =
   await import("../layers/dms-layout/app/entries/components/layout/PageHeaderActionsOutlet");
@@ -172,20 +170,7 @@ async function hydrateLayout(server: PageState, client: PageState) {
 }
 
 beforeEach(() => {
-  stubMiscActions();
-  vi.stubGlobal("useAuthFetch", () => ({ $authFetch: vi.fn() }));
-  vi.stubGlobal("computed", computed);
-  vi.stubGlobal("useTranslation", () => ({
-    processApiMessage: (value: string) => value,
-    processI18n: (value: string) => value,
-  }));
-  vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
-  vi.stubGlobal("useDmsRoute", () => reactive({ path: "/page", query: {} }));
-  vi.stubGlobal("useDmsRouter", () => ({ replace: vi.fn() }));
-  vi.stubGlobal("useSiteLayout", () => ({
-    quickActions: ref(null),
-    findMatchingRoute: () => null,
-  }));
+  stubPageHeaderActionsRuntime();
   pageActionClicks.mockClear();
 });
 

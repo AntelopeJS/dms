@@ -34,8 +34,6 @@ const MESSAGES = {
       stats: { mrr: "MRR de {amount}" },
       banner: { retry: "Paiement refusé, nouvel essai {date}" },
       seats: "aucun siège | {count} siège | {count} sièges",
-      plan_seats: "{plan} · {seats}",
-      plans: { business: "Business" },
     },
   },
 };

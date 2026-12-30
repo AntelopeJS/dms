@@ -26,11 +26,8 @@ vi.stubGlobal("useDmsAsyncData", engine.useDmsAsyncData);
 vi.stubGlobal("useDmsFetch", engine.useDmsFetch);
 vi.stubGlobal("useDmsData", engine.useDmsData);
 vi.stubGlobal("refreshDmsData", engine.refreshDmsData);
-vi.stubGlobal("useDmsApp", engine.useDmsApp);
 vi.stubGlobal("defineDmsMiddleware", engine.defineDmsMiddleware);
 vi.stubGlobal("useDmsError", engine.useDmsError);
-vi.stubGlobal("abortDmsNavigation", engine.abortDmsNavigation);
-vi.stubGlobal("navigateDms", engine.navigateDms);
 vi.stubGlobal("useDmsRuntimeConfig", () => ({ public: { dms: {} } }));
 vi.stubGlobal("useSiteLayout", () => ({
   siteLayout: { value: {} },

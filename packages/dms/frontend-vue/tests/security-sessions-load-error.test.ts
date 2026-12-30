@@ -1,16 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import {
-  computed,
-  createApp,
-  defineComponent,
-  h,
-  nextTick,
-  onMounted,
-  ref,
-  watch,
-  type App,
-} from "vue";
+import { createApp, defineComponent, h, nextTick, ref, type App } from "vue";
 import { browserRuntime, stubApiData } from "./helpers/api-data-runtime";
 import { installAuthSettingsRuntime } from "./helpers/auth-settings-runtime";
 import { defined } from "./helpers/defined";
@@ -74,10 +64,6 @@ async function mount(): Promise<void> {
 
 beforeEach(() => {
   installAuthSettingsRuntime();
-  vi.stubGlobal("computed", computed);
-  vi.stubGlobal("ref", ref);
-  vi.stubGlobal("watch", watch);
-  vi.stubGlobal("onMounted", onMounted);
   vi.stubGlobal("useI18n", () => ({
     t: (key: string, params?: { time?: string }) => params?.time ?? key,
     locale: ref("en"),

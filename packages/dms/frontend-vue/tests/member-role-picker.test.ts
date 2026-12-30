@@ -7,7 +7,6 @@ import {
   defineComponent,
   h,
   nextTick,
-  onMounted,
   provide,
   ref,
   type VNode,
@@ -112,8 +111,6 @@ async function toggle(name: string): Promise<void> {
 
 beforeEach(() => {
   vi.stubGlobal("computed", computed);
-  vi.stubGlobal("ref", ref);
-  vi.stubGlobal("onMounted", onMounted);
   vi.stubGlobal("useI18n", () => ({ t: translate }));
   authFetch.mockReset();
   authFetch.mockResolvedValue(ROLE_OPTIONS);

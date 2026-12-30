@@ -10,7 +10,6 @@ export type InertiaActiveVisit = Parameters<
   NonNullable<InertiaReloadOptions["onFinish"]>
 >[0];
 
-/** How a visit ended. */
 export interface VisitOutcome {
   cancelled: boolean;
   interrupted: boolean;

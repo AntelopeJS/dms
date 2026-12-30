@@ -6,7 +6,7 @@ import {
   mountNewPage,
   startConversation,
 } from "./helpers/mockup-cards-runtime";
-import { fakeBuilder } from "./helpers/fake-builder";
+import { FakeBuilder } from "./helpers/fake-builder";
 
 const SLOT = "[data-dms-mockup-new-assistant-slot]";
 const DATABASE = "[data-dms-mockup-new-database]";
@@ -38,7 +38,7 @@ it("leaves the slot empty when no module provides a block, and the page still wo
 
 it("shows the database section and hands the request to the assistant once sign-in works, with no remount (fails on a section that needs a reload, a page that remounts and loses the typed fields, or a request still left to the own agent)", async () => {
   const assistant = reactive({ isAvailable: false, startConversation });
-  const builder = fakeBuilder({ connections: [] });
+  const builder = new FakeBuilder({ connections: [] });
   authFetch.mockImplementation(async (url, options) =>
     url.startsWith("/api/builder")
       ? builder.answer(url, options)

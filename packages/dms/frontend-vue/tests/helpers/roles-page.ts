@@ -127,7 +127,6 @@ export async function flush(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve));
 }
 
-/** The name field of the role editor. */
 export function nameInput(host: HTMLElement): HTMLInputElement {
   return defined(
     host.querySelector<HTMLInputElement>(
@@ -136,7 +135,6 @@ export function nameInput(host: HTMLElement): HTMLInputElement {
   );
 }
 
-/** The button whose text is `label`. */
 export function button(host: HTMLElement, label: string): HTMLButtonElement {
   return defined(
     [...host.querySelectorAll("button")].find(

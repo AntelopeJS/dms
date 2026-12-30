@@ -77,79 +77,64 @@ function createHarness(
 }
 
 describe("dev reload coordinator", () => {
-  const fixture = createDevReloadFixture();
-  registerAwaitRouteTests(fixture);
-  registerRefreshTests(fixture);
-});
-
-function createDevReloadFixture() {
-  let harness: Harness;
-
   beforeEach(() => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
-  return {
-    get harness() {
-      return harness;
-    },
-    set harness(value: typeof harness) {
-      harness = value;
-    },
-  };
-}
 
-function registerAwaitRouteTests(
-  fixture: ReturnType<typeof createDevReloadFixture>,
-) {
+  registerAwaitRouteTests();
+  registerRefreshTests();
+});
+
+function registerAwaitRouteTests() {
   describe("awaitRoute", () => {
     it("answers from the committed layout without probing the backend", async () => {
-      fixture.harness = createHarness();
-      fixture.harness.committed.add("/pages/a");
-      const coordinator = createDevReloadCoordinator(fixture.harness.deps);
+      const harness = createHarness();
+      harness.committed.add("/pages/a");
+      const coordinator = createDevReloadCoordinator(harness.deps);
 
       await expect(coordinator.awaitRoute("/pages/a")).resolves.toBe(true);
 
-      expect(fixture.harness.probes).toBe(0);
-      expect(fixture.harness.reloadingLog).toEqual([]);
+      expect(harness.probes).toBe(0);
+      expect(harness.reloadingLog).toEqual([]);
     });
 
     it("holds until the re-registering backend serves the route", async () => {
-      fixture.harness = createHarness({ probesBeforeServed: 3 });
-      fixture.harness.backend.add("/pages/new");
-      const coordinator = createDevReloadCoordinator(fixture.harness.deps);
+      const harness = createHarness({ probesBeforeServed: 3 });
+      harness.backend.add("/pages/new");
+      const coordinator = createDevReloadCoordinator(harness.deps);
 
       await expect(coordinator.awaitRoute("/pages/new")).resolves.toBe(true);
-      expect(fixture.harness.probes).toBe(4);
-      expect(fixture.harness.committed.has("/pages/new")).toBe(true);
+      expect(harness.probes).toBe(4);
+      expect(harness.committed.has("/pages/new")).toBe(true);
 
-      expect(fixture.harness.commits).toBe(0);
+      expect(harness.commits).toBe(0);
     });
 
     it("resolves false when the route never comes back", async () => {
-      fixture.harness = createHarness();
-      const coordinator = createDevReloadCoordinator(fixture.harness.deps);
+      const harness = createHarness();
+      const coordinator = createDevReloadCoordinator(harness.deps);
 
       await expect(coordinator.awaitRoute("/pages/gone")).resolves.toBe(false);
 
-      expect(fixture.harness.commits).toBe(1);
-      expect(fixture.harness.clearedFor).toEqual([]);
+      expect(harness.commits).toBe(1);
+      expect(harness.clearedFor).toEqual([]);
     });
 
     it("honours a caller-supplied timeout", async () => {
-      fixture.harness = createHarness();
-      const coordinator = createDevReloadCoordinator(fixture.harness.deps);
+      const harness = createHarness();
+      const coordinator = createDevReloadCoordinator(harness.deps);
 
       await expect(
         coordinator.awaitRoute("/pages/gone", { timeoutMs: 600 }),
       ).resolves.toBe(false);
-      expect(fixture.harness.elapsed()).toBeLessThan(1000);
+      expect(harness.elapsed()).toBeLessThan(1000);
     });
 
     it("joins an in-flight refresh instead of racing a second fetch loop", async () => {
-      fixture.harness = createHarness({ probesBeforeServed: 4 });
-      fixture.harness.backend.add("/current");
-      const coordinator = createDevReloadCoordinator(fixture.harness.deps);
+      const harness = createHarness({ probesBeforeServed: 4 });
+      harness.backend.add("/current");
+      const coordinator = createDevReloadCoordinator(harness.deps);
 
       const refresh = coordinator.requestRefresh("/current");
       const waited = coordinator.awaitRoute("/current");
@@ -157,36 +142,36 @@ function registerAwaitRouteTests(
       await expect(waited).resolves.toBe(true);
       await refresh;
 
-      expect(fixture.harness.probes).toBe(5);
+      expect(harness.probes).toBe(5);
     });
 
     it("clears the transient 404 once the route is committed", async () => {
-      fixture.harness = createHarness({ probesBeforeServed: 1 });
-      fixture.harness.backend.add("/current");
-      const coordinator = createDevReloadCoordinator(fixture.harness.deps);
+      const harness = createHarness({ probesBeforeServed: 1 });
+      harness.backend.add("/current");
+      const coordinator = createDevReloadCoordinator(harness.deps);
 
       await coordinator.awaitRoute("/current");
-      expect(fixture.harness.clearedFor).toEqual(["/current"]);
+      expect(harness.clearedFor).toEqual(["/current"]);
     });
   });
 
   describe("awaitRoute outside dev", () => {
     it("never probes and only reads the committed layout", async () => {
-      fixture.harness = createHarness({ isDev: false });
-      fixture.harness.backend.add("/pages/a");
-      const coordinator = createDevReloadCoordinator(fixture.harness.deps);
+      const harness = createHarness({ isDev: false });
+      harness.backend.add("/pages/a");
+      const coordinator = createDevReloadCoordinator(harness.deps);
 
       await expect(coordinator.awaitRoute("/pages/a")).resolves.toBe(false);
-      expect(fixture.harness.probes).toBe(0);
-      expect(fixture.harness.commits).toBe(0);
-      expect(fixture.harness.reloadingLog).toEqual([]);
+      expect(harness.probes).toBe(0);
+      expect(harness.commits).toBe(0);
+      expect(harness.reloadingLog).toEqual([]);
     });
 
     it("resolves true when a refresh driven elsewhere commits the route", async () => {
-      fixture.harness = createHarness({ isDev: false });
-      const coordinator = createDevReloadCoordinator(fixture.harness.deps);
+      const harness = createHarness({ isDev: false });
+      const coordinator = createDevReloadCoordinator(harness.deps);
       let reads = 0;
-      fixture.harness.deps.isRouteKnown = (path) => {
+      harness.deps.isRouteKnown = (path) => {
         reads += 1;
         return reads > 3 && path === "/pages/a";
       };
@@ -195,26 +180,24 @@ function registerAwaitRouteTests(
     });
 
     it("caps the wait well short of the dev timeout", async () => {
-      fixture.harness = createHarness({ isDev: false });
-      const coordinator = createDevReloadCoordinator(fixture.harness.deps);
+      const harness = createHarness({ isDev: false });
+      const coordinator = createDevReloadCoordinator(harness.deps);
 
       await expect(
         coordinator.awaitRoute("/pages/a", { timeoutMs: 60000 }),
       ).resolves.toBe(false);
-      expect(fixture.harness.elapsed()).toBeLessThan(3000);
+      expect(harness.elapsed()).toBeLessThan(3000);
     });
   });
 }
 
-function registerRefreshTests(
-  fixture: ReturnType<typeof createDevReloadFixture>,
-) {
+function registerRefreshTests() {
   describe("requestRefresh", () => {
     it("coalesces a burst into a single trailing re-run on the current route", async () => {
-      fixture.harness = createHarness();
-      fixture.harness.backend.add("/pages/a");
-      fixture.harness.backend.add("/current");
-      const coordinator = createDevReloadCoordinator(fixture.harness.deps);
+      const harness = createHarness();
+      harness.backend.add("/pages/a");
+      harness.backend.add("/current");
+      const coordinator = createDevReloadCoordinator(harness.deps);
 
       const first = coordinator.requestRefresh("/pages/a");
       const second = coordinator.requestRefresh("/pages/a");
@@ -224,13 +207,13 @@ function registerRefreshTests(
       await coordinator.settled();
       await third;
 
-      expect(fixture.harness.derivedFor).toEqual(["/pages/a", "/current"]);
+      expect(harness.derivedFor).toEqual(["/pages/a", "/current"]);
     });
 
     it("keeps the reload flag raised across the trailing re-run", async () => {
-      fixture.harness = createHarness();
-      fixture.harness.backend.add("/current");
-      const coordinator = createDevReloadCoordinator(fixture.harness.deps);
+      const harness = createHarness();
+      harness.backend.add("/current");
+      const coordinator = createDevReloadCoordinator(harness.deps);
 
       const first = coordinator.requestRefresh("/current");
       const second = coordinator.requestRefresh("/current");
@@ -238,22 +221,22 @@ function registerRefreshTests(
       await coordinator.settled();
       await second;
 
-      expect(fixture.harness.reloadingLog).toEqual([true, true, false]);
+      expect(harness.reloadingLog).toEqual([true, true, false]);
     });
 
     it("lowers the reload flag when a pass throws", async () => {
-      fixture.harness = createHarness({
+      const harness = createHarness({
         commitLayout: () => Promise.reject(new Error("backend down")),
       });
-      const coordinator = createDevReloadCoordinator(fixture.harness.deps);
+      const coordinator = createDevReloadCoordinator(harness.deps);
 
       await expect(coordinator.requestRefresh("/pages/a")).resolves.toBe(false);
-      expect(fixture.harness.reloadingLog).toEqual([true, false]);
+      expect(harness.reloadingLog).toEqual([true, false]);
     });
 
     it("settles immediately when nothing is in flight", async () => {
-      fixture.harness = createHarness();
-      const coordinator = createDevReloadCoordinator(fixture.harness.deps);
+      const harness = createHarness();
+      const coordinator = createDevReloadCoordinator(harness.deps);
 
       await expect(coordinator.settled()).resolves.toBeUndefined();
     });

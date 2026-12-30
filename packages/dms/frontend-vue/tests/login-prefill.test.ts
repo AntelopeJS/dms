@@ -107,7 +107,6 @@ it("keeps user edits through config changes and unrelated rerenders instead of w
   expect(fetch).not.toHaveBeenCalled();
 });
 
-/** Fills the form, submits it and waits for its validation. */
 async function submit(email: string, password: string) {
   input("email").value = email;
   input("email").dispatchEvent(new Event("input", { bubbles: true }));

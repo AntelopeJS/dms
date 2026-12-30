@@ -8,7 +8,6 @@ import {
   nextTick,
   reactive,
   ref,
-  watchEffect,
   type App,
 } from "vue";
 import { z } from "zod";
@@ -61,7 +60,6 @@ beforeEach(() => {
     computed,
     reactive,
     ref,
-    watchEffect,
     $fetch: post,
     navigateDms: navigate,
     usePostLoginRedirect: redirect,
@@ -71,9 +69,6 @@ beforeEach(() => {
       locale: ref("en"),
       locales: ref([]),
       setLocale: vi.fn(),
-    }),
-    useDmsRuntimeConfig: () => ({
-      public: { dms: { mustValidateEmail: false } },
     }),
     useDmsRoute: () => ({
       query: { token: "invite-token", email: "known@local.test" },

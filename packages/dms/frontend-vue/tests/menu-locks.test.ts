@@ -6,7 +6,6 @@ import {
   h,
   nextTick,
   ref,
-  watch,
   type App,
   type Ref,
   type VNode,
@@ -31,9 +30,7 @@ let host: HTMLDivElement;
 
 beforeEach(() => {
   state = new Map();
-  Object.entries({ computed, ref, watch }).forEach(([key, value]) =>
-    vi.stubGlobal(key, value),
-  );
+  vi.stubGlobal("computed", computed);
   stubDmsState(state);
   vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
   vi.stubGlobal("useTranslation", () => ({

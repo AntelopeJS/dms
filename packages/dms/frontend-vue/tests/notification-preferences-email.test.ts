@@ -1,14 +1,5 @@
 // @vitest-environment jsdom
-import {
-  computed,
-  createApp,
-  defineComponent,
-  h,
-  nextTick,
-  onMounted,
-  ref,
-  type App,
-} from "vue";
+import { createApp, defineComponent, h, nextTick, ref, type App } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import NotificationPreferencesForm from "../layers/dms-layout/app/entries/components/pages/settings/notification/NotificationPreferencesForm";
 import { NOTIFICATION_GROUP_STORAGE_PREFIX } from "../layers/dms-layout/app/entries/composables/notification/useNotificationGroupsOpen";
@@ -19,6 +10,10 @@ import {
 } from "./helpers/api-data-runtime";
 import { defined } from "./helpers/defined";
 import { installAuthSettingsRuntime } from "./helpers/auth-settings-runtime";
+import {
+  CollapsibleStub,
+  PanelPassthrough,
+} from "./helpers/notification-preferences-stubs";
 
 const PREFERENCES_URL = "/dms/pages/settings/user/notifications/preferences";
 const category = { id: "work", labelKey: "Work", icon: "i-ph-briefcase" };
@@ -63,15 +58,9 @@ async function mount(authFetch: ReturnType<typeof catalog>) {
     }),
   );
   browserRuntime(app);
-  const passThrough = defineComponent({
-    setup:
-      (_props, { slots }) =>
-      () =>
-        h("div", [slots.default?.(), slots.footer?.()]),
-  });
   for (const [name, stub] of Object.entries({
-    DmsSectionPanel: passThrough,
-    DmsEmptyState: passThrough,
+    DmsSectionPanel: PanelPassthrough,
+    DmsEmptyState: PanelPassthrough,
     DmsIconWell: defineComponent({ render: () => h("span") }),
     UBadge: defineComponent({
       props: { label: String },
@@ -94,13 +83,7 @@ async function mount(authFetch: ReturnType<typeof catalog>) {
             onClick: () => emit("update:modelValue", !props.modelValue),
           }),
     }),
-    UCollapsible: defineComponent({
-      props: { open: Boolean },
-      setup:
-        (props, { slots }) =>
-        () =>
-          h("div", props.open ? slots.content?.() : []),
-    }),
+    UCollapsible: CollapsibleStub,
   })) {
     app.component(name, stub);
   }
@@ -134,9 +117,6 @@ beforeEach(() => {
   installAuthSettingsRuntime();
   localStorage.clear();
   isPageShown.value = true;
-  vi.stubGlobal("computed", computed);
-  vi.stubGlobal("ref", ref);
-  vi.stubGlobal("onMounted", onMounted);
   vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
 });
 

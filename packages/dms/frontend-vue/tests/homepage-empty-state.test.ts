@@ -6,9 +6,7 @@ import {
   inject,
   onMounted,
   onUnmounted,
-  provide,
   ref,
-  toRef,
   watch,
   type FunctionalComponent,
 } from "vue";
@@ -20,13 +18,13 @@ import CatchAllPage from "../layers/dms-layout/app/pages/[...slug].vue";
 import { homepageFallback } from "../layers/dms-layout/app/composables/page/useFirstAccessiblePage";
 import {
   PAGE_FILL_HEIGHT_CLASSES,
-  providePageFillHeight,
   usePageFillHeight,
 } from "../layers/dms-layout/app/composables/layout/usePageFillHeight";
 import en from "../layers/dms-layout/app/entries/i18n/locales/layout-en-GB.json";
 import fr from "../layers/dms-layout/app/entries/i18n/locales/layout-fr-FR.json";
 import type { SiteLayoutTree } from "../layers/dms-core/app/types/page";
 import { useRealDataEngine } from "./fixtures/dataEngine";
+import { buildSiteLayoutTree as treeOf } from "./helpers/site-layout-tree";
 
 const NOT_FOUND = 404;
 const FORBIDDEN = 403;
@@ -35,47 +33,6 @@ class HttpError extends Error {
   constructor(readonly statusCode: number) {
     super(`HTTP ${statusCode}`);
   }
-}
-
-interface PageSpec {
-  slug: string;
-  hasAccess?: boolean;
-  children?: Record<string, PageSpec>;
-}
-
-function childrenOf(
-  pages: Record<string, PageSpec>,
-): Pick<SiteLayoutTree, "children" | "childrenOrders"> {
-  const entries = Object.entries(pages);
-  return {
-    children: Object.fromEntries(
-      entries.map(([id, spec]) => [id, pageNode(id, spec)]),
-    ),
-    childrenOrders: entries.map(([id]) => id),
-  };
-}
-
-function pageNode(id: string, spec: PageSpec): SiteLayoutTree {
-  return {
-    id,
-    fullId: id,
-    displayName: id,
-    fullSlug: spec.slug,
-    layoutUrl: `${spec.slug}/pagelayout`,
-    hasAccess: spec.hasAccess,
-    ...childrenOf(spec.children ?? {}),
-  };
-}
-
-/** A menu tree of the given pages, each under the root. */
-function treeOf(pages: Record<string, PageSpec>): SiteLayoutTree {
-  return {
-    id: "root",
-    fullId: "root",
-    displayName: "root",
-    fullSlug: "",
-    ...childrenOf(pages),
-  };
 }
 
 interface RuntimeState {
@@ -140,15 +97,12 @@ function installRuntime(): void {
     inject,
     onMounted,
     onUnmounted,
-    provide,
     ref,
-    toRef,
     watch,
     HTTP_FORBIDDEN: FORBIDDEN,
     HTTP_INTERNAL_SERVER_ERROR: 500,
     HTTP_NOT_FOUND: NOT_FOUND,
     PAGE_FILL_HEIGHT_CLASSES,
-    providePageFillHeight,
     usePageFillHeight,
     createDmsError: ({ statusCode }: { statusCode: number }) =>
       new HttpError(statusCode),

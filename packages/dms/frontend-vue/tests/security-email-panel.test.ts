@@ -1,15 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import {
-  computed,
-  createApp,
-  defineComponent,
-  h,
-  nextTick,
-  ref,
-  watch,
-  type App,
-} from "vue";
+import { createApp, defineComponent, h, nextTick, ref, type App } from "vue";
 import { browserRuntime, stubApiData } from "./helpers/api-data-runtime";
 import type { useAuthFetch } from "../layers/dms-core/app/composables/auth/useAuthFetch";
 import {
@@ -163,12 +154,15 @@ async function openPanel(): Promise<void> {
   await flush();
 }
 
+async function submitChange(email: string, password = "secret"): Promise<void> {
+  await type(emailInput(), email);
+  await type(passwordInput(), password);
+  defined(form()).dispatchEvent(new Event("submit"));
+  await flush();
+}
+
 beforeEach(() => {
   installAuthSettingsRuntime();
-  vi.stubGlobal("computed", computed);
-  vi.stubGlobal("ref", ref);
-  vi.stubGlobal("watch", watch);
-  vi.stubGlobal("nextTick", nextTick);
   vi.stubGlobal("useI18n", () => ({
     t: (key: string) => key,
     locale: ref("en"),
@@ -300,10 +294,7 @@ it("posts the new address with the current password, then asks for the code", as
   authFetch.mockResolvedValue({ pendingEmail: "new@example.com" });
   await mountEmail();
   await openPanel();
-  await type(emailInput(), "  new@example.com ");
-  await type(passwordInput(), "secret");
-  defined(form()).dispatchEvent(new Event("submit"));
-  await flush();
+  await submitChange("  new@example.com ");
 
   expect(authFetch).toHaveBeenCalledWith(
     "/dms/pages/settings/user/security/email",
@@ -326,10 +317,7 @@ it("moves to the new address once its code is confirmed", async () => {
   authFetch.mockResolvedValue({ pendingEmail: "new@example.com" });
   await mountEmail();
   await openPanel();
-  await type(emailInput(), "new@example.com");
-  await type(passwordInput(), "secret");
-  defined(form()).dispatchEvent(new Event("submit"));
-  await flush();
+  await submitChange("new@example.com");
   addToast.mockReset();
 
   await type(
@@ -360,10 +348,7 @@ it("asks for a code when the change needs one, and sends the change again with i
   });
   await mountEmail();
   await openPanel();
-  await type(emailInput(), "new@example.com");
-  await type(passwordInput(), "secret");
-  defined(form()).dispatchEvent(new Event("submit"));
-  await flush();
+  await submitChange("new@example.com");
   expect(host.querySelector("[data-code-modal]")?.textContent).toContain(
     "page.settings.security.proof.title",
   );
@@ -414,10 +399,7 @@ it("leaves the form as it was when the user closes the code dialog", async () =>
   });
   await mountEmail();
   await openPanel();
-  await type(emailInput(), "new@example.com");
-  await type(passwordInput(), "secret");
-  defined(form()).dispatchEvent(new Event("submit"));
-  await flush();
+  await submitChange("new@example.com");
   defined(
     [
       ...host.querySelectorAll<HTMLButtonElement>("[data-code-modal] button"),
@@ -438,10 +420,7 @@ it("shows a wrong current password under its field, without a toast", async () =
   });
   await mountEmail();
   await openPanel();
-  await type(emailInput(), "new@example.com");
-  await type(passwordInput(), "wrong");
-  defined(form()).dispatchEvent(new Event("submit"));
-  await flush();
+  await submitChange("new@example.com", "wrong");
 
   expect(form()).not.toBeNull();
   expect(

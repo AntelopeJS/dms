@@ -268,11 +268,6 @@ export class FakeBuilder {
   }
 }
 
-/** A fake builder with its script; the flow's `fetch` and the calls it was sent are on it. */
-export function fakeBuilder(script: BuilderScript = {}): FakeBuilder {
-  return new FakeBuilder(script);
-}
-
 /** A clock a flow runs on: `sleep` moves it, so a wait of minutes takes no time. */
 export function fakeClock() {
   let at = 0;

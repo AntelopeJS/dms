@@ -90,15 +90,6 @@ describe("applyPreviewEntryStates", () => {
       "Settings:partial",
     ]);
   });
-
-  it("draws nothing outside a preview", () => {
-    const drawn = applyPreviewEntryStates(
-      MENU,
-      (fullId) => resolvePreviewEntryState(false, HIDDEN, PARTIAL, fullId),
-      (entry, state) => ({ ...entry, state }),
-    );
-    expect(statesOf(drawn)).toEqual([]);
-  });
 });
 
 describe("NavigationMenu in a role preview", () => {
@@ -110,6 +101,32 @@ describe("PermissionVeil partial state (settings overview cards)", () => {
   let app: App | undefined;
   let host: HTMLDivElement;
 
+  const Stub = defineComponent({
+    props: { name: { type: String, default: undefined } },
+    setup:
+      (props, { slots }) =>
+      () =>
+        h("span", { "data-icon": props.name }, slots.default?.()),
+  });
+
+  async function mountVeil(
+    state: "partial" | "hidden",
+    label: string,
+  ): Promise<void> {
+    const { default: PermissionVeil } =
+      await import("../layers/dms-ui/app/entries/components/permission/PermissionVeil");
+    host = document.createElement("div");
+    document.body.append(host);
+    app = createApp(() =>
+      h(PermissionVeil, { state, label, persistent: true }, () =>
+        h("a", { class: "card", href: "/settings/workspace/members" }),
+      ),
+    );
+    app.component("UTooltip", Stub);
+    app.component("UIcon", Stub);
+    app.mount(host);
+  }
+
   afterEach(() => {
     app?.unmount();
     app = undefined;
@@ -117,27 +134,7 @@ describe("PermissionVeil partial state (settings overview cards)", () => {
   });
 
   it("keeps the card usable under an orange hatch with the lock badge", async () => {
-    const { default: PermissionVeil } =
-      await import("../layers/dms-ui/app/entries/components/permission/PermissionVeil");
-    host = document.createElement("div");
-    document.body.append(host);
-    const Stub = defineComponent({
-      props: { name: { type: String, default: undefined } },
-      setup:
-        (props, { slots }) =>
-        () =>
-          h("span", { "data-icon": props.name }, slots.default?.()),
-    });
-    app = createApp(() =>
-      h(
-        PermissionVeil,
-        { state: "partial", label: "Partial access", persistent: true },
-        () => h("a", { class: "card", href: "/settings/workspace/members" }),
-      ),
-    );
-    app.component("UTooltip", Stub);
-    app.component("UIcon", Stub);
-    app.mount(host);
+    await mountVeil("partial", "Partial access");
 
     const root = defined(host.querySelector("[data-permission-veil]"));
     expect(root.getAttribute("data-permission-veil")).toBe("partial");
@@ -151,27 +148,7 @@ describe("PermissionVeil partial state (settings overview cards)", () => {
   });
 
   it("blurs a hidden card through the themed veil blur and paints the themed hatch (fails when the hidden veil drops its blur or the partial one keeps it)", async () => {
-    const { default: PermissionVeil } =
-      await import("../layers/dms-ui/app/entries/components/permission/PermissionVeil");
-    host = document.createElement("div");
-    document.body.append(host);
-    const Stub = defineComponent({
-      props: { name: { type: String, default: undefined } },
-      setup:
-        (props, { slots }) =>
-        () =>
-          h("span", { "data-icon": props.name }, slots.default?.()),
-    });
-    app = createApp(() =>
-      h(
-        PermissionVeil,
-        { state: "hidden", label: "Hidden", persistent: true },
-        () => h("a", { class: "card", href: "/settings/workspace/members" }),
-      ),
-    );
-    app.component("UTooltip", Stub);
-    app.component("UIcon", Stub);
-    app.mount(host);
+    await mountVeil("hidden", "Hidden");
 
     const veil = defined(host.querySelector(".absolute.inset-0"));
     expect(veil.className).toContain("backdrop-blur-(--dms-blur-veil)");

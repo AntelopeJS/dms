@@ -25,6 +25,21 @@ function keyMessages(tree: MessageTree, prefix = ""): MessageTree {
   );
 }
 
+/** Builds a real vue-i18n composer merging every layer's `en-GB` catalog. */
+export function createEnGbI18n() {
+  const composer = createI18n({
+    legacy: false,
+    locale: "en-GB",
+    fallbackLocale: "en-GB",
+    missingWarn: false,
+    fallbackWarn: false,
+    messages: { "en-GB": {} },
+  }).global;
+  for (const catalog of Object.values(catalogs))
+    composer.mergeLocaleMessage("en-GB", catalog);
+  return composer;
+}
+
 export function installApiErrorRuntime() {
   const composer = createI18n({
     legacy: false,

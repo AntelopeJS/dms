@@ -1,22 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  computed,
-  createApp,
-  defineComponent,
-  h,
-  nextTick,
-  onMounted,
-  reactive,
-  ref,
-  watch,
-  type App,
-} from "vue";
+import { computed, createApp, defineComponent, h, ref, type App } from "vue";
 import {
   installAuthSettingsRuntime,
   PinInput,
 } from "./helpers/auth-settings-runtime";
 import { defined } from "./helpers/defined";
+import { settleMicrotasks as settle } from "./helpers/flush";
 import { UButton } from "./helpers/mockup-ui-stubs";
 import { usePostLoginRedirect } from "../layers/dms-auth/app/composables/usePostLoginRedirect";
 import { SpanPassthrough as Passthrough } from "./helpers/passthrough";
@@ -65,19 +55,12 @@ function installRuntime(
   mustValidateEmail = true,
 ) {
   installAuthSettingsRuntime();
-  Object.entries({ computed, ref, reactive, watch, onMounted }).forEach(
-    ([key, value]) => vi.stubGlobal(key, value),
-  );
   vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
   vi.stubGlobal("isDmsHydrating", () => false);
   vi.stubGlobal("useTranslation", () => ({
     processApiMessage: (message: string) => message,
   }));
   vi.stubGlobal("useToast", () => ({ add: vi.fn() }));
-  vi.stubGlobal("useDmsApp", () => ({
-    runWithContext: <Result>(fn: () => Result) => fn(),
-    $i18n: { setLocale: vi.fn() },
-  }));
   vi.stubGlobal("useDmsRuntimeConfig", () => ({
     public: { dms: { mustValidateEmail } },
   }));
@@ -115,13 +98,6 @@ function mountPage() {
   app.component("UPinInput", PinInput);
   app.component("UIcon", Passthrough);
   app.mount(host);
-}
-
-async function settle() {
-  for (let tick = 0; tick < 5; tick++) {
-    await Promise.resolve();
-    await nextTick();
-  }
 }
 
 async function typeCode() {

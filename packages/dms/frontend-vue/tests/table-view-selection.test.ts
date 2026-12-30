@@ -6,7 +6,7 @@ import {
   tableViewRuntime,
 } from "./helpers/table-view-runtime";
 import {
-  publishTableEvent,
+  publishTableRowEvent,
   startTableRealtime,
   stopTableRealtime,
 } from "./helpers/table-runtime";
@@ -95,10 +95,8 @@ it("drops a row another tab archives from the selection (fails when the bulk act
   await toggleRow(host, "r1");
   await toggleRow(host, "r2");
   rows = [{ _id: "r1", name: "First" }];
-  await publishTableEvent("tableview:row:/api/orders", false, {
-    type: "updated",
-    payload: { ids: ["r2"], archived: true },
-    ts: 1,
+  await publishTableRowEvent("tableview:row:/api/orders", "updated", ["r2"], {
+    archived: true,
   });
   await settleTable();
   await settleTable();
@@ -116,11 +114,7 @@ it("drops a row deleted during a pause from the selection once the page resumes 
     live.pause();
     await settleTable();
     rows = [{ _id: "r1", name: "First" }];
-    await publishTableEvent("tableview:row:/api/orders", false, {
-      type: "deleted",
-      payload: { ids: ["r2"] },
-      ts: 1,
-    });
+    await publishTableRowEvent("tableview:row:/api/orders", "deleted", ["r2"]);
     live.resume();
     await settleTable();
     await settleTable();

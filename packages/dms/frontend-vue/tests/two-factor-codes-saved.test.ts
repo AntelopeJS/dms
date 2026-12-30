@@ -90,7 +90,6 @@ beforeEach(() => {
   vi.stubGlobal("useI18n", () => ({
     t: (key: string) => key,
     locale: ref("en"),
-    te: () => false,
   }));
   vi.stubGlobal("useToast", () => ({ add: toast }));
   vi.stubGlobal("useDmsUserSession", () => ({ user: ref({ _id: "user-1" }) }));

@@ -8,12 +8,10 @@
  * @packageDocumentation
  */
 import {
-  computed,
   defineComponent,
   h,
   nextTick,
   ref,
-  watch,
   type App,
   type Component,
 } from "vue";
@@ -90,9 +88,6 @@ beforeEach(() => {
   installAuthSettingsRuntime();
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(NOW);
-  vi.stubGlobal("computed", computed);
-  vi.stubGlobal("ref", ref);
-  vi.stubGlobal("watch", watch);
   vi.stubGlobal("useI18n", () => ({
     locale: ref("en"),
     t: (key: string) => key,

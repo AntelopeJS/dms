@@ -1,19 +1,16 @@
 // @vitest-environment jsdom
 import {
-  computed,
   createApp,
   defineComponent,
   effectScope,
   h,
-  onMounted,
   ref,
-  useTemplateRef,
-  watch,
   type App,
   type Ref,
   type VNode,
 } from "vue";
 import type { NavigationMenuItem } from "@nuxt/ui";
+import { installAuthSettingsRuntime } from "./helpers/auth-settings-runtime";
 import { stubDmsState } from "./helpers/dms-state-stub";
 import { isObject } from "../layers/dms-core/app/utils/type-check";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -31,13 +28,10 @@ let host: HTMLDivElement;
 const liveBadges = () => useNavBadges().badges.value;
 
 beforeEach(() => {
-  vi.stubGlobal("defineShortcuts", () => {});
+  installAuthSettingsRuntime();
   vi.stubGlobal("useDmsCookie", () => ref("other"));
   vi.stubGlobal("isDmsHydrating", () => false);
   state = new Map();
-  Object.entries({ computed, ref, watch, onMounted, useTemplateRef }).forEach(
-    ([key, value]) => vi.stubGlobal(key, value),
-  );
   stubDmsState(state);
   vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
   vi.stubGlobal("useTranslation", () => ({
@@ -168,8 +162,6 @@ describe("NavigationMenu badges", () => {
       .dataset;
 
   function mount(items: NavigationMenuItem[] = ITEMS): void {
-    state.set("dms-permission-preview-session", ref(null));
-    state.set("dms-permission-preview-result", ref(null));
     app = createApp(NavigationMenu, { items });
     app.component("UNavigationMenu", MenuStub);
     app.component(

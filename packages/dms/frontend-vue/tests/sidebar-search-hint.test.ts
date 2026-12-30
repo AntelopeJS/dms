@@ -118,11 +118,7 @@ function createSidebarApp(collapsed = false): App {
     }),
   );
   sidebarApp.component("UDashboardSearchButton", SearchButton);
-  for (const name of [
-    "DmsNavigationMenu",
-    "DmsDashboardSearch",
-    "DmsSidebarUserMenu",
-  ])
+  for (const name of ["DmsNavigationMenu", "DmsDashboardSearch"])
     sidebarApp.component(name, defineComponent({ render: () => null }));
   return sidebarApp;
 }

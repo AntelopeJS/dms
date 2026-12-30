@@ -82,7 +82,6 @@ beforeEach(() => {
     category("settings.crm", [page("settings.crm.pipelines")], 7),
     page("settings.loose", 9),
   ]);
-  settings.fullSlug = "/settings";
   tree.value = category("", [settings]);
 });
 

@@ -5,7 +5,7 @@ import { useDatabaseConnect } from "../layers/dms-ui/app/entries/mockups/databas
 import type { AnalysisState } from "../layers/dms-ui/app/entries/mockups/database/types";
 import { isObject } from "../layers/dms-core/app/utils/type-check";
 import {
-  fakeBuilder,
+  FakeBuilder,
   fakeClock,
   PROPOSAL,
   URL_TYPED,
@@ -28,7 +28,7 @@ afterEach(() => scope?.stop());
 function start(
   outcomeOf: (run: number, hasSchemas: boolean) => Outcome | undefined,
 ) {
-  const builder = fakeBuilder();
+  const builder = new FakeBuilder();
   const answer = builder.answer.bind(builder);
   let latest: Outcome | undefined;
   let runs = 0;

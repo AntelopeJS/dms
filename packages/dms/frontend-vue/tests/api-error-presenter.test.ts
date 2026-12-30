@@ -33,7 +33,6 @@ function install() {
   vi.stubGlobal("getPluginI18n", () => ({ i18n: i18n.global }));
   const toasts = ref([{ id: "progress" }, { id: "leaving", open: false }]);
   vi.stubGlobal("useToast", () => ({ add, update, remove, toasts }));
-  vi.stubGlobal("window", {});
   return i18n.global;
 }
 

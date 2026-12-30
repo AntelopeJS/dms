@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { computed, ref } from "vue";
+import { ref } from "vue";
 import { useSessionRecovery } from "../layers/dms-core/app/composables/auth/useSessionRecovery";
 
 const navigateDms = vi.fn(async () => {});
@@ -8,10 +8,7 @@ function recoveryAt(path: string) {
   vi.stubGlobal("useDmsApp", () => ({
     runWithContext: <R>(run: () => R) => run(),
   }));
-  vi.stubGlobal("useDmsUserSession", () => ({
-    loggedIn: computed(() => false),
-    fetch: vi.fn(),
-  }));
+  vi.stubGlobal("useDmsUserSession", () => ({}));
   vi.stubGlobal("useDmsRouter", () => ({
     currentRoute: ref({ path, fullPath: path }),
   }));

@@ -7,7 +7,7 @@
  *
  * @packageDocumentation
  */
-import { createApp, defineComponent, h, nextTick, type App } from "vue";
+import { defineComponent, h, nextTick, type App } from "vue";
 import {
   afterAll,
   afterEach,
@@ -17,6 +17,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { engine, mountInBrowser } from "./helpers/api-data-runtime";
 import { defined } from "./helpers/defined";
 
 interface Task {
@@ -24,7 +25,6 @@ interface Task {
   title: string;
 }
 
-const engine = await import("#dms/frontend-module");
 vi.stubGlobal("useDmsFetch", engine.useDmsFetch);
 vi.stubGlobal("useDmsAsyncData", engine.useDmsAsyncData);
 const requests: string[] = [];
@@ -45,13 +45,9 @@ const settle = () => new Promise((done) => setTimeout(done, 10));
 const apps: App[] = [];
 
 function mount(setup: () => () => ReturnType<typeof h>): HTMLElement {
-  const runtime = engine.createDmsFrontendRuntime(undefined, {});
-  const app = createApp(defineComponent({ setup }));
-  engine.provideDmsFrontendRuntime(app, runtime);
-  const element = document.createElement("div");
-  app.mount(element);
+  const { app, container } = mountInBrowser(defineComponent({ setup }));
   apps.push(app);
-  return element;
+  return container;
 }
 
 const titles = (tasks: Task[] | null | undefined) =>

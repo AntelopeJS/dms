@@ -1,13 +1,10 @@
 // @vitest-environment jsdom
 import {
-  computed,
   createApp,
   createSSRApp,
   defineComponent,
   h,
   nextTick,
-  onMounted,
-  ref,
   type App,
 } from "vue";
 import { renderToString } from "vue/server-renderer";
@@ -21,6 +18,10 @@ import {
 } from "./helpers/api-data-runtime";
 import { installAuthSettingsRuntime } from "./helpers/auth-settings-runtime";
 import { defined } from "./helpers/defined";
+import {
+  CollapsibleStub,
+  PanelPassthrough,
+} from "./helpers/notification-preferences-stubs";
 
 const categories = [
   { id: "system", labelKey: "System", icon: "i-ph-gear" },
@@ -60,15 +61,9 @@ function createFormApp(create: typeof createApp): App {
     );
     engine.provideDmsFrontendRuntime(formApp, runtime);
   } else runtime = browserRuntime(formApp);
-  const passThrough = defineComponent({
-    setup:
-      (_props, { slots }) =>
-      () =>
-        h("div", [slots.default?.(), slots.footer?.()]),
-  });
   for (const [name, stub] of Object.entries({
-    DmsSectionPanel: passThrough,
-    DmsEmptyState: passThrough,
+    DmsSectionPanel: PanelPassthrough,
+    DmsEmptyState: PanelPassthrough,
     DmsIconWell: defineComponent({ render: () => h("span") }),
     UBadge: defineComponent({ render: () => h("span") }),
     UIcon: defineComponent({ render: () => h("span") }),
@@ -103,13 +98,7 @@ function createFormApp(create: typeof createApp): App {
           }),
     }),
 
-    UCollapsible: defineComponent({
-      props: { open: Boolean },
-      setup:
-        (props, { slots }) =>
-        () =>
-          h("div", props.open ? slots.content?.() : []),
-    }),
+    UCollapsible: CollapsibleStub,
   })) {
     formApp.component(name, stub);
   }
@@ -167,9 +156,6 @@ beforeEach(() => {
   installAuthSettingsRuntime();
   stubApiData(authFetch);
   localStorage.clear();
-  vi.stubGlobal("computed", computed);
-  vi.stubGlobal("ref", ref);
-  vi.stubGlobal("onMounted", onMounted);
   vi.stubGlobal("useI18n", () => ({
     t: (key: string, params?: { name?: string }) =>
       params?.name ? `${key}:${String(params.name)}` : key,

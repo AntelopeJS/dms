@@ -162,7 +162,6 @@ describe("shared formatters follow the user's preferences", () => {
   });
 
   it("names yesterday in the chosen zone", () => {
-    setRegionalPreferencesSource(() => ({ timeFormat: "h23" }));
     const t = (
       key: string,
       params?: Parameters<Parameters<typeof formatRelativeTime>[1]>[1],

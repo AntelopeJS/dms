@@ -12,6 +12,7 @@ import {
   revokePermission,
   searchPermissions,
   selectionState,
+  type PermissionIndex,
 } from "../layers/dms-layout/app/entries/components/pages/settings/roles/role-permissions";
 import type { RolePermissionNode } from "../layers/dms-layout/app/entries/components/pages/settings/roles/role-types";
 
@@ -29,10 +30,10 @@ import {
 import { defined } from "./helpers/defined";
 
 describe("role permissions", () => {
-  const fixture = createRolePermissionsFixture();
-  registerPermissionGrantTests(fixture);
-  registerPermissionRevokeTests(fixture);
-  registerPermissionSelectionTests(fixture);
+  const index = buildPermissionIndex(TREE);
+  registerPermissionGrantTests(index);
+  registerPermissionRevokeTests(index);
+  registerPermissionSelectionTests(index);
 });
 
 const INVOICES = "pages.billing.invoices.table";
@@ -178,14 +179,7 @@ describe("blocks granted without their actions", () => {
   });
 });
 
-function createRolePermissionsFixture() {
-  const index = buildPermissionIndex(TREE);
-  return { index };
-}
-
-function registerPermissionGrantTests(
-  fixture: ReturnType<typeof createRolePermissionsFixture>,
-) {
+function registerPermissionGrantTests(index: PermissionIndex) {
   it("splits sections into areas, in the order the tree comes in", () => {
     const areas = buildPermissionAreas(TREE, identity);
     expect(
@@ -216,7 +210,7 @@ function registerPermissionGrantTests(
 
   it("grants a permission with the nodes above it and what it depends on", () => {
     const grant = grantPermission(
-      fixture.index,
+      index,
       new Set(),
       "pages.sales.orders.refund",
       anyone,
@@ -238,7 +232,7 @@ function registerPermissionGrantTests(
 
   it("grants a table's view with its edit, where the form loads the row", () => {
     const grant = grantPermission(
-      fixture.index,
+      index,
       new Set(),
       "settings.user.roles.table.edit",
       anyone,
@@ -250,7 +244,7 @@ function registerPermissionGrantTests(
 
   it("leaves a dependency the user may not grant", () => {
     const grant = grantPermission(
-      fixture.index,
+      index,
       new Set(),
       "pages.sales.orders.refund",
       (id) => id !== "pages.sales.orders.read",
@@ -260,12 +254,7 @@ function registerPermissionGrantTests(
   });
 
   it("leaves the unregistered id a lifted permission sits under to the server", () => {
-    const grant = grantPermission(
-      fixture.index,
-      new Set(),
-      "media.upload",
-      anyone,
-    );
+    const grant = grantPermission(index, new Set(), "media.upload", anyone);
 
     expect(sorted(grant.selection)).toEqual([
       "media.upload",
@@ -276,7 +265,7 @@ function registerPermissionGrantTests(
 
   it("skips what the user may not grant", () => {
     const grant = grantPermission(
-      fixture.index,
+      index,
       new Set(),
       "pages.sales",
       (id) => id !== "pages.sales.export",
@@ -286,21 +275,15 @@ function registerPermissionGrantTests(
   });
 }
 
-function registerPermissionRevokeTests(
-  fixture: ReturnType<typeof createRolePermissionsFixture>,
-) {
+function registerPermissionRevokeTests(index: PermissionIndex) {
   it("revokes what depends on a revoked permission, then the emptied ancestors", () => {
-    const all = new Set(fixture.index.allIds);
-    const afterRead = revokePermission(
-      fixture.index,
-      all,
-      "pages.sales.orders.read",
-    );
+    const all = new Set(index.allIds);
+    const afterRead = revokePermission(index, all, "pages.sales.orders.read");
     expect(afterRead.has("pages.sales.orders.refund")).toBe(false);
     expect(afterRead.has("pages.sales.orders")).toBe(false);
     expect(afterRead.has("pages.sales")).toBe(true);
     const afterRefund = revokePermission(
-      fixture.index,
+      index,
       all,
       "pages.sales.orders.refund",
     );
@@ -310,13 +293,13 @@ function registerPermissionRevokeTests(
 
   it("revokes a table's edit with its view", () => {
     const granted = grantPermission(
-      fixture.index,
+      index,
       new Set(),
       "settings.user.roles.table.edit",
       anyone,
     ).selection;
     const revoked = revokePermission(
-      fixture.index,
+      index,
       new Set([...granted, "settings.user.roles.table.list"]),
       "settings.user.roles.table.view",
     );
@@ -326,7 +309,7 @@ function registerPermissionRevokeTests(
 
   it("judges every ancestor before dropping any, like the original form", () => {
     const next = revokePermission(
-      fixture.index,
+      index,
       new Set([
         "settings",
         "settings.user",
@@ -346,7 +329,7 @@ function registerPermissionRevokeTests(
 
   it("keeps ids the tree does not know", () => {
     const next = revokePermission(
-      fixture.index,
+      index,
       new Set(["legacy.permission", "pages.sales.export"]),
       "pages.sales.export",
     );
@@ -354,30 +337,19 @@ function registerPermissionRevokeTests(
   });
 
   it("keeps the wildcard of a role through toggles", () => {
-    const granted = grantPermission(
-      fixture.index,
-      new Set(["*"]),
-      "examples",
-      anyone,
-    );
+    const granted = grantPermission(index, new Set(["*"]), "examples", anyone);
     expect(sorted(granted.selection)).toContain("*");
-    const revoked = revokePermission(
-      fixture.index,
-      granted.selection,
-      "examples",
-    );
+    const revoked = revokePermission(index, granted.selection, "examples");
     expect(sorted(revoked)).toEqual(["*"]);
   });
 
   it("shows a checkbox state by the original form's rule", () => {
     const selection = new Set(["pages.sales.orders"]);
 
-    expect(checkboxState(fixture.index, "pages.sales.orders", selection)).toBe(
-      true,
-    );
+    expect(checkboxState(index, "pages.sales.orders", selection)).toBe(true);
     expect(
       checkboxState(
-        fixture.index,
+        index,
         "pages.sales.orders",
         new Set(["pages.sales.orders", "pages.sales.orders.read"]),
       ),
@@ -385,7 +357,7 @@ function registerPermissionRevokeTests(
 
     expect(
       checkboxState(
-        fixture.index,
+        index,
         "pages.sales.orders",
         new Set(["pages.sales.orders.read", "pages.sales.orders.refund"]),
       ),
@@ -393,9 +365,7 @@ function registerPermissionRevokeTests(
   });
 }
 
-function registerPermissionSelectionTests(
-  fixture: ReturnType<typeof createRolePermissionsFixture>,
-) {
+function registerPermissionSelectionTests(index: PermissionIndex) {
   it("stores what the original form stored for the same clicks", () => {
     const plain = buildPermissionIndex(withoutDependencies(TREE));
     const random = seeded(20261001);
@@ -423,7 +393,7 @@ function registerPermissionSelectionTests(
 
   it("counts a subtree and reports its checkbox state", () => {
     const count = countSelected(
-      fixture.index,
+      index,
       "pages.sales.orders",
       new Set(["pages.sales.orders", "pages.sales.orders.read"]),
     );
@@ -435,7 +405,7 @@ function registerPermissionSelectionTests(
 
   it("finds permissions under the path that locates them", () => {
     const hits = searchPermissions(
-      fixture.index,
+      index,
       buildPermissionAreas(TREE, identity),
       "refund",
       identity,
@@ -457,7 +427,7 @@ function registerPermissionSelectionTests(
 
   it("finds the section and area headings too", () => {
     const hits = searchPermissions(
-      fixture.index,
+      index,
       buildPermissionAreas(TREE, identity),
       "settings",
       identity,

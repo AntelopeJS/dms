@@ -8,15 +8,11 @@
  */
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
-  computed,
   createApp,
   defineComponent,
   h,
   nextTick,
-  onMounted,
-  onUnmounted,
   ref,
-  watch,
   type App,
   type FunctionalComponent,
   type Ref,
@@ -27,6 +23,7 @@ import {
   useNotifications,
   type UserNotification,
 } from "../layers/dms-layout/app/composables/notification/useNotifications";
+import { installAuthSettingsRuntime } from "./helpers/auth-settings-runtime";
 import { defined } from "./helpers/defined";
 import { stubDmsState } from "./helpers/dms-state-stub";
 import { scrollAllIntoView, stubObservers } from "./helpers/fake-observers";
@@ -112,13 +109,8 @@ beforeEach(async () => {
   feed = Array.from({ length: 45 }, (_, index) => row(45 - index));
   holdNextList = undefined;
   isOffline = false;
+  installAuthSettingsRuntime();
   Object.entries({
-    ref,
-    computed,
-    watch,
-    nextTick,
-    onMounted,
-    onUnmounted,
     useNotifications,
     useInfiniteScroll,
     useI18n: () => ({ t: (key: string) => key, locale: ref("en-GB") }),

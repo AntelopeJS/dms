@@ -96,7 +96,6 @@ function switchSystemColorScheme(isDark: boolean): void {
   colorSchemeListeners.forEach((listener) => listener({ matches: isDark }));
 }
 
-/** Parses the server's `<head>`, running its inline script as a browser would. */
 function loadDocument(cookie?: string): void {
   if (cookie !== undefined) document.cookie = `dms-color-mode=${cookie}`;
   document.head.innerHTML = serverHead;

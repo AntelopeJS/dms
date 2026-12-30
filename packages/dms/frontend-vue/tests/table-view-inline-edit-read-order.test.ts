@@ -8,7 +8,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { settleTable } from "./helpers/table-view-runtime";
 import {
-  publishTableEvent,
+  publishTableRowEvent,
   startTableRealtime,
   stopTableRealtime,
 } from "./helpers/table-runtime";
@@ -42,11 +42,7 @@ describe("a save's read that answers after a colleague's change", () => {
     return host;
   };
   const publish = async (event: string, ids: string[]) => {
-    await publishTableEvent("tableview:row:/api/products", false, {
-      type: event,
-      payload: { ids },
-      ts: 1,
-    });
+    await publishTableRowEvent("tableview:row:/api/products", event, ids);
     await settleTable();
   };
 

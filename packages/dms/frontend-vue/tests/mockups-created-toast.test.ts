@@ -4,7 +4,7 @@
  *
  * @packageDocumentation
  */
-import { computed, nextTick, reactive, ref } from "vue";
+import { nextTick, reactive, ref } from "vue";
 import { createI18n } from "vue-i18n";
 import { beforeEach, expect, it, vi } from "vitest";
 import en from "../layers/dms-layout/app/entries/i18n/locales/layout-en-GB.json";
@@ -76,7 +76,6 @@ const i18n = createI18n({
 /** Stubs what the plugin reads from the dashboard, after the suite's own setup has stubbed its. */
 function stubDashboard(): void {
   vi.stubGlobal("defineDmsPlugin", <T>(setup: T) => setup);
-  vi.stubGlobal("computed", computed);
   vi.stubGlobal("useDmsRuntimeConfig", () => ({
     public: { dms: { baseURL: `${BASE}/` } },
   }));

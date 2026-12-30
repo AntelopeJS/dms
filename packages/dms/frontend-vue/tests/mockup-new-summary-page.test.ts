@@ -11,7 +11,7 @@ import {
   text,
   type,
 } from "./helpers/mockup-cards-runtime";
-import { fakeBuilder, URL_TYPED } from "./helpers/fake-builder";
+import { FakeBuilder, URL_TYPED } from "./helpers/fake-builder";
 import {
   pickSource,
   settleDatabaseTimers as settle,
@@ -35,7 +35,7 @@ afterEach(() => {
 });
 
 function routeBuilder(connections: DatabaseConnection[] = []) {
-  const builder = fakeBuilder({ connections });
+  const builder = new FakeBuilder({ connections });
   authFetch.mockImplementation(async (url, options) =>
     url.startsWith("/api/builder")
       ? builder.answer(url, options)

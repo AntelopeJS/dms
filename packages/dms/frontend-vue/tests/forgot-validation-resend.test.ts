@@ -1,19 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import {
-  computed,
-  createApp,
-  defineComponent,
-  h,
-  nextTick,
-  onMounted,
-  reactive,
-  ref,
-  watch,
-  type App,
-} from "vue";
+import { createApp, defineComponent, h, ref, type App } from "vue";
 import { installAuthSettingsRuntime } from "./helpers/auth-settings-runtime";
 import { defined } from "./helpers/defined";
+import { settleMicrotasks as settle } from "./helpers/flush";
 import { UButton, UInput } from "./helpers/mockup-ui-stubs";
 import { SpanPassthrough as Passthrough } from "./helpers/passthrough";
 
@@ -73,23 +63,13 @@ const Alert = defineComponent({
 
 function installRuntime() {
   installAuthSettingsRuntime();
-  Object.entries({ computed, ref, reactive, watch, onMounted }).forEach(
-    ([key, value]) => vi.stubGlobal(key, value),
-  );
   vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
   vi.stubGlobal("isDmsHydrating", () => false);
-  vi.stubGlobal("useTranslation", () => ({
-    processApiMessage: (message: string) => message,
-  }));
   vi.stubGlobal("useToast", () => ({ add: toastAdd }));
-  vi.stubGlobal("useDmsApp", () => ({
-    runWithContext: <Result>(fn: () => Result) => fn(),
-  }));
   vi.stubGlobal("useDmsRoute", () => ({
     query: { email: "member@local.test" },
   }));
   vi.stubGlobal("useAuthFetch", () => ({ $authFetch: authFetch }));
-  vi.stubGlobal("navigateDms", vi.fn());
 
   vi.stubGlobal("useCooldown", () => ({
     cooldown: ref(0),
@@ -109,13 +89,6 @@ function mountPage() {
   app.component("UIcon", Passthrough);
   app.component("I18nT", Passthrough);
   app.mount(host);
-}
-
-async function settle() {
-  for (let tick = 0; tick < 5; tick++) {
-    await Promise.resolve();
-    await nextTick();
-  }
 }
 
 const codeError = () =>

@@ -25,6 +25,8 @@ import {
   type CommandPaletteAssistant,
 } from "../layers/dms-layout/app/composables/useCommandPaletteAssistant";
 import { defined } from "./helpers/defined";
+import { stubDmsState } from "./helpers/dms-state-stub";
+import { MOCKUP_UI_STUBS } from "./helpers/mockup-ui-stubs";
 
 const SOURCE_GROUPS: CommandPaletteGroup[] = [
   {
@@ -48,9 +50,7 @@ const ASSISTANT: CommandPaletteAssistant = {
   answerComponent: ANSWER_COMPONENT,
 };
 
-type StoredAssistants = Array<Partial<CommandPaletteAssistant>>;
-
-let state: Map<string, Ref<StoredAssistants>>;
+let state: Map<string, Ref<unknown>>;
 let app: App | undefined;
 let host: HTMLDivElement;
 let releaseAnswer: () => void;
@@ -84,13 +84,7 @@ function installRuntime(): void {
   Object.entries({ computed, ref, watch }).forEach(([key, value]) =>
     vi.stubGlobal(key, value),
   );
-  vi.stubGlobal(
-    "useDmsState",
-    (key: string, initial: () => StoredAssistants) => {
-      if (!state.has(key)) state.set(key, ref(initial()));
-      return state.get(key);
-    },
-  );
+  stubDmsState(state);
   vi.stubGlobal("useI18n", () => ({ t: translate }));
   vi.stubGlobal("useTranslation", () => ({
     processI18n: (value: string) =>
@@ -113,14 +107,6 @@ function installRuntime(): void {
   );
 }
 
-interface KbdStubProps {
-  value: string;
-}
-
-const ButtonStub: FunctionalComponent = (_, { slots }) =>
-  h("button", { "data-stub": "button" }, slots.default?.());
-const KbdStub: FunctionalComponent<KbdStubProps> = (props) =>
-  h("kbd", props.value);
 const IconStub: FunctionalComponent = () => h("i");
 const SkeletonStub: FunctionalComponent = () =>
   h("div", { "data-skeleton": "" });
@@ -128,8 +114,8 @@ const SkeletonStub: FunctionalComponent = () =>
 function mountPalette(): void {
   app = createApp(DashboardSearch);
   app.component("UDashboardSearch", PaletteStub);
-  app.component("UButton", ButtonStub);
-  app.component("UKbd", KbdStub);
+  app.component("UButton", MOCKUP_UI_STUBS.UButton);
+  app.component("UKbd", MOCKUP_UI_STUBS.UKbd);
   app.component("UIcon", IconStub);
   app.component("USkeleton", SkeletonStub);
   app.mount(host);

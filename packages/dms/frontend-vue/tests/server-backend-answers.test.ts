@@ -179,6 +179,17 @@ function providerRequest(): AskInit {
   };
 }
 
+/** Runs the GitHub OAuth callback route against a scripted backend reply. */
+async function providerCallback(reply: Reply) {
+  return seen(
+    await askReplying(
+      "/auth/oauth/github/callback?code=c&state=state-1",
+      { "/api/auth/oauth/github/callback": reply },
+      providerRequest(),
+    ),
+  );
+}
+
 describe("the backend answers the DMS's server routes read to sign in", () => {
   it("opens no session from a sign-in answer of another shape, and answers it as a failed backend", async () => {
     for (const { route, backend, body } of SIGN_IN_ROUTES) {
@@ -208,19 +219,12 @@ describe("the backend answers the DMS's server routes read to sign in", () => {
   });
 
   it("ends a provider sign-in on a malformed step answer that also carries a token pair as on a failed backend", async () => {
-    const callback = async (reply: Reply) =>
-      seen(
-        await askReplying(
-          "/auth/oauth/github/callback?code=c&state=state-1",
-          { "/api/auth/oauth/github/callback": reply },
-          providerRequest(),
-        ),
-      );
-    const failed = await callback(FAILED);
+    const failed = await providerCallback(FAILED);
     for (const answer of STEPS_WITH_TOKENS)
-      expect(await callback(ok(answer)), JSON.stringify(answer)).toEqual(
-        failed,
-      );
+      expect(
+        await providerCallback(ok(answer)),
+        JSON.stringify(answer),
+      ).toEqual(failed);
   });
 
   it("hands the browser a sign-in step whole, as the backend answered it", async () => {
@@ -238,22 +242,15 @@ describe("the backend answers the DMS's server routes read to sign in", () => {
 
 describe("the backend answers the DMS's server routes read for a provider sign-in", () => {
   it("ends a provider sign-in on an answer of another shape as on a failed backend, and hands over each step", async () => {
-    const callback = async (reply: Reply) =>
-      seen(
-        await askReplying(
-          "/auth/oauth/github/callback?code=c&state=state-1",
-          { "/api/auth/oauth/github/callback": reply },
-          providerRequest(),
-        ),
-      );
-    const failed = await callback(FAILED);
+    const failed = await providerCallback(FAILED);
     expect(failed.location).toBe("/auth?oauth_error=error.oauth.failed");
     for (const answer of SPOILED_OUTCOMES)
-      expect(await callback(ok(answer)), JSON.stringify(answer)).toEqual(
-        failed,
-      );
+      expect(
+        await providerCallback(ok(answer)),
+        JSON.stringify(answer),
+      ).toEqual(failed);
     const handoffOf = async (step: ReplyBody) => {
-      const answer = await callback(ok(step));
+      const answer = await providerCallback(ok(step));
       expect(answer.location).toBe(
         step === CHALLENGE
           ? "/auth/oauth/complete?redirect=%2Fprojects"
@@ -276,20 +273,12 @@ describe("the backend answers the DMS's server routes read for a provider sign-i
   });
 
   it("shows the OAuth error key a refused provider sign-in answers, and the generic failure for any other refusal", async () => {
-    const callback = async (reply: Reply) =>
-      seen(
-        await askReplying(
-          "/auth/oauth/github/callback?code=c&state=state-1",
-          { "/api/auth/oauth/github/callback": reply },
-          providerRequest(),
-        ),
-      );
-    const taken = await callback({
+    const taken = await providerCallback({
       status: 409,
       body: { message: "error.oauth.email_taken" },
     });
     expect(taken.location).toBe("/auth?oauth_error=error.oauth.email_taken");
-    const other = await callback({
+    const other = await providerCallback({
       status: 409,
       body: { message: "error.409.description" },
     });

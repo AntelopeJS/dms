@@ -43,7 +43,6 @@ beforeEach(() => {
   sharedState = new Map();
   const runtime = {
     computed,
-    useAppWidgets,
     useDmsState,
     useI18n: () => ({ t: translate }),
     useTranslation: () => ({ processI18n: (value: string) => value }),

@@ -66,7 +66,6 @@ it("says the roles could not be loaded, and opens the first one after a retry", 
     "UFormField",
     "UIcon",
     "UInput",
-    "UTooltip",
   ])
     app.component(name, () => null);
   app.mount(host);

@@ -3,7 +3,6 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import {
   type App,
   type Component,
-  computed,
   createApp,
   defineComponent,
   h,
@@ -20,9 +19,6 @@ import { CheckboxStub } from "./helpers/roles-page";
 import { Passthrough as slotStub } from "./helpers/passthrough";
 
 Object.assign(globalThis, {
-  computed,
-  ref,
-
   useI18n: () => ({
     t: (key: string, named?: Record<string, string | number>) =>
       named && isObject(named)
@@ -97,8 +93,8 @@ function mountTree(tree = TREE, selection = new Set<string>()) {
 }
 
 const shownIds = (host: HTMLElement) =>
-  [...host.querySelectorAll("[data-permission-id]")].map((element) =>
-    element.getAttribute("data-permission-id"),
+  [...host.querySelectorAll("[data-permission-id]")].map(
+    (element) => element.getAttribute("data-permission-id") ?? "",
   );
 
 function rowOf(host: HTMLElement, id: string): HTMLElement {
@@ -166,10 +162,8 @@ describe("nested role permission tree", () => {
       closed.click();
       await nextTick();
     }
-    const byId = (a: string | null, b: string | null) =>
-      (a ?? "").localeCompare(b ?? "");
-    expect([...new Set(shownIds(host))].sort(byId)).toEqual(
-      [...index.allIds].sort(byId),
+    expect([...new Set(shownIds(host))].sort()).toEqual(
+      [...index.allIds].sort(),
     );
   });
 

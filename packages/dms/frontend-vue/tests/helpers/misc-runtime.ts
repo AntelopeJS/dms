@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import type { Component } from "vue";
+import { computed, reactive, ref, type Component } from "vue";
 import { useRealDataEngine } from "../fixtures/dataEngine";
 import { Color } from "../../layers/dms-core/app/types/color";
 import { HttpMethod } from "../../layers/dms-core/app/types/http";
@@ -27,5 +27,23 @@ export function stubMiscActions() {
         return true;
       },
     }),
+  }));
+}
+
+/** Stubs the runtime globals shared by page header-action outlet tests. */
+export function stubPageHeaderActionsRuntime(): void {
+  stubMiscActions();
+  vi.stubGlobal("useAuthFetch", () => ({ $authFetch: vi.fn() }));
+  vi.stubGlobal("computed", computed);
+  vi.stubGlobal("useTranslation", () => ({
+    processApiMessage: (value: string) => value,
+    processI18n: (value: string) => value,
+  }));
+  vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
+  vi.stubGlobal("useDmsRoute", () => reactive({ path: "/page", query: {} }));
+  vi.stubGlobal("useDmsRouter", () => ({ replace: vi.fn() }));
+  vi.stubGlobal("useSiteLayout", () => ({
+    quickActions: ref(null),
+    findMatchingRoute: () => null,
   }));
 }

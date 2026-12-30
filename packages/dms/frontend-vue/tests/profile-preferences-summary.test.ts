@@ -30,6 +30,7 @@ import {
   stubApiData,
   type ApiAnswer,
 } from "./helpers/api-data-runtime";
+import { createEnGbI18n } from "./helpers/api-error-runtime";
 import { installAuthSettingsRuntime } from "./helpers/auth-settings-runtime";
 import { useSiteLayout } from "../layers/dms-core/app/composables/page/useSiteLayout";
 import { useNotifications } from "../layers/dms-layout/app/composables/notification/useNotifications";
@@ -38,56 +39,10 @@ import { useColorModePreference } from "../layers/dms-layout/app/composables/gen
 import { useAccessibilityPreferences } from "../layers/dms-layout/app/composables/general/useAccessibilityPreferences";
 import { defined } from "./helpers/defined";
 
-const KEY = "page.settings.profile.preferences";
+const i18n = createEnGbI18n();
 
-const MESSAGES = new Map(
-  Object.entries({
-    access_roles: "Role: {roles} | Roles: {roles}",
-    access_no_role: "No role in this workspace",
-    access_workspace_owner: "workspace owner",
-    access_platform_owner: "platform owner, full access",
-    access_platform_owner_alone: "Platform owner, full access",
-    access_workspace_owner_alone: "Workspace owner, no role",
-    access_unavailable: "Your roles couldn't be loaded.",
-    region_summary:
-      "{language} · {zone}: dates {date}, {clock}, weeks start on {weekday}",
-    clock_h23: "24-hour time",
-    clock_h12: "12-hour time",
-    notifications_unread:
-      "No unread notifications | {count} unread notification | {count} unread notifications",
-    notifications_subjects: "{on} of {total} subjects on",
-    notifications_email_soon: "email coming soon",
-    theme_light: "Light theme",
-    theme_dark: "Dark theme",
-    theme_system_light: "System theme (light now)",
-    theme_system_dark: "System theme (dark now)",
-    density_small: "compact density",
-    density_normal: "normal density",
-    density_large: "large density",
-    accessibility_on: "{options} on",
-    a11y_reduce_motion: "reduced motion",
-    a11y_increase_contrast: "increased contrast",
-    a11y_underline_links: "underlined links",
-  }),
-);
-
-/** vue-i18n's plural choice: 2 forms are one|other, 3 are zero|one|other. */
-function pickPlural(forms: string[], count?: number): string {
-  if (count === undefined || forms.length === 1) return defined(forms[0]);
-  if (forms.length === 2) return defined(forms[count === 1 ? 0 : 1]);
-  return defined(forms[Math.min(count, 2)]);
-}
-
-const t: SummaryTranslate = (key, params = {}, plural) => {
-  const message = MESSAGES.get(key.replace(`${KEY}.`, ""));
-  if (message === undefined) return key;
-  const form = pickPlural(message.split(" | "), plural);
-  return form.replace(/\{(\w+)\}/g, (_, name: string) =>
-    String(
-      (Object.hasOwn(params, name) ? params[name] : undefined) ?? `{${name}}`,
-    ),
-  );
-};
+const t: SummaryTranslate = (key, params = {}, plural) =>
+  plural === undefined ? i18n.t(key, params) : i18n.t(key, params, plural);
 
 const subject = (id: string, extra: { locked?: boolean } = {}) =>
   ({

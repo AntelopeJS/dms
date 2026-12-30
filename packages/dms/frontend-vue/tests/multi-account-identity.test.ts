@@ -37,7 +37,6 @@ function signedIn(
   vi.stubGlobal("useDmsUserSession", () => ({
     user: ref(user),
     session: ref({ accountId }),
-    fetch: vi.fn(),
   }));
 }
 
