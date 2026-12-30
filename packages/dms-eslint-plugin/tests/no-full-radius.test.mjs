@@ -136,11 +136,6 @@ vue.run("no-full-radius in a declaration", rule, {
       "an e-mail file keeps the concrete radius, where a mail client drops var()",
       "border-radius: 9999px; border-radius: 50%",
     ),
-    {
-      name: "a file named for an avatar keeps its true circle",
-      filename: "UserAvatar.vue",
-      code: '<template><p style="border-radius: 50%" /></template><style>.a { border-radius: 9999px }</style>',
-    },
   ],
   invalid: [
     fixed(

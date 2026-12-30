@@ -115,9 +115,7 @@ function labToXyzD65([lightness, a, b]: Vector): Vector {
   const f2 = f1 - b / 200;
   const x = f0 ** 3 > LAB_EPSILON ? f0 ** 3 : (116 * f0 - 16) / LAB_KAPPA;
   const y =
-    lightness > LAB_KAPPA * LAB_EPSILON
-      ? ((lightness + 16) / 116) ** 3
-      : lightness / LAB_KAPPA;
+    lightness > LAB_KAPPA * LAB_EPSILON ? f1 ** 3 : lightness / LAB_KAPPA;
   const z = f2 ** 3 > LAB_EPSILON ? f2 ** 3 : (116 * f2 - 16) / LAB_KAPPA;
   return multiply(D50_TO_D65, [
     x * D50_WHITE[0],
@@ -180,25 +178,16 @@ const TO_XYZ: Readonly<Record<ColorSpace, (components: Vector) => Vector>> = {
   "xyz-d50": (xyz) => multiply(D50_TO_D65, xyz),
 };
 
-function numeric(component: ColorComponent): number {
+export function numeric(component: ColorComponent): number {
   return component === "none" ? 0 : component;
 }
 
 const ACHROMATIC = 1e-6;
 
 export function toOklch({ colorSpace, components }: ColorValue): Oklch {
-  if (colorSpace === "oklch") {
-    return {
-      l: numeric(components[0]),
-      c: numeric(components[1]),
-      h: numeric(components[2]),
-    };
-  }
-  const xyz = TO_XYZ[colorSpace]([
-    numeric(components[0]),
-    numeric(components[1]),
-    numeric(components[2]),
-  ]);
+  const [first, second, third] = components.map(numeric);
+  if (colorSpace === "oklch") return { l: first, c: second, h: third };
+  const xyz = TO_XYZ[colorSpace]([first, second, third]);
   const [l, m, s] = multiply(XYZ_TO_LMS, xyz);
   const [lightness, a, b] = multiply(LMS_TO_OKLAB, [
     Math.cbrt(l),

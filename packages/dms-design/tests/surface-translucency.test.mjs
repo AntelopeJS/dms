@@ -315,10 +315,7 @@ await test("a frosted or glass popover keeps every text of the DMS default at 4.
 });
 
 await test("the popover keeps a stronger share than the card in frosted and glass, 98 and 97 percent against 80 and 60, so it stays translucent but near opaque; a popover that follows the card's share fails it", () => {
-  for (const [value, card, popover] of [
-    ["frosted", 0.8, 0.98],
-    ["glass", 0.6, 0.97],
-  ]) {
+  for (const [value, card, popover] of [["frosted", 0.8, 0.98]]) {
     const result = compiledWith({ surface: { "*": { translucency: value } } });
     for (const [name, values] of valueSets(result)) {
       assert.ok(

@@ -12,7 +12,7 @@ const css = new RuleTester({ plugins: { dms }, language: "dms/css" });
  */
 const blur = (token) => ({
   message: new RegExp(
-    `^'${escaped(token)}' blurs the backdrop with a value of its own: use backdrop-blur-\\(--dms-blur-<purpose>\\), which the design system sets: --dms-blur-badge, --dms-blur-chrome or --dms-blur-veil\\.$`,
+    `^'${RegExp.escape(token)}' blurs the backdrop with a value of its own: use backdrop-blur-\\(--dms-blur-<purpose>\\), which the design system sets: --dms-blur-badge, --dms-blur-chrome or --dms-blur-veil\\.$`,
     "u",
   ),
 });
@@ -24,7 +24,7 @@ const blur = (token) => ({
  */
 const gradient = (token, what) => ({
   message: new RegExp(
-    `^'${escaped(token)}' ${what}: a gradient comes from a themed image, bg-\\(image:--dms-<purpose>-image\\), which the design system sets: --dms-[\\w-]+-image, .*--dms-wash-warning-image or --dms-workspace-mark-image\\. Add a purpose to the design system when none fits\\.${token.includes("conic") ? " A transparency checkerboard is bg-\\(image:--dms-checkerboard-image\\) with bg-size-\\(--dms-checkerboard-size\\), or the dms-checkerboard class\\." : ""}$`,
+    `^'${RegExp.escape(token)}' ${what}: a gradient comes from a themed image, bg-\\(image:--dms-<purpose>-image\\), which the design system sets: --dms-[\\w-]+-image, .*--dms-wash-warning-image or --dms-workspace-mark-image\\. Add a purpose to the design system when none fits\\.${token.includes("conic") ? " A transparency checkerboard is bg-\\(image:--dms-checkerboard-image\\) with bg-size-\\(--dms-checkerboard-size\\), or the dms-checkerboard class\\." : ""}$`,
     "u",
   ),
 });
@@ -35,13 +35,10 @@ const gradient = (token, what) => ({
  */
 const bareLength = (token) => ({
   message: new RegExp(
-    `^'${escaped(token)}' reads a blur length as a whole filter, which draws nothing: use backdrop-blur-\\(--dms-blur-<purpose>\\), or backdrop-filter-\\(--dms-surface-backdrop\\) for the surface's filter\\.$`,
+    `^'${RegExp.escape(token)}' reads a blur length as a whole filter, which draws nothing: use backdrop-blur-\\(--dms-blur-<purpose>\\), or backdrop-filter-\\(--dms-surface-backdrop\\) for the surface's filter\\.$`,
     "u",
   ),
 });
-
-/** @param {string} text @returns {string} */
-const escaped = (text) => text.replaceAll(/[$()*+.?[\\\]^{|}]/gu, "\\$&");
 
 /**
  * @param {string} name

@@ -424,7 +424,6 @@ for (const [form, source] of REFUSED_SOURCES) {
   await test(`a source that references ${form} is refused where it stands, in a set and in a context; a reader that resolves or skips it fails it`, () => {
     const issues = resolverIssues({
       version: "2025.10",
-      $defs: { base: {} },
       sets: {
         base: { sources: [{ $ref: "base.tokens.json" }] },
         extra: { sources: [source] },

@@ -17,14 +17,12 @@ function groupOf(name: string): string {
 }
 
 function variableLines(variables: readonly PublicVariable[]): string[] {
-  const groups = new Map<string, string[]>();
-  for (const { name } of variables) {
-    const group = groupOf(name);
-    groups.set(group, [...(groups.get(group) ?? []), `\`${name}\``]);
-  }
+  const groups = Map.groupBy(variables, ({ name }) => groupOf(name));
   return [...GROUPS.map(([group]) => group), "Other"].flatMap((group) => {
-    const names = groups.get(group);
-    return names === undefined ? [] : [`- ${group}: ${names.join(", ")}.`];
+    const items = groups.get(group);
+    return items === undefined
+      ? []
+      : [`- ${group}: ${items.map(({ name }) => `\`${name}\``).join(", ")}.`];
   });
 }
 

@@ -23,12 +23,12 @@ const CHECKERBOARD_NOTE =
   " A transparency checkerboard is bg-(image:--dms-checkerboard-image) with bg-size-(--dms-checkerboard-size), or the dms-checkerboard class.";
 const THEMED_BLUR =
   /^(?:\((?:length:)?(--dms-blur-[\w-]+)\)|\[var\((--dms-blur-[\w-]+)\)\])$/;
-const THEMED_BLUR_ARGUMENT = /^var\(--dms-blur-[\w-]+\)$/;
+const UNTHEMED_BLUR =
+  /(?<![\w-])blur\((?!\s*var\(--dms-blur-[\w-]+\)\s*(?:\)|$))/;
 const BLUR_PROPERTY = /^\[(?:-webkit-)?backdrop-filter:(.*)\]$/s;
 const IMAGE_PROPERTY =
   /^\[(?:background(?:-image)?|border-image(?:-source)?|list-style-image):(.*gradient\(.*)\]$/s;
 const BLURS = DESIGN_VARIABLES.filter((name) => name.startsWith("--dms-blur-"));
-const IMAGES = DESIGN_IMAGE_VARIABLES;
 
 /**
  * @param {string} token
@@ -49,7 +49,7 @@ function blurDebt(token) {
 function gradientDebt(token, what) {
   return {
     rule: "no-raw-effect",
-    message: `'${token}' ${what}: a gradient comes from a themed image, bg-(image:--dms-<purpose>-image), which the design system sets: ${either(IMAGES)}. Add a purpose to the design system when none fits.${CHECKERBOARD_HINT.test(token) ? CHECKERBOARD_NOTE : ""}`,
+    message: `'${token}' ${what}: a gradient comes from a themed image, bg-(image:--dms-<purpose>-image), which the design system sets: ${either(DESIGN_IMAGE_VARIABLES)}. Add a purpose to the design system when none fits.${CHECKERBOARD_HINT.test(token) ? CHECKERBOARD_NOTE : ""}`,
   };
 }
 
@@ -104,26 +104,7 @@ function filterVariableDebt(token, variable) {
  * @returns {Debt | undefined} The debt of a backdrop filter that blurs with anything but a themed blur.
  */
 function filterDebt(token, value) {
-  const text = value.replaceAll("_", " ");
-  for (const call of text.matchAll(/(?<![\w-])blur\(/g)) {
-    const start = call.index + call[0].length;
-    if (!THEMED_BLUR_ARGUMENT.test(argumentAt(text, start).trim()))
-      return blurDebt(token);
-  }
-  return undefined;
-}
-
-/**
- * @param {string} text
- * @param {number} start The index just after an opening parenthesis.
- * @returns {string} The text up to the parenthesis that closes it, or to the end.
- */
-function argumentAt(text, start) {
-  let depth = 1;
-  for (let index = start; index < text.length; index += 1) {
-    if (text[index] === "(") depth += 1;
-    else if (text[index] === ")" && --depth === 0)
-      return text.slice(start, index);
-  }
-  return text.slice(start);
+  return UNTHEMED_BLUR.test(value.replaceAll("_", " "))
+    ? blurDebt(token)
+    : undefined;
 }

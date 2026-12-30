@@ -49,12 +49,8 @@ const COLOR_FUNCTIONS = new Set<ColorSpace>([
 
 const PERCENT_SPACES = new Set<ColorSpace>(["hsl", "hwb"]);
 
-function formatNumber(value: number): string {
-  return Object.is(value, -0) ? "0" : String(value);
-}
-
 function dimension({ value, unit }: DimensionValue | DurationValue): string {
-  return `${formatNumber(value)}${unit}`;
+  return `${value}${unit}`;
 }
 
 function cssString(text: string): string {
@@ -85,21 +81,21 @@ function color({ colorSpace, components, alpha = 1 }: ColorValue): string {
   if (colorSpace === "srgb") {
     return alpha === 1
       ? srgbHex(components)
-      : `rgb(${srgbChannels(components).join(" ")} / ${formatNumber(alpha)})`;
+      : `rgb(${srgbChannels(components).join(" ")} / ${alpha})`;
   }
   const parts = components.map((component, index) => {
     if (component === "none") return "none";
-    const text = formatNumber(component);
+    const text = String(component);
     return PERCENT_SPACES.has(colorSpace) && index > 0 ? `${text}%` : text;
   });
-  const opacity = alpha === 1 ? "" : ` / ${formatNumber(alpha)}`;
+  const opacity = alpha === 1 ? "" : ` / ${alpha}`;
   return COLOR_FUNCTIONS.has(colorSpace)
     ? `${colorSpace}(${parts.join(" ")}${opacity})`
     : `color(${colorSpace} ${parts.join(" ")}${opacity})`;
 }
 
 function cubicBezier(points: CubicBezierValue): string {
-  return `cubic-bezier(${points.map(formatNumber).join(", ")})`;
+  return `cubic-bezier(${points.join(", ")})`;
 }
 
 function shadow(layers: readonly ShadowLayer[], colorText: ColorText): string {
@@ -158,7 +154,7 @@ export function cssValue(
       return fontFamily(typed.value);
     case "fontWeight":
     case "number":
-      return formatNumber(typed.value);
+      return String(typed.value);
     case "cubicBezier":
       return cubicBezier(typed.value);
     case "shadow":

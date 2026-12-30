@@ -55,12 +55,6 @@ const valueSets = ({ resolved, increasedContrast }) =>
     ["dark at increased contrast", increasedContrast.dark],
   ]);
 
-/**
- * @param {import("../dist/index.js").CompiledDesign} result
- * @param {string} selector
- */
-const blockValues = (result, selector) => blockOf(result.css, selector);
-
 const GRADIENT_TOKEN = (/** @type {string[]} */ hexes) => ({
   $type: "gradient",
   $value: hexes.map((hex, index) => ({
@@ -70,8 +64,8 @@ const GRADIENT_TOKEN = (/** @type {string[]} */ hexes) => ({
 });
 
 await test("the default compile keeps today's canvas: the layer is the glow, none in light and, in dark, the glow of 5.5 percent of the primary 400 once the gradient variable is substituted into it; a glow that drifts from that text, or a default backdrop other than glow, fails it", () => {
-  const light = blockValues(compiled, ":root");
-  const dark = blockValues(compiled, ".dark");
+  const light = blockOf(compiled.css, ":root");
+  const dark = blockOf(compiled.css, ".dark");
   for (const values of [light, dark]) {
     assert.equal(values.get("--dms-canvas-layer"), LAYERS.glow);
   }
@@ -107,7 +101,7 @@ await test("each backdrop gives its layer in the light and the dark blocks, of a
     const result = compiledWith({ canvas: { "*": { backdrop: value } } });
     for (const selector of [":root", ".dark"]) {
       assert.equal(
-        blockValues(result, selector).get("--dms-canvas-layer"),
+        blockOf(result.css, selector).get("--dms-canvas-layer"),
         layer,
         `${value} ${selector}`,
       );
@@ -121,7 +115,7 @@ await test("each backdrop gives its layer in the light and the dark blocks, of a
       );
     }
     assert.equal(
-      blockValues(result, ":root, :host").has("--dms-canvas-layer"),
+      blockOf(result.css, ":root, :host").has("--dms-canvas-layer"),
       false,
       `${value} in base`,
     );
@@ -157,8 +151,8 @@ await test("wash draws the first gradient under a vertical sweep and aurora the 
 });
 
 await test("the canvas variables of the default: light gradient 1 is 8 percent of the primary 500 and gradient 2 is 6 percent of the secondary 500, dark gradient 1 is 5.5 percent of the primary 400 and gradient 2 is 5.5 percent of the secondary 400, each fading to transparent at 70 percent; a formula that reads the wrong role or step fails it", () => {
-  const light = blockValues(compiled, ":root");
-  const dark = blockValues(compiled, ".dark");
+  const light = blockOf(compiled.css, ":root");
+  const dark = blockOf(compiled.css, ".dark");
   assert.equal(
     light.get("--dms-canvas-gradient-1"),
     "color-mix(in srgb, var(--ui-color-primary-500) 8%, transparent), transparent 70%",
@@ -190,7 +184,7 @@ await test("a gradient token of dms.canvas.gradient-1 or -2 pins the variable, i
     },
   );
   for (const selector of [":root, :host", ":root", ".dark"]) {
-    const values = blockValues(result, selector);
+    const values = blockOf(result.css, selector);
     assert.equal(
       values.get("--dms-canvas-gradient-1"),
       "#7c3aed 0%, #ffffff 100%",
@@ -227,10 +221,10 @@ await test("a gradient token of dms.canvas.gradient-1 or -2 pins the variable, i
 });
 
 await test("a backdrop changes only the canvas layer, and the gradient variables stay declared for a design that pins them; a table whose values write another variable, or drop a gradient variable when the glow is chosen, fails it", () => {
-  const base = blockValues(compiled, ":root");
+  const base = blockOf(compiled.css, ":root");
   for (const value of ["none", "wash", "aurora"]) {
-    const light = blockValues(
-      compiledWith({ canvas: { "*": { backdrop: value } } }),
+    const light = blockOf(
+      compiledWith({ canvas: { "*": { backdrop: value } } }).css,
       ":root",
     );
     const changed = [...light.keys()].filter(

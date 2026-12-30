@@ -1,4 +1,5 @@
-import type { ColorComponent, ColorValue } from "./color";
+import type { ColorValue } from "./color";
+import { numeric } from "./oklch";
 
 type Vector = readonly [number, number, number];
 type Matrix = readonly [Vector, Vector, Vector];
@@ -150,14 +151,8 @@ function fromXyz(xyz: Vector): Vector {
 }
 
 function gammaSrgb(color: ColorValue): Vector {
-  const components = color.components.map((component: ColorComponent) =>
-    component === "none" ? 0 : component,
-  );
-  const vector: Vector = [
-    components[0] ?? 0,
-    components[1] ?? 0,
-    components[2] ?? 0,
-  ];
+  const [first, second, third] = color.components.map(numeric);
+  const vector: Vector = [first, second, third];
   switch (color.colorSpace) {
     case "srgb":
       return vector;

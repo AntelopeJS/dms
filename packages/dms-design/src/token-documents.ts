@@ -19,7 +19,6 @@ import {
   type RawValues,
   TOKEN_TYPES,
   type TokenType,
-  TYPES_WITHOUT_CSS,
 } from "./token-values";
 
 /** A `$value` that is a whole-token alias; its type is the declared one, else the target's. */
@@ -83,11 +82,9 @@ const UNSUPPORTED_PROPERTIES = new Map([
 
 const TOKEN_COUNT = 200_000;
 
-/** Counts the tokens and groups visited by the reads that share it, up to the most a resolver document may expand to. */
 export class TokenBudget {
   #visited = 0;
 
-  /** Counts one more, and answers whether it may be visited. */
   take(): boolean {
     this.#visited += 1;
     return this.#visited <= TOKEN_COUNT;
@@ -97,7 +94,6 @@ export class TokenBudget {
     return this.#visited > TOKEN_COUNT;
   }
 
-  /** The problem to report on `file` once {@link isSpent}. */
   issue(file: string): DesignIssue {
     return {
       file,
@@ -148,10 +144,6 @@ function isTokenType(value: JsonValue): value is TokenType {
   return TOKEN_TYPES.some((type) => type === value);
 }
 
-function isAlias(value: JsonValue): value is string {
-  return isString(value) && ALIAS.test(value);
-}
-
 function report(walk: Walk, path: readonly string[], message: string): void {
   walk.issues.push({
     file: walk.fileOf(path),
@@ -165,13 +157,12 @@ function reportType(
   declared: JsonValue,
   path: readonly string[],
 ): void {
-  const withoutCss = TYPES_WITHOUT_CSS.find((type) => type === declared);
   report(
     walk,
     [...path, "$type"],
-    withoutCss === undefined
-      ? `must be one of ${TOKEN_TYPES.join(", ")}`
-      : `${withoutCss} tokens have no CSS form in the DMS: split the value into tokens of the types it holds`,
+    declared === "typography"
+      ? `${declared} tokens have no CSS form in the DMS: split the value into tokens of the types it holds`
+      : `must be one of ${TOKEN_TYPES.join(", ")}`,
   );
 }
 
@@ -272,7 +263,7 @@ function visitToken(
     description: descriptionOf(token, inherited),
     ...dmsMetadata(walk, token, path, inherited),
   };
-  if (isAlias(raw)) {
+  if (isString(raw) && ALIAS.test(raw)) {
     const target = raw.slice(1, -1);
     walk.tokens.push({
       ...facts,

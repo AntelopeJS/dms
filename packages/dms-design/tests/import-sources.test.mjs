@@ -9,8 +9,8 @@ import { IMPORT_SOURCES } from "./helpers/import-sources.mjs";
 
 const TIERS = {
   "Tailwind 4.3.5 default theme": {
-    values: 423,
-    palette: 286,
+    values: 412,
+    palette: 275,
     role: 0,
     token: 103,
     unmapped: 0,
@@ -24,20 +24,20 @@ const TIERS = {
     unmapped: 44,
     leftovers: { binding: 32, formula: 3 },
   },
-  "Figma native export, 8 modes": {
-    values: 112,
+  "Figma native export, 6 modes": {
+    values: 78,
     palette: 0,
     role: 2,
     token: 28,
-    unmapped: 26,
-    leftovers: { "no-context": 28, "alternative-theme": 28 },
+    unmapped: 22,
+    leftovers: { "no-context": 13, "alternative-theme": 13 },
   },
   "Figma native export, 4 modes with IC": {
-    values: 52,
+    values: 20,
     palette: 0,
     role: 0,
     token: 12,
-    unmapped: 36,
+    unmapped: 4,
     leftovers: { type: 4 },
   },
   "Figma plugin export, Harbor": {

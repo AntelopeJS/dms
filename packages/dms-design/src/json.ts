@@ -45,9 +45,7 @@ function isJsonValue(value: unknown): value is JsonValue {
     case "number":
       return Number.isFinite(value);
     case "object":
-      return Array.isArray(value)
-        ? value.every(isJsonValue)
-        : Object.values(value).every(isJsonValue);
+      return Object.values(value).every(isJsonValue);
     default:
       return false;
   }

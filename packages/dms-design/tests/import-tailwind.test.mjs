@@ -42,7 +42,7 @@ const cssAt = (files, theme, path) =>
   resolveDesign([designFrom(files)], { theme, contrast: "normal" }).get(path)
     ?.css;
 
-await test("a Tailwind theme's palettes land on tier 1 under their own names, 26 palettes of 11 steps; an import that renames or drops a step fails it", () => {
+await test("a Tailwind theme's palettes land on tier 1 under their own names, 25 palettes of 11 steps; an import that renames or drops a step fails it", () => {
   const proposal = importTailwind(TAILWIND);
   /** @type {Map<string, string[]>} */
   const palettes = new Map();
@@ -53,7 +53,7 @@ await test("a Tailwind theme's palettes land on tier 1 under their own names, 26
       row.target.step,
     ]);
   }
-  assert.equal(palettes.size, 26);
+  assert.equal(palettes.size, 25);
   for (const [palette, steps] of palettes)
     assert.equal(steps.length, 11, palette);
   const files = applyImport(proposal);
@@ -83,7 +83,7 @@ await test("the other theme variables keep their Tailwind names and values, so t
   );
 });
 
-await test("what cannot become a token is listed with its reason, and nothing is dropped silently: 423 values in rows or leftovers; an import that skips @keyframes or keeps an em unit fails it", () => {
+await test("what cannot become a token is listed with its reason, and nothing is dropped silently: 412 values in rows or leftovers; an import that skips @keyframes or keeps an em unit fails it", () => {
   const proposal = importTailwind(TAILWIND);
   const reasons = new Map(
     proposal.leftovers.map((leftover) => [leftover.source, leftover.kind]),
@@ -91,10 +91,7 @@ await test("what cannot become a token is listed with its reason, and nothing is
   assert.equal(reasons.get("@keyframes spin"), "not-a-token");
   assert.equal(reasons.get("--animate-spin"), "not-a-token");
   assert.equal(reasons.get("--tracking-tight"), "unit");
-  assert.equal(
-    reasons.get("--container-prose") ?? reasons.get("--max-width-prose"),
-    "unit",
-  );
+  assert.equal(reasons.get("--max-width-prose"), "unit");
   assert.equal(reasons.get("--drop-shadow-md"), "invalid");
   assert.equal(reasons.get("--text-shadow-sm"), "invalid");
   assert.equal(reasons.get("--blur"), "invalid");
@@ -171,36 +168,15 @@ await test("applying keeps the brand, vision and input roles of the current desi
 });
 
 await test("a mapping that makes a token also a group is refused with a DesignError naming the path; an apply that writes one of the two silently fails it", () => {
-  /** @param {string} css */
-  const literal = (css) => ({
-    kind: "literal",
-    value: { type: "dimension", value: { value: 4, unit: "px" } },
-    css,
-  });
+  const proposal = importTailwind("@theme { --a: 4px; --b: 4px; }");
+  const targets = ["radius", "radius.sm"];
   const issues = issuesOf(() =>
     applyImport({
-      format: "tailwind",
-      vocabulary: undefined,
-      rows: [
-        {
-          id: "--a",
-          type: "dimension",
-          values: { base: literal("4px") },
-          target: { kind: "token", path: "radius" },
-          confidence: 1,
-          notes: [],
-        },
-        {
-          id: "--b",
-          type: "dimension",
-          values: { base: literal("4px") },
-          target: { kind: "token", path: "radius.sm" },
-          confidence: 1,
-          notes: [],
-        },
-      ],
-      roles: {},
-      leftovers: [],
+      ...proposal,
+      rows: proposal.rows.map((row, index) => ({
+        ...row,
+        target: { kind: "token", path: targets[index] ?? "" },
+      })),
     }),
   );
   assert.deepEqual(

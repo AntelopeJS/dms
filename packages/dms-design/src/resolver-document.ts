@@ -56,15 +56,6 @@ function isReference(value: JsonValue): value is JsonObject {
   return isJsonObject(value) && Object.hasOwn(value, "$ref");
 }
 
-function own<T>(
-  record: Readonly<Record<string, T>> | undefined,
-  key: string,
-): T | undefined {
-  return record !== undefined && Object.hasOwn(record, key)
-    ? record[key]
-    : undefined;
-}
-
 function declaredAt(place: Pointer | undefined):
   | {
       readonly kind: "sets" | "modifiers";
@@ -363,7 +354,10 @@ class ResolverReader {
       );
     }
     return expected.flatMap((when) =>
-      (own(modifier.contexts, when.context) ?? []).flatMap((entry, index) =>
+      (Object.hasOwn(modifier.contexts, when.context)
+        ? modifier.contexts[when.context]
+        : []
+      ).flatMap((entry, index) =>
         this.sourceTokens(
           entry,
           [...at, when.context, String(index)],

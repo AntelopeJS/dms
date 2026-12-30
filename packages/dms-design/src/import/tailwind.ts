@@ -57,15 +57,9 @@ const ALIAS = /^(?:var|--theme)\(\s*(--[\w-]+)\s*(?:,[^()]*)?\)$/u;
 const SHADCN_RADIUS = "--radius";
 
 function namespaceOf(name: string): Namespace | undefined {
-  return NAMESPACES.filter(
+  return NAMESPACES.find(
     (namespace) =>
       name === `--${namespace}` || name.startsWith(`--${namespace}-`),
-  ).reduce<Namespace | undefined>(
-    (longest, namespace) =>
-      longest === undefined || namespace.length > longest.length
-        ? namespace
-        : longest,
-    undefined,
   );
 }
 

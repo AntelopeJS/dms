@@ -234,12 +234,7 @@ export function importFigma(files: readonly ImportFile[]): ImportProposal {
   const modes = files.map(modeFile);
   const collector = new Collector();
   const owners = new Map<string, string>();
-  const byCollection = new Map<string, ModeFile[]>();
-  for (const file of modes)
-    byCollection.set(file.collection, [
-      ...(byCollection.get(file.collection) ?? []),
-      file,
-    ]);
+  const byCollection = Map.groupBy(modes, (file) => file.collection);
   for (const collection of byCollection.values()) {
     for (const file of collection) {
       const context = contextIn(collection, file);

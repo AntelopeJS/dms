@@ -241,10 +241,7 @@ vue.run("a ring drawn inside is no halo", dms.rules["no-raw-shadow"], {
       "the same ring outside fails",
       '<p class="ring-4 ring-primary/20" />',
       [
-        use("shadow-halo", "ring-4", HALO_CLASS("base")).replace(
-          "'ring-4'",
-          "'ring-4' with 'ring-primary/20'",
-        ),
+        `Use shadow-halo instead of 'ring-4' with 'ring-primary/20': ${HALO_CLASS("base")}.`,
       ],
     ),
   ],

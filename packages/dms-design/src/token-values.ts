@@ -29,8 +29,6 @@ export const TOKEN_TYPES = [
 /** One of {@link TOKEN_TYPES}. */
 export type TokenType = (typeof TOKEN_TYPES)[number];
 
-export const TYPES_WITHOUT_CSS = ["typography"] as const;
-
 export const GRADIENT_MIN_STOPS = 2;
 
 export const GRADIENT_MAX_STOPS = 8;

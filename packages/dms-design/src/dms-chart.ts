@@ -1,8 +1,6 @@
 import type { ChoiceFormulas, ChoiceVariables } from "./choices";
 import { radiusValue } from "./components-compile";
 
-type ChartChoices = ChoiceFormulas["chart"];
-
 const PILL = "calc(infinity * 1px)";
 
 const GRADIENT =
@@ -50,18 +48,15 @@ const marker = (radius: string, form: string): ChoiceVariables => ({
   "--dms-chart-marker-shape": form,
 });
 
-/** The corner of `default`: 4 px in every design, whatever its `ui.radius`. */
-const DEFAULT_BAR_RADIUS = "4px";
-
 /**
  * The variables of the `chart` atom's choices. The first value of each key is
  * the DMS default's look: the corner and the 4 px legend marker the charts draw, solid
  * grid lines, flat series, a 24 percent ring, the strokes of 2.5, 1.75 and 2 px,
  * and the axes and data labels in the label font.
  */
-export const CHART_CHOICES: ChartChoices = {
+export const CHART_CHOICES: ChoiceFormulas["chart"] = {
   barRadius: {
-    default: barRadius(DEFAULT_BAR_RADIUS),
+    default: barRadius("4px"),
     none: barRadius(radiusValue("none")),
     xs: barRadius(radiusValue("xs")),
     sm: barRadius(radiusValue("sm")),

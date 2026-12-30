@@ -1,4 +1,4 @@
-import type { AxisCondition, DesignInput } from "./axes";
+import type { DesignInput } from "./axes";
 import type { ColorValue } from "./color";
 import { cssValue, variableName } from "./css-values";
 import type { DesignIssue } from "./design-error";
@@ -6,7 +6,7 @@ import type { StylesheetPackage } from "./dms-extension";
 import { throwIssues } from "./issues";
 import { compareNames } from "./natural-order";
 import type { DesignSource } from "./read-design";
-import type { AliasValue, LiteralValue, SourceToken } from "./token-documents";
+import type { LiteralValue, SourceToken } from "./token-documents";
 import {
   ALIAS,
   type CubicBezierValue,
@@ -57,19 +57,6 @@ function isReference(value: string | number | RawPart): value is string {
   return typeof value === "string";
 }
 
-function isLayerList(
-  value: RawValues["shadow"],
-): value is (string | RawShadowLayer)[] {
-  return Array.isArray(value);
-}
-
-function appliesTo(
-  when: AxisCondition | undefined,
-  input: DesignInput,
-): boolean {
-  return when === undefined || input[when.axis] === when.context;
-}
-
 class AliasResolver {
   readonly #done = new Map<string, TypedValue | undefined>();
   readonly #aliases = new Map<string, number>();
@@ -101,7 +88,7 @@ class AliasResolver {
     this.#stack.push(frame);
     const resolved =
       source.value.kind === "alias"
-        ? this.alias(source, source.value)
+        ? this.target(source, source.value.target, source.value.type)
         : this.literal(source, source.value);
     this.#stack.pop();
     const value = frame.aliases > ALIAS_DEPTH ? undefined : resolved;
@@ -148,27 +135,12 @@ class AliasResolver {
     return target;
   }
 
-  private reference(
-    source: SourceToken,
-    alias: string,
-    expected: TokenType,
-  ): TypedValue | undefined {
-    return this.target(source, ALIAS.exec(alias)?.[1] ?? alias, expected);
-  }
-
-  private alias(
-    source: SourceToken,
-    value: AliasValue,
-  ): TypedValue | undefined {
-    return this.target(source, value.target, value.type);
-  }
-
   private color(
     source: SourceToken,
     raw: string | ColorValue,
   ): ColorValue | undefined {
     if (!isReference(raw)) return raw;
-    const target = this.reference(source, raw, "color");
+    const target = this.target(source, raw.slice(1, -1), "color");
     return target?.type === "color" ? target.value : undefined;
   }
 
@@ -177,7 +149,7 @@ class AliasResolver {
     raw: string | DimensionValue,
   ): DimensionValue | undefined {
     if (!isReference(raw)) return raw;
-    const target = this.reference(source, raw, "dimension");
+    const target = this.target(source, raw.slice(1, -1), "dimension");
     return target?.type === "dimension" ? target.value : undefined;
   }
 
@@ -186,7 +158,7 @@ class AliasResolver {
     raw: string | DurationValue,
   ): DurationValue | undefined {
     if (!isReference(raw)) return raw;
-    const target = this.reference(source, raw, "duration");
+    const target = this.target(source, raw.slice(1, -1), "duration");
     return target?.type === "duration" ? target.value : undefined;
   }
 
@@ -195,7 +167,7 @@ class AliasResolver {
     raw: string | CubicBezierValue,
   ): CubicBezierValue | undefined {
     if (!isReference(raw)) return raw;
-    const target = this.reference(source, raw, "cubicBezier");
+    const target = this.target(source, raw.slice(1, -1), "cubicBezier");
     return target?.type === "cubicBezier" ? target.value : undefined;
   }
 
@@ -204,7 +176,7 @@ class AliasResolver {
     raw: string | number,
   ): number | undefined {
     if (!isReference(raw)) return raw;
-    const target = this.reference(source, raw, "number");
+    const target = this.target(source, raw.slice(1, -1), "number");
     return target?.type === "number" ? target.value : undefined;
   }
 
@@ -213,7 +185,7 @@ class AliasResolver {
     raw: string,
   ): StrokeStyle | undefined {
     if (!ALIAS.test(raw)) return STROKE_STYLES.find((style) => style === raw);
-    const target = this.reference(source, raw, "strokeStyle");
+    const target = this.target(source, raw.slice(1, -1), "strokeStyle");
     return target?.type === "strokeStyle" ? target.value : undefined;
   }
 
@@ -241,9 +213,9 @@ class AliasResolver {
     raw: RawValues["shadow"],
   ): TypedValue | undefined {
     const layers: ShadowLayer[] = [];
-    for (const entry of isLayerList(raw) ? raw : [raw]) {
+    for (const entry of Array.isArray(raw) ? raw : [raw]) {
       if (isReference(entry)) {
-        const target = this.reference(source, entry, "shadow");
+        const target = this.target(source, entry.slice(1, -1), "shadow");
         if (target?.type !== "shadow") return undefined;
         layers.push(...target.value);
       } else {
@@ -393,7 +365,11 @@ export function resolveTokens(
   const declared = new Map<string, SourceToken>();
   for (const source of sources) {
     for (const layer of source.layers) {
-      if (!appliesTo(layer.when, input)) continue;
+      if (
+        layer.when !== undefined &&
+        input[layer.when.axis] !== layer.when.context
+      )
+        continue;
       for (const token of layer.tokens) declared.set(token.path, token);
     }
   }

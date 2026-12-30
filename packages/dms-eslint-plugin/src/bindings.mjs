@@ -13,7 +13,6 @@ import { wrapsExpression } from "./style-expressions.mjs";
  * @typedef {{ leaves: Leaf[], complete: boolean }} Resolved
  * What an expression evaluates to: every string it can be, and whether every way it evaluates is one of them.
  * @typedef {{ type: "ReturnStatement", argument: Node | null }} ReturnNode
- * @typedef {{ type: "BlockStatement", body: object[] }} BlockNode
  * @typedef {{ resolve: (container: TemplateContainer | null | undefined, asClass?: boolean) => Resolved }} Bindings
  */
 
@@ -52,19 +51,6 @@ function isNode(value) {
  */
 function isReturn(node) {
   return "type" in node && node.type === "ReturnStatement";
-}
-
-/**
- * @param {unknown} node
- * @returns {node is BlockNode} Whether `node` is a block with a list of statements.
- */
-function isBlock(node) {
-  return (
-    isNode(node) &&
-    node.type === "BlockStatement" &&
-    "body" in node &&
-    Array.isArray(node.body)
-  );
 }
 
 /**
@@ -277,7 +263,7 @@ export function createBindings(program) {
           return;
         }
         const { body } = getter;
-        if (!isBlock(body)) {
+        if (body.type !== "BlockStatement") {
           visit(body, certain, bound, shadowed || getter.params.length > 0);
           return;
         }

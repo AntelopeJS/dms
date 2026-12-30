@@ -123,7 +123,6 @@ function betweenStops(
   const shown: Srgb[] = [];
   for (let index = 1; index < points.length; index += 1) {
     const [from, to] = [points[index - 1], points[index]];
-    if (from === undefined || to === undefined) continue;
     if (from.colour === to.colour && layer.how.hue !== "longer") continue;
     if (from.at !== undefined && from.at === to.at) continue;
     for (let step = 1; step < segmentSteps; step += 1) {

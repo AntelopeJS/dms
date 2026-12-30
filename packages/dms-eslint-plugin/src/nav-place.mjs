@@ -5,11 +5,6 @@ import {
   isString,
   propertyName,
 } from "./exemptions.mjs";
-import {
-  isActiveKey,
-  isNavigationKey,
-  isNavigationName,
-} from "./nav-style.mjs";
 
 /**
  * @typedef {Record<string, unknown>} Node
@@ -19,6 +14,10 @@ import {
 
 const SIDEBAR_ELEMENT = /^(?:UDashboardSidebar|u-dashboard-sidebar)$/;
 const SIDEBAR_MARKER = "data-dms-persistent-sidebar";
+const NAVIGATION_KEY = /^(?:navigationMenu|dashboardSidebar)$/;
+const NAVIGATION_NAME =
+  /^(?:NAVIGATION_MENU(?:_|$)|navigationMenu|dashboardSidebar)/;
+const ACTIVE_KEY = /^(?:active|isActive)$/;
 
 /** @type {Place} */
 export const NOWHERE = { variants: false, branch: false, root: false };
@@ -88,7 +87,8 @@ function isTabStrip(object) {
  */
 function isActiveCompound(object) {
   return membersOf(object).some(
-    (member) => isActiveKey(propertyName(member) ?? "") && isTrue(member.value),
+    (member) =>
+      ACTIVE_KEY.test(propertyName(member) ?? "") && isTrue(member.value),
   );
 }
 
@@ -100,7 +100,9 @@ function isTrueBranch(property) {
   if (propertyName(property) !== "true" && !isTrue(property.key)) return false;
   const object = parentOf(property);
   const owner = object && parentOf(object);
-  return owner?.type === "Property" && isActiveKey(propertyName(owner) ?? "");
+  return (
+    owner?.type === "Property" && ACTIVE_KEY.test(propertyName(owner) ?? "")
+  );
 }
 
 /**
@@ -155,7 +157,9 @@ function namesAbove(node) {
  */
 export function placeOf(node, file) {
   const { keys, declared, tv } = namesAbove(node);
-  const named = keys.some(isNavigationKey) || declared.some(isNavigationName);
+  const named =
+    keys.some((key) => NAVIGATION_KEY.test(key)) ||
+    declared.some((name) => NAVIGATION_NAME.test(name));
   const element = elementOfAttribute(node);
   const ofSidebar =
     keys.includes("dashboardSidebar") ||

@@ -1,7 +1,5 @@
 import type { ChoiceFormulas, ChoiceVariables } from "./choices";
 
-type CanvasChoices = ChoiceFormulas["canvas"];
-
 const layer = (value: string): ChoiceVariables => ({
   "--dms-canvas-layer": value,
 });
@@ -14,7 +12,7 @@ const layer = (value: string): ChoiceVariables => ({
  * `--dms-canvas-gradient-1` and `--dms-canvas-gradient-2`, the stop lists a
  * `gradient` token pins.
  */
-export const CANVAS_CHOICES: CanvasChoices = {
+export const CANVAS_CHOICES: ChoiceFormulas["canvas"] = {
   backdrop: {
     glow: layer("var(--dms-canvas-glow)"),
     none: layer("none"),

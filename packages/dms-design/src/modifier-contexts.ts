@@ -1,12 +1,6 @@
 import { AXES, type Axis, type AxisCondition } from "./axes";
 import type { ColorMode } from "./envelope";
 
-/**
- * Why the contexts a resolver modifier declares are not the ones the DMS
- * accepts, or undefined when they are. Every modifier declares exactly its
- * contexts, except `theme` under a design system whose `theme.json` lists one
- * color mode: it declares that mode alone, or light and dark.
- */
 export function contextsRefusal(
   axis: Axis,
   expected: readonly AxisCondition[],

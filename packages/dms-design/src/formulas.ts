@@ -153,7 +153,6 @@ export function formulaValue(
   );
 }
 
-/** Formulas laid one over the other: a later layer wins per block and variable. */
 export function mergeFormulas(layers: readonly Formulas[]): Formulas {
   const merged = new Map<string, Readonly<Record<string, string>>>();
   for (const layer of layers) {

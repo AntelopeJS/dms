@@ -154,7 +154,6 @@ function hueBetween(
   t: number,
   method: HueMethod,
 ): number {
-  if (first === undefined && second === undefined) return 0;
   if (first === undefined) return second ?? 0;
   if (second === undefined) return first;
   const [start, end] = fixedHues(first, second, method);
