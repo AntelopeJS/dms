@@ -4,6 +4,8 @@ import {
   isSettingsPage,
   moduleOfPage,
 } from "./mockupModuleNavigation";
+import { layoutSections, type OverviewLayout } from "./mockupOverview";
+import { pageForest } from "./mockupPageTree";
 import { groupSections } from "./mockupSections";
 
 /** The icon of a module the spec's pages name but its `modules` do not list. */
@@ -77,5 +79,48 @@ export function overviewSections(
   return [...app, ...ofModules, settings].filter(
     (section) =>
       section.pages.length > 0 || section.title.category !== undefined,
+  );
+}
+
+/** What the Overview lays out. */
+export interface OverviewContent {
+  /** In the sidebar's order. */
+  pages: readonly MockupPageState[];
+  categories: readonly MockupCategory[];
+  modules: readonly MockupModule[];
+  /** The height a page is drawn at, once it is known. */
+  heightOf: (page: string) => number | undefined;
+}
+
+/**
+ * Where every page of the mockup sits on the Overview, and the label of each
+ * section: each section of the sidebar in rows of its own, each page the menu
+ * shows on top followed by the pages under it. A mockup with neither
+ * sections, modules nor Settings has no label.
+ */
+export function layoutOverview({
+  pages,
+  categories,
+  modules,
+  heightOf,
+}: OverviewContent): OverviewLayout<OverviewSectionTitle> {
+  const forest = pageForest(pages, {
+    idOf: (page) => page.id,
+    parentOf: (page) => page.parent,
+  });
+  const sections = overviewSections(categories, modules, forest.roots);
+  const isSectioned =
+    categories.length > 0 ||
+    sections.some(({ title }) => title.module || title.isSettings);
+  return layoutSections(
+    sections.map(({ title, pages: roots }) => ({
+      ...(isSectioned && { label: title }),
+      pages: roots
+        .flatMap((root) => [
+          root,
+          ...forest.descendants(root.id).map((child) => child.page),
+        ])
+        .map(({ id }) => ({ id, height: heightOf(id) })),
+    })),
   );
 }

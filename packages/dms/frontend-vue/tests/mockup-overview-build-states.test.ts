@@ -109,15 +109,8 @@ describe("the build status of each page on the Overview", () => {
     vi.unstubAllGlobals();
   });
 
-  it("shows on every page a build handles, by category and by domain, and on none it does not (fails when a page to create stays bare, a grouping drops the statuses, or a sketch page promises a build)", async () => {
+  it("shows on every page a build handles, and on none it does not (fails when a page to create stays bare, or a sketch page promises a build)", async () => {
     await mount();
-    expect(statuses()).toEqual(STATUSES);
-
-    findAll('[data-dms-mockup-overview-grouping] [role="radio"]')
-      .find(({ textContent }) => textContent.includes("domain"))
-      ?.click();
-    await flush();
-
     expect(statuses()).toEqual(STATUSES);
   });
 

@@ -165,7 +165,6 @@ body {
 }
 
 .cf-actions,
-.cf-group,
 .cf-steps {
   display: flex;
   align-items: center;
@@ -174,25 +173,6 @@ body {
 
 .cf-bar {
   background: var(--ui-bg-muted);
-}
-
-.cf-segments {
-  display: flex;
-  gap: calc(var(--spacing) * 0.5);
-  padding: calc(var(--spacing) * 0.5);
-  border: var(--border-width-thin) solid var(--ui-border);
-  border-radius: var(--radius-md);
-  background: var(--ui-bg-elevated);
-}
-
-.cf-segments .cf-button {
-  min-height: calc(var(--spacing) * 7);
-}
-
-.cf-segments .cf-button[aria-pressed="true"] {
-  background: var(--ui-bg);
-  color: var(--ui-text-highlighted);
-  box-shadow: var(--shadow-sm);
 }
 
 .cf-hint {
@@ -267,13 +247,6 @@ body {
   top: 0;
   left: 0;
   transform-origin: 0 0;
-}
-
-.cf-zone {
-  position: absolute;
-  border: var(--cf-line) solid var(--ui-border-accented);
-  border-radius: calc(var(--cf-line) * 8);
-  background: var(--ui-bg);
 }
 
 .cf-arrows {

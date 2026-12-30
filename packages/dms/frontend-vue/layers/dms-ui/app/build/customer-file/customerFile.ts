@@ -1,8 +1,6 @@
 import type { WorldPoint } from "../../components/flow-canvas/canvasCamera";
-import type { PreviewRect } from "../utils/blockPreviewMessages";
 import type { OverviewFrame } from "../utils/mockupOverview";
 import type { OverviewArrow } from "../utils/mockupOverviewArrows";
-import type { OverviewGrouping } from "../utils/mockupOverviewGrouping";
 import type { CustomerTexts } from "./customerTexts";
 
 /** The picture of a page, as data URLs. */
@@ -39,10 +37,9 @@ export interface CustomerSection {
   x: number;
   y: number;
   width: number;
-  zone?: PreviewRect;
 }
 
-/** Where everything of the diagram sits, for one grouping. */
+/** Where everything of the diagram sits. */
 export interface CustomerDiagram {
   frames: OverviewFrame[];
   sections: CustomerSection[];
@@ -62,7 +59,7 @@ export interface CustomerFileData {
   replyTo: string;
   exportedOn: string;
   pages: CustomerPage[];
-  diagrams: Record<OverviewGrouping, CustomerDiagram>;
+  diagram: CustomerDiagram;
   texts: CustomerTexts;
 }
 

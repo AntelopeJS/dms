@@ -3,15 +3,10 @@ import {
   defineComponent,
   h,
   onScopeDispose,
-  type Ref,
   ref,
   type VNodeChild,
 } from "vue";
 import { groupBy } from "../../utils/groupBy";
-import {
-  OVERVIEW_GROUPINGS,
-  type OverviewGrouping,
-} from "../../utils/mockupOverviewGrouping";
 import {
   type CustomerFileData,
   type CustomerPage,
@@ -31,7 +26,6 @@ import {
   type PinPlace,
 } from "./CustomerPageView";
 import { CustomerSendDialog, saveMail } from "./CustomerSendDialog";
-import type { CustomerTexts } from "../customerTexts";
 import { useKeptComments } from "./useKeptComments";
 
 const pageOfHash = () => {
@@ -124,29 +118,6 @@ function fileHeader(file: CustomerFileData, actions: VNodeChild[]) {
   ]);
 }
 
-function groupingBar(texts: CustomerTexts, grouping: Ref<OverviewGrouping>) {
-  return h("div", { class: "cf-group" }, [
-    h("span", { id: "cf-group-label" }, texts.group_by),
-    h(
-      "div",
-      {
-        class: "cf-segments",
-        role: "group",
-        "aria-labelledby": "cf-group-label",
-      },
-      OVERVIEW_GROUPINGS.map((value) =>
-        button({
-          label: texts[`group_${value}`],
-          isPressed: grouping.value === value,
-          onClick: () => {
-            grouping.value = value;
-          },
-        }),
-      ),
-    ),
-  ]);
-}
-
 function pageBar(
   { pages, texts }: CustomerFileData,
   index: number,
@@ -187,7 +158,6 @@ export const CustomerFile = defineComponent(
     const pages = new Map(file.pages.map((page) => [page.id, page]));
     const { index, open } = useOpenPage(file);
     const page = computed(() => file.pages[index.value]);
-    const grouping = ref<OverviewGrouping>("category");
     const { kept, current, isListOpen, numbered, counts, heading, ...on } =
       useComments(file, page, open);
     const mail = ref<CustomerMail>();
@@ -249,9 +219,7 @@ export const CustomerFile = defineComponent(
       return h("div", { class: "cf-app" }, [
         fileHeader(file, actions()),
         h("nav", { class: "cf-bar" }, [
-          shown
-            ? pageBar(file, index.value, open)
-            : groupingBar(texts, grouping),
+          shown && pageBar(file, index.value, open),
           h(
             "p",
             { class: "cf-hint" },
@@ -261,7 +229,7 @@ export const CustomerFile = defineComponent(
         h("main", { class: "cf-main" }, [
           h(CustomerDiagram, {
             hidden: Boolean(shown),
-            diagram: file.diagrams[grouping.value],
+            diagram: file.diagram,
             pages,
             counts: counts.value,
             texts,

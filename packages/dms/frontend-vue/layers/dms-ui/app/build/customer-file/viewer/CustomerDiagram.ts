@@ -1,18 +1,9 @@
-import {
-  computed,
-  defineComponent,
-  h,
-  ref,
-  type SetupContext,
-  watch,
-} from "vue";
-import { rectStyle, type PreviewRect } from "../../utils/blockPreviewRects";
+import { computed, defineComponent, h, ref, type SetupContext } from "vue";
+import { rectStyle } from "../../utils/blockPreviewRects";
 import {
   framesBounds,
   frameTitleScale,
-  SECTION_LABEL_SCREEN_HEIGHT,
   sectionLabelScale,
-  ZONE_LABEL_INSET,
 } from "../../utils/mockupOverview";
 import {
   ARROW_LABEL_MAX_SCALE,
@@ -31,14 +22,6 @@ import { icon } from "./icons";
 import { useDiagramCamera } from "./useDiagramCamera";
 
 const HEAD_ID = "cf-arrow-head";
-
-/** The box around everything drawn: the zones reach past their pages. */
-function drawnBounds({ frames, sections }: Diagram): PreviewRect | undefined {
-  const zones = sections.flatMap(({ text, zone }) =>
-    zone ? [{ id: text, rect: zone }] : [],
-  );
-  return framesBounds([...frames, ...zones]);
-}
 
 function arrowLines(arrows: readonly CustomerArrow[]) {
   return h("svg", { class: "cf-arrows", "aria-hidden": "true" }, [
@@ -99,15 +82,14 @@ interface DiagramEvents {
 
 /**
  * Every page of the mockup side by side, with the arrows between them, as the
- * Studio's Overview lays them out for one grouping. A click on a page, or
+ * Studio's Overview lays them out. A click on a page, or
  * Enter on the one the Tab key reached, opens it.
  */
 export const CustomerDiagram = defineComponent(
   (props: DiagramProps, { emit }: SetupContext<DiagramEvents>) => {
     const viewport = ref<HTMLElement>();
     const { camera, isDragging, fit, step, reveal, listeners } =
-      useDiagramCamera(viewport, () => drawnBounds(props.diagram));
-    watch(() => props.diagram, fit);
+      useDiagramCamera(viewport, () => framesBounds(props.diagram.frames));
 
     const world = computed(() => {
       const { x, y, zoom } = camera.value;
@@ -119,11 +101,8 @@ export const CustomerDiagram = defineComponent(
       };
     });
 
-    const sectionStyle = ({ x, y, width, zone }: CustomerSection) => {
-      const most = zone
-        ? (y - zone.y) / (SECTION_LABEL_SCREEN_HEIGHT + ZONE_LABEL_INSET)
-        : Number.POSITIVE_INFINITY;
-      const scale = Math.min(sectionLabelScale(camera.value.zoom), most);
+    const sectionStyle = ({ x, y, width }: CustomerSection) => {
+      const scale = sectionLabelScale(camera.value.zoom);
       return {
         left: `${x}px`,
         top: `${y}px`,
@@ -182,10 +161,6 @@ export const CustomerDiagram = defineComponent(
             ...listeners,
           },
           h("div", { class: "cf-world", style: world.value }, [
-            props.diagram.sections.map(
-              ({ zone }) =>
-                zone && h("div", { class: "cf-zone", style: rectStyle(zone) }),
-            ),
             arrowLines(props.diagram.arrows),
             props.diagram.frames.map(frame),
             props.diagram.sections.map((section) =>
