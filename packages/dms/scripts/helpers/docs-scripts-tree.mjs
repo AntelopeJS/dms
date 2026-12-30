@@ -193,6 +193,7 @@ const DMS_SKILL_NAMES = [
   "dms-best-practices",
   "dms-builder-mcp",
   "dms-external-database",
+  "dms-grill",
   "dms-mockup",
   "dms-mockup-build",
   "dms-module",

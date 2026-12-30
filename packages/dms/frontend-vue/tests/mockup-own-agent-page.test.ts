@@ -66,7 +66,7 @@ it("opens the general prompts, with a placeholder in place of a mockup's name, a
     '/dms-mockup-build Build the mockup "<name>"',
   );
   expect(prompt(root, "create")).toBe(
-    "/dms-mockup Create a mockup: <what you want>",
+    "/dms-mockup Create a mockup: <what you want>. Settle every open decision with me through the dms-grill skill first, and write the spec only once I said yes.",
   );
   expect(panel(root)?.textContent).not.toContain(built.name);
   expect(

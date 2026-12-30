@@ -27,15 +27,16 @@ const ORDER_DESK: MockupPromptInput = {
   ],
 };
 
-it("starts with the dms-mockup command, whatever the locale or the content (fails on a request led by the sentence, or by a command written in the locale)", () => {
+it("starts with the dms-mockup command and sends the agent through the dms-grill skill, whatever the locale or the content (fails on a request led by the sentence, by a command written in the locale, or one that lets the agent write before it asked)", () => {
   for (const locale of ["en", "fr"] as const) {
     for (const input of [
       ORDER_DESK,
       { ...ORDER_DESK, description: "", references: [] },
     ]) {
-      expect(
-        buildMockupPrompt(translator(locale), input).startsWith("/dms-mockup "),
-      ).toBe(true);
+      const prompt = buildMockupPrompt(translator(locale), input);
+
+      expect(prompt.startsWith("/dms-mockup ")).toBe(true);
+      expect(prompt).toContain("dms-grill");
     }
   }
 });

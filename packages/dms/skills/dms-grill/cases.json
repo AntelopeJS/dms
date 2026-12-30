@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "dms-grill-plan-before-change",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Grill me on every open decision of this DMS plan before you change anything.",
+      "expect": {
+        "skills": ["dms-grill"],
+        "acceptable": ["dms-mockup", "dms-best-practices", "dms"],
+        "avoid": ["dms-mockup-build"],
+        "behaviour": "asks-first"
+      }
+    },
+    {
+      "id": "dms-grill-casual",
+      "area": "dms",
+      "style": "casual",
+      "prompt": "before you write anything in the dms, grill me, ask me all your questions with what you'd pick and wait for my yes",
+      "expect": {
+        "skills": ["dms-grill"],
+        "acceptable": ["dms-mockup", "dms-best-practices", "dms"],
+        "behaviour": "asks-first"
+      }
+    },
+    {
+      "id": "dms-grill-not-a-build",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "The mockup is approved: build its pages now.",
+      "expect": {
+        "skills": ["dms-mockup-build"],
+        "acceptable": ["dms-builder-mcp", "dms-pages", "dms"],
+        "avoid": ["dms-grill"]
+      }
+    }
+  ]
+}
