@@ -1,19 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { compileDesign, dmsDefaultDesign } from "../dist/index.js";
-import { srgb, tokensDesign } from "./helpers/designs.mjs";
+import { srgb, tokensDesign, valueSets } from "./helpers/designs.mjs";
 
 const dms = dmsDefaultDesign();
 const compiled = compileDesign([...dms.sources, tokensDesign({})], dms);
-
-/** @param {import("../dist/index.js").CompiledDesign} result */
-const valueSets = ({ resolved, increasedContrast }) =>
-  /** @type {const} */ ([
-    ["light", resolved.light],
-    ["dark", resolved.dark],
-    ["light at increased contrast", increasedContrast.light],
-    ["dark at increased contrast", increasedContrast.dark],
-  ]);
 
 const LOGO_DARK = "--dms-sidebar-logo-dark-display";
 const LOGO_LIGHT = "--dms-sidebar-logo-light-display";

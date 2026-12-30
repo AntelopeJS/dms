@@ -27,3 +27,13 @@ export const tailwindBuild = async (theme, classes) => {
   );
   return compiler.build([...classes]);
 };
+
+/**
+ * @param {string} css
+ * @param {string} selector
+ * @returns {string}
+ */
+export const ruleOf = (css, selector) => {
+  const start = css.indexOf(`${selector} {`);
+  return start === -1 ? "" : css.slice(start, css.indexOf("}", start) + 1);
+};

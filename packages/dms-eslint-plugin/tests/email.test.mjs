@@ -4,17 +4,12 @@ import {
   SPACING,
   TEXT,
   TYPE,
+  fails,
   typescript,
   use,
   vue,
 } from "./helpers.mjs";
-import {
-  MAIL_SPACING,
-  EMAIL_FILE,
-  mail,
-  mailFails,
-  pageFails,
-} from "./helpers/email.mjs";
+import { MAIL_SPACING, EMAIL_FILE, mail, mailFails } from "./helpers/email.mjs";
 
 const STEPS =
   "0 1px 0 (shadow-xs), 0 1px 2px (shadow-sm), 0 1px 2px, 0 4px 12px (shadow-md), 0 1px 2px, 0 12px 32px (shadow-lg), 0 1px 2px, 0 24px 64px (shadow-xl), 2px 0 0 (shadow-edge) or -2px 0 0 (shadow-edge-end)";
@@ -126,9 +121,9 @@ vue.run(
   {
     valid: [],
     invalid: [
-      pageFails(
+      fails(
         "a concrete text size outside an e-mail names the variable",
-        "font-size: 13px",
+        '<p style="font-size: 13px" />',
         [use("var(--text-md) (13 px)", "font-size: 13px", TEXT)],
       ),
       ...[
@@ -231,9 +226,9 @@ vue.run(
         "line-height: 20.4px",
         [use("20px", "line-height: 20.4px", TYPE)],
       ),
-      pageFails(
+      fails(
         "a concrete weight outside an e-mail names the variable",
-        "font-weight: 600",
+        '<p style="font-weight: 600" />',
         [use("var(--font-weight-semibold) (600)", "font-weight: 600", TYPE)],
       ),
     ],
@@ -276,9 +271,9 @@ vue.run("the radius of an e-mail", dms.rules["no-off-scale-radius"], {
       "border-radius: 13px 8px",
       [`Use 10.67px for 13px in 'border-radius: 13px 8px': ${RADIUS}.`],
     ),
-    pageFails(
+    fails(
       "a radius outside an e-mail names the variable",
-      "border-radius: 8px",
+      '<p style="border-radius: 8px" />',
       [use("var(--radius-md) (8 px)", "border-radius: 8px", RADIUS)],
     ),
   ],
@@ -302,9 +297,9 @@ vue.run("the spacing of an e-mail", dms.rules["no-off-scale-spacing"], {
       "padding: 7.4px 12px",
       [`Use 7px for 7.4px in 'padding: 7.4px 12px': ${MAIL_SPACING}.`],
     ),
-    pageFails(
+    fails(
       "a pixel length outside an e-mail names the variable",
-      "padding: 12px",
+      '<p style="padding: 12px" />',
       [use("calc(var(--spacing) * 3) (12 px)", "padding: 12px", SPACING)],
     ),
   ],
@@ -377,9 +372,9 @@ vue.run("the shadow of an e-mail", dms.rules["no-raw-shadow"], {
         "'text-shadow: 0 1px 2px #000' draws a raw shadow: an e-mail has no text-shadow step.",
       ],
     ),
-    pageFails(
+    fails(
       "a shadow outside an e-mail keeps naming the variables",
-      "box-shadow: 0 2px 5px #000",
+      '<p style="box-shadow: 0 2px 5px #000" />',
       [
         "'box-shadow: 0 2px 5px #000' draws a raw shadow: use var(--shadow-xs), var(--shadow-sm), var(--shadow-md), var(--shadow-lg), var(--shadow-halo-sm), var(--shadow-halo), var(--shadow-halo-lg), var(--shadow-halo-xl), var(--shadow-glow), var(--shadow-edge), var(--shadow-edge-end), var(--dms-shadow-card), var(--dms-shadow-pop), var(--dms-card-shadow), var(--dms-control-shadow), var(--dms-control-shadow-flat) or var(--dms-control-shadow-tile).",
       ],

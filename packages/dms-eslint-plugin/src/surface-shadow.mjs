@@ -8,7 +8,6 @@ import { either } from "./values.mjs";
  * @typedef {import("./subjects.mjs").ClassParts} ClassParts
  * @typedef {"card" | "control"} Surface
  * @typedef {{ property: string, value: string, block?: number }} Declared
- * @typedef {{ text: string, block?: number }} Applied
  * @typedef {{ index: number, found: Debt }} Found
  */
 
@@ -237,16 +236,4 @@ export function surfaceShadowDeclarationDebts(declarations) {
       ];
     });
   });
-}
-
-/**
- * @param {readonly Applied[]} applies The classes of the `@apply` lines of a style attribute, a `<style>` block or a stylesheet.
- * @returns {Found[]} The debt of each fixed shadow class, by its index in `applies`, read with the other classes of its rule block.
- */
-export function surfaceShadowApplyDebts(applies) {
-  return blocksOf(applies).flatMap((indices) =>
-    surfaceShadowDebts(indices.map((index) => applies[index].text)).map(
-      ({ index, found }) => ({ index: indices[index], found }),
-    ),
-  );
 }

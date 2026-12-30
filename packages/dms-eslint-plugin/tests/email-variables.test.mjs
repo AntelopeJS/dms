@@ -1,13 +1,11 @@
 import assert from "node:assert/strict";
 import { Linter } from "eslint";
 import dms from "../src/index.mjs";
-import { TEXT, VUE_OPTIONS, use, vue } from "./helpers.mjs";
+import { TEXT, VUE_OPTIONS, css, fails, use, vue } from "./helpers.mjs";
 import {
   EMAIL_FILE,
-  css,
   mail,
   mailFails,
-  pageFails,
   dropped,
   GENERIC,
 } from "./helpers/email.mjs";
@@ -212,9 +210,9 @@ vue.run("the colours of an e-mail", dms.rules["no-hard-colour"], {
       code: '<script setup lang="ts">\nconst ink = "#e5e7eb";\n</script>',
       errors: [{ message: `'#e5e7eb' ${HARD_COLOUR}` }],
     },
-    pageFails(
+    fails(
       "a style colour outside an e-mail still names a theme variable",
-      "color: #333",
+      '<p style="color: #333" />',
       [
         "'#333' hard-codes a colour: use a theme variable such as var(--ui-primary), var(--ui-bg-elevated), var(--ui-text-muted) or var(--ui-chart-1).",
       ],

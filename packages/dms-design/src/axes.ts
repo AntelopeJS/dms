@@ -54,6 +54,10 @@ export const ROLES = [
 /** One of {@link ROLES}. */
 export type Role = (typeof ROLES)[number];
 
+export function isRole(name: string): name is Role {
+  return ROLES.some((role) => role === name);
+}
+
 const INPUT_ROLE_NAME = /[a-z][\da-z]*(?:-[a-z][\da-z]*)*/u.source;
 
 export const INPUT_ROLE = new RegExp(`^${INPUT_ROLE_NAME}$`, "u");

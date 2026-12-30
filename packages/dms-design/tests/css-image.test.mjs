@@ -7,6 +7,8 @@ import {
   imageStopColours,
 } from "../dist/index.js";
 import { wcagContrast } from "./helpers/contrast.mjs";
+import { srgb } from "./helpers/designs.mjs";
+import { srgbToOklab } from "./helpers/oklab.mjs";
 
 /** @param {string} hex */
 const opaque = (hex) => ({
@@ -166,18 +168,8 @@ await test("a gradient is interpolated in the space it names and in premultiplie
 
 /** @param {string} hex @returns {number} The oklch hue of an sRGB colour, in degrees. */
 const oklchHue = (hex) => {
-  const [r, g, b] = [1, 3, 5].map((index) => {
-    const channel = parseInt(hex.slice(index, index + 2), 16) / 255;
-    return channel <= 0.04045
-      ? channel / 12.92
-      : ((channel + 0.055) / 1.055) ** 2.4;
-  });
-  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
-  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
-  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-  const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
-  const c = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
-  return ((Math.atan2(c, a) * 180) / Math.PI + 360) % 360;
+  const [, a, b] = srgbToOklab(srgb(hex).components);
+  return ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360;
 };
 
 await test("each hue method of an oklch gradient goes the way it names: red (29 degrees) to lime (142) is 86 degrees halfway by the shorter or the increasing path and 266 by the longer or the decreasing one, and lime to red reverses increasing and decreasing; the tolerance covers the clipping of the out-of-gamut middle to sRGB, so swapping shorter and longer, or increasing and decreasing, or ignoring the method, fails it", () => {

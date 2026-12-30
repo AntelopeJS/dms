@@ -15,19 +15,28 @@ export function topLevelArguments(text: string): string[] {
   return parts;
 }
 
-/** The words of `text` between its top-level spaces: a space inside parentheses stays in its word. */
-export function topLevelWords(text: string): string[] {
-  const words: string[] = [];
+/** The non-empty parts of `text` separated by `separator` outside parentheses and quotes, trimmed. */
+export function splitTopLevel(text: string, separator: RegExp): string[] {
+  const parts: string[] = [];
   let depth = 0;
-  let start = 0;
-  for (let index = 0; index <= text.length; index += 1) {
-    const character = text[index];
-    if (character === "(") depth += 1;
-    if (character === ")") depth -= 1;
-    if (index === text.length || (depth === 0 && /\s/u.test(character ?? ""))) {
-      if (index > start) words.push(text.slice(start, index));
-      start = index + 1;
+  let quote = "";
+  let current = "";
+  for (const character of text) {
+    if (quote !== "") {
+      if (character === quote) quote = "";
+    } else if (character === '"' || character === "'") {
+      quote = character;
+    } else if (character === "(") {
+      depth++;
+    } else if (character === ")") {
+      depth--;
+    } else if (depth === 0 && separator.test(character)) {
+      if (current.trim() !== "") parts.push(current.trim());
+      current = "";
+      continue;
     }
+    current += character;
   }
-  return words;
+  if (current.trim() !== "") parts.push(current.trim());
+  return parts;
 }

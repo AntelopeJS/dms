@@ -1,25 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  applyImport,
-  importTokensStudio,
-  resolveDesign,
-} from "../dist/index.js";
-import { designOf, fixtureText } from "./helpers/designs.mjs";
+import { applyImport, importTokensStudio } from "../dist/index.js";
+import { cssAt, fixtureText } from "./helpers/designs.mjs";
 
 const DTCG = fixtureText("imports/tokens-studio/default-dtcg.json");
 const LEGACY = fixtureText("imports/tokens-studio/transformer-legacy.json");
-
-/**
- * @param {Record<string, string>} files
- * @param {"light" | "dark"} theme
- * @param {string} path
- */
-const cssAt = (files, theme, path) => {
-  const design = designOf(files);
-  assert.ok(design !== undefined);
-  return resolveDesign([design], { theme, contrast: "normal" }).get(path)?.css;
-};
 
 /** @param {import("../dist/index.js").ImportProposal} proposal */
 const row = (proposal, id) => proposal.rows.find((each) => each.id === id);

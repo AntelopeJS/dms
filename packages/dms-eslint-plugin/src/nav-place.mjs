@@ -1,3 +1,4 @@
+import { listField, nodeField } from "./class-flow.mjs";
 import {
   ancestry,
   elementOfAttribute,
@@ -46,30 +47,14 @@ function isTrue(node) {
 }
 
 /**
- * @param {Node} node
- * @returns {Node | undefined} The parent of `node`.
- */
-function parentOf(node) {
-  return isRecord(node.parent) ? node.parent : undefined;
-}
-
-/**
- * @param {Node} object An object expression.
- * @returns {Node[]} Its members.
- */
-function membersOf(object) {
-  const { properties } = object;
-  return Array.isArray(properties) ? properties.filter(isRecord) : [];
-}
-
-/**
  * @param {Node} object An object expression.
  * @param {string} name
  * @returns {unknown} The value of its property `name`.
  */
 function valueOf(object, name) {
-  return membersOf(object).find((member) => propertyName(member) === name)
-    ?.value;
+  return listField(object, "properties").find(
+    (member) => propertyName(member) === name,
+  )?.value;
 }
 
 /**
@@ -86,7 +71,7 @@ function isTabStrip(object) {
  * @returns {boolean} Whether it is a compound variant of an active item: `active: true`.
  */
 function isActiveCompound(object) {
-  return membersOf(object).some(
+  return listField(object, "properties").some(
     (member) =>
       ACTIVE_KEY.test(propertyName(member) ?? "") && isTrue(member.value),
   );
@@ -98,8 +83,8 @@ function isActiveCompound(object) {
  */
 function isTrueBranch(property) {
   if (propertyName(property) !== "true" && !isTrue(property.key)) return false;
-  const object = parentOf(property);
-  const owner = object && parentOf(object);
+  const object = nodeField(property, "parent");
+  const owner = object && nodeField(object, "parent");
   return (
     owner?.type === "Property" && ACTIVE_KEY.test(propertyName(owner) ?? "")
   );

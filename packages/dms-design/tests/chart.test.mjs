@@ -8,34 +8,17 @@ import {
   SETTING_STEPS,
 } from "../dist/index.js";
 import {
+  assertChoiceTables,
   blockOf,
-  designOf,
+  compiledWith,
   issuesOf,
-  tokensDesign,
+  sourceOf,
+  valueSets,
 } from "./helpers/designs.mjs";
 
 const dms = dmsDefaultDesign();
 
-/**
- * @param {Record<string, unknown>} [components]
- * @param {object} [base]
- */
-const compiledWith = (components = {}, base = {}) =>
-  compileDesign(
-    [...dms.sources, tokensDesign({ base, theme: { components } })],
-    dms,
-  );
-
 const compiled = compiledWith();
-
-/** @param {import("../dist/index.js").CompiledDesign} result */
-const valueSets = ({ resolved, increasedContrast }) =>
-  /** @type {const} */ ([
-    ["light", resolved.light],
-    ["dark", resolved.dark],
-    ["light at increased contrast", increasedContrast.light],
-    ["dark at increased contrast", increasedContrast.dark],
-  ]);
 
 const GRADIENT =
   "linear-gradient(to left, transparent, color-mix(in srgb, var(--ui-bg) 40%, transparent))";
@@ -93,13 +76,6 @@ const CHOICE_VARIABLES = [
   ...LINE_VARIABLES,
   "--dms-chart-font",
 ];
-
-/** @param {Record<string, unknown>} files */
-const sourceOf = (files) => {
-  const source = designOf(files);
-  if (source === undefined) throw new Error("the design has no theme.json");
-  return source;
-};
 
 /**
  * The declarations of the light block, by variable.
@@ -454,7 +430,7 @@ await test("the closed list names the chart before the canvas, with its seven ke
   assert.deepEqual(atom?.fills, []);
   assert.deepEqual([...COMPONENT_ATOMS.keys()].slice(-2), ["chart", "canvas"]);
   assert.deepEqual(Object.keys(chart), atom?.keys);
-  for (const [key, table] of /** @type {const} */ ([
+  assertChoiceTables([
     ["barRadius", chart.barRadius],
     ["legendMarker", chart.legendMarker],
     ["grid", chart.grid],
@@ -462,13 +438,7 @@ await test("the closed list names the chart before the canvas, with its seven ke
     ["donutThickness", chart.donutThickness],
     ["lineWidth", chart.lineWidth],
     ["labelFont", chart.labelFont],
-  ])) {
-    assert.deepEqual(Object.keys(table), [...SETTING_CHOICES[key]], key);
-    const [first, ...rest] = Object.values(table).map((variables) =>
-      Object.keys(variables).sort(),
-    );
-    for (const names of rest) assert.deepEqual(names, first, key);
-  }
+  ]);
   assert.deepEqual(
     [
       chart.barRadius,

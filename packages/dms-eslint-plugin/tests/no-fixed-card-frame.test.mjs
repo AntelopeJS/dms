@@ -1,11 +1,9 @@
-import { RuleTester } from "eslint";
 import dms from "../src/index.mjs";
 import { fixed, fixedFile } from "./helpers/fixes.mjs";
 import { EMAIL_FILE, mail } from "./helpers/email.mjs";
-import { passes, typescript, vue } from "./helpers.mjs";
+import { css, passes, typescript, use, vue } from "./helpers.mjs";
 
 const rule = dms.rules["no-fixed-card-frame"];
-const css = new RuleTester({ plugins: { dms }, language: "dms/css" });
 const RADIUS = "rounded-(--dms-radius-card)";
 const WIDTH = "border-(length:--dms-card-border-width)";
 const RADIUS_REASON =
@@ -15,22 +13,13 @@ const WIDTH_REASON =
 const CARD_MARKS = "bg-(--dms-surface-card) border-default";
 
 /**
- * @param {string} replacement
- * @param {string} token
- * @param {string} reason
- * @returns {string} The message of a fixed radius or border width.
- */
-const fix = (replacement, token, reason) =>
-  `Use ${replacement} instead of '${token}': ${reason}.`;
-
-/**
  * @param {string} token
  * @param {string} [prefix]
  * @param {string} [suffix]
  * @returns {string} The message of a fixed radius class.
  */
 const radius = (token, prefix = "", suffix = "") =>
-  fix(`${prefix}${RADIUS}${suffix}`, token, RADIUS_REASON);
+  use(`${prefix}${RADIUS}${suffix}`, token, RADIUS_REASON);
 
 /**
  * @param {string} token
@@ -39,7 +28,7 @@ const radius = (token, prefix = "", suffix = "") =>
  * @returns {string} The message of a fixed border width class.
  */
 const width = (token, prefix = "", suffix = "") =>
-  fix(`${prefix}${WIDTH}${suffix}`, token, WIDTH_REASON);
+  use(`${prefix}${WIDTH}${suffix}`, token, WIDTH_REASON);
 
 vue.run("no-fixed-card-frame in a class", rule, {
   valid: [
@@ -212,12 +201,12 @@ vue.run("no-fixed-card-frame in a declaration", rule, {
       "the radius of a card surface is the card variable; a rule that read only classes misses it",
       '<p style="background: var(--dms-surface-card); border-radius: var(--radius-md)" /><p style="background-color: var(--dms-surface-card); border-radius: 12px !important" />',
       [
-        fix(
+        use(
           "var(--dms-radius-card)",
           "border-radius: var(--radius-md)",
           RADIUS_REASON,
         ),
-        fix(
+        use(
           "var(--dms-radius-card)",
           "border-radius: 12px !important",
           RADIUS_REASON,
@@ -229,22 +218,22 @@ vue.run("no-fixed-card-frame in a declaration", rule, {
       "only the width of a border shorthand is the card variable; a fix that replaced the whole value drops the style and the colour",
       '<p style="background: var(--dms-surface-card); border: var(--border-width-thin) solid var(--ui-border)" /><p style="background: var(--dms-surface-card); border: 2px dashed red" /><p style="background: var(--dms-surface-card); border: thin solid red" /><p style="background: var(--dms-surface-card); border: solid red calc(var(--border-width-thin) * 2)" />',
       [
-        fix(
+        use(
           "var(--dms-card-border-width)",
           "border: var(--border-width-thin) solid var(--ui-border)",
           WIDTH_REASON,
         ),
-        fix(
+        use(
           "var(--dms-card-border-width)",
           "border: 2px dashed red",
           WIDTH_REASON,
         ),
-        fix(
+        use(
           "var(--dms-card-border-width)",
           "border: thin solid red",
           WIDTH_REASON,
         ),
-        fix(
+        use(
           "var(--dms-card-border-width)",
           "border: solid red calc(var(--border-width-thin) * 2)",
           WIDTH_REASON,
@@ -255,26 +244,26 @@ vue.run("no-fixed-card-frame in a declaration", rule, {
     fixed(
       "border-width of one value is the card variable; a rule that read only the shorthand misses it",
       '<p style="background: var(--dms-surface-card); border-width: 2px" />',
-      [fix("var(--dms-card-border-width)", "border-width: 2px", WIDTH_REASON)],
+      [use("var(--dms-card-border-width)", "border-width: 2px", WIDTH_REASON)],
       '<p style="background: var(--dms-surface-card); border-width: var(--dms-card-border-width)" />',
     ),
     fixed(
       "a declaration that reads a card variable marks the block as a card; a rule that marked by the surface alone misses a card with another background",
       '<p style="border-radius: var(--dms-radius-card); border: 1px solid red" /><p style="border: var(--dms-card-border-width) solid red; border-radius: 6px" />',
       [
-        fix(
+        use(
           "var(--dms-card-border-width)",
           "border: 1px solid red",
           WIDTH_REASON,
         ),
-        fix("var(--dms-radius-card)", "border-radius: 6px", RADIUS_REASON),
+        use("var(--dms-radius-card)", "border-radius: 6px", RADIUS_REASON),
       ],
       '<p style="border-radius: var(--dms-radius-card); border: var(--dms-card-border-width) solid red" /><p style="border: var(--dms-card-border-width) solid red; border-radius: var(--dms-radius-card)" />',
     ),
     fixedFile(
       "a <style> block is read per rule block; a rule that grouped the whole block fixes the other rule too",
       "<template><p /></template>\n<style>\n.a { background: var(--dms-surface-card); border-radius: 8px }\n.b { border-radius: 8px }\n</style>\n",
-      [fix("var(--dms-radius-card)", "border-radius: 8px", RADIUS_REASON)],
+      [use("var(--dms-radius-card)", "border-radius: 8px", RADIUS_REASON)],
       "<template><p /></template>\n<style>\n.a { background: var(--dms-surface-card); border-radius: var(--dms-radius-card) }\n.b { border-radius: 8px }\n</style>\n",
       "Card.vue",
     ),
@@ -311,12 +300,12 @@ css.run("no-fixed-card-frame in a stylesheet", rule, {
       "a declaration and an @apply are fixed in place, each against its own rule block",
       ".a { background: var(--dms-surface-card); border: var(--border-width-thin) solid var(--ui-border); border-radius: var(--radius-md); }\n.b { @apply dms-card rounded-lg border-thin; }\n.c { border-radius: var(--radius-md); }\n",
       [
-        fix(
+        use(
           "var(--dms-card-border-width)",
           "border: var(--border-width-thin) solid var(--ui-border)",
           WIDTH_REASON,
         ),
-        fix(
+        use(
           "var(--dms-radius-card)",
           "border-radius: var(--radius-md)",
           RADIUS_REASON,
@@ -331,7 +320,7 @@ css.run("no-fixed-card-frame in a stylesheet", rule, {
       "a border that reads the card's width beside a fixed one is one finding; a reader that measures the declaration alone and again with its rule block reports it twice",
       ".a { border: 1px solid var(--dms-card-border-width); }\n",
       [
-        fix(
+        use(
           "var(--dms-card-border-width)",
           "border: 1px solid var(--dms-card-border-width)",
           WIDTH_REASON,

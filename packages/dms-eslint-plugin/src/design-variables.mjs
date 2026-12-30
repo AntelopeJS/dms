@@ -1,28 +1,27 @@
 import { readFileSync } from "node:fs";
-
-/**
- * @param {unknown} value
- * @returns {value is string} Whether `value` is a string.
- */
-function isString(value) {
-  return typeof value === "string";
-}
+import { isString } from "./exemptions.mjs";
 
 /**
  * @param {unknown} value
  * @returns {value is string[]} Whether `value` is a list of strings.
  */
-function isNames(value) {
+export function isNames(value) {
   return Array.isArray(value) && value.every(isString);
 }
 
-/** @type {unknown} */
-const shipped = JSON.parse(
-  readFileSync(new URL("./design-variables.json", import.meta.url), "utf8"),
-);
-
-if (!isNames(shipped))
-  throw new Error("design-variables.json must be a list of variable names");
+/**
+ * @param {string} filename
+ * @returns {readonly string[]} The variable names listed in `filename` beside this module.
+ */
+function loadNames(filename) {
+  /** @type {unknown} */
+  const shipped = JSON.parse(
+    readFileSync(new URL(`./${filename}`, import.meta.url), "utf8"),
+  );
+  if (!isNames(shipped))
+    throw new Error(`${filename} must be a list of variable names`);
+  return shipped;
+}
 
 /**
  * The CSS variables of the compiled DMS default design, of Tailwind's theme
@@ -33,20 +32,7 @@ if (!isNames(shipped))
  *
  * @type {readonly string[]}
  */
-export const DESIGN_VARIABLES = shipped;
-
-/** @type {unknown} */
-const shippedImages = JSON.parse(
-  readFileSync(
-    new URL("./design-image-variables.json", import.meta.url),
-    "utf8",
-  ),
-);
-
-if (!isNames(shippedImages))
-  throw new Error(
-    "design-image-variables.json must be a list of variable names",
-  );
+export const DESIGN_VARIABLES = loadNames("design-variables.json");
 
 /**
  * The variables of `DESIGN_VARIABLES` a design system sets to an image: a
@@ -56,4 +42,4 @@ if (!isNames(shippedImages))
  *
  * @type {readonly string[]}
  */
-export const DESIGN_IMAGE_VARIABLES = shippedImages;
+export const DESIGN_IMAGE_VARIABLES = loadNames("design-image-variables.json");

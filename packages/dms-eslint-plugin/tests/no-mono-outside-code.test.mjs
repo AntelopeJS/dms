@@ -1,12 +1,8 @@
-import { RuleTester } from "eslint";
 import dms from "../src/index.mjs";
 import { EMAIL_FILE } from "./helpers/email.mjs";
-import { passes, typescript, vue } from "./helpers.mjs";
+import { MONO, css, passes, typescript, vue } from "./helpers.mjs";
 
 const rule = dms.rules["no-mono-outside-code"];
-const css = new RuleTester({ plugins: { dms }, language: "dms/css" });
-const MESSAGE =
-  "font-mono is the code font: put code in <code>, <pre>, <kbd> or <samp>; use font-label for labels, IDs, counts and metadata, font-data for values and amounts.";
 
 /**
  * @typedef {{ from: string, label: string, data: string }} Swap One reported place: the text of the markup, the text its fix writes and the text its suggestion writes. `from` is unique in the markup.
@@ -27,7 +23,7 @@ function fontsIn(name, code, swaps, filename) {
     filename,
     code,
     errors: swaps.map(({ from, data }) => ({
-      message: MESSAGE,
+      message: MONO,
       suggestions: [
         {
           desc: `Use ${data.match(/[\w:!-]*font-data!?/)?.[0] ?? data}.`,

@@ -17,17 +17,8 @@ const RESOLVER = {
   resolutionOrder: [{ $ref: "#/sets/base" }],
 };
 
-/**
- * @param {object} tokens
- */
-const tokenIssues = (tokens) =>
-  issuesOf(() =>
-    designOf({
-      "theme.json": { resolver: "design.resolver.json" },
-      "design.resolver.json": RESOLVER,
-      "base.tokens.json": tokens,
-    }),
-  );
+/** @param {object} base */
+const tokenIssues = (base) => issuesOf(() => tokensDesign({ base }));
 
 const SENTINEL = "PRIVATE-SENTINEL";
 

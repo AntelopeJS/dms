@@ -2,10 +2,7 @@ import type { Role } from "./axes";
 import type { CssBlock } from "./compile";
 import type { DesignIssue } from "./design-error";
 import { THEME_FILE } from "./envelope";
-
-export const STEPS = [
-  50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950,
-] as const;
+import { PALETTE_STEPS, type PaletteStep } from "./palette";
 
 const NUXT_UI_NEUTRAL_PALETTE = "old-neutral";
 
@@ -13,7 +10,7 @@ export function paletteTokens(palette: string): string {
   return palette === "neutral" ? NUXT_UI_NEUTRAL_PALETTE : palette;
 }
 
-export function paletteStep(palette: string, step: number): string {
+export function paletteStep(palette: string, step: PaletteStep): string {
   return `--color-${paletteTokens(palette)}-${step}`;
 }
 
@@ -35,7 +32,7 @@ export function checkRolePalettes(
           ({ block, values }) =>
             [
               block,
-              STEPS.filter(
+              PALETTE_STEPS.filter(
                 (step) => !values.variables.has(paletteStep(palette, step)),
               ).join(", "),
             ] as const,

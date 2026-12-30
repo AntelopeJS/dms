@@ -2,17 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { compileDesign, dmsDefaultDesign } from "../dist/index.js";
 import { blockOf, srgb, tokensDesign } from "./helpers/designs.mjs";
-import { tailwindBuild } from "./helpers/tailwind.mjs";
-
-/**
- * @param {string} css
- * @param {string} selector
- * @returns {string}
- */
-const ruleOf = (css, selector) => {
-  const start = css.indexOf(`${selector} {`);
-  return start === -1 ? "" : css.slice(start, css.indexOf("}", start) + 1);
-};
+import { ruleOf, tailwindBuild } from "./helpers/tailwind.mjs";
 
 await test("in a Tailwind v4 build, the theme of the DMS default gives text-3xs, text-2xs and text-md with their line heights, the dms and neutral palette classes and the font families, while Tailwind declares none of their values, which the compiled CSS gives; a theme Tailwind cannot read, or one that has it write the values a second time, fails it", async () => {
   const dms = dmsDefaultDesign();

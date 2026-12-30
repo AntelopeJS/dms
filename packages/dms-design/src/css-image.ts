@@ -1,4 +1,4 @@
-import { topLevelArguments, topLevelWords } from "./css-split";
+import { splitTopLevel, topLevelArguments } from "./css-split";
 import {
   DEFAULT_INTERPOLATION,
   type Interpolation,
@@ -26,7 +26,7 @@ function isPosition(word: string): boolean {
 }
 
 function isGeometry(argument: string): boolean {
-  const [first = ""] = topLevelWords(argument);
+  const [first = ""] = splitTopLevel(argument, /\s/u);
   return GEOMETRY_WORD.test(first) || isPosition(first);
 }
 
@@ -43,7 +43,7 @@ interface GradientLayer {
 function readStop(
   argument: string,
 ): GradientStop | typeof TRANSITION_HINT | undefined {
-  const [first, ...positions] = topLevelWords(argument);
+  const [first, ...positions] = splitTopLevel(argument, /\s/u);
   if (first === undefined) return undefined;
   if (positions.length === 0 && isPosition(first)) return TRANSITION_HINT;
   const colour = parseSrgb(first);

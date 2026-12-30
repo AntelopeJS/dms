@@ -60,7 +60,7 @@ type ActiveStyleName = (typeof SETTING_CHOICES.active)[number];
 
 type ActiveFill = (colours: ActiveColours) => string;
 
-const tint = (colour: string, percent: number): string =>
+export const tint = (colour: string, percent: number): string =>
   `color-mix(in srgb, ${colour} ${percent}%, transparent)`;
 
 const NONE = () => "transparent";

@@ -2,23 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { compileDesign, dmsDefaultDesign } from "../dist/index.js";
 import { blockOf, tokensDesign } from "./helpers/designs.mjs";
-import { tailwindBuild } from "./helpers/tailwind.mjs";
+import { ruleOf, tailwindBuild } from "./helpers/tailwind.mjs";
 
 const dms = dmsDefaultDesign();
 
 /** @param {object} base */
 const compiledWith = (base) =>
   compileDesign([...dms.sources, tokensDesign({ base })], dms);
-
-/**
- * @param {string} css
- * @param {string} selector
- * @returns {string}
- */
-const ruleOf = (css, selector) => {
-  const start = css.indexOf(`${selector} {`);
-  return start === -1 ? "" : css.slice(start, css.indexOf("}", start) + 1);
-};
 
 const NAMED = [
   "--border-width-thin",

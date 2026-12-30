@@ -1,11 +1,5 @@
-import { RuleTester } from "eslint";
 import dms from "../src/index.mjs";
-import { fails, passes, vue } from "./helpers.mjs";
-
-const css = new RuleTester({ plugins: { dms }, language: "dms/css" });
-
-const unknown = (/** @type {string} */ name) =>
-  `'${name}' is no variable of the design: use a token such as --ui-primary, or add it to design/.`;
+import { css, fails, passes, unknown, vue } from "./helpers.mjs";
 
 const SURFACE_CLASSES =
   "rounded-(--dms-icon-well-radius) rounded-(--dms-icon-well-radius-sm) shadow-(--dms-card-shadow) shadow-(--dms-control-shadow) shadow-(--dms-control-shadow-flat) shadow-(--dms-control-shadow-tile)";

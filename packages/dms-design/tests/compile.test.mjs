@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { compileDesign, readDesign } from "../dist/index.js";
+import { compileDesign } from "../dist/index.js";
 import {
   blockOf,
   designOf,
-  fixtureFolder,
   fixtureText,
   issuesOf,
+  maisonOcre,
   palette,
   sorted,
   srgb,
@@ -48,12 +48,6 @@ const reversed = (value) => {
       .reverse()
       .map(([key, child]) => [key, reversed(child)]),
   );
-};
-
-const maisonOcre = () => {
-  const design = readDesign(fixtureFolder("maison-ocre"));
-  assert.ok(design !== undefined);
-  return design;
 };
 
 await test("the example compiles to the CSS on record, so any change of the text shows; a compiler whose output drifts fails it", () => {

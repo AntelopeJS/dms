@@ -17,12 +17,7 @@ import { srgb, tokensDesign } from "./helpers/designs.mjs";
  * @param {string} hex
  * @param {number} [alpha]
  */
-const colour = (hex, alpha = 1) => ({
-  rgb: [1, 3, 5].map(
-    (index) => parseInt(hex.slice(index, index + 2), 16) / 255,
-  ),
-  alpha,
-});
+const colour = (hex, alpha = 1) => ({ rgb: srgb(hex).components, alpha });
 
 /**
  * @param {readonly { rgb: readonly number[], alpha: number }[] | undefined} colours

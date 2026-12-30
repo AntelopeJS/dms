@@ -67,6 +67,13 @@ export type AtomSettingKey = SteppedKey | ChoiceKey | "fill" | "color";
 
 const BOX_KEYS: readonly SteppedKey[] = ["padX", "padY", "text", "radius"];
 
+const WHOLE_ATOM = {
+  fills: [],
+  scoped: false,
+  square: false,
+  leading: false,
+} as const;
+
 /** The atoms of the closed list (D14), in the order the editor shows them. */
 export const COMPONENT_ATOM_NAMES = [
   "button",
@@ -158,10 +165,7 @@ export const COMPONENT_ATOMS: ReadonlyMap<ComponentAtomName, ComponentAtom> =
         ui: "card",
         slot: "root",
         keys: ["radius"],
-        fills: [],
-        scoped: false,
-        square: false,
-        leading: false,
+        ...WHOLE_ATOM,
       },
     ],
     [
@@ -170,10 +174,7 @@ export const COMPONENT_ATOMS: ReadonlyMap<ComponentAtomName, ComponentAtom> =
         ui: "label",
         slot: "base",
         keys: ["case", "tracking", "weight"],
-        fills: [],
-        scoped: false,
-        square: false,
-        leading: false,
+        ...WHOLE_ATOM,
       },
     ],
     [
@@ -182,10 +183,7 @@ export const COMPONENT_ATOMS: ReadonlyMap<ComponentAtomName, ComponentAtom> =
         ui: "sidebar",
         slot: "root",
         keys: ["layout"],
-        fills: [],
-        scoped: false,
-        square: false,
-        leading: false,
+        ...WHOLE_ATOM,
       },
     ],
     [
@@ -194,10 +192,7 @@ export const COMPONENT_ATOMS: ReadonlyMap<ComponentAtomName, ComponentAtom> =
         ui: "nav",
         slot: "root",
         keys: ["active"],
-        fills: [],
-        scoped: false,
-        square: false,
-        leading: false,
+        ...WHOLE_ATOM,
       },
     ],
     [
@@ -206,10 +201,7 @@ export const COMPONENT_ATOMS: ReadonlyMap<ComponentAtomName, ComponentAtom> =
         ui: "icon-well",
         slot: "root",
         keys: ["corners"],
-        fills: [],
-        scoped: false,
-        square: false,
-        leading: false,
+        ...WHOLE_ATOM,
       },
     ],
     [
@@ -218,10 +210,7 @@ export const COMPONENT_ATOMS: ReadonlyMap<ComponentAtomName, ComponentAtom> =
         ui: "surface",
         slot: "root",
         keys: ["border", "cardShadow", "controlShadow", "translucency", "blur"],
-        fills: [],
-        scoped: false,
-        square: false,
-        leading: false,
+        ...WHOLE_ATOM,
       },
     ],
     [
@@ -238,10 +227,7 @@ export const COMPONENT_ATOMS: ReadonlyMap<ComponentAtomName, ComponentAtom> =
           "lineWidth",
           "labelFont",
         ],
-        fills: [],
-        scoped: false,
-        square: false,
-        leading: false,
+        ...WHOLE_ATOM,
       },
     ],
     [
@@ -250,10 +236,7 @@ export const COMPONENT_ATOMS: ReadonlyMap<ComponentAtomName, ComponentAtom> =
         ui: "canvas",
         slot: "root",
         keys: ["backdrop"],
-        fills: [],
-        scoped: false,
-        square: false,
-        leading: false,
+        ...WHOLE_ATOM,
       },
     ],
   ]);

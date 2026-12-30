@@ -1,4 +1,3 @@
-import { RuleTester } from "eslint";
 import dms from "../src/index.mjs";
 import {
   RADIUS,
@@ -6,7 +5,7 @@ import {
   TEXT,
   THEME_VARIABLE,
   TYPE,
-  VUE_OPTIONS,
+  css,
   hardColour,
   use,
   vue,
@@ -16,8 +15,6 @@ import {
  * @typedef {import("eslint").RuleTester.ValidTestCase} ValidCase
  * @typedef {import("eslint").RuleTester.InvalidTestCase} InvalidCase
  */
-
-const css = new RuleTester({ plugins: { dms }, language: "dms/css" });
 
 /**
  * @param {string} name
@@ -169,9 +166,7 @@ css.run(
   },
 );
 
-const styleBlock = new RuleTester({ languageOptions: VUE_OPTIONS });
-
-styleBlock.run("no-hard-colour in a style block", dms.rules["no-hard-colour"], {
+vue.run("no-hard-colour in a style block", dms.rules["no-hard-colour"], {
   valid: [
     {
       name: "a variable and a mask in a style block pass",
@@ -192,7 +187,7 @@ styleBlock.run("no-hard-colour in a style block", dms.rules["no-hard-colour"], {
   ],
 });
 
-styleBlock.run(
+vue.run(
   "no-off-scale-typography in a style block",
   dms.rules["no-off-scale-typography"],
   {
@@ -215,7 +210,7 @@ styleBlock.run(
   },
 );
 
-styleBlock.run(
+vue.run(
   "no-off-scale-spacing in a style block",
   dms.rules["no-off-scale-spacing"],
   {

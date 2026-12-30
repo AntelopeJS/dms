@@ -7,19 +7,16 @@ import {
   imageStopColours,
   SETTING_CHOICES,
 } from "../dist/index.js";
-import { blockOf, issuesOf, srgb, tokensDesign } from "./helpers/designs.mjs";
+import {
+  blockOf,
+  compiledWith,
+  issuesOf,
+  srgb,
+  tokensDesign,
+  valueSets,
+} from "./helpers/designs.mjs";
 
 const dms = dmsDefaultDesign();
-
-/**
- * @param {Record<string, unknown>} [components]
- * @param {object} [base]
- */
-const compiledWith = (components = {}, base = {}) =>
-  compileDesign(
-    [...dms.sources, tokensDesign({ base, theme: { components } })],
-    dms,
-  );
 
 const compiled = compiledWith();
 
@@ -40,15 +37,6 @@ const FILL_VARIABLES = [
   "--dms-accent-fill-hover-image",
   "--dms-accent-fill-shadow",
 ];
-
-/** @param {import("../dist/index.js").CompiledDesign} result */
-const valueSets = ({ resolved, increasedContrast }) =>
-  /** @type {const} */ ([
-    ["light", resolved.light],
-    ["dark", resolved.dark],
-    ["light at increased contrast", increasedContrast.light],
-    ["dark at increased contrast", increasedContrast.dark],
-  ]);
 
 await test("the default compile gives today's primary button: no image, none under the pointer and the flat control shadow, in the light and the dark blocks and the same as naming solid; a default that picks gradient, or that writes no variable, fails it", () => {
   for (const selector of [":root", ".dark"]) {

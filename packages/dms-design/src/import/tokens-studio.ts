@@ -1,6 +1,6 @@
 import { isJsonObject, isString, type JsonValue, property } from "../json";
 import type { TokenType } from "../token-values";
-import { Collector, type Placement } from "./collect";
+import { Collector } from "./collect";
 import { type FoundToken, parseFile, walkTokens } from "./dtcg-tree";
 import { isJsonList, isNumber, type Reading, readShadow } from "./json-values";
 import {
@@ -9,7 +9,7 @@ import {
   MAX_DEPTH,
   refuseLongSource,
 } from "./proposal";
-import { paletteStep, Placer } from "./targets";
+import { Placer } from "./targets";
 import {
   HAS_REFERENCE,
   isMath,
@@ -373,13 +373,9 @@ export function importTokensStudio(text: string): ImportProposal {
     }
   }
   const placer = new Placer(undefined);
-  const place = (id: string, type: TokenType): Placement => {
-    const step = type === "color" ? paletteStep(id.split(".")) : undefined;
-    return step === undefined
-      ? placer.guess(id, id, type)
-      : placer.palette(step);
-  };
-  const { rows, leftovers } = collector.rows(place);
+  const { rows, leftovers } = collector.rows((id, type) =>
+    placer.place(id, type, "."),
+  );
   return {
     format: "tokens-studio",
     vocabulary: undefined,

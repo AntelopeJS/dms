@@ -1,4 +1,3 @@
-import { RuleTester } from "eslint";
 import dms from "../src/index.mjs";
 import {
   ADD_STEP,
@@ -8,7 +7,6 @@ import {
   SPACING,
   TEXT,
   TYPE,
-  VUE_OPTIONS,
   fails,
   hardColour,
   passes,
@@ -88,60 +86,54 @@ vue.run("no-off-scale-spacing", dms.rules["no-off-scale-spacing"], {
   ],
 });
 
-const declarations = new RuleTester({ languageOptions: VUE_OPTIONS });
+vue.run("no-off-scale-text in a style", dms.rules["no-off-scale-text"], {
+  valid: [
+    passes(
+      "a size in em or %, a variable and a keyword pass in a style",
+      "<p style=\"font-size: 0.85em; font-size: 90%\" :style=\"{ fontSize: 'var(--text-md)', lineHeight: 'inherit' }\" />",
+    ),
+    passes(
+      "a font shorthand of variables, a system font and a keyword pass",
+      '<p style="font: 600 var(--text-md)/var(--leading-tight) var(--font-sans); font: caption; font: inherit" />',
+    ),
+  ],
+  invalid: [
+    fails(
+      "a size in px or rem names its step as a variable, in a style and a bound style",
+      "<p style=\"font-size: 13px\" :style=\"{ fontSize: '0.8125rem', 'font-size': '15px !important' }\" />",
+      [
+        use("var(--text-md) (13 px)", "font-size: 13px", TEXT),
+        use("var(--text-md) (13 px)", "fontSize: 0.8125rem", TEXT),
+        use("var(--text-sm) (14 px)", "font-size: 15px !important", TEXT),
+      ],
+    ),
+    fails(
+      "a font shorthand reports its size, in a style and a bound style",
+      '<p style="font: 450 9.5px var(--font-mono)" :style="{ font: \'italic 600 13px/1.3 Inter, sans-serif\' }" />',
+      [
+        `Use var(--text-3xs) for 9.5px in 'font: 450 9.5px var(--font-mono)': ${TEXT}.`,
+        `Use var(--text-md) for 13px in 'font: italic 600 13px/1.3 Inter, sans-serif': ${TEXT}.`,
+      ],
+    ),
+    fails(
+      "a font shorthand reports a size in any unit, after an oblique angle in any unit",
+      '<p style="font: 14pt Inter; font: oblique 0.2turn 20PX Inter" />',
+      [
+        `Use var(--text-lg) for 14pt in 'font: 14pt Inter': ${TEXT}.`,
+        `Use var(--text-xl) for 20PX in 'font: oblique 0.2turn 20PX Inter': ${TEXT}.`,
+      ],
+    ),
+    fails(
+      "a tiny size names text-3xs as a variable and design/",
+      '<p style="font-size: 8px" />',
+      [
+        `'font-size: 8px' is under the smallest text step: use var(--text-3xs) (10 px), ${ADD_STEP}.`,
+      ],
+    ),
+  ],
+});
 
-declarations.run(
-  "no-off-scale-text in a style",
-  dms.rules["no-off-scale-text"],
-  {
-    valid: [
-      passes(
-        "a size in em or %, a variable and a keyword pass in a style",
-        "<p style=\"font-size: 0.85em; font-size: 90%\" :style=\"{ fontSize: 'var(--text-md)', lineHeight: 'inherit' }\" />",
-      ),
-      passes(
-        "a font shorthand of variables, a system font and a keyword pass",
-        '<p style="font: 600 var(--text-md)/var(--leading-tight) var(--font-sans); font: caption; font: inherit" />',
-      ),
-    ],
-    invalid: [
-      fails(
-        "a size in px or rem names its step as a variable, in a style and a bound style",
-        "<p style=\"font-size: 13px\" :style=\"{ fontSize: '0.8125rem', 'font-size': '15px !important' }\" />",
-        [
-          use("var(--text-md) (13 px)", "font-size: 13px", TEXT),
-          use("var(--text-md) (13 px)", "fontSize: 0.8125rem", TEXT),
-          use("var(--text-sm) (14 px)", "font-size: 15px !important", TEXT),
-        ],
-      ),
-      fails(
-        "a font shorthand reports its size, in a style and a bound style",
-        '<p style="font: 450 9.5px var(--font-mono)" :style="{ font: \'italic 600 13px/1.3 Inter, sans-serif\' }" />',
-        [
-          `Use var(--text-3xs) for 9.5px in 'font: 450 9.5px var(--font-mono)': ${TEXT}.`,
-          `Use var(--text-md) for 13px in 'font: italic 600 13px/1.3 Inter, sans-serif': ${TEXT}.`,
-        ],
-      ),
-      fails(
-        "a font shorthand reports a size in any unit, after an oblique angle in any unit",
-        '<p style="font: 14pt Inter; font: oblique 0.2turn 20PX Inter" />',
-        [
-          `Use var(--text-lg) for 14pt in 'font: 14pt Inter': ${TEXT}.`,
-          `Use var(--text-xl) for 20PX in 'font: oblique 0.2turn 20PX Inter': ${TEXT}.`,
-        ],
-      ),
-      fails(
-        "a tiny size names text-3xs as a variable and design/",
-        '<p style="font-size: 8px" />',
-        [
-          `'font-size: 8px' is under the smallest text step: use var(--text-3xs) (10 px), ${ADD_STEP}.`,
-        ],
-      ),
-    ],
-  },
-);
-
-declarations.run(
+vue.run(
   "no-off-scale-typography in a style",
   dms.rules["no-off-scale-typography"],
   {
@@ -176,40 +168,36 @@ declarations.run(
   },
 );
 
-declarations.run(
-  "no-off-scale-radius in a style",
-  dms.rules["no-off-scale-radius"],
-  {
-    valid: [
-      passes(
-        "a variable, inherit and a zero pass",
-        '<p style="border-radius: var(--radius-md); border-radius: inherit; border-radius: 0; border-radius: var(--a) var(--b)" />',
-      ),
-      passes(
-        "a full radius is left to no-full-radius, so a rule that measured it would report it twice",
-        '<p style="border-radius: calc(infinity * 1px); border-top-left-radius: 9999px; border-radius: 50%" />',
-      ),
-    ],
-    invalid: [
-      fails(
-        "a radius names its variable, one per distinct component of a shorthand",
-        '<p style="border-radius: 10px; border-top-left-radius: 6px; border-radius: 8px 8px 0 0; border-radius: 0.5em" />',
-        [
-          use("var(--radius-lg) (10.67 px)", "border-radius: 10px", RADIUS),
-          use(
-            "var(--radius-sm) (5.33 px)",
-            "border-top-left-radius: 6px",
-            RADIUS,
-          ),
-          `Use var(--radius-md) for 8px in 'border-radius: 8px 8px 0 0': ${RADIUS}.`,
-          "'border-radius: 0.5em' is off the radius scale: use var(--radius-xs), var(--radius-sm), var(--radius-md), var(--radius-lg), var(--radius-xl) or var(--radius-pill).",
-        ],
-      ),
-    ],
-  },
-);
+vue.run("no-off-scale-radius in a style", dms.rules["no-off-scale-radius"], {
+  valid: [
+    passes(
+      "a variable, inherit and a zero pass",
+      '<p style="border-radius: var(--radius-md); border-radius: inherit; border-radius: 0; border-radius: var(--a) var(--b)" />',
+    ),
+    passes(
+      "a full radius is left to no-full-radius, so a rule that measured it would report it twice",
+      '<p style="border-radius: calc(infinity * 1px); border-top-left-radius: 9999px; border-radius: 50%" />',
+    ),
+  ],
+  invalid: [
+    fails(
+      "a radius names its variable, one per distinct component of a shorthand",
+      '<p style="border-radius: 10px; border-top-left-radius: 6px; border-radius: 8px 8px 0 0; border-radius: 0.5em" />',
+      [
+        use("var(--radius-lg) (10.67 px)", "border-radius: 10px", RADIUS),
+        use(
+          "var(--radius-sm) (5.33 px)",
+          "border-top-left-radius: 6px",
+          RADIUS,
+        ),
+        `Use var(--radius-md) for 8px in 'border-radius: 8px 8px 0 0': ${RADIUS}.`,
+        "'border-radius: 0.5em' is off the radius scale: use var(--radius-xs), var(--radius-sm), var(--radius-md), var(--radius-lg), var(--radius-xl) or var(--radius-pill).",
+      ],
+    ),
+  ],
+});
 
-declarations.run("no-raw-shadow in a style", dms.rules["no-raw-shadow"], {
+vue.run("no-raw-shadow in a style", dms.rules["no-raw-shadow"], {
   valid: [
     passes(
       "tokens, variables, none and a shadow that draws nothing pass",
@@ -308,7 +296,7 @@ vue.run(
   },
 );
 
-declarations.run(
+vue.run(
   "a calc of raw lengths on the text, radius and typography scales",
   dms.rules["no-off-scale-text"],
   {
@@ -338,7 +326,7 @@ declarations.run(
   },
 );
 
-declarations.run(
+vue.run(
   "a calc of raw lengths on the radius scale",
   dms.rules["no-off-scale-radius"],
   {
@@ -364,7 +352,7 @@ declarations.run(
   },
 );
 
-declarations.run(
+vue.run(
   "a calc of raw numbers on the typography scale",
   dms.rules["no-off-scale-typography"],
   {
@@ -395,7 +383,7 @@ declarations.run(
   },
 );
 
-declarations.run("property names in capitals", dms.rules["no-off-scale-text"], {
+vue.run("property names in capitals", dms.rules["no-off-scale-text"], {
   valid: [
     passes(
       "a capitalised name that is no size, a custom property and a variable pass",
@@ -416,7 +404,7 @@ declarations.run("property names in capitals", dms.rules["no-off-scale-text"], {
   ],
 });
 
-declarations.run(
+vue.run(
   "property names in capitals on the other scales",
   dms.rules["no-off-scale-spacing"],
   {
@@ -434,7 +422,7 @@ declarations.run(
   },
 );
 
-declarations.run(
+vue.run(
   "a colour keyword under a name in capitals",
   dms.rules["no-hard-colour"],
   {

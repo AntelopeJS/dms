@@ -6,12 +6,13 @@ import {
   isApplyNode,
   isDeclarationNode,
 } from "./css-language.mjs";
+import { isString } from "./exemptions.mjs";
 import { scaleOfProperty } from "./properties.mjs";
 import { navStyleListener } from "./nav-style-listener.mjs";
 import { createReader } from "./reader.mjs";
 import { styleBlocksOf } from "./style-blocks.mjs";
 import { elementStyleWrites, keyName } from "./style-expressions.mjs";
-import { undoListener } from "./undo-listener.mjs";
+import { attributeName, undoListener } from "./undo-listener.mjs";
 
 /**
  * @typedef {import("./debt.mjs").DesignRule} DesignRule
@@ -24,14 +25,6 @@ import { undoListener } from "./undo-listener.mjs";
  */
 
 const HTML_NAMESPACE = "http://www.w3.org/1999/xhtml";
-
-/**
- * @param {unknown} value
- * @returns {value is string} Whether `value` is a string.
- */
-function isString(value) {
-  return typeof value === "string";
-}
 
 /**
  * @param {unknown} services
@@ -56,19 +49,6 @@ function isStaticAttribute(attribute, name) {
 }
 
 /**
- * @param {TemplateDirective} directive
- * @returns {boolean} Whether `directive` is `:style` or `v-bind:style`.
- */
-function isStyleBinding(directive) {
-  const { name, argument } = directive.key;
-  return (
-    name.name === "bind" &&
-    argument?.type === "VIdentifier" &&
-    argument.name === "style"
-  );
-}
-
-/**
  * @param {TemplateAttribute} attribute
  * @returns {boolean} Whether `attribute` sits on an HTML or SVG element, whose colour attribute is CSS, and not on a component, whose `color` is a prop.
  */
@@ -87,17 +67,9 @@ function isNativeElement(attribute) {
  * @returns {string[]} The elements a `<component>`'s static `is` or bound `:is` names, read through the script's own constants.
  */
 function namedElements(attribute, bindings) {
+  if (attributeName(attribute) !== "is") return [];
   if (!attribute.directive)
-    return attribute.key.name === "is" && attribute.value
-      ? [attribute.value.value]
-      : [];
-  const { name, argument } = attribute.key;
-  if (
-    name.name !== "bind" ||
-    argument?.type !== "VIdentifier" ||
-    argument.name !== "is"
-  )
-    return [];
+    return attribute.value ? [attribute.value.value] : [];
   return bindings.resolve(attribute.value).leaves.map(({ value }) => value);
 }
 
@@ -212,7 +184,7 @@ export function listen(context, rule) {
       /** @param {TemplateAttribute | TemplateDirective} node */
       VAttribute(node) {
         if (node.directive) {
-          if (isStyleBinding(node)) reader.styleBinding(node.value);
+          if (attributeName(node) === "style") reader.styleBinding(node.value);
           return;
         }
         const { value } = node;

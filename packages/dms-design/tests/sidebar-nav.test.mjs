@@ -8,35 +8,18 @@ import {
 } from "../dist/index.js";
 import { wcagContrast } from "./helpers/contrast.mjs";
 import {
+  assertChoiceTables,
   blockOf,
-  designOf,
+  compiledWith,
   issuesOf,
+  sourceOf,
   srgb,
-  tokensDesign,
+  valueSets,
 } from "./helpers/designs.mjs";
 
 const dms = dmsDefaultDesign();
 
-/**
- * @param {Record<string, unknown>} [components]
- * @param {object} [base]
- */
-const compiledWith = (components = {}, base = {}) =>
-  compileDesign(
-    [...dms.sources, tokensDesign({ base, theme: { components } })],
-    dms,
-  );
-
 const compiled = compiledWith();
-
-/** @param {import("../dist/index.js").CompiledDesign} result */
-const valueSets = ({ resolved, increasedContrast }) =>
-  /** @type {const} */ ([
-    ["light", resolved.light],
-    ["dark", resolved.dark],
-    ["light at increased contrast", increasedContrast.light],
-    ["dark at increased contrast", increasedContrast.dark],
-  ]);
 
 const SIDEBAR_FOLLOWS = {
   "--dms-sidebar-bg": "--dms-bg-sidebar",
@@ -165,13 +148,6 @@ const NEW_VARIABLES = [
   ),
   ...BAR_VARIABLES.map((name) => `${BAR_PREFIX}-${name}`),
 ];
-
-/** @param {Record<string, unknown>} files */
-const sourceOf = (files) => {
-  const source = designOf(files);
-  if (source === undefined) throw new Error("the design has no theme.json");
-  return source;
-};
 
 /**
  * @param {import("../dist/index.js").CompiledDesign} result
@@ -475,16 +451,10 @@ await test("the closed list names the sidebar and the nav with their one key eac
   assert.equal(COMPONENT_ATOMS.get("nav")?.scoped, false);
   assert.deepEqual(SETTING_CHOICES.layout, ["flush", "floating"]);
   assert.deepEqual(SETTING_CHOICES.active, ["tinted", "solid", "outline"]);
-  for (const [key, table] of /** @type {const} */ ([
+  assertChoiceTables([
     ["layout", sidebar.layout],
     ["active", nav.active],
-  ])) {
-    assert.deepEqual(Object.keys(table), [...SETTING_CHOICES[key]]);
-    const [first, ...rest] = Object.values(table).map((variables) =>
-      Object.keys(variables).sort(),
-    );
-    for (const names of rest) assert.deepEqual(names, first);
-  }
+  ]);
 });
 
 await test("compileDesign without the DMS layer declares none of the new variables, with the settings or without; a compiler that adds the choice variables itself fails it", () => {

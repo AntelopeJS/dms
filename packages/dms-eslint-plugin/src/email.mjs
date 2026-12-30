@@ -1,4 +1,5 @@
 import { relative } from "node:path";
+import { isRecord } from "./exemptions.mjs";
 import { concreteOf, stepOf } from "./subjects.mjs";
 import { either, measure, pixels, splitTopLevel } from "./values.mjs";
 import { EMAIL_SHADOW_STEPS, HALO_STEPS } from "./vocabulary.mjs";
@@ -19,14 +20,6 @@ const VUE_EMAIL_TAG =
 
 /** @type {WeakMap<object, boolean>} */
 const emailFiles = new WeakMap();
-
-/**
- * @param {unknown} value
- * @returns {value is Record<string, unknown>} Whether `value` is an object.
- */
-function isRecord(value) {
-  return typeof value === "object" && value !== null;
-}
 
 /**
  * @param {unknown} settings The shared settings of a lint run.

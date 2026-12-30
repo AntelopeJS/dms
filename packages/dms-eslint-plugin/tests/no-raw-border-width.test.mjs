@@ -1,13 +1,15 @@
-import { RuleTester } from "eslint";
 import dms from "../src/index.mjs";
 import { fixed, fixedFile } from "./helpers/fixes.mjs";
 import { EMAIL_FILE } from "./helpers/email.mjs";
-import { passes, typescript, vue } from "./helpers.mjs";
+import {
+  BORDER_REASON as REASON,
+  css,
+  passes,
+  typescript,
+  vue,
+} from "./helpers.mjs";
 
 const rule = dms.rules["no-raw-border-width"];
-const css = new RuleTester({ plugins: { dms }, language: "dms/css" });
-const REASON =
-  "border widths come from --border-width-thin and --border-width-thick";
 
 /**
  * @param {string} replacement
@@ -34,6 +36,18 @@ const rawValue = (quoted) =>
 
 const THIN = "var(--border-width-thin)";
 const THICK = "var(--border-width-thick)";
+const LONGHANDS = [
+  "border-top-width",
+  "border-right-width",
+  "border-bottom-width",
+  "border-left-width",
+  "border-inline-width",
+  "border-block-width",
+  "border-inline-start-width",
+  "border-inline-end-width",
+  "border-block-start-width",
+  "border-block-end-width",
+];
 
 vue.run("no-raw-border-width in a class", rule, {
   valid: [
@@ -220,39 +234,11 @@ vue.run("no-raw-border-width in a declaration", rule, {
     ),
     fixed(
       "every longhand, physical and logical, is a border width",
-      '<p style="border-top-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-left-width: 1px; border-inline-width: 1px; border-block-width: 1px; border-inline-start-width: 1px; border-inline-end-width: 1px; border-block-start-width: 1px; border-block-end-width: 1px" />',
-      Array.from(
-        { length: 10 },
-        (_, index) =>
-          `Use ${THIN} instead of '${
-            [
-              "border-top-width",
-              "border-right-width",
-              "border-bottom-width",
-              "border-left-width",
-              "border-inline-width",
-              "border-block-width",
-              "border-inline-start-width",
-              "border-inline-end-width",
-              "border-block-start-width",
-              "border-block-end-width",
-            ][index]
-          }: 1px': ${REASON}.`,
+      `<p style="${LONGHANDS.map((property) => `${property}: 1px`).join("; ")}" />`,
+      LONGHANDS.map(
+        (property) => `Use ${THIN} instead of '${property}: 1px': ${REASON}.`,
       ),
-      `<p style="${[
-        "border-top-width",
-        "border-right-width",
-        "border-bottom-width",
-        "border-left-width",
-        "border-inline-width",
-        "border-block-width",
-        "border-inline-start-width",
-        "border-inline-end-width",
-        "border-block-start-width",
-        "border-block-end-width",
-      ]
-        .map((property) => `${property}: ${THIN}`)
-        .join("; ")}" />`,
+      `<p style="${LONGHANDS.map((property) => `${property}: ${THIN}`).join("; ")}" />`,
     ),
     fixed(
       "a shorthand writes its length part only; a fix that replaced the whole value drops the style and the colour",

@@ -1,10 +1,8 @@
-import { RuleTester } from "eslint";
 import dms from "../src/index.mjs";
 import { EMAIL_FILE } from "./helpers/email.mjs";
-import { fails, passes, typescript, vue } from "./helpers.mjs";
+import { css, fails, passes, typescript, vue } from "./helpers.mjs";
 
 const rule = dms.rules["no-raw-effect"];
-const css = new RuleTester({ plugins: { dms }, language: "dms/css" });
 
 /**
  * @param {string} token

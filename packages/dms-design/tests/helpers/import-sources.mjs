@@ -9,7 +9,7 @@ import { fixtureFiles, fixtureText } from "./designs.mjs";
  * @param {string} name
  * @returns {{ name: string, text: string }[]}
  */
-const plugin = (name) =>
+export const plugin = (name) =>
   fixtureFiles("imports/figma-plugin").filter((file) => file.name === name);
 
 /**

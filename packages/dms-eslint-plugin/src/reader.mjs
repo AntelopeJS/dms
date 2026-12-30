@@ -1,8 +1,4 @@
-import {
-  cardFrameApplyDebts,
-  cardFrameDebts,
-  cardFrameDeclarationDebts,
-} from "./card-frame.mjs";
+import { cardFrameDebts, cardFrameDeclarationDebts } from "./card-frame.mjs";
 import { colourValueDebts } from "./colour-debt.mjs";
 import { classDebt, debt, declarationDebts } from "./debt.mjs";
 import { emailVariableMessage, isEmailFile } from "./email.mjs";
@@ -10,7 +6,7 @@ import { followsExpression } from "./exemptions.mjs";
 import { createReporter } from "./reporter.mjs";
 import { ringHaloDebts } from "./ring-halos.mjs";
 import {
-  surfaceShadowApplyDebts,
+  blocksOf,
   surfaceShadowDebts,
   surfaceShadowDeclarationDebts,
 } from "./surface-shadow.mjs";
@@ -56,12 +52,10 @@ const SURFACE_READERS = [
   {
     classes: surfaceShadowDebts,
     declarations: surfaceShadowDeclarationDebts,
-    applies: surfaceShadowApplyDebts,
   },
   {
     classes: cardFrameDebts,
     declarations: cardFrameDeclarationDebts,
-    applies: cardFrameApplyDebts,
   },
 ];
 
@@ -240,16 +234,22 @@ function surfaceDeclarationFindings(declarations) {
  * @returns {{ index: number, finding: Finding }[]} The surface findings among `applies`, read with the other classes of their rule block.
  */
 function surfaceApplyFindings(applies) {
-  return SURFACE_READERS.flatMap(({ applies: debts }) =>
-    debts(applies).map(({ index, found }) => ({
-      index,
-      finding: {
-        found,
-        start: applies[index].start,
-        length: applies[index].text.length,
-      },
-    })),
-  );
+  return blocksOf(applies).flatMap((indices) => {
+    const tokens = indices.map((index) => applies[index].text);
+    return SURFACE_READERS.flatMap(({ classes }) =>
+      classes(tokens).map(({ index, found }) => {
+        const at = indices[index];
+        return {
+          index: at,
+          finding: {
+            found,
+            start: applies[at].start,
+            length: applies[at].text.length,
+          },
+        };
+      }),
+    );
+  });
 }
 
 /**

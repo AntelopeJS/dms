@@ -14,7 +14,6 @@ import { measure, splitTopLevel } from "./values.mjs";
  * @typedef {import("./debt.mjs").Debt} Debt
  * @typedef {import("./subjects.mjs").ClassParts} ClassParts
  * @typedef {{ property: string, value: string, block?: number }} Declared
- * @typedef {{ text: string, block?: number }} Applied
  * @typedef {{ index: number, found: Debt }} Found
  * @typedef {{ token: string, parts: ClassParts }} Read
  */
@@ -136,31 +135,21 @@ function isFixedWidthMatch(match) {
 function classDebt({ token, parts }) {
   const { prefix, negative, utility, suffix } = parts;
   if (negative) return undefined;
-  if (isFixedRingClass(parts)) {
-    const replacement = `${prefix}ring-(length:${WIDTH})${suffix}`;
-    return {
-      rule: RULE,
-      message: `Use ${replacement} instead of '${token}': ${WIDTH_REASON}.`,
-      replacement,
-    };
-  }
-  if (isFixedRadiusClass(utility)) {
-    const replacement = `${prefix}rounded-(${RADIUS})${suffix}`;
-    return {
-      rule: RULE,
-      message: `Use ${replacement} instead of '${token}': ${RADIUS_REASON}.`,
-      replacement,
-    };
-  }
-  if (isFixedWidthMatch(SIDES.exec(utility))) {
-    const replacement = `${prefix}border-(length:${WIDTH})${suffix}`;
-    return {
-      rule: RULE,
-      message: `Use ${replacement} instead of '${token}': ${WIDTH_REASON}.`,
-      replacement,
-    };
-  }
-  return undefined;
+  const fix = isFixedRingClass(parts)
+    ? [`ring-(length:${WIDTH})`, WIDTH_REASON]
+    : isFixedRadiusClass(utility)
+      ? [`rounded-(${RADIUS})`, RADIUS_REASON]
+      : isFixedWidthMatch(SIDES.exec(utility))
+        ? [`border-(length:${WIDTH})`, WIDTH_REASON]
+        : undefined;
+  if (!fix) return undefined;
+  const [fixed, reason] = fix;
+  const replacement = `${prefix}${fixed}${suffix}`;
+  return {
+    rule: RULE,
+    message: `Use ${replacement} instead of '${token}': ${reason}.`,
+    replacement,
+  };
 }
 
 /**
@@ -282,16 +271,4 @@ export function cardFrameDeclarationDebts(declarations) {
       }));
     });
   });
-}
-
-/**
- * @param {readonly Applied[]} applies The classes of the `@apply` lines of a style attribute, a `<style>` block or a stylesheet.
- * @returns {Found[]} The debt of each fixed radius and border width class, by its index in `applies`, read with the other classes of its rule block.
- */
-export function cardFrameApplyDebts(applies) {
-  return blocksOf(applies).flatMap((indices) =>
-    cardFrameDebts(indices.map((index) => applies[index].text)).map(
-      ({ index, found }) => ({ index: indices[index], found }),
-    ),
-  );
 }

@@ -26,6 +26,7 @@ const PRESET = `import dms from ${JSON.stringify(
 const OLD_CASE = 'export const OLD_CLASS = "text-[#ff0000]";\n';
 const NEW_CASE = 'export const ADDED_CLASS = "text-[#00ff00]";\n';
 const CLEAN = "export const clean = 1;\n";
+const PASSES = { status: 0, lines: [], errors: [] };
 
 const root = mkdtempSync(join(tmpdir(), "dms-design-lint-"));
 process.once("exit", () => rmSync(root, { recursive: true, force: true }));
@@ -126,11 +127,7 @@ await test("a case the change does not touch passes, whatever else the commit ed
   const cwd = repository();
   writeFileSync(join(cwd, "a.js"), `${OLD_CASE}export const clean = 2;\n`);
   git(cwd, "add", "a.js");
-  assert.deepEqual(await lint(cwd, ["--staged"]), {
-    status: 0,
-    lines: [],
-    errors: [],
-  });
+  assert.deepEqual(await lint(cwd, ["--staged"]), PASSES);
 });
 
 await test("a case on a line the change edits fails even when it was already there; a check that remembers old cases by count lets an edited case through", async () => {
@@ -289,11 +286,7 @@ await test("a hook that exports GIT_DIR still keeps the run to the working direc
   git(cwd, "add", ".");
   process.env.GIT_DIR = join(cwd, ".git");
   try {
-    assert.deepEqual(await lint(layer, ["--staged"]), {
-      status: 0,
-      lines: [],
-      errors: [],
-    });
+    assert.deepEqual(await lint(layer, ["--staged"]), PASSES);
   } finally {
     delete process.env.GIT_DIR;
   }

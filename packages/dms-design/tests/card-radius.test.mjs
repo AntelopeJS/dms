@@ -1,19 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { compileDesign, dmsDefaultDesign } from "../dist/index.js";
-import { tokensDesign } from "./helpers/designs.mjs";
+import { compiledWith, tokensDesign } from "./helpers/designs.mjs";
 
 const dms = dmsDefaultDesign();
-
-/**
- * @param {Record<string, unknown>} [components]
- * @param {object} [base]
- */
-const compiledWith = (components = {}, base = {}) =>
-  compileDesign(
-    [...dms.sources, tokensDesign({ base, theme: { components } })],
-    dms,
-  );
 
 await test("one setting draws the card radius: the card atom's radius sets --dms-radius-card over the token, and the token sets it alone (fails when the atom styles only UCard's root and leaves --dms-radius-card at the token)", () => {
   /** @param {string} css */
