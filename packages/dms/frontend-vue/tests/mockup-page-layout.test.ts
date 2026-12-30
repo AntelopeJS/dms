@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { h, nextTick, ref } from "vue";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { h, nextTick } from "vue";
 import appConfig from "../layers/dms-layout/app/app.config";
 import {
   previewPadding,
@@ -209,9 +209,6 @@ describe("the preview's layout around a page", () => {
   it("draws the empty layout's own glow, theme toggle and logo (fails when the preview's brand differs from the layout's)", async () => {
     const { default: EmptyLayout } =
       await import("../layers/dms-layout/app/custom-layouts/EmptyLayout.vue");
-    vi.stubGlobal("useColorModePreference", () => ref("light"));
-    vi.stubGlobal("useForcedColorMode", () => ref(undefined));
-    vi.stubGlobal("useForcedColorModeReason", () => ref(undefined));
     mountInPreview(() => h(EmptyLayout));
     const layoutBrand = [...previewHost().querySelectorAll(":scope > div > *")]
       .filter((element) => element.matches(":not(main, main ~ *)"))
@@ -351,9 +348,6 @@ describe("the padding around a page", () => {
   it("gives a page of the empty layout EmptyLayout's own padding, under the logo and without it (fails when the preview's padding differs from the layout's)", async () => {
     const { default: EmptyLayout } =
       await import("../layers/dms-layout/app/custom-layouts/EmptyLayout.vue");
-    vi.stubGlobal("useColorModePreference", () => ref("light"));
-    vi.stubGlobal("useForcedColorMode", () => ref(undefined));
-    vi.stubGlobal("useForcedColorModeReason", () => ref(undefined));
     for (const hideBrand of [false, true]) {
       mountInPreview(() => h(EmptyLayout, { hideBrand }));
       const real = spacingOf(previewHost().querySelector("main"));

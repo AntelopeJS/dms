@@ -9,6 +9,7 @@ import type { MockupRuntime, MountedViewer } from "./helpers/mockup-runtime";
 import { settle, waitPosts } from "./helpers/mockup-waits";
 import {
   keyAt,
+  LAYOUT,
   mountOverviewViewer,
   overviewDriver,
   overviewPages,
@@ -33,7 +34,7 @@ const {
   frameRect,
 } = overviewDriver(() => viewer);
 
-const urls = stubObjectUrls();
+stubObjectUrls();
 
 afterEach(() => {
   viewer.unmount();
@@ -41,9 +42,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const LAYOUT = [
-  { path: "block-0", rect: { x: 0, y: 100, width: 400, height: 200 } },
-];
 const SRC = "data:image/webp;base64,AAAA";
 const STORED_HEIGHT = 900;
 const LIVE_HEIGHT = 1300;
@@ -59,9 +57,6 @@ async function openBoard(
     pages,
     { stored },
   ));
-  vi.stubGlobal("fetch", async (url: string) => ({
-    blob: async () => urls.created.find((made) => made.url === url)?.image,
-  }));
   await measure();
   await bootLive();
 }

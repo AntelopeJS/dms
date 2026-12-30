@@ -8,6 +8,7 @@ import {
   fillingHeight,
   wholePageZoom,
 } from "../layers/dms-ui/app/entries/utils/mockupFrame";
+import { resizeAll, stubObservers } from "./helpers/fake-observers";
 import {
   flush,
   mockupState,
@@ -15,19 +16,6 @@ import {
   stubMockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
-
-type SizeCallback = (entries: unknown[]) => void;
-
-const sizeCallbacks: SizeCallback[] = [];
-
-class FakeResizeObserver {
-  constructor(callback: SizeCallback) {
-    sizeCallbacks.push(callback);
-  }
-  observe(): void {}
-  unobserve(): void {}
-  disconnect(): void {}
-}
 
 const FRAME_WIDTH = 1280;
 const CANVAS = { left: 100, top: 50, width: 1000, height: 700 };
@@ -123,9 +111,7 @@ function clientOf(point: { x: number; y: number }) {
 }
 
 async function resizeCanvas(width: number, height: number): Promise<void> {
-  for (const callback of sizeCallbacks) {
-    callback([{ contentRect: { width, height } }]);
-  }
+  resizeAll(width, height);
   await flush();
 }
 
@@ -159,8 +145,7 @@ async function clickZoom(control: "in" | "out" | "fit"): Promise<void> {
 }
 
 async function mount(): Promise<void> {
-  sizeCallbacks.length = 0;
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  stubObservers();
   stubMockupRuntime();
   viewer = await mountViewer();
   await viewer.publish("state", mockupState());

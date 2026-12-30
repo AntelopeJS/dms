@@ -1,3 +1,4 @@
+import type { Ref } from "vue";
 import type {
   TableViewDisplayActions,
   TableViewDisplayContext,
@@ -6,6 +7,21 @@ import type {
 } from "../../layers/dms-ui/app/composables/table-view/types/display";
 
 const nothing = () => undefined;
+
+/** Builds `isSelected` and `toggle` callbacks backed by `selected`. */
+export function selectionOf(
+  selected: Ref<string[]>,
+): Pick<TableViewDisplaySelection, "isSelected" | "toggle"> {
+  return {
+    isSelected: (id: string) => selected.value.includes(id),
+    toggle: (id: string, value?: boolean) => {
+      const on = value ?? !selected.value.includes(id);
+      selected.value = on
+        ? [...selected.value, id]
+        : selected.value.filter((entry) => entry !== id);
+    },
+  };
+}
 
 type DisplayContextParts<T> = Omit<
   Partial<TableViewDisplayContext<T>>,

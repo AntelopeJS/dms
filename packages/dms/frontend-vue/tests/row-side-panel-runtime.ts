@@ -27,6 +27,7 @@ import { useActionTargets } from "../layers/dms-ui/app/entries/composables/actio
 import type { CustomRowAction } from "../layers/dms-ui/app/types/row-action";
 import { defined } from "./helpers/defined";
 import { stubDesktop } from "./helpers/desktop-media";
+import { LabelledButton } from "./helpers/labelled-button";
 
 const PANEL_COMPONENT = "RunPanel";
 const ROW_PANEL_COMPONENT = "DmsRowSidePanel";
@@ -86,20 +87,6 @@ const RunPanel = defineComponent({
           },
         }),
       ]);
-  },
-});
-
-const ButtonStub = defineComponent({
-  props: { disabled: Boolean, ariaLabel: { type: String, default: undefined } },
-  emits: ["click"],
-  setup(props, { emit, attrs }) {
-    return () =>
-      h("button", {
-        ...attrs,
-        disabled: props.disabled,
-        "aria-label": props.ariaLabel,
-        onClick: () => emit("click"),
-      });
   },
 });
 
@@ -210,7 +197,7 @@ function mountPanel(
   app = createApp({
     render: () => [h(SidePanelHost), showTable.value ? h(Table) : null],
   });
-  app.component("UButton", ButtonStub);
+  app.component("UButton", LabelledButton);
   app.component(ROW_PANEL_COMPONENT, RowSidePanel);
   app.component("DmsRecursiveComponent", RecursiveComponent);
   app.mount(host);

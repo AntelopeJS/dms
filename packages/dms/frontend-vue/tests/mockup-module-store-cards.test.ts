@@ -4,18 +4,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import MockupModuleStore from "../layers/dms-ui/app/entries/components/block-preview/MockupModuleStore";
 import { REGISTERED_SIDEBAR_WIDGETS } from "../layers/dms-ui/app/entries/composables/block-preview/registeredSidebarWidgets";
 import { STORE_MODULE_INSTALLER } from "../layers/dms-ui/app/entries/composables/block-preview/storeModuleInstaller";
-import type {
-  PreviewOutboundMessage,
-  PreviewStoreModule,
-} from "../layers/dms-ui/app/entries/utils/blockPreview";
+import type { PreviewStoreModule } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import { storeModules } from "../layers/dms-ui/app/entries/utils/mockupModuleNavigation";
 import { isMockupModules } from "../layers/dms-ui/app/entries/utils/mockup";
 import { customModule } from "./helpers/mockup-module-fixtures";
 import { registerStoreComponents } from "./helpers/mockup-module-store-ui";
-
-const parentWindow = {
-  postMessage: vi.fn<(message: PreviewOutboundMessage) => void>(),
-};
+import {
+  parentIsStudio,
+  parentIsWindow,
+  parentWindow,
+} from "./helpers/preview-frame";
 
 const SAAS: PreviewStoreModule = {
   id: "saas",
@@ -60,10 +58,7 @@ beforeEach(() => {
   vi.stubGlobal("useTranslation", () => ({
     processI18n: (text: string) => text,
   }));
-  Object.defineProperty(window, "parent", {
-    value: parentWindow,
-    configurable: true,
-  });
+  parentIsStudio();
   parentWindow.postMessage.mockClear();
   host = document.createElement("div");
   document.body.append(host);
@@ -73,6 +68,7 @@ afterEach(() => {
   app?.unmount();
   app = undefined;
   host.remove();
+  parentIsWindow();
   vi.unstubAllGlobals();
 });
 

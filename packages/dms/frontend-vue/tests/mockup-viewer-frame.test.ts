@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PreviewInboundMessage } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import { fillingHeight } from "../layers/dms-ui/app/entries/utils/mockupFrame";
+import { resizeAll, stubObservers } from "./helpers/fake-observers";
 import {
   flush,
   mockupState,
@@ -10,26 +11,11 @@ import {
   type MountedViewer,
 } from "./helpers/mockup-runtime";
 
-type SizeCallback = (entries: unknown[]) => void;
-
-const sizeCallbacks: SizeCallback[] = [];
-
-class FakeResizeObserver {
-  constructor(callback: SizeCallback) {
-    sizeCallbacks.push(callback);
-  }
-  observe(): void {}
-  unobserve(): void {}
-  disconnect(): void {}
-}
-
 let viewer: MountedViewer | undefined;
 
 /** Has the browser report a size for every observed element. */
 async function resizeCanvas(width: number, height: number): Promise<void> {
-  for (const callback of sizeCallbacks) {
-    callback([{ contentRect: { width, height } }]);
-  }
+  resizeAll(width, height);
   await flush();
 }
 
@@ -39,8 +25,7 @@ const floors = (posted: PreviewInboundMessage[]) =>
   );
 
 beforeEach(() => {
-  sizeCallbacks.length = 0;
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  stubObservers();
 });
 
 afterEach(() => {

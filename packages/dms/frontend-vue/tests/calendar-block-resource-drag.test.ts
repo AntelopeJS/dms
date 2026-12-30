@@ -20,6 +20,7 @@ import {
   typeInto,
   useCalendarHarness,
 } from "./fixtures/calendarHarness";
+import { pressedOption } from "./fixtures/calendarInteractions";
 
 useCalendarHarness();
 
@@ -291,11 +292,7 @@ describe("an event created on a resource", () => {
       at("room-b", 10 * 60 + 5),
       at("room-b", 12 * 60 + 5),
     );
-    expect(
-      one(el, "[data-form-field=resourceIds] [data-option=room-b]").ariaPressed,
-    ).toBe("true");
-    expect(
-      one(el, "[data-form-field=resourceIds] [data-option=room-a]").ariaPressed,
-    ).toBe("false");
+    expect(pressedOption(el, "resourceIds", "room-b")).toBe("true");
+    expect(pressedOption(el, "resourceIds", "room-a")).toBe("false");
   });
 });

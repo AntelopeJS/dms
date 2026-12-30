@@ -18,15 +18,9 @@ import { stubObjectUrls } from "./helpers/object-urls";
 let viewer: MountedViewer;
 let runtime: MockupRuntime;
 
-const {
-  imageOf,
-  livePages,
-  drawFrom,
-  answerCapture,
-  bootLive,
-  measure,
-  click,
-} = overviewDriver(() => viewer);
+const { imageOf, captureEveryPage, bootLive, measure, click } = overviewDriver(
+  () => viewer,
+);
 
 const urls = stubObjectUrls();
 
@@ -37,10 +31,6 @@ const PAST_VERSION = {
   summary: "Created",
   at: "2026-11-13T09:00:00.000Z",
 };
-
-const LAYOUT = [
-  { path: "block-0", rect: { x: 0, y: 100, width: 400, height: 200 } },
-];
 
 afterEach(() => {
   viewer.unmount();
@@ -55,28 +45,11 @@ async function openBoard(count: number): Promise<void> {
     {},
     overviewPages(count),
   ));
-  vi.stubGlobal("fetch", async (url: string) => ({
-    blob: async () => urls.created.find((made) => made.url === url)?.image,
-  }));
   await measure();
   await bootLive();
 }
 
 const urlOf = (page: string) => imageOf(page)?.getAttribute("src");
-
-/** Has each live frame report its page drawn and answer the capture it is asked for, round after round, until every page has been captured. */
-async function captureEveryPage(count: number): Promise<void> {
-  for (let round = 0; round < count; round += 1) {
-    for (const page of livePages()) {
-      await drawFrom(page, LAYOUT);
-      await answerCapture(
-        page,
-        new Blob([`${page}-${round}`], { type: "image/webp" }),
-      );
-    }
-    await bootLive();
-  }
-}
 
 describe("storing the image of the first page of a past version", () => {
   it("sends nothing while a past version is previewed, and the capture of the live spec once the preview ends (fails when the previewed pages are sent as the image of the first page, or the preview ends without the capture being sent)", async () => {

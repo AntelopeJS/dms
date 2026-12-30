@@ -1,19 +1,17 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MockupAnnotation } from "../layers/dms-ui/app/entries/utils/mockupAnnotations";
+import { mountPinViewer } from "./helpers/mockup-pin-viewer";
 import {
   annotation,
   flush,
   mockupPage,
   mockupState,
-  mountViewer,
-  stubMockupRuntime,
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
 
 const ANNOTATIONS_URL = "/api/mockup/demo/annotations";
-const FRAME_HEIGHT = 600;
 const STATE = mockupState({
   pages: [
     mockupPage({
@@ -33,12 +31,7 @@ let runtime: MockupRuntime;
 let viewer: MountedViewer;
 
 async function mount(notes: MockupAnnotation[] = []): Promise<void> {
-  runtime = stubMockupRuntime({ notes });
-  viewer = await mountViewer();
-  await viewer.publish("state", STATE);
-  await viewer.say({ type: "ready" });
-  await viewer.say({ type: "resize", height: FRAME_HEIGHT });
-  await viewer.say({ type: "layout", blocks: LAYOUT });
+  ({ runtime, viewer } = await mountPinViewer(STATE, LAYOUT, notes));
 }
 
 afterEach(() => {

@@ -9,6 +9,7 @@ import { clearMockupCaptures } from "../layers/dms-ui/app/entries/utils/mockupCa
 import { defined } from "./helpers/defined";
 import { merged } from "./helpers/mockup-design-backend";
 import { fakeFingerprint } from "./helpers/mockup-design-fingerprint";
+import { designModeDriver } from "./helpers/mockup-design-mode";
 import {
   flush,
   type MockupRuntime,
@@ -17,6 +18,7 @@ import {
 import { settle, waitPosts as afterPreviewWait } from "./helpers/mockup-waits";
 import {
   keyAt,
+  LAYOUT,
   mountOverviewViewer,
   overviewDriver,
   overviewPages,
@@ -43,7 +45,9 @@ const {
   onScreen,
 } = overviewDriver(() => viewer);
 
-const urls = stubObjectUrls();
+const { openDesign, typeColor } = designModeDriver(() => viewer.host);
+
+stubObjectUrls();
 
 afterEach(() => {
   viewer.unmount();
@@ -51,9 +55,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const LAYOUT = [
-  { path: "block-0", rect: { x: 0, y: 100, width: 400, height: 200 } },
-];
 const SRC = "data:image/webp;base64,AAAA";
 const webp = (name: string) => new Blob([name], { type: "image/webp" });
 
@@ -71,9 +72,6 @@ async function openBoard(
     pages,
     { stored },
   ));
-  vi.stubGlobal("fetch", async (url: string) => ({
-    blob: async () => urls.created.find((made) => made.url === url)?.image,
-  }));
   await measure();
   await bootLive();
 }
@@ -93,36 +91,21 @@ async function designStylesheetApplied(): Promise<void> {
   await afterPreviewWait();
 }
 
-async function openDesignMode(): Promise<void> {
-  defined(
-    find('[data-dms-mockup-mode-switch] [aria-label="dms.mockup.mode_design"]'),
-  ).click();
-  for (let round = 0; round < 5; round += 1) await flush();
-}
-
 async function openPagesMode(): Promise<void> {
   defined(
     find('[data-dms-mockup-mode-switch] [aria-label="dms.mockup.view_pages"]'),
   ).click();
-  for (let round = 0; round < 5; round += 1) await flush();
+  await settle();
 }
 
 /** Writes the seed colour `hex` in the Design system mode: typed in the seed field, applied, and confirmed in the dialog that shows the colours it changes. */
 async function writeSeed(hex: string): Promise<void> {
-  await openDesignMode();
-  const field = find("[data-dms-design-seed] input[data-dms-design-color-hex]");
-  if (!(field instanceof HTMLInputElement)) throw new Error("no seed field");
-  field.value = hex;
-  field.dispatchEvent(new Event("input"));
-  for (let round = 0; round < 5; round += 1) await flush();
-  field.dispatchEvent(
-    new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
-  );
-  for (let round = 0; round < 5; round += 1) await flush();
+  await openDesign();
+  await typeColor("[data-dms-design-seed]", hex);
   find("[data-dms-design-seed-apply]")?.click();
-  for (let round = 0; round < 5; round += 1) await flush();
+  await settle();
   find("[data-dms-design-seed-confirm]")?.click();
-  for (let round = 0; round < 5; round += 1) await flush();
+  await settle();
   await openPagesMode();
 }
 

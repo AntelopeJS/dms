@@ -9,6 +9,7 @@ import {
   type MountedViewer,
 } from "./helpers/mockup-runtime";
 import {
+  LAYOUT,
   mountOverviewViewer,
   overviewDriver,
   overviewPages,
@@ -31,9 +32,6 @@ afterEach(() => {
 });
 
 const HISTORY_URL = "/api/mockup/demo/history";
-const LAYOUT = [
-  { path: "block-0", rect: { x: 0, y: 100, width: 400, height: 200 } },
-];
 const PAGES = overviewPages(2);
 const webp = (name: string) => new Blob([name], { type: "image/webp" });
 const settle = () => new Promise((resolve) => setTimeout(resolve, 60));

@@ -12,12 +12,12 @@ import {
   startTableRealtime,
   stopTableRealtime,
 } from "./helpers/table-runtime";
-import { defined } from "./helpers/defined";
 import {
   backend,
   mount,
   openCell,
   press,
+  release,
   textOf,
   type,
   useInlineEditTable,
@@ -27,14 +27,6 @@ useInlineEditTable();
 
 describe("a save's read that answers after a colleague's change", () => {
   afterEach(() => stopTableRealtime());
-
-  const release = async (order: number[]) => {
-    const held = defined(backend.heldReads);
-    for (const index of order) {
-      defined(held[index])();
-      await settleTable();
-    }
-  };
 
   const saveThenHoldRead = async () => {
     await startTableRealtime();

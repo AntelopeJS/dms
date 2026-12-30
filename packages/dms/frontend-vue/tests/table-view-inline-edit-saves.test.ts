@@ -21,6 +21,7 @@ import {
   mount,
   openCell,
   press,
+  release,
   textOf,
   type,
   useInlineEditTable,
@@ -29,15 +30,6 @@ import {
 import type { FieldCondition } from "../layers/dms-ui/app/composables/form/types/field";
 
 useInlineEditTable();
-
-/** Resolves the held `get` answers in the order given. */
-async function release(order: number[]) {
-  const held = defined(backend.heldReads);
-  for (const index of order) {
-    defined(held[index])();
-    await settleTable();
-  }
-}
 
 describe("saves that overlap", () => {
   it("reopens a cell on the value being saved (fails when it opens on the row's old value)", async () => {

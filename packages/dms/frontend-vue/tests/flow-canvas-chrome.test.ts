@@ -8,6 +8,7 @@ import {
 } from "./helpers/canvas-input-engines";
 import { defined } from "./helpers/defined";
 import { drag } from "./helpers/flow-drag";
+import { press } from "./helpers/matrix-runtime";
 import { flush } from "./helpers/mockup-runtime";
 
 let mounted: MountedFlowCanvas | undefined;
@@ -24,16 +25,6 @@ async function mount(options: Parameters<typeof mountFlowCanvas>[0] = {}) {
 
 function find(host: HTMLElement, selector: string): HTMLElement {
   return defined(host.querySelector<HTMLElement>(selector));
-}
-
-function press(target: HTMLElement, init: KeyboardEventInit): KeyboardEvent {
-  const event = new KeyboardEvent("keydown", {
-    bubbles: true,
-    cancelable: true,
-    ...init,
-  });
-  target.dispatchEvent(event);
-  return event;
 }
 
 const isPressed = (host: HTMLElement, selector: string) =>
@@ -180,7 +171,7 @@ describe("the fit of a flow canvas the owner frames", () => {
     const stockFit = vi.spyOn(store(), "fitView").mockResolvedValue(true);
 
     find(host, "[data-dms-canvas-fit]").click();
-    press(canvasRoot, { key: "&", code: "Digit1", shiftKey: true });
+    press(canvasRoot, "&", { code: "Digit1", shiftKey: true });
 
     expect(ownFit).toHaveBeenCalledTimes(2);
     expect(stockFit).not.toHaveBeenCalled();
@@ -192,17 +183,17 @@ describe("the keys of a flow canvas", () => {
     const { host, canvasRoot } = await mount();
     expect(isPressed(host, POINTER_TOOL)).toBe(true);
 
-    expect(press(canvasRoot, { key: "h", code: "KeyH" }).defaultPrevented).toBe(
+    expect(press(canvasRoot, "h", { code: "KeyH" }).defaultPrevented).toBe(
       true,
     );
     await flush();
     expect(isPressed(host, HAND_TOOL)).toBe(true);
 
-    press(canvasRoot, { key: "v", code: "KeyV" });
+    press(canvasRoot, "v", { code: "KeyV" });
     await flush();
     expect(isPressed(host, POINTER_TOOL)).toBe(true);
 
-    press(canvasRoot, { key: " ", code: "Space" });
+    press(canvasRoot, " ", { code: "Space" });
     await flush();
     expect(isPressed(host, HAND_TOOL)).toBe(true);
     window.dispatchEvent(new KeyboardEvent("keyup", { code: "Space" }));
@@ -216,11 +207,11 @@ describe("the keys of a flow canvas", () => {
     find(host, "[data-dms-canvas-zoom-in]").click();
     await flush();
 
-    press(canvasRoot, { key: ")", code: "Digit0", shiftKey: true });
+    press(canvasRoot, ")", { code: "Digit0", shiftKey: true });
     await flush();
     expect(harness.camera().zoom).toBe(1);
 
-    press(canvasRoot, { key: "&", code: "Digit1", shiftKey: true });
+    press(canvasRoot, "&", { code: "Digit1", shiftKey: true });
     expect(fit).toHaveBeenCalledExactlyOnceWith({ maxZoom: 1, padding: 0.15 });
   });
 
@@ -231,13 +222,8 @@ describe("the keys of a flow canvas", () => {
       props: { canUndo: true, canRedo: true, onUndo: undo, onRedo: redo },
     });
 
-    press(canvasRoot, { key: "z", code: "KeyZ", metaKey: true });
-    press(canvasRoot, {
-      key: "z",
-      code: "KeyZ",
-      metaKey: true,
-      shiftKey: true,
-    });
+    press(canvasRoot, "z", { code: "KeyZ", metaKey: true });
+    press(canvasRoot, "z", { code: "KeyZ", metaKey: true, shiftKey: true });
 
     expect([undo.mock.calls.length, redo.mock.calls.length]).toEqual([1, 1]);
   });
@@ -248,7 +234,7 @@ describe("the keys of a flow canvas", () => {
       props: { canUndo: false, canRedo: false, onUndo: undo },
     });
 
-    press(canvasRoot, { key: "z", code: "KeyZ", metaKey: true });
+    press(canvasRoot, "z", { code: "KeyZ", metaKey: true });
 
     expect(undo).not.toHaveBeenCalled();
   });
@@ -256,9 +242,8 @@ describe("the keys of a flow canvas", () => {
   it("leaves ⌘Z and ⌘⇧Z alone when the owner gives no history, so its own handler gets them (fails when the canvas prevents the key with canUndo unset)", async () => {
     const { canvasRoot } = await mount();
 
-    const undo = press(canvasRoot, { key: "z", code: "KeyZ", metaKey: true });
-    const redo = press(canvasRoot, {
-      key: "z",
+    const undo = press(canvasRoot, "z", { code: "KeyZ", metaKey: true });
+    const redo = press(canvasRoot, "z", {
       code: "KeyZ",
       metaKey: true,
       shiftKey: true,
@@ -275,7 +260,7 @@ describe("the keys of a flow canvas", () => {
     const field = document.createElement("input");
     canvasRoot.append(field);
 
-    const event = press(field, { key: "h", code: "KeyH" });
+    const event = press(field, "h", { code: "KeyH" });
     await flush();
 
     expect(event.defaultPrevented).toBe(false);
@@ -360,7 +345,7 @@ describe("a drag on the pane of a flow canvas", () => {
 
   it("moves the view while Space is held and stops when it is let go (fails when Space does not reach the pan or sticks)", async () => {
     const space = await mount();
-    press(space.canvasRoot, { key: " ", code: "Space" });
+    press(space.canvasRoot, " ", { code: "Space" });
     await flush();
     const before = space.harness.camera();
     await drag(find(space.host, ".vue-flow__viewport"), 0, 300, 80);

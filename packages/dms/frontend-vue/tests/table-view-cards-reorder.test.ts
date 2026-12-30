@@ -15,7 +15,7 @@ import CardsDisplay from "../layers/dms-ui/app/entries/components/table-view/Car
 import { useTableReorder } from "../layers/dms-ui/app/entries/composables/table-view/useTableReorder";
 import { moveRow } from "../layers/dms-ui/app/entries/composables/table-view/utils/reorder";
 import type { TableViewDisplayContext } from "../layers/dms-ui/app/composables/table-view/types/display";
-import { displayContext } from "./fixtures/displayContext";
+import { displayContext, selectionOf } from "./fixtures/displayContext";
 import { fetchClient } from "./fixtures/fetchClient";
 import { defined } from "./helpers/defined";
 import { UButton } from "./helpers/mockup-ui-stubs";
@@ -54,15 +54,7 @@ function createContext(enabled = true, componentName?: string) {
       labelKey: "name",
       options: componentName ? { card: { component: { componentName } } } : {},
       pagination: { total: 3 },
-      selection: {
-        isSelected: (id: string) => selected.value.includes(id),
-        toggle: (id: string, value?: boolean) => {
-          const on = value ?? !selected.value.includes(id);
-          selected.value = on
-            ? [...selected.value, id]
-            : selected.value.filter((entry) => entry !== id);
-        },
-      },
+      selection: selectionOf(selected),
       actions: { open: (item: Row) => opened.push(item) },
       reorder,
     }),

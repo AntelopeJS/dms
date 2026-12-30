@@ -14,6 +14,7 @@ import {
   submitForm,
   useCalendarHarness,
 } from "./fixtures/calendarHarness";
+import { editSprint, POPOVER_WEEK } from "./fixtures/calendarInteractions";
 
 useCalendarHarness();
 
@@ -24,17 +25,11 @@ const RESOURCES: CalendarResource[] = [
 ];
 
 const OPTIONS = {
-  views: ["week" as const],
-  editing: { details: { container: "popover" as const } },
+  ...POPOVER_WEEK,
   resources: { items: RESOURCES },
 };
 
 const planned = { ...SPRINT, resourceIds: ["room-a"] };
-
-async function editSprint(el: HTMLElement): Promise<void> {
-  await clickAt(one(el, "[data-calendar-occurrence=e1]"), { x: 0, y: 0 });
-  await clickAt(one(el, "[data-calendar-details-edit]"), { x: 0, y: 0 });
-}
 
 const pick = (el: HTMLElement, resource: string) =>
   clickAt(one(el, `[data-form-field=resourceIds] [data-option=${resource}]`), {

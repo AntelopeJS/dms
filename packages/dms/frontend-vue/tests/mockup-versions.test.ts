@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { ref } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MockupAnnotation } from "../layers/dms-ui/app/entries/utils/mockupAnnotations";
+import { resizeAll, stubObservers } from "./helpers/fake-observers";
 import {
   annotation,
   flush,
@@ -42,11 +42,7 @@ function summary(
   };
 }
 
-let versions = [
-  summary(3, "you", "Changed Orders"),
-  summary(2, "ai", "Added Orders"),
-  summary(1, "disk", "Created with 1 page"),
-];
+let versions: ReturnType<typeof summary>[] = [];
 
 /** The notes the fake backend serves as pinned on each version, as that version's spec locates them. */
 let versionNotes = new Map<number, MockupAnnotation[]>();
@@ -77,13 +73,8 @@ async function answer(url: string): Promise<object> {
   return { annotations: runtime.notes };
 }
 
-async function mount(): Promise<void> {
-  runtime = stubMockupRuntime();
-  vi.stubGlobal("useI18n", () => ({
-    locale: ref("en-GB"),
-    t: (key: string, params?: Record<string, number>) =>
-      params ? `${key} ${Object.values(params).join(",")}` : key,
-  }));
+async function mount(notes?: MockupAnnotation[]): Promise<void> {
+  runtime = stubMockupRuntime(notes ? { notes } : undefined);
   runtime.authFetch.mockImplementation(answer);
   viewer = await mountViewer();
   await viewer.publish("state", LIVE);
@@ -254,20 +245,9 @@ describe("mockup version history: previewing a version", () => {
   });
 
   it("gives a previewed version the page's minimum height, the canvas's visible height, as the current page gets it (fails when a short past version stops at its content)", async () => {
-    const sizeCallbacks: ((entries: unknown[]) => void)[] = [];
-    class FakeResizeObserver {
-      constructor(callback: (entries: unknown[]) => void) {
-        sizeCallbacks.push(callback);
-      }
-      observe(): void {}
-      unobserve(): void {}
-      disconnect(): void {}
-    }
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    stubObservers();
     const resizeCanvas = async (height: number) => {
-      for (const callback of sizeCallbacks) {
-        callback([{ contentRect: { width: 1400, height } }]);
-      }
+      resizeAll(1400, height);
       await flush();
     };
     const floorsAfterRender = () =>
@@ -468,18 +448,7 @@ const STILL_OPEN = annotation({
 });
 
 async function mountWithPins(): Promise<void> {
-  runtime = stubMockupRuntime({
-    notes: [PLACED_ON_ONE, STILL_OPEN],
-  });
-  vi.stubGlobal("useI18n", () => ({
-    locale: ref("en-GB"),
-    t: (key: string, params?: Record<string, number>) =>
-      params ? `${key} ${Object.values(params).join(",")}` : key,
-  }));
-  runtime.authFetch.mockImplementation(answer);
-  viewer = await mountViewer();
-  await viewer.publish("state", LIVE);
-  await viewer.say({ type: "ready" });
+  await mount([PLACED_ON_ONE, STILL_OPEN]);
   await viewer.say({ type: "resize", height: FRAME_HEIGHT });
   await viewer.say({ type: "layout", blocks: LAYOUT });
 }

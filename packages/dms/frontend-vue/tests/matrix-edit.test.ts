@@ -35,6 +35,12 @@ async function mount(overrides: Parameters<typeof mountMatrix>[0] = {}) {
 const actionOf = (toast: ToastCall | undefined, label: string) =>
   defined(defined(toast).actions?.find((action) => action.label === label));
 
+/** Clicks the staged Save bar button for `count` edits and settles. */
+async function saveStaged(host: HTMLElement, count: number): Promise<void> {
+  buttonLabelled(host, words("dms.block_save.save_label", { count })).click();
+  await settle();
+}
+
 const change = (
   columnId: string,
   value: number,
@@ -316,11 +322,7 @@ describe("staged mode", () => {
     expect(defined(saveBarOf(host)).textContent).toContain(
       "dms.block_save.edits_count",
     );
-    buttonLabelled(
-      host,
-      words("dms.block_save.save_label", { count: 2 }),
-    ).click();
-    await settle();
+    await saveStaged(host, 2);
     expect(route.saves()).toEqual([
       {
         changes: [
@@ -346,11 +348,7 @@ describe("staged mode", () => {
     await refreshPageBlocks();
     await settle();
     await typeInto(host, "r1", "price", "720");
-    buttonLabelled(
-      host,
-      words("dms.block_save.save_label", { count: 1 }),
-    ).click();
-    await settle();
+    await saveStaged(host, 1);
     expect(route.saves()[0]?.changes).toEqual([change("price", 720, 649)]);
   });
 
@@ -362,11 +360,7 @@ describe("staged mode", () => {
     await refreshPageBlocks();
     await settle();
     await typeInto(host, "r1", "price", "720");
-    buttonLabelled(
-      host,
-      words("dms.block_save.save_label", { count: 1 }),
-    ).click();
-    await settle();
+    await saveStaged(host, 1);
     expect(route.saves()[0]?.changes).toEqual([
       { rowId: "r1", columnId: "price", value: 720, previous: null },
     ]);
@@ -420,11 +414,7 @@ describe("saving staged edits", () => {
     const host = await mount({ saveMode: "staged", review: true });
     await typeInto(host, "r1", "price", "700");
     await typeInto(host, "r2", "name", "Maple bookshelf");
-    buttonLabelled(
-      host,
-      words("dms.block_save.save_label", { count: 2 }),
-    ).click();
-    await settle();
+    await saveStaged(host, 2);
     expect(route.saves()).toEqual([]);
     const dialog = defined(outputs.dialogs[0]);
     const listing = document.createElement("div");

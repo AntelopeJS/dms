@@ -124,12 +124,15 @@ it("hands a bulk container drawer its children as declared", () => {
   ]);
 });
 
-it("steps a row's drawer through the rows shown and keeps it in the URL", async () => {
+/** Opens a deep-linked RunDrawer on the first row of `source`. */
+const openDeepLinkedDrawer = (
+  source: Partial<RowNavigationSource> = {},
+  onRecordShown = vi.fn(),
+) => {
   window.history.replaceState(null, "", "/runs");
-  const rows = [{ _id: "r1" }, { _id: "r2" }];
-  const onRecordShown = vi.fn();
+  const rows = source.rows?.() ?? [{ _id: "r1" }];
   const targets = mountTargets({
-    rowNavigation: { rows: () => rows, rowIdKey: "_id" },
+    rowNavigation: { rows: () => rows, rowIdKey: "_id", ...source },
     recordScope: { tableId: "runs", isSoleTableView: true },
     onRecordShown,
   });
@@ -141,6 +144,12 @@ it("steps a row's drawer through the rows shown and keeps it in the URL", async 
     },
     rows[0],
   );
+};
+
+it("steps a row's drawer through the rows shown and keeps it in the URL", async () => {
+  const rows = [{ _id: "r1" }, { _id: "r2" }];
+  const onRecordShown = vi.fn();
+  openDeepLinkedDrawer({ rows: () => rows }, onRecordShown);
   await vi.waitFor(() => expect(drawers).toHaveLength(1));
   const [drawer] = drawers;
   const options = drawerBody(defined(drawer).options.componentOptions);
@@ -170,22 +179,10 @@ it("steps a row's drawer through the rows shown and keeps it in the URL", async 
 });
 
 it("shows another row in a row's drawer by id, read when unlisted", async () => {
-  window.history.replaceState(null, "", "/runs");
   const rows = [{ _id: "r1" }, { _id: "r2" }];
   const older = { _id: "r9" };
   const getRow = vi.fn(async (id: string) => (id === "r9" ? older : undefined));
-  const targets = mountTargets({
-    rowNavigation: { rows: () => rows, rowIdKey: "_id", getRow },
-    recordScope: { tableId: "runs", isSoleTableView: true },
-  });
-  targets.handleCustomRowAction(
-    {
-      label: "Details",
-      deepLink: true,
-      target: { type: "drawer", component: { componentName: "RunDrawer" } },
-    },
-    rows[0],
-  );
+  openDeepLinkedDrawer({ rows: () => rows, getRow });
   await vi.waitFor(() => expect(drawers).toHaveLength(1));
   const [drawer] = drawers;
   const options = drawerBody(defined(drawer).options.componentOptions);
@@ -224,33 +221,12 @@ const deferredRows = () => {
   };
 };
 
-const openDeepLinkedDrawer = (
-  getRow: NonNullable<RowNavigationSource["getRow"]>,
-) => {
-  window.history.replaceState(null, "", "/runs");
-  const rows = [{ _id: "r1" }];
-  const targets = mountTargets({
-    rowNavigation: { rows: () => rows, rowIdKey: "_id", getRow },
-    recordScope: { tableId: "runs", isSoleTableView: true },
-    onRecordShown: vi.fn(),
-  });
-  targets.handleCustomRowAction(
-    {
-      label: "Details",
-      deepLink: true,
-      target: { type: "drawer", component: { componentName: "RunDrawer" } },
-    },
-    rows[0],
-  );
-  return targets;
-};
-
 const showRowOf = (drawer: (typeof drawers)[number]) =>
   defined(drawerBody(drawer.options.componentOptions).showRow);
 
 it("drops a row read that resolves after its drawer closed", async () => {
   const rows = deferredRows();
-  openDeepLinkedDrawer(rows.getRow);
+  openDeepLinkedDrawer({ getRow: rows.getRow });
   await vi.waitFor(() => expect(drawers).toHaveLength(1));
   const [drawer] = drawers;
   const shown = showRowOf(defined(drawer))("r9");
@@ -267,7 +243,7 @@ it("drops a row read that resolves after its drawer closed", async () => {
 
 it("applies only the latest of two rows read at once", async () => {
   const rows = deferredRows();
-  openDeepLinkedDrawer(rows.getRow);
+  openDeepLinkedDrawer({ getRow: rows.getRow });
   await vi.waitFor(() => expect(drawers).toHaveLength(1));
   const [drawer] = drawers;
   const showRow = showRowOf(defined(drawer));

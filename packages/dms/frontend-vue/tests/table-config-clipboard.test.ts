@@ -8,6 +8,7 @@ import type { JsonValue } from "../layers/dms-core/app/types/json";
 import { FULL_TABLE_CHROME } from "../layers/dms-ui/app/entries/composables/table-view/utils/chrome";
 import { defined } from "./helpers/defined";
 import { Passthrough } from "./helpers/passthrough";
+import { FakeResizeObserver } from "./helpers/preview-frame";
 import { mountTablePart, unmountTableParts } from "./helpers/table-part-mount";
 
 const presentError = vi.fn();
@@ -58,12 +59,6 @@ const PopoverStub = defineComponent({
         h(Popover.Content, { forceMount: true }, () => slots.content?.()),
       ]),
 });
-
-class FakeResizeObserver {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
 
 const createTableState = (filters: TableFilter[]) => ({
   globalFilterState: ref(""),

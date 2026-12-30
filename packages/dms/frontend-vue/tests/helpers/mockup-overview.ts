@@ -34,6 +34,11 @@ import {
 /** The size the browser reports for the overview's viewport. */
 export const VIEWPORT = { width: 1200, height: 800 };
 
+/** One-block layout reported by overview capture previews in tests. */
+export const LAYOUT: PreviewBlockRect[] = [
+  { path: "block-0", rect: { x: 0, y: 100, width: 400, height: 200 } },
+];
+
 type WithoutChannel<Message> = Message extends unknown
   ? Omit<Message, "channel">
   : never;
@@ -340,6 +345,12 @@ export function overviewDriver(current: () => MountedViewer) {
     await flush();
   }
 
+  const livePages = () =>
+    findAll("[data-dms-mockup-overview-slot]").flatMap((slot) => {
+      const page = slot.getAttribute("data-dms-mockup-overview-slot");
+      return page ? [page] : [];
+    });
+
   return {
     ...frames,
     ...canvasGeometry(find),
@@ -371,11 +382,20 @@ export function overviewDriver(current: () => MountedViewer) {
       current().host.querySelector<HTMLImageElement>(
         `[data-dms-mockup-overview-frame="${page}"] [data-dms-mockup-overview-capture]`,
       ),
-    livePages: () =>
-      findAll("[data-dms-mockup-overview-slot]").flatMap((slot) => {
-        const page = slot.getAttribute("data-dms-mockup-overview-slot");
-        return page ? [page] : [];
-      }),
+    livePages,
+    /** Has each live frame report its page drawn and answer the capture it is asked for, round after round, until `count` rounds have run. */
+    captureEveryPage: async (count: number): Promise<void> => {
+      for (let round = 0; round < count; round += 1) {
+        for (const page of livePages()) {
+          await frames.drawFrom(page, LAYOUT);
+          await frames.answerCapture(
+            page,
+            new Blob([`${page}-${round}`], { type: "image/webp" }),
+          );
+        }
+        await frames.bootLive();
+      }
+    },
     frameIds: () =>
       findAll("[data-dms-mockup-overview-frame]").map((frame) =>
         frame.getAttribute("data-dms-mockup-overview-frame"),

@@ -9,6 +9,7 @@ import {
   VIEWER_LOCALE,
 } from "./helpers/mockup-runtime";
 import {
+  LAYOUT,
   mountOverviewViewer,
   overviewDriver,
   overviewPages,
@@ -24,6 +25,7 @@ const {
   findAll,
   imageOf,
   livePages,
+  captureEveryPage,
   live,
   spyOn,
   postedTo,
@@ -37,10 +39,6 @@ const {
 } = overviewDriver(() => viewer);
 
 const urls = stubObjectUrls();
-
-const LAYOUT = [
-  { path: "block-0", rect: { x: 0, y: 100, width: 400, height: 200 } },
-];
 
 afterEach(() => {
   viewer.unmount();
@@ -58,9 +56,6 @@ async function openBoard(
     { name: "demo" },
     pages,
   ));
-  vi.stubGlobal("fetch", async (url: string) => ({
-    blob: async () => urls.created.find((made) => made.url === url)?.image,
-  }));
   await measure();
   await bootLive();
 }
@@ -77,15 +72,13 @@ const restAfterMove = async () => {
   await flush();
 };
 
-/** Has each live frame report its page drawn and its preview answer the capture it is asked for, round after round as the slots move on, until every page has been captured. */
-async function captureEveryPage(count: number): Promise<void> {
-  for (let round = 0; round < count; round += 1) {
-    for (const page of livePages()) {
-      await drawFrom(page, LAYOUT);
-      await answerCapture(page, webp(`${page}-${round}`));
-    }
-    await bootLive();
-  }
+/** The first frame id not currently holding a live preview slot. */
+function offLivePage(): string {
+  return defined(
+    findAll("[data-dms-mockup-overview-frame]")
+      .map((frame) => frame.getAttribute("data-dms-mockup-overview-frame"))
+      .find((page) => page && !livePages().includes(page)),
+  );
 }
 
 describe("capturing the pages of the Overview", () => {
@@ -140,11 +133,7 @@ describe("the frames of the Overview as pages come and go from the live set", ()
   it("swaps a page that is picked to a live frame, its image staying under the iframe, which stays invisible until the page is drawn (fails when the image goes at the swap, or the slot shows the page it drew before)", async () => {
     await openBoard(12);
     await captureEveryPage(12);
-    const far = defined(
-      findAll("[data-dms-mockup-overview-frame]")
-        .map((frame) => frame.getAttribute("data-dms-mockup-overview-frame"))
-        .find((page) => page && !livePages().includes(page)),
-    );
+    const far = offLivePage();
     const image = imageOf(far)?.getAttribute("src");
 
     await click(`[data-dms-mockup-overview-frame="${far}"]`);
@@ -166,11 +155,7 @@ describe("the frames of the Overview as pages come and go from the live set", ()
   it("keeps a slot invisible while its page is laid out and not drawn, so a live frame that still loads never covers the final image (fails when the slot shows its iframe at the first layout)", async () => {
     await openBoard(12);
     await captureEveryPage(12);
-    const far = defined(
-      findAll("[data-dms-mockup-overview-frame]")
-        .map((frame) => frame.getAttribute("data-dms-mockup-overview-frame"))
-        .find((page) => page && !livePages().includes(page)),
-    );
+    const far = offLivePage();
     const image = imageOf(far)?.getAttribute("src");
 
     await click(`[data-dms-mockup-overview-frame="${far}"]`);
@@ -190,11 +175,7 @@ describe("the frames of the Overview as pages come and go from the live set", ()
   it("keeps a slot invisible when the drawn it hears answers a render it was handed before (fails when a drawn the preview posted for the page it drew before turns the slot visible over the next page)", async () => {
     await openBoard(12);
     await captureEveryPage(12);
-    const far = defined(
-      findAll("[data-dms-mockup-overview-frame]")
-        .map((frame) => frame.getAttribute("data-dms-mockup-overview-frame"))
-        .find((page) => page && !livePages().includes(page)),
-    );
+    const far = offLivePage();
 
     await click(`[data-dms-mockup-overview-frame="${far}"]`);
     await bootLive();

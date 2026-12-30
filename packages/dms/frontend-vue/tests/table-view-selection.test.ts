@@ -17,10 +17,7 @@ import { createPageLiveController } from "../layers/dms-ui/app/entries/composabl
 
 const apps: Array<{ unmount: () => void }> = [];
 const reruns: string[] = [];
-let rows = [
-  { _id: "r1", name: "First" },
-  { _id: "r2", name: "Second" },
-];
+let rows: Array<{ _id: string; name: string }> = [];
 
 const RERUN_CONFIG: MountConfig = {
   rowActions: {

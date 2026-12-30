@@ -22,6 +22,13 @@ import type {
   PreviewOutboundMessage,
 } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import { stubDmsState } from "./helpers/dms-state-stub";
+import {
+  HELP,
+  INBOX,
+  navigationOf,
+  NOTES,
+  SYNC,
+} from "./helpers/mockup-chrome-fixtures";
 
 const state = new Map<string, Ref<unknown>>();
 const parentWindow = {
@@ -149,10 +156,6 @@ async function mount(
   await settle();
 }
 
-function navigationOf(extra: Partial<PreviewNavigation>): PreviewNavigation {
-  return { sections: [], ...extra };
-}
-
 const topBarButton = (id: string) =>
   host.querySelector<HTMLButtonElement>(
     `[data-dms-preview-top-bar-action="${id}"]`,
@@ -168,20 +171,6 @@ const sketchDocs = (root: ParentNode) =>
   [...root.querySelectorAll("iframe[data-dms-preview-sketch-frame]")].map(
     (frame) => frame.getAttribute("srcdoc") ?? "",
   );
-
-const INBOX = {
-  id: "inbox",
-  icon: "i-ph-tray",
-  label: "Inbox",
-  page: "inbox-page",
-  badge: 3,
-};
-const HELP = {
-  id: "help",
-  icon: "i-ph-question",
-  label: "Help",
-  popover: { html: "<p>Help sketch</p>", height: 120 },
-};
 
 describe("the registered header actions in the top bar of a mockup", () => {
   it("draws a header action the installed modules registered as an inert icon, and never runs its onSelect (fails when the action's click is bound, or its icon is left out)", async () => {
@@ -348,23 +337,6 @@ function widget(
 ) {
   return { id, icon: "i-ph-sparkle", label: id, body: "WidgetBody", ...extra };
 }
-
-const SYNC = {
-  id: "sync",
-  icon: "i-ph-arrows-clockwise",
-  label: "Sync status",
-  html: "<p>Sync card</p>",
-  height: 120,
-  badge: "dot" as const,
-};
-const NOTES = {
-  id: "notes",
-  icon: "i-ph-note",
-  label: "Notes",
-  html: "<p>Notes card</p>",
-  height: 120,
-  popover: { html: "<p>Notes popover</p>", height: 200 },
-};
 
 const chipLabels = () =>
   [...host.querySelectorAll("button[title]")]

@@ -1,17 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  createSSRApp,
-  defineComponent,
-  h,
-  reactive,
-  ref,
-  shallowRef,
-} from "vue";
+import { createSSRApp, defineComponent, h, reactive, shallowRef } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { useComponentsCanvas } from "../layers/dms-ui/app/entries/composables/block-preview/useComponentsCanvas";
 import { useMockupRoutePage } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupRoutePage";
 import { buildCanvasCards } from "../layers/dms-ui/app/entries/utils/designComposition";
 import { CANVAS_BLOCKS } from "./helpers/component-blocks";
+import { freshDmsState } from "./state-stub";
 
 const CARDS = buildCanvasCards(CANVAS_BLOCKS, []);
 
@@ -31,7 +25,7 @@ async function renderWith(key: string) {
   };
   vi.stubGlobal("useDmsRoute", () => route);
   vi.stubGlobal("useDmsRouter", () => ({ push: navigate, replace: navigate }));
-  vi.stubGlobal("useDmsState", <T>(_key: string, init: () => T) => ref(init()));
+  vi.stubGlobal("useDmsState", freshDmsState);
   const html = await renderToString(
     createSSRApp(
       defineComponent({

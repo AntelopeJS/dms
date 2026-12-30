@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-import { defineComponent, h, type App } from "vue";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { defineComponent, h } from "vue";
+import { describe, expect, it } from "vitest";
 import {
   posted,
   shopNavigation,
-  stubMenuRuntime,
+  useSidebarHost,
 } from "./helpers/mockup-sidebar";
 import {
   mountSidebar as mountSidebarIn,
@@ -12,28 +12,13 @@ import {
   stubSidebarRuntime,
 } from "./helpers/mockup-sidebar-mount";
 
-let app: App | undefined;
-let host: HTMLDivElement;
-
-beforeEach(() => {
-  stubMenuRuntime();
-  host = document.createElement("div");
-  document.body.append(host);
-});
-
-afterEach(() => {
-  app?.unmount();
-  app = undefined;
-  host.remove();
-  vi.unstubAllGlobals();
-});
-
-const find = (selector: string) => host.querySelector<HTMLElement>(selector);
+const sidebar = useSidebarHost();
+const find = (selector: string) => sidebar.find(selector);
 
 async function mountSidebar(
   props: Parameters<typeof mountSidebarIn>[1],
 ): Promise<void> {
-  app = await mountSidebarIn(host, props);
+  sidebar.setApp(await mountSidebarIn(sidebar.host, props));
 }
 
 const FLEET_CARD = {
@@ -84,8 +69,7 @@ describe("the dashboard's sidebar around a mockup with modules", () => {
     });
     const lit = find("[data-dms-preview-modules]");
     expect(lit?.getAttribute("aria-current")).toBe("page");
-    app?.unmount();
-    app = undefined;
+    sidebar.unmount();
 
     await mountSidebar({ navigation: shopNavigation(false) });
     expect(find("[data-dms-preview-modules]")?.textContent).toBe(
@@ -115,10 +99,10 @@ describe("the dashboard's sidebar around a mockup with modules", () => {
     expect(find('[data-dms-preview-module="fleet"]')?.textContent).toContain(
       "Fleet",
     );
-    expect(host.textContent).not.toContain("Live orders");
+    expect(sidebar.host.textContent).not.toContain("Live orders");
     expect(find('[data-dms-preview-page="orders"]')).toBeNull();
     expect(
-      reachable(host).map((element) => element.textContent?.trim()),
+      reachable(sidebar.host).map((element) => element.textContent?.trim()),
     ).toEqual([
       "Vehicles",
       "menu.back",
@@ -162,7 +146,9 @@ describe("the dashboard's sidebar around a mockup in SaaS mode", () => {
     expect(switcher?.closest("[inert]")).toBeNull();
     expect(find("[data-widget]")).not.toBeNull();
     const position =
-      switcher?.compareDocumentPosition(find("[data-widget]") ?? host) ?? 0;
+      switcher?.compareDocumentPosition(
+        find("[data-widget]") ?? sidebar.host,
+      ) ?? 0;
     expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
@@ -183,10 +169,10 @@ describe("the dashboard's sidebar around a mockup in SaaS mode", () => {
     });
 
     expect(
-      host.querySelectorAll("[data-dms-mockup-workspace-trigger]"),
+      sidebar.host.querySelectorAll("[data-dms-mockup-workspace-trigger]"),
     ).toHaveLength(1);
     expect(find("[data-saas-widget]")).toBeNull();
-    expect(host.querySelectorAll("[data-widget]")).toHaveLength(2);
+    expect(sidebar.host.querySelectorAll("[data-widget]")).toHaveLength(2);
   });
 
   it("keeps a widget of a module that provides no tenancy, and draws the real saas widget while the mockup has no workspace (fails when every module widget is hidden, or one is hidden outside SaaS mode)", async () => {
@@ -203,12 +189,11 @@ describe("the dashboard's sidebar around a mockup in SaaS mode", () => {
       extraComponents: { SaasWidget },
     });
     expect(find("[data-saas-widget]")).not.toBeNull();
-    expect(host.querySelectorAll("[data-widget]")).toHaveLength(1);
+    expect(sidebar.host.querySelectorAll("[data-widget]")).toHaveLength(1);
     expect(
-      host.querySelectorAll("[data-dms-mockup-workspace-trigger]"),
+      sidebar.host.querySelectorAll("[data-dms-mockup-workspace-trigger]"),
     ).toHaveLength(1);
-    app?.unmount();
-    app = undefined;
+    sidebar.unmount();
 
     await mountSidebar({
       navigation: { ...shopNavigation(false), modules: [SAAS_CARD] },
@@ -230,7 +215,7 @@ describe("the dashboard's sidebar around a mockup in SaaS mode", () => {
     });
 
     expect(find("[data-saas-widget]")).not.toBeNull();
-    expect(host.querySelectorAll("[data-widget]")).toHaveLength(2);
+    expect(sidebar.host.querySelectorAll("[data-widget]")).toHaveLength(2);
     expect(find("[data-dms-mockup-workspace-trigger]")).toBeNull();
   });
 
@@ -251,14 +236,13 @@ describe("the dashboard's sidebar around a mockup in SaaS mode", () => {
     });
 
     expect(find("[data-saas-widget]")).toBeNull();
-    expect(host.querySelectorAll("[data-widget]")).toHaveLength(2);
-    app?.unmount();
-    app = undefined;
+    expect(sidebar.host.querySelectorAll("[data-widget]")).toHaveLength(2);
+    sidebar.unmount();
 
     await mountSidebar({
       navigation: { ...shopNavigation(false), modules: [MAILING_CARD] },
       extraComponents: { SaasWidget },
     });
-    expect(host.querySelectorAll("[data-saas-widget]")).toHaveLength(1);
+    expect(sidebar.host.querySelectorAll("[data-saas-widget]")).toHaveLength(1);
   });
 });

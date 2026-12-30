@@ -48,11 +48,13 @@ afterEach(() => {
 });
 
 describe("the Studio layout", () => {
-  it.each<[string, Props]>([
+  const LAYOUTS: Array<[string, Props]> = [
     ["the viewer", {}],
     ["the list", { place: "list" }],
     ["the New mockup page", { place: "new" }],
-  ])(
+  ];
+
+  it.each(LAYOUTS)(
     "marks <html> as the Studio on %s, which the fixed theme is scoped to (fails on a mark only the pages with a header set)",
     async (_, props) => {
       await mountLayout(props);
@@ -62,11 +64,7 @@ describe("the Studio layout", () => {
     },
   );
 
-  it.each<[string, Props]>([
-    ["the viewer", {}],
-    ["the list", { place: "list" }],
-    ["the New mockup page", { place: "new" }],
-  ])(
+  it.each(LAYOUTS)(
     "holds %s inside the DMS chrome, which the platform's atom settings skip (fails on a list or New mockup page that a platform button setting restyles)",
     async (_, props) => {
       const host = await mountLayout(props);

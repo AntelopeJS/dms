@@ -15,7 +15,7 @@ import {
   type VNodeChild,
 } from "vue";
 import type { NavigationMenuItem } from "@nuxt/ui";
-import { vi } from "vitest";
+import { afterEach, beforeEach, vi } from "vitest";
 import { MENU_STATUS_TEXT_CLASSES } from "#dms-core/app/utils/menu";
 import { isObject, isString } from "#dms-core/app/utils/type-check";
 import NavigationMenu from "../../layers/dms-layout/app/components/navigation/NavigationMenu.vue";
@@ -183,4 +183,37 @@ export function registerMenu(target: App): void {
   target.component("UInput", UInput);
   target.component("UIcon", UIcon);
   target.component("UDropdownMenu", UDropdownMenu);
+}
+
+/** Manages the sidebar test host element, mounted Vue app, and menu runtime lifecycle. */
+export function useSidebarHost() {
+  let app: App | undefined;
+  let host: HTMLDivElement;
+
+  beforeEach(() => {
+    stubMenuRuntime();
+    host = document.createElement("div");
+    document.body.append(host);
+  });
+
+  afterEach(() => {
+    app?.unmount();
+    app = undefined;
+    host.remove();
+    vi.unstubAllGlobals();
+  });
+
+  return {
+    get host(): HTMLDivElement {
+      return host;
+    },
+    find: (selector: string) => host.querySelector<HTMLElement>(selector),
+    setApp: (mounted: App) => {
+      app = mounted;
+    },
+    unmount: () => {
+      app?.unmount();
+      app = undefined;
+    },
+  };
 }

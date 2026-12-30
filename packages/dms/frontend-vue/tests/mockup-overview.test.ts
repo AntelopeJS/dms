@@ -373,17 +373,21 @@ describe("the Overview as the mockup's home", () => {
     expect(runtime.pushes).toEqual([{ ...HOME, page: "p3" }]);
   });
 
-  it("goes back to the Overview at the pan and zoom it had when a page was opened from it (fails when it fits every page again)", async () => {
+  async function panAndOpenP2() {
     await mount(5, { query: HOME });
     await measure();
     await wheel({ deltaX: 300, deltaY: 200 });
     await wheel({ deltaY: -60, ctrlKey: true, clientX: 300, clientY: 200 });
     const before = camera();
-
     find('[data-dms-mockup-overview-frame="p2"]')?.dispatchEvent(
       new MouseEvent("dblclick", { bubbles: true }),
     );
     await flush();
+    return before;
+  }
+
+  it("goes back to the Overview at the pan and zoom it had when a page was opened from it (fails when it fits every page again)", async () => {
+    const before = await panAndOpenP2();
     expect(overview()).toBeNull();
     await openOverview({ boot: false });
 
@@ -391,15 +395,7 @@ describe("the Overview as the mockup's home", () => {
   });
 
   it("goes back to the Overview at the pan and zoom it had after a step of the browser's history rebuilt the viewer on a page (fails when the rebuilt viewer fits every page again)", async () => {
-    await mount(5, { query: HOME });
-    await measure();
-    await wheel({ deltaX: 300, deltaY: 200 });
-    await wheel({ deltaY: -60, ctrlKey: true, clientX: 300, clientY: 200 });
-    const before = camera();
-    find('[data-dms-mockup-overview-frame="p2"]')?.dispatchEvent(
-      new MouseEvent("dblclick", { bubbles: true }),
-    );
-    await flush();
+    const before = await panAndOpenP2();
 
     viewer = await remountOverviewViewer(viewer, 5);
     expect(overview()).toBeNull();
@@ -473,7 +469,7 @@ describe("Escape on a page", () => {
 });
 
 describe("editing", () => {
-  it("is off in the overview: no edit panel, inspector or block toolbar, undo off, and the editing keys write nothing (fails when a key edits the spec behind the overview)", async () => {
+  it("is off in the overview: no edit panel or inspector, undo off, and the editing keys write nothing (fails when a key edits the spec behind the overview)", async () => {
     await mount(1);
     await viewer.say({ type: "select", path: "block-0" });
     expect(find("[data-dms-mockup-edit-panel]")).not.toBeNull();

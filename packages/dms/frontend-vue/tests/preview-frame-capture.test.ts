@@ -1,24 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  createApp,
-  defineComponent,
-  h,
-  nextTick,
-  shallowRef,
-  type App,
-} from "vue";
+import { nextTick, shallowRef, type App } from "vue";
 import {
   CAPTURE_TIMEOUT_MS,
-  usePreviewFrame,
   type PreviewFrame,
 } from "../layers/dms-ui/app/entries/composables/block-preview/usePreviewFrame";
-import {
-  parsePreviewMessage,
-  PREVIEW_CHANNEL,
-  type PreviewInboundMessage,
-} from "../layers/dms-ui/app/entries/utils/blockPreview";
+import type { PreviewInboundMessage } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import { defined } from "./helpers/defined";
+import { frameOf, mountFrameHost, say } from "./helpers/preview-frame-host";
 
 let app: App | undefined;
 let bridge: PreviewFrame;
@@ -27,49 +16,6 @@ let target: Window;
 const frame = shallowRef<HTMLIFrameElement | null>(null);
 const posted: PreviewInboundMessage[] = [];
 
-function mount(): void {
-  const host = document.createElement("div");
-  document.body.append(host);
-  app = createApp(
-    defineComponent({
-      setup() {
-        bridge = usePreviewFrame({
-          frame,
-          onReady: () => undefined,
-          onSelect: () => undefined,
-        });
-        return () => h("div");
-      },
-    }),
-  );
-  app.mount(host);
-}
-
-function frameOf(): HTMLIFrameElement {
-  const element = document.createElement("iframe");
-  document.body.append(element);
-  vi.spyOn(defined(element.contentWindow), "postMessage").mockImplementation(
-    (message) => {
-      const parsed = parsePreviewMessage(structuredClone(message));
-      if (parsed) posted.push(parsed);
-    },
-  );
-  return element;
-}
-
-/** Has the preview of `source` say `message`, as its own window. */
-function say(
-  source: Window,
-  message: Record<string, Blob | number | string>,
-): void {
-  window.dispatchEvent(
-    new MessageEvent("message", {
-      data: { channel: PREVIEW_CHANNEL, ...message },
-      source,
-    }),
-  );
-}
-
 const requestIds = () =>
   posted.flatMap((message) => (message.type === "capture" ? [message.id] : []));
 
@@ -77,10 +23,10 @@ const png = (name: string) => new Blob([name], { type: "image/png" });
 
 beforeEach(() => {
   posted.length = 0;
-  iframe = frameOf();
+  iframe = frameOf(posted);
   target = defined(iframe.contentWindow);
   frame.value = iframe;
-  mount();
+  ({ app, bridge } = mountFrameHost(frame));
 });
 
 afterEach(() => {
@@ -154,7 +100,7 @@ describe("capturing a preview", () => {
     say(target, { type: "ready" });
     const capture = bridge.capture();
 
-    frame.value = frameOf();
+    frame.value = frameOf(posted);
     await nextTick();
 
     await expect(capture).rejects.toThrow("replaced");

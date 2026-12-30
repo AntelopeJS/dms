@@ -20,7 +20,7 @@ import {
   cardSubtitle,
 } from "../layers/dms-ui/app/entries/composables/table-view/utils/card";
 import type { TableViewColumn } from "../layers/dms-ui/app/composables/table-view/types/column";
-import { displayContext } from "./fixtures/displayContext";
+import { displayContext, selectionOf } from "./fixtures/displayContext";
 import { tableViewColumn } from "./fixtures/tableViewColumn";
 import { defined } from "./helpers/defined";
 import { markInternalComponent } from "../layers/dms-ui/app/entries/utils/pageComponents";
@@ -49,13 +49,7 @@ function createContext() {
     pagination: { total: 2 },
     selection: {
       ids: selected.value,
-      isSelected: (id: string) => selected.value.includes(id),
-      toggle: (id: string, value?: boolean) => {
-        const on = value ?? !selected.value.includes(id);
-        selected.value = on
-          ? [...selected.value, id]
-          : selected.value.filter((entry) => entry !== id);
-      },
+      ...selectionOf(selected),
     },
     actions: { open: (item) => opened.push(item) },
   });
@@ -205,17 +199,15 @@ describe("the default cards", () => {
   });
 
   it("show the title column's subtitle and avatar, never the database id", async () => {
+    const Avatar = defineComponent({
+      props: { src: String },
+      setup: (props) => () => h("img", { src: props.src }),
+    });
     const { context } = createContext();
     context.options = {};
     app = createApp({ render: () => h(CardsDisplay, { context }) });
     app.component("UCheckbox", { render: () => null });
-    app.component(
-      "UAvatar",
-      defineComponent({
-        props: { src: String },
-        setup: (props) => () => h("img", { src: props.src }),
-      }),
-    );
+    app.component("UAvatar", Avatar);
     const container = document.createElement("div");
     app.mount(container);
     expect(container.textContent).not.toContain("t1");
@@ -240,13 +232,7 @@ describe("the default cards", () => {
     ];
     app = createApp({ render: () => h(CardsDisplay, { context }) });
     app.component("UCheckbox", { render: () => null });
-    app.component(
-      "UAvatar",
-      defineComponent({
-        props: { src: String },
-        setup: (props) => () => h("img", { src: props.src }),
-      }),
-    );
+    app.component("UAvatar", Avatar);
     const next = document.createElement("div");
     app.mount(next);
     await new Promise((resolve) => setTimeout(resolve));

@@ -8,6 +8,7 @@ import {
   settleTable,
   tableViewRuntime,
 } from "./helpers/table-view-runtime";
+import { click } from "./helpers/table-view-harness";
 import {
   answerPageTopics,
   startTableRealtime,
@@ -152,12 +153,6 @@ async function mount(
     );
   }
   return result.container;
-}
-
-function click(host: HTMLElement, selector: string) {
-  const element = host.querySelector(selector);
-  if (!(element instanceof HTMLElement)) throw new Error(`Missing ${selector}`);
-  element.click();
 }
 
 function dragCard(host: HTMLElement) {

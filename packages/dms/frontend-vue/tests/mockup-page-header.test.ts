@@ -105,7 +105,7 @@ describe("the page header of a mockup page", () => {
     expect(rendered(viewer.posted).at(-1)?.header).toEqual({ title: "Orders" });
   });
 
-  it("is picked by a click on it, which leaves the page's own inspector open", async () => {
+  it("opens the page's own inspector when the preview sends select-page", async () => {
     await viewer.say({ type: "select", path: "block-0" });
     await viewer.say({
       type: "layout",
@@ -220,14 +220,15 @@ describe("editing the header through the history", () => {
 });
 
 describe("the preview protocol", () => {
+  const render = (actions: JsonValue) =>
+    parsePreviewMessage({
+      channel: PREVIEW_CHANNEL,
+      type: "render",
+      tree: [],
+      header: { title: "Orders", actions },
+    });
+
   it("accepts a render with a header and refuses one whose button has a color or a variant no button takes", () => {
-    const render = (actions: JsonValue) =>
-      parsePreviewMessage({
-        channel: PREVIEW_CHANNEL,
-        type: "render",
-        tree: [],
-        header: { title: "Orders", actions },
-      });
     expect(
       render([{ label: "New", color: "primary", variant: "soft" }]),
     ).toBeDefined();
@@ -237,13 +238,6 @@ describe("the preview protocol", () => {
   });
 
   it("accepts a button's page target and its confirmation, and refuses a render whose target or dialog is not one (fails when a malformed dialog reaches the header)", () => {
-    const render = (actions: JsonValue) =>
-      parsePreviewMessage({
-        channel: PREVIEW_CHANNEL,
-        type: "render",
-        tree: [],
-        header: { title: "Orders", actions },
-      });
     expect(
       render([
         {

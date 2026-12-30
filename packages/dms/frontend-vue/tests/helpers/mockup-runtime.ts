@@ -429,10 +429,10 @@ export async function flush(): Promise<void> {
   await nextTick();
 }
 
-/** Waits past the debounced spec write delay and flushes pending microtasks. */
-export async function written(): Promise<void> {
+/** Waits past `count` debounced spec write delays and flushes pending microtasks. */
+export async function written(count = 1): Promise<void> {
   await new Promise((resolve) =>
-    setTimeout(resolve, MOCKUP_WRITE_DELAY_MS + 50),
+    setTimeout(resolve, MOCKUP_WRITE_DELAY_MS * count + (count > 1 ? 100 : 50)),
   );
   await flush();
 }
