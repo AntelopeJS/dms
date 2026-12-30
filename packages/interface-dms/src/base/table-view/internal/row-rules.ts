@@ -78,36 +78,13 @@ const ACTION_VALIDATION_CONFIGS: ActionValidationConfigs = {
   },
 };
 
-interface ValidationContext {
-  rule: RowActionRule | undefined;
-  strictMode: boolean;
-  idField: string;
-}
-
-const getValidationContext = (
-  controller: Parameters<typeof validateRowsAgainstRule>[0] & {
-    constructor: ConstructorParameters<typeof TableViewMeta>[0];
-  },
-  actionName: ValidatedActionName,
-): ValidationContext => {
-  const meta = GetMetadata(controller.constructor, TableViewMeta);
-  return {
-    rule: extractRuleFromConfig(meta.controllerRowActionRules, actionName),
-    strictMode: meta.options.strictRuleValidation ?? false,
-    idField: storedRowIdKey(controller),
-  };
-};
-
 /** @internal */
 export const extractRuleFromConfig = (
   controllerRules: TableViewRowActionOptions | undefined,
   actionName: ValidatedActionName,
 ): RowActionRule | undefined => {
   const actionConfig = controllerRules?.[actionName];
-  if (isObject(actionConfig) && actionConfig !== null) {
-    return actionConfig.rule;
-  }
-  return undefined;
+  return isObject(actionConfig) ? actionConfig.rule : undefined;
 };
 
 /** @internal */
@@ -140,8 +117,11 @@ export const createValidatedRoute = <
       params: ValidatedActionParams[K],
       ...args: Rest
     ) {
-      const validationCtx = getValidationContext(this, actionName);
-      const { rule } = validationCtx;
+      const meta = GetMetadata(this.constructor, TableViewMeta);
+      const rule = extractRuleFromConfig(
+        meta.controllerRowActionRules,
+        actionName,
+      );
       const ids = config.extractIds(params);
 
       if (!rule || ids.length === 0) {
@@ -152,8 +132,8 @@ export const createValidatedRoute = <
         this,
         ids,
         rule,
-        validationCtx.strictMode,
-        validationCtx.idField,
+        meta.options.strictRuleValidation ?? false,
+        storedRowIdKey(this),
       );
 
       if (eligibleIds.length === 0) {

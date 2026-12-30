@@ -299,10 +299,7 @@ export const ROWS = ACCOUNTS.map(
     ],
     index,
   ) => {
-    const slug = name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/-$/, "");
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
     return {
       _id: `a${index + 1}`,
       name,

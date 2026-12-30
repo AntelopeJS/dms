@@ -17,7 +17,6 @@ import {
   CalendarToolbarSchema,
   calendarSidebarSchema,
 } from "./calendar-option-schema";
-import type { CalendarSchemaConstants } from "./calendar-values";
 import { calendarViewsSchema } from "./calendar-view-schema";
 
 /**
@@ -26,7 +25,7 @@ import { calendarViewsSchema } from "./calendar-view-schema";
  *
  * @internal
  */
-export function buildCalendarSchema(constants: CalendarSchemaConstants) {
+export function buildCalendarSchema() {
   return z.strictObject({
     title: ui(
       blockTextSchema().optional().describe("Heading drawn in the toolbar."),
@@ -42,7 +41,7 @@ export function buildCalendarSchema(constants: CalendarSchemaConstants) {
       ),
       { label: "Data source", group: "data", widget: "json" },
     ),
-    views: ui(calendarViewsSchema(constants), {
+    views: ui(calendarViewsSchema(), {
       label: "Views",
       group: "appearance",
       widget: "json",
@@ -68,7 +67,7 @@ export function buildCalendarSchema(constants: CalendarSchemaConstants) {
       { label: "Categories", group: "data", widget: "json" },
     ),
     editing: ui(
-      calendarEditingSchema(constants)
+      calendarEditingSchema()
         .optional()
         .describe("How events are created and edited. Needs a save route."),
       { label: "Editing", group: "behavior", widget: "json" },
@@ -104,10 +103,7 @@ export function buildCalendarSchema(constants: CalendarSchemaConstants) {
     ),
     sidebar: ui(
       z
-        .union([
-          z.literal(false),
-          calendarSidebarSchema(constants.sidebarSections),
-        ])
+        .union([z.literal(false), calendarSidebarSchema()])
         .optional()
         .describe(
           "`false` hides the sidebar. Defaults to the mini calendar and the categories.",

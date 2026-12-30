@@ -1,11 +1,6 @@
 import { z } from "zod";
 import { ComponentBuilder } from "../component";
-import {
-  type BlockOptionsFor,
-  type BlockSample,
-  RegisterBlockType,
-  ui,
-} from "./block-registry";
+import { type BlockOptionsFor, RegisterBlockType, ui } from "./block-registry";
 import type { BaseComponentProps } from "./types";
 
 /** Where the toggle sits in its row. */
@@ -138,9 +133,11 @@ export const LiveToggleSchema = z.object({
   ),
 }) satisfies BlockOptionsFor<LiveToggleProps>;
 
-const LIVE_TOGGLE_SAMPLE_BODY: BlockSample = {
-  options: { showUpdatedAt: true, size: "md", align: "center" },
-};
+const LIVE_TOGGLE_SAMPLE_OPTIONS = {
+  showUpdatedAt: true,
+  size: "md",
+  align: "center",
+} as const;
 
 RegisterBlockType({
   type: "LiveToggle",
@@ -156,13 +153,13 @@ RegisterBlockType({
     madeOf: ["segmented", "button"],
   },
   sample: {
-    options: { ...LIVE_TOGGLE_SAMPLE_BODY.options, variant: "segmented" },
+    options: { ...LIVE_TOGGLE_SAMPLE_OPTIONS, variant: "segmented" },
     label: "Segmented",
     variants: [
       {
         id: "pill",
         label: "Pill",
-        options: { ...LIVE_TOGGLE_SAMPLE_BODY.options, variant: "pill" },
+        options: { ...LIVE_TOGGLE_SAMPLE_OPTIONS, variant: "pill" },
       },
     ],
   },

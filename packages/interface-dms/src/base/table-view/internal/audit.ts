@@ -157,11 +157,7 @@ export function auditedValuesOf(
 }
 
 function auditedTableOf(controller: AuditedController): AuditedTable {
-  const {
-    meta,
-    fields: _fields,
-    ...values
-  } = auditedValuesOf(controller.constructor);
+  const { meta, ...values } = auditedValuesOf(controller.constructor);
   return {
     ...values,
     idField: storedRowIdKey(controller),
@@ -251,8 +247,8 @@ async function readRow(
   return row ? auditedRowOf(row, audited.fieldKinds) : undefined;
 }
 
-function logFailure(what: string, error: Error | string): void {
-  Logging.Error(`[dms] the audit trail could not ${what}: ${String(error)}`);
+function logFailure(what: string, reason: string): void {
+  Logging.Error(`[dms] the audit trail could not ${what}: ${reason}`);
 }
 
 function recordInBackground(
@@ -263,10 +259,7 @@ function recordInBackground(
     const events = await build();
     if (events.length > 0) await RecordAuditEvents(events);
   })().catch((error: unknown) => {
-    logFailure(
-      `record a ${action}`,
-      error instanceof Error ? error : String(error),
-    );
+    logFailure(`record a ${action}`, String(error));
   });
 }
 
@@ -291,10 +284,7 @@ async function rowBefore(
   try {
     return await readRow(controller, audited, id, audited.idField);
   } catch (error) {
-    logFailure(
-      "read the row before a write",
-      error instanceof Error ? error : String(error),
-    );
+    logFailure("read the row before a write", String(error));
     return "unread";
   }
 }
@@ -336,10 +326,7 @@ export async function beginAuditedRowWrite(
   try {
     audited = auditedTableOf(controller);
   } catch (error) {
-    logFailure(
-      `prepare a ${action}`,
-      error instanceof Error ? error : String(error),
-    );
+    logFailure(`prepare a ${action}`, String(error));
     return NOT_AUDITED;
   }
   const before =
@@ -479,10 +466,7 @@ async function prepareRowsWrite(
     const snapshots = await snapshotsBefore(controller, audited, action, ids);
     return { ctx, audited, action, at, snapshots };
   } catch (error) {
-    logFailure(
-      `prepare a ${action}`,
-      error instanceof Error ? error : String(error),
-    );
+    logFailure(`prepare a ${action}`, String(error));
     return undefined;
   }
 }

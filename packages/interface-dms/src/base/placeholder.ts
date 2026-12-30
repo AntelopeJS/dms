@@ -53,8 +53,6 @@ export const PlaceholderSchema = z.object({
 }) satisfies BlockOptionsFor<PlaceholderOptions>;
 
 /**
- * Placeholder - Development Placeholder Component
- *
  * A visual placeholder component for demonstrations and examples.
  * Shows a bordered box with a pattern background and optional label.
  *

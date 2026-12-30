@@ -12,7 +12,7 @@ import type {
 } from "../form-types";
 import { isFieldGroup } from "../form-types";
 import { FORM_COMPONENT_NAME } from "./form-block-schema";
-import { serializeFormField } from "./form-schema";
+import { serializeFormField } from "../../component-options/internal/form-field";
 import { isString } from "../../utils/internal/type-check";
 
 /** @internal */
@@ -30,14 +30,6 @@ export function serializeFormEntry(
     };
   }
   return serializeFormField(item);
-}
-
-function withoutSections(
-  options: FormProps | undefined,
-): Omit<FormProps, "sections"> | undefined {
-  if (!options) return undefined;
-  const { sections: _sections, ...rest } = options;
-  return rest;
 }
 
 function serializeFormSections(
@@ -152,12 +144,13 @@ export function createForm(
   schema: ReturnType<typeof buildFormSchema>,
   serializedFields: FormFieldOrGroupSerialized[],
 ) {
+  const { sections, ...restOptions } = options ?? {};
   const builder = new ComponentBuilder<FormPropsSerialized>(FORM_COMPONENT_NAME)
     .options({
-      ...withoutSections(options),
+      ...restOptions,
       fields: serializedFields,
-      ...(options?.sections && {
-        sections: serializeFormSections(options.sections),
+      ...(sections && {
+        sections: serializeFormSections(sections),
       }),
       schema: formJsonSchema(schema),
     })

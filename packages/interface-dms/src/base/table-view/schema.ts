@@ -14,7 +14,6 @@ import type { ModalSize } from "../types/size";
 import {
   DEFAULT_ROW_ID_FIELD,
   type FormContainer,
-  MAX_TABLE_PAGE_SIZE,
   type QueryParamFilter,
   type RouteParamFilter,
   type TableViewQuickFilter,
@@ -26,6 +25,7 @@ import {
   displaySchema,
   expandableSchema,
   kanbanSchema,
+  pageSizeSchema,
 } from "./internal/display-schemas";
 import { groupedSchema } from "./internal/grouped-schema";
 import { inlineEditSchema } from "./internal/inline-edit-schema";
@@ -212,24 +212,7 @@ export const TableViewSchema = z.object({
       ),
     { label: "Quick filters", group: "features" },
   ),
-  pageSize: ui(
-    z
-      .number()
-      .int()
-      .min(1)
-      .max(MAX_TABLE_PAGE_SIZE)
-      .optional()
-      .describe(
-        "Rows shown per page until the user picks another number, from 1 to 50. Defaults to 10.",
-      ),
-    {
-      label: "Rows per page",
-      group: "appearance",
-      widget: "number",
-      min: 1,
-      max: MAX_TABLE_PAGE_SIZE,
-    },
-  ),
+  pageSize: pageSizeSchema,
   footer: ui(
     z
       .object({

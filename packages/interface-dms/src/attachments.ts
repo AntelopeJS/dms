@@ -61,9 +61,7 @@ export interface AttachmentSaveRequest {
  * It answers nothing: the wrapper returns the wrapped route's own answer.
  * A declared attachment field that nests more than 64 levels deep (the body is
  * level 1) is refused with a 400 `{ message: "$dms.refusals.body.too_deep", params: { maxDepth: 64 } }`
- * at every depth. The attachment save path checks it, and the guard decoder
- * counts depth iteratively before any schema parse. Measured on a table-view
- * `new`, arrays and objects answered 400 from 65 levels up to 100,000.
+ * at every depth.
  *
  * @internal
  */

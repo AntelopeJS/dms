@@ -99,8 +99,7 @@ export interface ComparedFigure {
    *
    * Absent when no share can be stated, which includes a preceding zero: growth
    * away from nothing is unbounded, so 0 to 100 carries no variation at all.
-   * Blocks show none in that case rather than a stand-in for one. Written down
-   * because consumers depend on it, not left to be discovered.
+   * Blocks show none in that case rather than a stand-in for one.
    */
   delta?: number;
 }

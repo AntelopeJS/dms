@@ -2,7 +2,7 @@ import { HTTPResult } from "@antelopejs/interface-api";
 import { z } from "zod";
 import { Action, ComponentBuilder } from "../component";
 import { limitBodyDepth } from "../utils/internal/body-depth";
-import type { BlockConflictMode, BlockSaveMode } from "./block-save";
+import type { BlockSaveOptions } from "./block-save";
 import { MATRIX_COMPONENT_NAME, MATRIX_ICON } from "./internal/matrix";
 import {
   BLOCK_EDIT_ACTION,
@@ -29,18 +29,21 @@ export interface MatrixColumn extends TableViewSourceColumn {
  * The options `Matrix` takes: the list options of a source table that a grid
  * over a module's own routes uses, and the options of its save.
  */
-export interface MatrixOptions extends Pick<
-  TableViewSourceOptions,
-  | "fetchUrl"
-  | "rowIdKey"
-  | "labelKey"
-  | "capabilities"
-  | "pageSize"
-  | "tabs"
-  | "defaultSort"
-  | "realtimeTopic"
-  | "rowActions"
-> {
+export interface MatrixOptions
+  extends
+    Pick<
+      TableViewSourceOptions,
+      | "fetchUrl"
+      | "rowIdKey"
+      | "labelKey"
+      | "capabilities"
+      | "pageSize"
+      | "tabs"
+      | "defaultSort"
+      | "realtimeTopic"
+      | "rowActions"
+    >,
+    BlockSaveOptions {
   /** The columns, keyed by row field, in their declared `order`. The `type` of a column is a DMS DataType. */
   columns: Record<string, MatrixColumn>;
   /**
@@ -49,28 +52,13 @@ export interface MatrixOptions extends Pick<
    * caller without the block's `edit` action is served no `saveUrl`.
    */
   saveUrl?: string;
-  /** When changes reach `saveUrl`: at once (`immediate`, the default) or when the user saves (`staged`). */
-  saveMode?: BlockSaveMode;
-  /** In `staged` mode, the user reviews the list of changes before they are saved. Defaults to `false`. */
-  review?: boolean;
-  /** Seconds the user can undo a saved change for. Defaults to 6. `0` offers no Undo. */
-  undoSeconds?: number;
-  /** `detect` makes each change carry the value it replaces, and `saveUrl` can answer a conflict. `overwrite` is the default. */
-  conflicts?: BlockConflictMode;
 }
 
 /** What a `Matrix` serves to the dashboard: a source table's options and its save options. */
-export interface MatrixOptionsSerialized extends TableViewOptionsSerialized {
+export interface MatrixOptionsSerialized
+  extends TableViewOptionsSerialized, BlockSaveOptions {
   /** The save route. Absent for a caller without the block's `edit` action. */
   saveUrl?: string;
-  /** When changes reach `saveUrl`. Absent when the block did not set it. */
-  saveMode?: BlockSaveMode;
-  /** In `staged` mode, whether the user reviews the changes before saving. */
-  review?: boolean;
-  /** Seconds the user can undo a saved change for. */
-  undoSeconds?: number;
-  /** How the block treats a value that moved since it was read. */
-  conflicts?: BlockConflictMode;
 }
 
 const MatrixSaveRequestSchema = z.preprocess(

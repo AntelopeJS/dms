@@ -9,10 +9,8 @@ import {
 import { MATRIX_COMPONENT_NAME, MATRIX_ICON } from "./internal/matrix";
 import { MATRIX_SAMPLE } from "./internal/matrix-sample";
 import type { MatrixOptions } from "./matrix";
-import {
-  DEFAULT_ROW_ID_FIELD,
-  MAX_TABLE_PAGE_SIZE,
-} from "./table-view/options";
+import { pageSizeSchema } from "./table-view/internal/display-schemas";
+import { DEFAULT_ROW_ID_FIELD } from "./table-view/options";
 
 /** The options `Matrix` accepts. */
 export const MatrixSchema = z.object({
@@ -67,24 +65,7 @@ export const MatrixSchema = z.object({
       ),
     { label: "List route handles", group: "data", widget: "json" },
   ),
-  pageSize: ui(
-    z
-      .number()
-      .int()
-      .min(1)
-      .max(MAX_TABLE_PAGE_SIZE)
-      .optional()
-      .describe(
-        "Rows shown per page until the user picks another number, from 1 to 50. Defaults to 10.",
-      ),
-    {
-      label: "Rows per page",
-      group: "appearance",
-      widget: "number",
-      min: 1,
-      max: MAX_TABLE_PAGE_SIZE,
-    },
-  ),
+  pageSize: pageSizeSchema,
   tabs: ui(
     opaqueOption<MatrixOptions["tabs"]>()
       .optional()

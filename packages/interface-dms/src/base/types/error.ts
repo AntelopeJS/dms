@@ -1,8 +1,5 @@
 import { isNull, isObject, isString } from "../../utils/internal/type-check";
 
-/**
- * Error with a message property
- */
 export interface ErrorWithMessage {
   message: string;
 }

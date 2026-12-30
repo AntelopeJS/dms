@@ -175,56 +175,11 @@ export interface CustomRowAction<T extends object = Record<string, unknown>> {
  * A custom row action as it reaches the client. One the caller lacks the
  * permission for is left out, so its `permission` is not carried.
  */
-export interface CustomRowActionSerialized {
-  /**
-   * Names the action for a custom card or display that places it itself: it
-   * finds it by this id among the row's actions (`actions.customFor(row)`).
-   */
-  id?: string;
-  /** `$`-prefixed: an i18n key. `{field}` braces are filled from the row. */
-  label: string;
-  /** Defaults to a lightning bolt, or to no icon with `showLabel`. */
-  icon?: string;
+export interface CustomRowActionSerialized extends Omit<
+  CustomRowAction,
+  "target" | "confirm" | "permission" | "permissionId"
+> {
   target: ActionTargetSerialized;
   /** Asked before the action runs, whatever its target. */
   confirm?: ActionConfirmSerialized;
-  /** The rows the action is offered on; every row without it. */
-  rule?: RowActionRule;
-  /**
-   * Why `rule` keeps the action off a row (`$`: i18n key, receiving the row's
-   * fields as parameters). With it a table row keeps the action, disabled,
-   * and shows this text; without it the row hides the action.
-   */
-  disabledReason?: string;
-  /**
-   * Whether the action is an icon on the row (`true`) or an entry of its ⋯
-   * menu (`false`). Unset, an action with a `download` target is an icon and
-   * every other action is in the menu.
-   */
-  isVisible?: boolean;
-  /**
-   * Makes this action the target of a row click, ahead of the built-in
-   * `edit`/`details` fallbacks. The first flagged action whose `rule` accepts
-   * the row wins.
-   */
-  isDefault?: boolean;
-  /**
-   * Color of the action: an inline button, or a menu entry. Defaults to
-   * `neutral`.
-   */
-  color?: ButtonColor;
-  /** Variant of an action drawn on the row (see `isVisible`). Defaults to `ghost`. */
-  variant?: ButtonVariant;
-  /** An action drawn on the row (see `isVisible`) shows its label next to its icon. */
-  showLabel?: boolean;
-  /**
-   * Offers the action on the selection bar, for the selected rows, or for every
-   * row the table's filters match with `{ allMatching: true }`.
-   */
-  bulk?: CustomRowActionBulk;
-  /**
-   * The drawer, modal or side panel the action opens is reflected in the URL.
-   * Off by default for a drawer or a modal; on by default for a side panel.
-   */
-  deepLink?: boolean;
 }

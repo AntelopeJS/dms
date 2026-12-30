@@ -1,13 +1,6 @@
 import { z } from "zod";
 import { narrowString } from "../block-registry";
-import type {
-  CALENDAR_BUILT_IN_FIELDS,
-  CALENDAR_SIDEBAR_SECTIONS,
-  CALENDAR_TIMELINE_SCALES,
-  CALENDAR_VALUE_FIELD_KINDS,
-  CALENDAR_VIEW_TYPES,
-  CalendarColor,
-} from "../calendar";
+import type { CalendarColor } from "../calendar-types";
 import { TONES } from "../types/tone";
 
 /**
@@ -59,18 +52,4 @@ export function isTimeZone(value: string): boolean {
   } catch {
     return false;
   }
-}
-
-/**
- * The arrays of `calendar.ts` the schema lists the values of. They are handed
- * in, not imported, since `calendar.ts` builds the schema while it loads.
- *
- * @internal
- */
-export interface CalendarSchemaConstants {
-  viewTypes: typeof CALENDAR_VIEW_TYPES;
-  timelineScales: typeof CALENDAR_TIMELINE_SCALES;
-  valueFieldKinds: typeof CALENDAR_VALUE_FIELD_KINDS;
-  builtInFields: typeof CALENDAR_BUILT_IN_FIELDS;
-  sidebarSections: typeof CALENDAR_SIDEBAR_SECTIONS;
 }

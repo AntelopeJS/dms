@@ -10,25 +10,10 @@ import {
 } from "./block-registry";
 import { placeholderSample } from "./internal/placeholder-samples";
 
-/**
- * Alignment options for stack layouts
- */
-export type StackAlignment = "start" | "center" | "end" | "stretch";
+export type StackAlignment = (typeof ALIGNMENTS)[number];
 
-/**
- * Distribution options for stack layouts
- */
-export type StackDistribution =
-  | "start"
-  | "center"
-  | "end"
-  | "space-between"
-  | "space-around"
-  | "space-evenly";
+export type StackDistribution = (typeof DISTRIBUTIONS)[number];
 
-/**
- * Options for HStack (Horizontal Stack) component
- */
 export interface HStackOptions {
   /**
    * Vertical alignment of children
@@ -63,9 +48,6 @@ export interface HStackOptions {
   grow?: number;
 }
 
-/**
- * Options for VStack (Vertical Stack) component
- */
 export interface VStackOptions {
   /**
    * Horizontal alignment of children
@@ -94,9 +76,6 @@ export interface VStackOptions {
   grow?: number;
 }
 
-/**
- * Options for Spacer component
- */
 export interface SpacerOptions {
   /**
    * Minimum size of the spacer (CSS unit)
@@ -224,7 +203,6 @@ export const SpacerSchema = z.object({
  * HStack - Horizontal Stack Layout
  *
  * Arranges child components in a horizontal row, similar to SwiftUI's HStack.
- * Supports alignment, distribution, and spacing configuration.
  *
  * @example
  * ```typescript
@@ -258,7 +236,6 @@ export function HStack(
  * VStack - Vertical Stack Layout
  *
  * Arranges child components in a vertical column, similar to SwiftUI's VStack.
- * Supports alignment, distribution, and spacing configuration.
  *
  * @example
  * ```typescript

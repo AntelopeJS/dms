@@ -6,7 +6,6 @@ import { USERS_TABLE_NAME, User } from "../tables/users.table";
  * Canonical form of an e-mail address as stored and looked up: accounts are
  * written lowercased, so a lookup must not depend on the caller's casing.
  *
- * @param email The e-mail as typed
  * @returns The trimmed, lowercased e-mail
  */
 export function normalizeEmail(email: string): string {
@@ -15,12 +14,7 @@ export function normalizeEmail(email: string): string {
 
 /** Reads and writes accounts. Every tenant shares them, so its model takes no tenant id. */
 export class UserModel extends BasicDataModel(User, USERS_TABLE_NAME) {
-  /**
-   * Get the user by their email, trimmed and lowercased before the lookup
-   *
-   * @param email The email of the user
-   * @returns The user or undefined if not found
-   */
+  /** Get the user by their email, trimmed and lowercased before the lookup. */
   getByEmail(email: string): Promise<User | undefined> {
     return this.table
       .getAll(normalizeEmail(email), "email")

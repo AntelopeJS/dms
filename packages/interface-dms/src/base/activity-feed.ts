@@ -11,7 +11,7 @@ import {
 import { toneEnum } from "./internal/display";
 import {
   blockTextSchema,
-  composedTextParamSchema,
+  ComposedTextParamSchema,
 } from "./internal/composed-text";
 import type { BaseComponentProps } from "./types";
 import type { BlockText, ComposedTextParam } from "./types/composed-text";
@@ -190,7 +190,7 @@ const ActivityFeedItemSchema = z.object({
     label: "Detail line",
     widget: "text",
   }),
-  params: ui(z.record(z.string(), composedTextParamSchema()).optional(), {
+  params: ui(z.record(z.string(), ComposedTextParamSchema).optional(), {
     label: "Text values",
     widget: "json",
   }),

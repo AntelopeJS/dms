@@ -2,7 +2,7 @@ import { z } from "zod";
 import { type BlockOptionsFor, RegisterBlockType, ui } from "./block-registry";
 import { FORM_COMPONENT_NAME } from "./internal/form-block-schema";
 import { RESOURCE_FORM_SAMPLE } from "./internal/resource-form-sample";
-import { SubmitMessageOptions } from "./form-block-schema";
+import { FormSchema, SubmitMessageOptions } from "./form-block-schema";
 import type { FormProps } from "./form-types";
 
 /** Which of a resource's forms: creating a row, editing one, or reading one. */
@@ -94,19 +94,7 @@ export const ResourceFormSchema = z.object({
     },
   ),
   ...SubmitMessageOptions,
-  fieldsOrientation: ui(
-    z
-      .enum(["horizontal", "vertical"])
-      .optional()
-      .describe(
-        "Puts each label beside its field (`horizontal`, the default) or above it (`vertical`).",
-      ),
-    {
-      label: "Field orientation",
-      group: "layout",
-      widget: "segmented",
-    },
-  ),
+  fieldsOrientation: FormSchema.shape.fieldsOrientation,
   redirectOnSuccess: ui(
     z
       .string()
@@ -125,19 +113,7 @@ export const ResourceFormSchema = z.object({
       ),
     { label: "Row id from", group: "advanced", placeholder: QUERY_ROW_ID },
   ),
-  submitDefaults: ui(
-    z
-      .record(z.string(), z.unknown())
-      .optional()
-      .describe(
-        "Values sent with the form even when it has no field for them. The value of a field wins over the one given here.",
-      ),
-    {
-      label: "Payload defaults",
-      group: "advanced",
-      widget: "json",
-    },
-  ),
+  submitDefaults: FormSchema.shape.submitDefaults,
 }) satisfies BlockOptionsFor<ResourceFormBlockOptions>;
 
 RegisterBlockType({

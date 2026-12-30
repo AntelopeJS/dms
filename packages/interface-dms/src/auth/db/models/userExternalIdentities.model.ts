@@ -26,13 +26,7 @@ export class UserExternalIdentityModel extends BasicDataModel(
   UserExternalIdentity,
   USER_EXTERNAL_IDENTITIES_TABLE_NAME,
 ) {
-  /**
-   * Resolve the identity a provider account is bound to.
-   *
-   * @param provider Provider identifier
-   * @param providerAccountId Account identifier on the provider side
-   * @returns The bound identity, or undefined when the account is unknown
-   */
+  /** Resolve the identity a provider account is bound to. */
   async getByProviderAccount(
     provider: string,
     providerAccountId: string,

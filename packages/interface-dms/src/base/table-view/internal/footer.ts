@@ -144,7 +144,6 @@ export function serializeEmptyStates(
 }
 
 const SUMMARY_PATH = "summary";
-const SUMMARY_METHOD = "get";
 const controllersWarnedForSummaries = new WeakSet<ControllerClass>();
 
 /**
@@ -162,7 +161,7 @@ export function warnIfSummaryLacksRoute<T extends object>(
 ): void {
   if (!footer?.summary?.length) return;
   if (controllersWarnedForSummaries.has(controller)) return;
-  if (servesRoute(endpoints, SUMMARY_PATH, SUMMARY_METHOD)) return;
+  if (servesRoute(endpoints, SUMMARY_PATH)) return;
   controllersWarnedForSummaries.add(controller);
   Logging.Warn(
     `[DMS] TableView on "${controller.name}" (${location}) declares footer summaries but its controller mounts no GET ${location}/${SUMMARY_PATH} route: they will not show. Mount \`summary: TableViewRoutes.Summary\` on the controller.`,

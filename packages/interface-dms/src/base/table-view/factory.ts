@@ -38,10 +38,7 @@ import { tableViewCreated } from "./internal/factory-lifecycle-created";
 import { filterTableViewOptions } from "./internal/factory-lifecycle-filter";
 import { tableViewEmbeddedBlocks } from "./internal/embedded-blocks";
 import { declareEmbeddedBlocks } from "../../page/internal/embedded-blocks";
-import {
-  prepareTableViewSerialization,
-  serializeTableView,
-} from "./internal/factory-lifecycle-options";
+import { serializeTableView } from "./internal/factory-lifecycle-options";
 
 /**
  * What a controller's mounted routes let its table view serve: the export
@@ -141,23 +138,12 @@ export function TableView<T extends ControllerClass>(
   const isWriting = access === "write";
   const forms = buildTableViewForms(controller, options, access);
 
-  const prepared = prepareTableViewSerialization(options, {
-    controller,
-    meta,
-    config,
-    forms,
-    serializedExpandable,
-    isExportEnabled,
-    isImportEnabled,
-  });
-
   const isPageMode = options.formContainer?.type === "page";
   const builder = new ComponentBuilder<TableViewOptionsSerialized>(
     TABLE_VIEW_COMPONENT_NAME,
   );
   builder.transformOptions(StampUploadFieldTokens);
-  for (const { id, permission, permissionId } of prepared.declarations
-    .declaredCustomButtons ?? []) {
+  for (const { id, permission, permissionId } of options.customButtons ?? []) {
     if (id) builder.button(id, { permission, permissionId });
   }
   declareTabNavBadges(builder, options.tabs, controller);
@@ -172,7 +158,15 @@ export function TableView<T extends ControllerClass>(
 
   recordTableView(controller, meta, builder, access, options);
 
-  const served = serializeTableView(prepared);
+  const served = serializeTableView(options, {
+    controller,
+    meta,
+    config,
+    forms,
+    serializedExpandable,
+    isExportEnabled,
+    isImportEnabled,
+  });
   builder
     .options(served.options)
     .meta({

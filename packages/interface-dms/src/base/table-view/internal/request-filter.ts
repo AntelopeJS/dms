@@ -1,4 +1,4 @@
-import { applyButtonAvailability } from "../../internal/button-availability";
+import { applyButtonAvailability } from "../../../component-options/internal/button-availability";
 import type { ComponentFilterContext } from "../../../component";
 import type {
   ActionTarget,
@@ -8,12 +8,12 @@ import type {
   ActionConfirm,
   ActionConfirmSerialized,
 } from "../../../component-options/confirm-dialog";
-import { confirmBlock } from "../../internal/confirm-dialog";
+import { confirmBlock } from "../../../component-options/internal/confirm-dialog";
 import {
   serveConfirmBlock,
   serveTargetBlock,
 } from "../../../page/internal/embedded-blocks";
-import { targetBlock } from "../../types/internal/action-target";
+import { targetBlock } from "../../../component-options/internal/action-target";
 import { holdsPermissionGate } from "../../../internal/permission-gate";
 import type { PermissionGate } from "../../../permission-gate";
 import { HasPermission } from "../../../permissions";

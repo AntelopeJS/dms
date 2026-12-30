@@ -38,22 +38,19 @@ import type {
 import type { BlockText } from "./types/composed-text";
 import type { Tone } from "./types/tone";
 import type { BaseComponentProps } from "./types";
-import {
-  CALENDAR_BUILT_IN_FIELDS,
-  CALENDAR_TIMELINE_SCALES,
-  CALENDAR_VALUE_FIELD_KINDS,
-  CALENDAR_VIEW_TYPES,
-  type CalendarCategory,
-  type CalendarField,
-  type CalendarFieldOption,
-  type CalendarPropose,
-  type CalendarResource,
-  type CalendarResourceGroup,
-  type CalendarSlot,
-  type CalendarView,
-  type CalendarViewType,
+import type {
+  CalendarCategory,
+  CalendarField,
+  CalendarFieldOption,
+  CalendarPropose,
+  CalendarResource,
+  CalendarResourceGroup,
+  CalendarSidebarSection,
+  CalendarSlot,
+  CalendarView,
+  CalendarViewType,
 } from "./calendar-types";
-import { targetBlock } from "./types/internal/action-target";
+import { targetBlock } from "../component-options/internal/action-target";
 
 export * from "./calendar-types";
 
@@ -209,21 +206,6 @@ export interface CalendarToolbar {
   /** Prints the period shown on an A4 landscape sheet. Without it, printing the page keeps the page's own sheet. */
   print?: boolean;
 }
-
-/**
- * The sections of the sidebar. `resources` lists the resources by group, and
- * is experimental. A click on one hides or shows its column or row, and in a
- * view with `resourcesAtOnce` it picks the resources shown.
- */
-export const CALENDAR_SIDEBAR_SECTIONS = [
-  "miniCalendar",
-  "categories",
-  "resources",
-  "upcoming",
-] as const;
-
-/** A section of the sidebar. See {@link CALENDAR_SIDEBAR_SECTIONS}. */
-export type CalendarSidebarSection = (typeof CALENDAR_SIDEBAR_SECTIONS)[number];
 
 /** A column beside the views, on the left or on the right. */
 export interface CalendarSidebar {
@@ -476,13 +458,7 @@ export function Calendar(options?: CalendarProps): CalendarBuilder {
 }
 
 /** The options `Calendar` accepts. A key it does not know is refused. */
-export const CalendarSchema = buildCalendarSchema({
-  viewTypes: CALENDAR_VIEW_TYPES,
-  timelineScales: CALENDAR_TIMELINE_SCALES,
-  valueFieldKinds: CALENDAR_VALUE_FIELD_KINDS,
-  builtInFields: CALENDAR_BUILT_IN_FIELDS,
-  sidebarSections: CALENDAR_SIDEBAR_SECTIONS,
-});
+export const CalendarSchema = buildCalendarSchema();
 
 RegisterBlockType({
   type: "Calendar",

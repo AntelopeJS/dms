@@ -58,8 +58,6 @@ function assertIdentityOwnedBy(
  * It checks neither the e-mail nor who owns the provider account, so the caller
  * proves both first.
  *
- * @param userId Owning user
- * @param identity Provider account to bind
  * @returns Whether the binding was created by this call, as opposed to an
  *          existing one being refreshed
  * @throws HTTPResult 409 (`error.oauth.identity_already_linked`) when the
@@ -107,7 +105,6 @@ export async function linkExternalIdentity(
 /**
  * List the external login identities bound to a user.
  *
- * @param userId Owning user
  * @returns Bound identities, empty when the user only signs in with a password
  */
 export function getExternalIdentities(

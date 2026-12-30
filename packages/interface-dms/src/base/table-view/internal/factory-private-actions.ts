@@ -1,6 +1,6 @@
 /** @internal @packageDocumentation */
-import { serializeActionTarget } from "../../types/internal/action-target";
-import { serializeActionConfirm } from "../../internal/confirm-dialog";
+import { serializeActionTarget } from "../../../component-options/internal/action-target";
+import { serializeActionConfirm } from "../../../component-options/internal/confirm-dialog";
 import type {
   AddRowActionConfig,
   BulkRowActionConfig,
