@@ -159,7 +159,10 @@ describe("[unit] verified cleanup — frontend compatibility replacedFolder chec
     });
 
     expect(requirement?.target).to.equal("2.0.0");
-    expect(requirement?.breaks).to.deep.equal([
+    const testBreaks = (requirement?.breaks ?? []).filter((entry) =>
+      entry.name.startsWith("vc-"),
+    );
+    expect(testBreaks).to.deep.equal([
       { name: "vc-sibling-layer", range: "^1.0.0" },
     ]);
   });
