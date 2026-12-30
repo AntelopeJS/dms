@@ -10,9 +10,7 @@ import {
 } from "@antelopejs/interface-database-decorators";
 
 /**
- * The fields a model declares `hiddenFromAi`. None when it has no model, or
- * when the deployment's copy of the decorators predates the option, which the
- * peer range still accepts and which stores no `hiddenFromAi`.
+ * The fields a model declares `hiddenFromAi`, or none when it has no model.
  *
  * @internal
  */
@@ -20,9 +18,7 @@ export function hiddenFieldsOf(
   tableClass: Constructible | undefined,
 ): ReadonlySet<string> {
   if (!tableClass) return new Set();
-  const metadata: Partial<Pick<DatumStaticMetadata, "hiddenFromAi">> =
-    getMetadata(tableClass, DatumStaticMetadata);
-  return metadata.hiddenFromAi ?? new Set();
+  return getMetadata(tableClass, DatumStaticMetadata).hiddenFromAi;
 }
 
 function readsHiddenOwnField(

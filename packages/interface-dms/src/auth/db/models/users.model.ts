@@ -44,12 +44,6 @@ export class UserModel extends BasicDataModel(User, USERS_TABLE_NAME) {
    * every platform owner.
    */
   async countOwnersExcluding(excludedIds: string[]): Promise<number> {
-    if (excludedIds.length === 0) {
-      return this.table
-        .filter((user) => user.key("owner").eq(true))
-        .count()
-        .run();
-    }
     return this.table
       .filter((user) =>
         user

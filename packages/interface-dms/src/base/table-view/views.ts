@@ -15,9 +15,6 @@ export interface TableViewLinkTarget {
   tab?: string;
 }
 
-const withLeadingSlash = (path: string): string =>
-  path.startsWith("/") ? path : `/${path}`;
-
 /**
  * The dashboard path of a page opening one of its table views on a view or a
  * tab (`/workspaces?content.view=past-due`), for a StatGroup item, a KPI card
@@ -45,6 +42,5 @@ export function tableViewLink(
     query.set(`${tableId}.${TABLE_VIEW_TAB_QUERY_KEY}`, target.tab);
   }
   const search = query.toString();
-  const path = withLeadingSlash(pageInfo.fullSlug);
-  return search ? `${path}?${search}` : path;
+  return search ? `${pageInfo.fullSlug}?${search}` : pageInfo.fullSlug;
 }

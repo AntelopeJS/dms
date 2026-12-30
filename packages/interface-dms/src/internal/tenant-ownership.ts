@@ -61,12 +61,11 @@ export async function applyAdmittedTenantOwnership(
   const memberModel = GetModel(TenantMemberModel, tenantId);
   let isNewMember = !(await memberModel.getByUser(userId));
   const write = () => upsertTenantMembership(userId, tenantId, patch);
-  if (isNewMember && !patch.deliveryId) {
-    const payload = {
-      tenantId,
-      userId,
-      isTenantOwner: patch.isTenantOwner,
-    };
+  const payload =
+    isNewMember && !patch.deliveryId
+      ? { tenantId, userId, isTenantOwner: patch.isTenantOwner }
+      : undefined;
+  if (payload) {
     await inMemberAddTurn(
       tenantId,
       async () => {
@@ -91,12 +90,7 @@ export async function applyAdmittedTenantOwnership(
   if (!patch.deliveryId) {
     await mirrorPlatformOwner(userModel, userId, tenantId, patch.isTenantOwner);
   }
-  if (isNewMember && !patch.deliveryId) {
-    const payload = {
-      tenantId,
-      userId,
-      isTenantOwner: patch.isTenantOwner,
-    };
+  if (isNewMember && payload) {
     await ExecuteHooks(Hook.MEMBER_ADDED, payload);
   }
 }

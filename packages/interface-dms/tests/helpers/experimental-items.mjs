@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import ts from "typescript";
-import { sourceFiles } from "./docs-api-markers.mjs";
+import { declaredNames, sourceFiles } from "./docs-api-markers.mjs";
 
 const TAG = "experimental";
 
@@ -31,26 +31,6 @@ function memberName(member) {
     (ts.isIdentifier(name) || ts.isStringLiteral(name))
     ? name.text
     : undefined;
-}
-
-/**
- * @param {ts.Statement} statement
- * @returns {string[]} The names a top-level statement declares.
- */
-function declaredNames(statement) {
-  if (ts.isVariableStatement(statement)) {
-    return statement.declarationList.declarations.flatMap((declaration) =>
-      ts.isIdentifier(declaration.name) ? [declaration.name.text] : [],
-    );
-  }
-  return (ts.isInterfaceDeclaration(statement) ||
-    ts.isTypeAliasDeclaration(statement) ||
-    ts.isClassDeclaration(statement) ||
-    ts.isFunctionDeclaration(statement) ||
-    ts.isEnumDeclaration(statement)) &&
-    statement.name
-    ? [statement.name.text]
-    : [];
 }
 
 /**

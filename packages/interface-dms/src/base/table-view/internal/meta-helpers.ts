@@ -1,4 +1,3 @@
-import assert from "node:assert";
 import { ControllerMeta } from "@antelopejs/interface-api";
 import { GetMetadata } from "@antelopejs/interface-core";
 import type { MakeMethodAndPropertyDecorator } from "@antelopejs/interface-core/decorators";
@@ -131,13 +130,9 @@ export function decorateColumn(
   meta.setColumn(columnKey, options);
 
   if (options.validate !== false) {
-    if (!options.type.getValidation) {
-      assert.fail("Type has no getValidation method");
-    }
-
     const dataMeta = GetMetadata(decoratedClass(target), DataAPIMeta);
-    const localizedFields = getModifiedFields(
-      dataMeta.tableClass.prototype,
+    const localizedFields = modifiedFieldsOf(
+      dataMeta.tableClass,
       LocalizationModifier,
     );
     const isLocalized = localizedFields.includes(key);

@@ -21,11 +21,23 @@ await test("docs-api: reads the marker on an export and the data types a decorat
     /** @docsApi */
     export const ChartLine = build();
     /** @docsApi */
+    export interface WidgetOptions { title: string }
+    /** @docsApi */
+    export type WidgetKind = "a" | "b";
+    /** @docsApi */
+    export enum WidgetState { Open = "open" }
+    /** @docsApi */
     function local() {}
     @RegisterDataType("email")
     export class EmailType {}
   `);
-  assert.deepEqual(marked, ["Banner", "ChartLine"]);
+  assert.deepEqual(marked, [
+    "Banner",
+    "ChartLine",
+    "WidgetOptions",
+    "WidgetKind",
+    "WidgetState",
+  ]);
   assert.deepEqual(dataTypes, ["EmailType"]);
 });
 

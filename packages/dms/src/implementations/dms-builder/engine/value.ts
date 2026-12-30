@@ -1,6 +1,7 @@
 import type {
   ConfigObject,
   ConfigValue,
+  ExprValue,
   ImportRef,
 } from "@antelopejs/interface-dms-builder";
 import { blockDescriptor, buildCatalog } from "./catalog";
@@ -45,10 +46,6 @@ export interface ImportCollector {
   imports: ImportRef[];
 }
 
-type ExprSentinel = {
-  $expr: string;
-};
-
 type DataTypeSentinel = ConfigObject & { $dataType: string };
 
 type BlockSentinel = {
@@ -72,7 +69,7 @@ export function createImportCollector(
   };
 }
 
-function isExprSentinel(value: ConfigObject): value is ExprSentinel {
+function isExprSentinel(value: ConfigObject): value is ExprValue {
   return (
     "$expr" in value &&
     typeof value.$expr === "string" &&

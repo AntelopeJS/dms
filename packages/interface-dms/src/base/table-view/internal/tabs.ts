@@ -42,9 +42,6 @@ export function serializeTableViewTabs(
   );
 }
 
-const withLeadingSlash = (path: string): string =>
-  path.startsWith("/") ? path : `/${path}`;
-
 /**
  * The tabs served to one request: a tab is kept only for a caller its gate
  * admits — its `permission` (relative to the table view) or `permissionId`,
@@ -79,7 +76,7 @@ export async function resolveTableViewTabs(
       }
       kept.push({
         ...tab,
-        to: withLeadingSlash(page.fullSlug),
+        to: page.fullSlug,
         toPage: page.fullId,
       });
       continue;

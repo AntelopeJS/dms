@@ -299,25 +299,21 @@ export function serializeType(
   if (instance) {
     const id = getDataTypeId(instance);
     if (id) {
-      const compareModes = instance.compareModes
-        .map((modeClass) => dataCompareModesMetadata.get(modeClass)?.id)
-        .filter((modeId): modeId is string => Boolean(modeId));
+      const compareModes: string[] = [];
+      const filteredInputComponents: DataTypeSerialized["filterComponents"] = {
+        ...instance.filterComponents(),
+      };
+
+      for (const modeClass of instance.compareModes) {
+        const metadata = dataCompareModesMetadata.get(modeClass);
+        if (!metadata) continue;
+        if (metadata.id) compareModes.push(metadata.id);
+        if (metadata.noInput) filteredInputComponents[metadata.id] = "noInput";
+      }
 
       const defaultCompareMode = instance.defaultCompareMode
         ? dataCompareModesMetadata.get(instance.defaultCompareMode)?.id
         : undefined;
-
-      const inputComponents = instance.filterComponents();
-      const filteredInputComponents: DataTypeSerialized["filterComponents"] = {
-        ...inputComponents,
-      };
-
-      instance.compareModes.forEach((modeClass) => {
-        const metadata = dataCompareModesMetadata.get(modeClass);
-        if (metadata?.noInput) {
-          filteredInputComponents[metadata.id] = "noInput";
-        }
-      });
 
       return {
         id,

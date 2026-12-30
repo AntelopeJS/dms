@@ -1,6 +1,5 @@
 import type { TableViewRowActionOptions } from "../table-view";
 import type { RowActionConfig, RowActionRule } from "../types/row-action";
-import { isObject } from "../../utils/internal/type-check";
 
 type ArchiveModeAction =
   | "edit"
@@ -41,7 +40,7 @@ export function applyArchiveModeDefaultRules<T extends object>(
   for (const [actionKey, defaultRule] of rules) {
     const userConfig = rowActions?.[actionKey];
 
-    if (userConfig === undefined) {
+    if (userConfig === undefined || userConfig === true) {
       result[actionKey] = {
         isEnabled: true,
         rule: defaultRule,
@@ -49,29 +48,16 @@ export function applyArchiveModeDefaultRules<T extends object>(
       continue;
     }
 
-    if (
-      userConfig === false ||
-      (isObject(userConfig) && userConfig.isEnabled === false)
-    ) {
+    if (userConfig === false || userConfig.isEnabled === false) {
       continue;
     }
 
-    if (userConfig === true) {
-      result[actionKey] = {
-        isEnabled: true,
-        rule: defaultRule,
-      } satisfies RowActionConfig<T>;
-      continue;
-    }
-
-    if (isObject(userConfig)) {
-      result[actionKey] = {
-        ...userConfig,
-        rule: userConfig.rule
-          ? { and: [defaultRule, userConfig.rule] }
-          : defaultRule,
-      } satisfies RowActionConfig<T>;
-    }
+    result[actionKey] = {
+      ...userConfig,
+      rule: userConfig.rule
+        ? { and: [defaultRule, userConfig.rule] }
+        : defaultRule,
+    } satisfies RowActionConfig<T>;
   }
 
   return result;
