@@ -74,10 +74,6 @@ watch(
   (disabled) => unref(editor)?.setEditable(!disabled, false),
 );
 
-onBeforeUnmount(() => {
-  unref(editor)?.destroy();
-});
-
 watch(
   modelValue,
   (newValue) => {
@@ -94,11 +90,7 @@ watch(
   { flush: "sync" },
 );
 
-const characterCount = computed(
-  () =>
-    editor.value?.storage.characterCount?.characters() ||
-    editor.value?.getText().length,
-);
+const characterCount = computed(() => editor.value?.getText().length);
 
 const chain = (): ChainedCommands | undefined => editor.value?.chain().focus();
 

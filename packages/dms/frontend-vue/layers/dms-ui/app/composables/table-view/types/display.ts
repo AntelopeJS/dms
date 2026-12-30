@@ -8,11 +8,8 @@ import type { Data } from "../../../build/components/table/TableRoot.vue";
 
 /** The built-in grid display id. */
 export const TABLE_DISPLAY_ID = "table";
-/** The built-in kanban display id. */
 export const KANBAN_DISPLAY_ID = "kanban";
-/** The built-in cards display id. */
 export const CARDS_DISPLAY_ID = "cards";
-/** The built-in grouped display id. */
 export const GROUPED_DISPLAY_ID = "grouped";
 
 /**

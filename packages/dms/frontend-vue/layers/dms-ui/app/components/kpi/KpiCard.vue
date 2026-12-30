@@ -70,7 +70,6 @@ const props = withDefaults(defineProps<Props>(), {
   variant: "default",
   showDelta: true,
   showPreviousValue: true,
-  showSparkline: false,
   valueFormat: "compact",
   sparklineAccent: "auto",
 });
@@ -90,7 +89,6 @@ const { state: watchState } = useWatch(
   props.watchActions || [],
   props.componentId,
 );
-const watchKey = computed(() => JSON.stringify(watchState.value));
 
 const staticData = computed<KpiCardResponse | null>(() => {
   if (props.staticValue === undefined) return null;
@@ -109,7 +107,7 @@ const { data, isLoading, error, refresh } = useChartFetch<KpiCardResponse>({
   periodScope: props.periodScope,
   realtimeTopic: props.realtimeTopic,
   staticData: () => staticData.value,
-  watchSource: () => watchKey.value,
+  watchSource: () => JSON.stringify(watchState.value),
 });
 
 const comparison = usePeriodComparisonDisplay(props.periodScope);
@@ -190,9 +188,6 @@ const hasFootnoteLine = computed(
     (!comparison.isOff.value &&
       !!(props.compareLabel || comparison.label.value)),
 );
-const holdsFootnoteLine = computed(
-  () => !footnote.value && hasFootnoteLine.value,
-);
 
 const resolvedSparklineAccent = computed(() =>
   resolveSparklineAccent(
@@ -203,7 +198,6 @@ const resolvedSparklineAccent = computed(() =>
 );
 
 const resolvedIcon = computed(() => props.icon || DEFAULT_FALLBACK_ICON);
-const isStat = computed(() => props.variant === "stat");
 const toneCardClass = computed(() =>
   props.tone ? DMS_TONE_CARD[props.tone] : undefined,
 );
@@ -214,7 +208,7 @@ const toneIconClass = computed(() =>
 
 <template>
   <DmsStatCell
-    v-if="isStat"
+    v-if="props.variant === 'stat'"
     v-bind="blockAttributes"
     :eyebrow="processI18n(title)"
     :icon="resolvedIcon"
@@ -370,7 +364,7 @@ const toneIconClass = computed(() =>
         (showTrendLine ||
           previousText ||
           footnote ||
-          holdsFootnoteLine ||
+          hasFootnoteLine ||
           hasSparkline)
       "
       class="mt-auto flex items-end gap-2"
@@ -400,7 +394,7 @@ const toneIconClass = computed(() =>
           {{ footnote }}
         </p>
         <span
-          v-else-if="holdsFootnoteLine"
+          v-else-if="hasFootnoteLine"
           class="block h-4"
           aria-hidden="true"
         />

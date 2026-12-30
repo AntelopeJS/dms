@@ -24,9 +24,6 @@ const textareaProps = computed(() => {
   const { showCount: _showCount, ...rest } = forwarded.value;
   return rest;
 });
-const countText = computed(() =>
-  characterCountText(props.modelValue, props.maxLength),
-);
 </script>
 
 <template>
@@ -40,7 +37,7 @@ const countText = computed(() =>
       class="text-dimmed justify-self-end text-xs tabular-nums"
       data-character-count
     >
-      {{ countText }}
+      {{ characterCountText(props.modelValue, props.maxLength) }}
     </span>
   </div>
   <UTextarea v-else v-bind="textareaProps">

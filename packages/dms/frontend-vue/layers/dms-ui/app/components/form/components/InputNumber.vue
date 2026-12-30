@@ -120,8 +120,7 @@ const fieldBounds = computed(() => ({
 
 const minorUnitProps = computed(() => ({
   modelValue: optionalNumber(props.modelValue, inFieldUnit),
-  min: fieldBounds.value.min,
-  max: fieldBounds.value.max,
+  ...fieldBounds.value,
   step: inFieldUnit(props.step ?? DEFAULT_MINOR_STEP),
   formatOptions: {
     ...props.formatOptions,

@@ -1,10 +1,10 @@
+import { ownValue } from "../../../../dms-core/app/utils/own-value";
 import { isString } from "../../../../dms-core/app/utils/type-check";
 import {
   MONO_FONT_FALLBACK,
   probeCssColor,
   resetChartProbes,
 } from "../../build/composables/chart/chartProbe";
-import type { ChartSeries } from "./types";
 const DEFAULT_COLOR_NAME = "primary";
 const SAFE_FALLBACK = "var(--ui-primary)";
 const MUTED_FALLBACK = "var(--ui-text-muted)";
@@ -30,12 +30,7 @@ const DEFAULT_PALETTE = [
   "--dms-chart-5",
 ];
 
-type CssVariableName = Parameters<typeof readCssVariable>[0];
-
-const COLOR_NAME_TO_VAR: Record<
-  NonNullable<ChartSeries["color"]>,
-  CssVariableName
-> = {
+const COLOR_NAME_TO_VAR = {
   primary: "--ui-primary",
   secondary: "--ui-secondary",
   success: "--ui-success",
@@ -44,7 +39,7 @@ const COLOR_NAME_TO_VAR: Record<
   error: "--ui-error",
   neutral: "--ui-text-toned",
   accent: "--ui-primary",
-};
+} as const;
 
 function isHexLike(value: string): boolean {
   return HEX_PREFIXES.some((prefix) => value.startsWith(prefix));
@@ -73,19 +68,13 @@ export function clearChartColorCache(): void {
   resetChartProbes();
 }
 
-function readCssVariable(name: string, fallback: string): string {
-  return probeCssColor(name, fallback);
-}
-
 function colorVariable(value: string): string | undefined {
   if (CSS_VARIABLE.test(value)) return value;
   const variable = CSS_VARIABLE_FUNCTION.exec(value);
   if (variable) return variable[1];
   const token = SHADE_TOKEN.exec(value);
   if (!token) {
-    return Object.hasOwn(COLOR_NAME_TO_VAR, value)
-      ? COLOR_NAME_TO_VAR[value]
-      : undefined;
+    return ownValue(COLOR_NAME_TO_VAR, value);
   }
   const scale = token[1] === "accent" ? "primary" : token[1];
   return `--ui-color-${scale}-${token[2]}`;
@@ -97,7 +86,7 @@ export function resolveChartColor(value: string | undefined): string {
   if (isHexLike(colorName)) return toCommaSeparatedRgb(colorName);
   const variable = colorVariable(colorName);
   if (!variable) return colorName;
-  return readCssVariable(variable, SAFE_FALLBACK);
+  return probeCssColor(variable, SAFE_FALLBACK);
 }
 
 /** Resolve a supplied color list or the unchanged default semantic palette. */
@@ -112,36 +101,36 @@ export function resolveChartColors(
 }
 
 export function readThemeMuted(): string {
-  return readCssVariable("--ui-text-muted", MUTED_FALLBACK);
+  return probeCssColor("--ui-text-muted", MUTED_FALLBACK);
 }
 
 export function readThemeHighlighted(): string {
-  return readCssVariable("--ui-text-highlighted", HIGHLIGHT_FALLBACK);
+  return probeCssColor("--ui-text-highlighted", HIGHLIGHT_FALLBACK);
 }
 
 /** Horizontal grid lines (v2 --chart-grid). */
 export function readThemeBorder(): string {
-  return readCssVariable("--dms-chart-grid", GRID_FALLBACK);
+  return probeCssColor("--dms-chart-grid", GRID_FALLBACK);
 }
 
 /** Axis labels and quiet chart text. */
 export function readThemeDimmed(): string {
-  return readCssVariable("--ui-text-dimmed", MUTED_FALLBACK);
+  return probeCssColor("--ui-text-dimmed", MUTED_FALLBACK);
 }
 
 /** Crosshair and other hairlines one notch above the grid. */
 export function readThemeBorderAccented(): string {
-  return readCssVariable("--ui-border-accented", GRID_FALLBACK);
+  return probeCssColor("--ui-border-accented", GRID_FALLBACK);
 }
 
 /** Card surface, used to ring markers and separate stacked segments. */
 export function readThemeSurface(): string {
-  return readCssVariable("--ui-bg", SURFACE_FALLBACK);
+  return probeCssColor("--ui-bg", SURFACE_FALLBACK);
 }
 
 /** Band behind radial tracks and empty donut rings. */
 export function readThemeTrack(): string {
-  return readCssVariable("--dms-bg-muted", GRID_FALLBACK);
+  return probeCssColor("--dms-bg-muted", GRID_FALLBACK);
 }
 
 function readFontStack(variable: string): string {

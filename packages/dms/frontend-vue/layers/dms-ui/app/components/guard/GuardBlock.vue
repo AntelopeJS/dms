@@ -23,13 +23,7 @@ interface GuardProps extends DefaultComponentProps {
 }
 
 const props = withDefaults(defineProps<GuardProps>(), {
-  fetchUrl: undefined,
-  fetchUrlMethod: undefined,
-  periodScope: undefined,
-  realtimeTopic: undefined,
   when: "empty",
-  field: undefined,
-  fallback: undefined,
 });
 
 const { t } = useI18n();

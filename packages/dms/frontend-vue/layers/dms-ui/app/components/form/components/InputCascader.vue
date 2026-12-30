@@ -38,8 +38,6 @@ interface CascaderProps {
 }
 
 const props = withDefaults(defineProps<CascaderProps>(), {
-  keyMapping: () => ({}),
-  modelValue: null,
   deselectable: true,
 });
 
@@ -120,7 +118,6 @@ const roots = computed(() =>
 );
 const selectionRules = computed(() => ({
   leafOnly: props.leafOnly,
-  maxDepth: props.maxDepth,
 }));
 
 const selectedSet = computed(() => new Set(selectedValues.value));

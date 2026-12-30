@@ -10,8 +10,7 @@ import {
 } from "../../utils/cascader";
 import { MAX_RELATION_BADGES } from "../../build/composables/data-types/relationBadges";
 import { useSharedRelationRows } from "../../build/composables/data-types/relationRows";
-
-const DEFAULT_VALUE_KEY = "_id";
+import { DEFAULT_RELATION_VALUE_KEY } from "../../build/composables/data-types/relationValue";
 
 interface CascaderPathProps {
   /** One picked value, or the list a multiple cascader holds. */
@@ -37,7 +36,7 @@ const { readRelationRows } = useSharedRelationRows();
 
 const keyMapping = computed(() =>
   resolveCascaderKeyMapping({
-    value: DEFAULT_VALUE_KEY,
+    value: DEFAULT_RELATION_VALUE_KEY,
     ...props.keyMapping,
   }),
 );

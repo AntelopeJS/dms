@@ -1,11 +1,8 @@
 <script setup lang="ts" generic="T extends Data">
 import { get } from "@nuxt/ui/runtime/utils/index.js";
 import type { ComponentChild, ComponentInfo } from "#dms-core/app/types/page";
-import {
-  isBoolean,
-  isObject,
-  isString,
-} from "../../../../dms-core/app/utils/type-check";
+import { isBoolean, isString } from "../../../../dms-core/app/utils/type-check";
+import { isRecord } from "../../build/utils/recordGuards";
 import type { Data } from "../../build/components/table/TableRoot.vue";
 import type {
   TableViewCardConfig,
@@ -21,9 +18,6 @@ interface KanbanDisplayOptions {
   draggable?: boolean;
   columnMaxHeight?: string;
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  isObject(value) && value !== null && !Array.isArray(value);
 
 const isComponentInfo = (value: unknown): value is ComponentInfo =>
   isRecord(value) &&
@@ -64,8 +58,6 @@ const groupByField = bridge?.groupByField ?? fallbackGroupBy;
 const rowId = (item: T): string =>
   String(get(item, props.context.rowIdKey) ?? "");
 
-const onCardClick = (item: T) => props.context.actions.open(item);
-
 const onCardDelete = (item: T) => {
   const id = rowId(item);
 
@@ -95,7 +87,7 @@ defineExpose({ refresh: () => kanbanBoardRef.value?.refresh() });
     :page-id="context.pageId"
     :edit-action="bridge?.editAction"
     :delete-action="bridge?.deleteAction"
-    @card-click="(item: T) => onCardClick(item)"
+    @card-click="(item: T) => context.actions.open(item)"
     @card-delete="(item: T) => onCardDelete(item)"
     @moved="bridge?.onCardMoved?.()"
     @rows-shown="(items: T[]) => context.setShownRows?.(items)"

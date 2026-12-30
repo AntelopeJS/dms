@@ -308,21 +308,18 @@ export function usePeriodSelectorComparison(
   { props, period, draft, t, locale }: PeriodSelectorPresentationContext,
   comparisonSetup: ReturnType<typeof resolveComparisonControl>,
 ) {
-  function comparisonLabel(comparison: PeriodComparison): string {
+  function comparisonLabel(
+    comparison: PeriodComparison,
+    namespace: "comparisons" | "compare_options" = "comparisons",
+  ): string {
     return (
       props.comparisonLabels?.[comparison] ??
-      t(`dms.period.comparisons.${comparison}`, comparison)
-    );
-  }
-  function compareOptionLabel(comparison: PeriodComparison): string {
-    return (
-      props.comparisonLabels?.[comparison] ??
-      t(`dms.period.compare_options.${comparison}`, comparison)
+      t(`dms.period.${namespace}.${comparison}`, comparison)
     );
   }
   const compareSelectItems = computed(() =>
     period.comparisons.value.map((comparison) => ({
-      label: compareOptionLabel(comparison),
+      label: comparisonLabel(comparison, "compare_options"),
       value: comparison,
     })),
   );

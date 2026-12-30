@@ -24,7 +24,7 @@ import {
 } from "../../build/composables/unsaved-changes/formValue";
 import { createFormFields } from "../../build/composables/form/formState";
 import {
-  cloneFormValue,
+  cloneRecordValues,
   collectSubmitData,
   computeResetState,
   processBeforeStateMappers,
@@ -307,14 +307,7 @@ function createSavedForm(context: ReturnType<typeof createFormNotices>) {
     if (Object.keys(record).length === 0) return refreshSavedRecord();
     initialValues.value = {
       ...initialValues.value,
-      ...definedValues(
-        Object.fromEntries(
-          Object.entries(record).map(([key, value]) => [
-            key,
-            cloneFormValue(value),
-          ]),
-        ),
-      ),
+      ...cloneRecordValues(record),
     };
     await applyStoredRecord(
       processBeforeStateMappers(record, props.fields ?? [], getDataType),
@@ -519,50 +512,28 @@ export const useForm = (props: FormProps, options: UseFormOptions = {}) => {
       createSavedForm(createFormNotices(createFormFields(props), options)),
     ),
   );
-  const {
-    loading,
-    state,
-    initialValues,
-    isSameFieldValue,
-    validationSchema,
-    onSubmit,
-    submitChanges,
-    reportSubmitError,
-    reset,
-    fetchData,
-    fetchRecord,
-    fields,
-    allFields,
-    disabledFields,
-    hiddenFields,
-    requiredFields,
-    submitSucceeded,
-    resolvedFetchUrl,
-    createsRecord,
-    effectiveSubmitDefaults,
-  } = context;
 
   return {
-    loading,
-    state,
-    initialValues,
-    isSameFieldValue,
-    validationSchema,
-    onSubmit,
-    submitChanges,
-    reportSubmitError,
-    reset,
-    fetchData,
-    fetchRecord,
-    fields,
-    allFields,
-    disabledFields,
-    hiddenFields,
-    requiredFields,
+    loading: context.loading,
+    state: context.state,
+    initialValues: context.initialValues,
+    isSameFieldValue: context.isSameFieldValue,
+    validationSchema: context.validationSchema,
+    onSubmit: context.onSubmit,
+    submitChanges: context.submitChanges,
+    reportSubmitError: context.reportSubmitError,
+    reset: context.reset,
+    fetchData: context.fetchData,
+    fetchRecord: context.fetchRecord,
+    fields: context.fields,
+    allFields: context.allFields,
+    disabledFields: context.disabledFields,
+    hiddenFields: context.hiddenFields,
+    requiredFields: context.requiredFields,
     isFieldGroup,
-    submitSucceeded,
-    resolvedFetchUrl,
-    createsRecord,
-    effectiveSubmitDefaults,
+    submitSucceeded: context.submitSucceeded,
+    resolvedFetchUrl: context.resolvedFetchUrl,
+    createsRecord: context.createsRecord,
+    effectiveSubmitDefaults: context.effectiveSubmitDefaults,
   };
 };

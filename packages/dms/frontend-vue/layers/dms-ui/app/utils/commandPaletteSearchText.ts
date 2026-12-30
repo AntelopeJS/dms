@@ -3,7 +3,6 @@ import type {
   CommandPaletteItem,
   DashboardSearchProps,
 } from "@nuxt/ui";
-import { isObject, isString } from "#dms-core/app/utils/type-check";
 
 /**
  * Item field the palette search indexes but never renders. Sources set it to
@@ -38,35 +37,19 @@ function isSearchTextMatch(match: CommandPaletteSearchMatch): boolean {
   return match.key === COMMAND_PALETTE_SEARCH_TEXT_KEY;
 }
 
-function isSearchMatch(value: unknown): value is CommandPaletteSearchMatch {
-  return (
-    value !== null &&
-    isObject(value) &&
-    (value.key === undefined || isString(value.key))
-  );
-}
-
-/** The matches the palette's search left on an item, each one a search match. */
-function searchMatchesOf(
-  item: CommandPaletteItem,
-): CommandPaletteSearchMatch[] | undefined {
-  const matches: unknown = item.matches;
-  if (!Array.isArray(matches)) return undefined;
-  const checked: unknown[] = matches;
-  return checked.every(isSearchMatch) ? checked : undefined;
-}
-
 function withoutSearchTextMatches(
   item: CommandPaletteItem,
 ): CommandPaletteItem {
-  const matches = searchMatchesOf(item);
-  if (!matches?.some(isSearchTextMatch)) {
+  if (!Array.isArray(item.matches)) return item;
+  if (!item.matches.some(isSearchTextMatch)) {
     return item;
   }
 
   return {
     ...item,
-    matches: matches.filter((match) => !isSearchTextMatch(match)),
+    matches: item.matches.filter(
+      (match: CommandPaletteSearchMatch) => !isSearchTextMatch(match),
+    ),
   };
 }
 

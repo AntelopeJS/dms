@@ -32,10 +32,8 @@ interface EyebrowSlots {
 
 const props = withDefaults(defineProps<EyebrowProps>(), {
   as: "p",
-  label: undefined,
   tone: "dimmed",
   size: "sm",
-  truncate: false,
 });
 defineSlots<EyebrowSlots>();
 

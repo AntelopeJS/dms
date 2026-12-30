@@ -58,7 +58,6 @@ const TWO_MONTHS_QUERY = "(min-width: 768px)";
 
 const props = withDefaults(defineProps<Props>(), {
   align: "right",
-  size: undefined,
   showRangeLabel: true,
   rangeLabel: "absolute",
   variant: "default",

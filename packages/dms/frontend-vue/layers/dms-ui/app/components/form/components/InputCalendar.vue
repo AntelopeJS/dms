@@ -149,17 +149,6 @@ const convertedProps = computed(() => {
 const minValue = computed(() => props.minValue ?? toBoundDate(props.minDate));
 const maxValue = computed(() => props.maxValue ?? toBoundDate(props.maxDate));
 
-type EmitEvent = string;
-
-const wrappedEmits = (
-  event: EmitEvent,
-  value: Parameters<typeof forwardEmit>[1],
-) => {
-  forwardEmit(event, value);
-
-  if (event === "update:modelValue") emitFormChange();
-};
-
 function forwardModelValue(value: Parameters<typeof isObject>[0]): void {
   if (value === null || value === undefined || isString(value)) {
     emits("update:modelValue", value);
@@ -182,11 +171,12 @@ function forwardModelValue(value: Parameters<typeof isObject>[0]): void {
 }
 
 function forwardEmit(
-  event: EmitEvent,
+  event: string,
   value: Parameters<typeof isObject>[0],
 ): void {
   if (event === "update:modelValue") {
     forwardModelValue(value);
+    emitFormChange();
     return;
   }
   const day = toCalendarDay(value);
@@ -197,7 +187,7 @@ function forwardEmit(
   }
 }
 
-const forwarded = useForwardPropsEmits(convertedProps, wrappedEmits);
+const forwarded = useForwardPropsEmits(convertedProps, forwardEmit);
 </script>
 
 <template>

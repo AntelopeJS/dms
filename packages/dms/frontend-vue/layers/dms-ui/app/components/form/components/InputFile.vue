@@ -14,6 +14,7 @@ import {
   type FileMetadata,
   useFileMetadata,
 } from "../../../build/composables/files/useFileMetadata";
+import { formatFileSize } from "./imageItems";
 
 export type FileConstraints = FileFieldConstraints;
 
@@ -21,7 +22,7 @@ interface UploadingFile {
   id: string;
   file: File;
   progress: number;
-  error?: string;
+  error?: boolean;
 }
 
 interface FileProps {
@@ -41,7 +42,7 @@ const emit = defineEmits<{
 
 const { $authFetch } = useAuthFetch();
 const { t } = useI18n();
-const { presentError, resolveError } = useApiErrorPresenter();
+const { presentError } = useApiErrorPresenter();
 
 const { emitFormChange, color, highlight, ariaAttrs } = useFormField();
 
@@ -57,25 +58,14 @@ const dropZoneAria = computed(() =>
 
 const { uploadWithProgress } = useUploadWithProgress();
 
+const toKeys = (val: string | string[] | null | undefined): string[] =>
+  !val ? [] : isString(val) ? [val] : val;
+
 const selectedFiles = ref<File | File[] | null>(null);
 const uploadingFiles = ref<UploadingFile[]>([]);
-const uploadedKeys = ref<string[]>([]);
+const uploadedKeys = ref<string[]>(toKeys(props.modelValue));
 
 const files = useFileMetadata(props.storage);
-
-const initializeFromModelValue = (
-  val: string | string[] | null | undefined,
-) => {
-  if (!val) {
-    uploadedKeys.value = [];
-  } else if (isString(val)) {
-    uploadedKeys.value = val ? [val] : [];
-  } else {
-    uploadedKeys.value = val;
-  }
-};
-
-initializeFromModelValue(props.modelValue);
 
 const openFile = async (resourceKey: string) => {
   await files.resolve(resourceKey, true);
@@ -86,7 +76,7 @@ const openFile = async (resourceKey: string) => {
 watch(
   () => props.modelValue,
   (val) => {
-    const newKeys = !val ? [] : isString(val) ? [val] : val;
+    const newKeys = toKeys(val);
     if (newKeys.join(",") !== uploadedKeys.value.join(",")) {
       uploadedKeys.value = newKeys;
     }
@@ -163,9 +153,7 @@ const processFile = async (file: File) => {
   } catch (error) {
     const uploadingFile = uploadingFiles.value.find((u) => u.id === uploadId);
     if (uploadingFile) {
-      uploadingFile.error = resolveError(error, {
-        fallbackKey: "dms.form.image.upload_failed",
-      })?.message;
+      uploadingFile.error = true;
     }
     presentError(error, { fallbackKey: "dms.form.image.upload_failed" });
   } finally {
@@ -211,14 +199,12 @@ const removeUploadedFile = (key: string) => {
   emitValue();
 };
 
-const isUnavailable = (key: string): boolean => files.isUnavailable(key);
-
 /**
  * What a stored file shows: its metadata, or, once it cannot be read, its
  * last known name (the key otherwise) without a link.
  */
 const getMetadata = (key: string): FileMetadata | undefined => {
-  if (!isUnavailable(key)) return files.metadata(key);
+  if (!files.isUnavailable(key)) return files.metadata(key);
   const known = files.lastRead(key);
   return {
     resourceKey: key,
@@ -227,25 +213,6 @@ const getMetadata = (key: string): FileMetadata | undefined => {
     mimetype: known?.mimetype ?? "application/octet-stream",
     url: "",
   };
-};
-
-const isImage = (mimetype: string): boolean => {
-  return mimetype.startsWith("image/");
-};
-
-const BYTES_PER_UNIT = 1024;
-
-const formatFileSize = (bytes: number): string => {
-  const units = ["B", "KB", "MB", "GB"];
-  let size = bytes;
-  let unitIndex = 0;
-
-  while (size >= BYTES_PER_UNIT && unitIndex < units.length - 1) {
-    size /= BYTES_PER_UNIT;
-    unitIndex++;
-  }
-
-  return `${size.toFixed(1)} ${units[unitIndex]}`;
 };
 
 const acceptString = computed(() =>
@@ -337,13 +304,16 @@ const setFieldLoading = inject(FORM_FIELD_LOADING_KEY, null);
       >
         <template v-if="getMetadata(key)">
           <img
-            v-if="isImage(getMetadata(key)!.mimetype) && getMetadata(key)!.url"
+            v-if="
+              getMetadata(key)!.mimetype.startsWith('image/') &&
+              getMetadata(key)!.url
+            "
             :src="getMetadata(key)!.url"
             :alt="getMetadata(key)!.filename"
             class="h-8 w-8 rounded object-cover"
           />
           <UIcon
-            v-else-if="isUnavailable(key)"
+            v-else-if="files.isUnavailable(key)"
             name="i-lucide-alert-circle"
             class="text-error h-4 w-4"
           />
@@ -360,7 +330,7 @@ const setFieldLoading = inject(FORM_FIELD_LOADING_KEY, null);
           >
             {{ getMetadata(key)!.filename }}
           </ULink>
-          <span v-if="isUnavailable(key)" class="text-error text-xs">
+          <span v-if="files.isUnavailable(key)" class="text-error text-xs">
             {{ $t("dms.form.file.file_unavailable") }}
           </span>
           <span v-else class="text-muted text-xs">

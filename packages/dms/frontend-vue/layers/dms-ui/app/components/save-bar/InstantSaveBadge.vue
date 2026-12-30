@@ -40,10 +40,6 @@ const ui = computed(() => theme({ state: props.state }));
 </script>
 
 <template>
-  <!--
-    v2 .cs-instant: the one header pill of every instant-save page (no save
-    bar). Rendered through usePageHeaderActions, identical everywhere.
-  -->
   <span
     :class="ui.base()"
     v-bind="atomMarker({ badge: 'default' })"

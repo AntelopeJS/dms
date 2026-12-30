@@ -37,7 +37,6 @@ interface BannerSlots {
 const props = withDefaults(defineProps<BannerProps>(), {
   tone: "warning",
   size: "md",
-  dismissible: false,
 });
 
 const emit = defineEmits<BannerEmits>();

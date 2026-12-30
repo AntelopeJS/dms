@@ -42,7 +42,6 @@ const LOOKS: Record<Exclude<SaveStatusState, "idle">, SaveStatusLook> = {
 </script>
 
 <template>
-  <!-- v2 .st-saved / .cs-saving: a mono stamp next to an instant-save control. -->
   <span
     v-if="props.state !== 'idle'"
     class="font-label inline-flex items-center gap-1.5 text-xs font-medium"

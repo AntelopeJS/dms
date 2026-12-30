@@ -43,9 +43,6 @@ const inputProps = computed(() => {
   return rest;
 });
 const isCompact = computed(() => isCompactTextInput(props));
-const countText = computed(() =>
-  characterCountText(props.modelValue, props.maxLength),
-);
 
 function fieldUi(): InputProps["ui"] {
   if (!props.showCount || !slots.trailing) return props.ui;
@@ -69,7 +66,7 @@ function fieldUi(): InputProps["ui"] {
     <template v-if="props.showCount" #trailing="slotProps">
       <slot name="trailing" v-bind="slotProps" />
       <span class="text-dimmed text-xs tabular-nums" data-character-count>
-        {{ countText }}
+        {{ characterCountText(props.modelValue, props.maxLength) }}
       </span>
     </template>
   </UInput>

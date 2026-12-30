@@ -49,12 +49,7 @@ interface SaveBarProps {
 }
 
 const props = withDefaults(defineProps<SaveBarProps>(), {
-  saving: false,
   changes: () => [],
-  form: undefined,
-  saveLabel: undefined,
-  discardLabel: undefined,
-  cancellable: false,
   variant: "floating",
   kind: "record",
   resettable: true,

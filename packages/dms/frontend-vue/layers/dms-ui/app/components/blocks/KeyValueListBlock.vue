@@ -51,7 +51,6 @@ interface KeyValueListBlockProps extends DefaultComponentProps {
 
 const props = withDefaults(defineProps<KeyValueListBlockProps>(), {
   items: () => [],
-  dense: false,
   columns: 1,
   card: true,
   fetchOnServer: true,

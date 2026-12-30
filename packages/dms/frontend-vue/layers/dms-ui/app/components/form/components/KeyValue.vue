@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import type { ComponentInfo } from "#dms-core/app/types/page";
-import type { ComponentOptionsData } from "#dms-core/app/types/component";
 import { useControlError } from "../../../composables/form/useControlError";
 import {
+  type KeyValueColumnOptions,
   type KeyValueRow,
   keyValueColumns,
   keyValueProblem,
@@ -10,14 +9,9 @@ import {
   keyValueObject,
 } from "../../../build/composables/form/keyValueRows";
 
-interface KeyValueColumn {
-  type?: string;
-  component: ComponentInfo<ComponentOptionsData>;
-}
-
 interface KeyValueProps {
   id?: string;
-  value: KeyValueColumn;
+  value: KeyValueColumnOptions["value"];
   toggleable?: boolean;
   addLabel?: string;
   keyLabel?: string;

@@ -32,8 +32,6 @@ const props = withDefaults(defineProps<Props>(), {
   as: "div",
   padded: true,
   variant: "default",
-  interactive: false,
-  selected: false,
 });
 
 const slots = defineSlots<Slots>();

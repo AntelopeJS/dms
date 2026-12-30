@@ -33,12 +33,7 @@ interface SectionHeaderSlots {
 }
 
 const props = withDefaults(defineProps<SectionHeaderProps>(), {
-  title: undefined,
-  count: undefined,
-  description: undefined,
   size: "section",
-  as: undefined,
-  danger: false,
 });
 const slots = defineSlots<SectionHeaderSlots>();
 

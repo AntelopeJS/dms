@@ -8,20 +8,19 @@ type LocaleData = typeof import("apexcharts/dist/locales/en.json");
 type LocaleModule = LocaleData & { default?: LocaleData };
 type LocaleLoader = () => Promise<LocaleModule>;
 
-const APEX_LOCALE_LOADERS: Record<
-  ReturnType<typeof resolveLocaleKey>,
-  LocaleLoader
-> = {
+type LocaleKey = "en" | "fr";
+
+const APEX_LOCALE_LOADERS: Record<LocaleKey, LocaleLoader> = {
   en: () => import("apexcharts/dist/locales/en.json"),
   fr: () => import("apexcharts/dist/locales/fr.json"),
 };
 
-const APEX_LOCALE_FALLBACK = "en";
-const loadedLocales = new Set<string>();
+const APEX_LOCALE_FALLBACK: LocaleKey = "en";
+const loadedLocales = new Set<LocaleKey>();
 
-function resolveLocaleKey(locale: string): string {
+function resolveLocaleKey(locale: string): LocaleKey {
   const short = locale.split("-")[0]?.toLowerCase();
-  if (short && APEX_LOCALE_LOADERS[short]) return short;
+  if (short === "en" || short === "fr") return short;
   return APEX_LOCALE_FALLBACK;
 }
 
@@ -34,9 +33,7 @@ export async function ensureApexLocale(locale: string): Promise<void> {
 
   if (!loadedLocales.has(key)) {
     try {
-      const load = APEX_LOCALE_LOADERS[key];
-      if (!load) throw new Error(`No ApexCharts locale loader for "${key}"`);
-      const mod = await load();
+      const mod = await APEX_LOCALE_LOADERS[key]();
       const locales = apexGlobal.Apex.chart.locales || [];
       const localeData = mod.default ?? mod;
       apexGlobal.Apex.chart.locales = [...locales, localeData];

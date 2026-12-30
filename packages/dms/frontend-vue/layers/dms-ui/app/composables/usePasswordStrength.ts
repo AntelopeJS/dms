@@ -52,14 +52,7 @@ const SCORE_THRESHOLDS = {
   warning: 4,
 } as const;
 
-type StrengthColor =
-  | "error"
-  | "primary"
-  | "secondary"
-  | "success"
-  | "info"
-  | "warning"
-  | "neutral";
+type StrengthColor = "error" | "warning" | "success";
 
 const PASSWORD_REQUIRED = { message: "$dms.field_errors.required" };
 const PASSWORD_NOT_COMPLIANT = { message: "$dms.field_errors.password_rules" };

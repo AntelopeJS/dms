@@ -27,10 +27,7 @@ export interface ChartClickPayload {
   label?: string;
 }
 
-export interface ClickPointValue {
-  value: number | null;
-  values?: number[];
-}
+export type ClickPointValue = Pick<ChartClickPayload, "value" | "values">;
 
 /**
  * Projects a series point onto the click payload's value fields: scalars

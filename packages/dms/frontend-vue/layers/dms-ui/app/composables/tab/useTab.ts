@@ -1,4 +1,3 @@
-import { isString as isStringType } from "../../../../dms-core/app/utils/type-check";
 /**
  * The index of the tab a URL names: its slot (`?tab=tester`), or its index
  * (`?tab=2`) as written before tabs were named. `null` when it names none.
@@ -8,7 +7,7 @@ function tabIndexOf(
   slots: readonly string[],
   tabCount: number,
 ): number | null {
-  if (!isStringType(value) || value === "") return null;
+  if (!isString(value) || value === "") return null;
   const bySlot = slots.indexOf(value);
   if (bySlot >= 0) return bySlot;
   const index = Number(value);
@@ -100,7 +99,6 @@ export function useTab(
   };
 
   watch(activeTab, async (newTab, oldTab) => {
-    if (newTab === oldTab) return;
     if (props.componentId) {
       sendComponentEvent(TabEvents.TAB_CHANGE, props.componentId, {
         previousTab: Number.parseInt(oldTab, 10),

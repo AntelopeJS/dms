@@ -1,3 +1,4 @@
+import { escapeChartText as escapeHtml } from "../../composables/chart/escapeChartText";
 import {
   type CustomerFileData,
   FILE_DATA_ID,
@@ -13,16 +14,6 @@ export interface CustomerFileViewer {
   /** The product's icon, as a data URL. */
   icon: string;
 }
-
-const ENTITIES: ReadonlyMap<string, string> = new Map([
-  ["&", "&amp;"],
-  ["<", "&lt;"],
-  [">", "&gt;"],
-  ['"', "&quot;"],
-]);
-
-const escapeHtml = (text: string) =>
-  text.replaceAll(/[&<>"]/g, (char) => ENTITIES.get(char) ?? char);
 
 /** `data` as JSON no text of which can close the script element that holds it. */
 const inlineJson = (data: CustomerFileData) =>

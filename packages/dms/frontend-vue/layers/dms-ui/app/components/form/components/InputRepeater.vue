@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { nextTick } from "vue";
 import { ownValue } from "#dms-core/app/utils/own-value";
-import type { ComponentInfo } from "#dms-core/app/types/page";
-import type { ComponentOptionsData } from "#dms-core/app/types/component";
 import { EYEBROW_CLASS } from "../../../build/utils/eyebrow";
 import {
   formBusInjectionKey,
@@ -18,13 +16,10 @@ import type { DataTypeFormatter } from "#dms-core/app/composables/data-types/use
 import type { FormFieldValue } from "../../../composables/form/types/value";
 import { FORM_FIELD_SAVED_KEY } from "../../../composables/form/types/field-saved";
 import { cloneFormValue } from "../../../build/composables/form/useFormModel";
+import type { RepeaterTableColumn } from "../../../build/composables/form/repeaterTable";
 
 /** A field of the rows: one column. */
-interface RepeaterColumn {
-  id: string;
-  label?: string;
-  type?: string;
-  component: ComponentInfo<ComponentOptionsData>;
+interface RepeaterColumn extends RepeaterTableColumn {
   required?: boolean;
   /** The cell's value in a row added or created to reach `min`. */
   defaultValue?: FormFieldValue;
@@ -71,13 +66,9 @@ watch(
 );
 
 const canAdd = computed(
-  () =>
-    !props.disabled &&
-    (props.max === undefined || rows.value.length < props.max),
+  () => props.max === undefined || rows.value.length < props.max,
 );
-const canRemove = computed(
-  () => !props.disabled && rows.value.length > (props.min ?? 0),
-);
+const canRemove = computed(() => rows.value.length > (props.min ?? 0));
 
 const FLUID_COLUMN = "minmax(0,1fr)";
 type ColumnWidths = Record<NonNullable<RepeaterColumn["type"]>, string>;
@@ -291,8 +282,7 @@ const hasHeaders = computed(() => props.columns.some((column) => column.label));
         color="neutral"
         variant="ghost"
         class="text-dimmed hover:text-default grid h-8 cursor-grab place-items-center rounded-md p-0 hover:bg-transparent"
-        :draggable="!props.disabled"
-        :disabled="props.disabled"
+        draggable="true"
         :aria-label="t('dms.form.repeater.move', { row: index + 1 })"
         @dragstart="draggedIndex = index"
         @dragend="draggedIndex = null"
@@ -320,7 +310,6 @@ const hasHeaders = computed(() => props.columns.some((column) => column.label));
               :model-value="row[column.id]"
               size="sm"
               class="w-full min-w-0"
-              :disabled="props.disabled"
               :aria-label="column.label"
               :aria-invalid="isCellInvalid(index, column.id) || undefined"
               :color="isCellInvalid(index, column.id) ? 'error' : undefined"

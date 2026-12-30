@@ -80,9 +80,6 @@ const forwardedProps = computed(() => {
       maximumFractionDigits: FRACTION_DIGITS_KEPT_AS_TYPED,
       ...props.formatOptions,
     },
-
-    stepSnapping: props.stepSnapping ?? false,
-
     class: "w-full",
   };
 });

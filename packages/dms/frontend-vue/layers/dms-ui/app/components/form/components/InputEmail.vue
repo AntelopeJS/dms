@@ -10,7 +10,7 @@ const forwarded = useForwardPropsEmits(props, emits);
 </script>
 
 <template>
-  <UInput v-bind="forwarded" type="email" leading leading-icon="i-ph-envelope">
+  <UInput v-bind="forwarded" type="email" leading-icon="i-ph-envelope">
     <template v-for="(_, name) in slots" #[name]="slotProps" :key="name">
       <slot :name="name" v-bind="slotProps" />
     </template>

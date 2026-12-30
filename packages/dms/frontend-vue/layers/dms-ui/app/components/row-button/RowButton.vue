@@ -19,7 +19,6 @@ interface RowButtonSlots {
 
 const props = withDefaults(defineProps<RowButtonProps>(), {
   type: "button",
-  disabled: false,
   class: undefined,
 });
 defineSlots<RowButtonSlots>();
@@ -31,9 +30,8 @@ const theme = tv({
 });
 
 const rowButton = atomTheme("rowButton", theme);
-const ui = computed(() => rowButton());
 const rootClass = computed(() =>
-  ui.value.root({ class: normalizeClass(props.class) }),
+  rowButton().root({ class: normalizeClass(props.class) }),
 );
 </script>
 

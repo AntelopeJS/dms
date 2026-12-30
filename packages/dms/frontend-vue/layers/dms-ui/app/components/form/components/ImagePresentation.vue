@@ -1,6 +1,12 @@
 <script setup lang="ts">
-import { failureLabelKey, itemMeta } from "./imageItems";
+import { createReusableTemplate } from "@vueuse/core";
+import { failureLabelKey, type GalleryItem, itemMeta } from "./imageItems";
 import type { ImagePresentationState } from "./imagePresentation";
+
+const [DefineStatusOverlay, ReuseStatusOverlay] = createReusableTemplate<{
+  item: GalleryItem;
+  showDeleteWithRetry?: boolean;
+}>();
 
 const props = defineProps<{
   state: ImagePresentationState;
@@ -45,6 +51,54 @@ const {
 
 <template>
   <div class="@container" @paste="onPaste">
+    <DefineStatusOverlay v-slot="{ item, showDeleteWithRetry }">
+      <div
+        v-if="item.status === 'uploading'"
+        class="bg-media-overlay/40 text-on-media-overlay absolute inset-0 z-40 flex flex-col items-center justify-center gap-2 backdrop-blur-(--dms-blur-veil)"
+      >
+        <span class="text-sm font-semibold tabular-nums">
+          {{ item.progress }}%
+        </span>
+        <span
+          class="bg-on-media-overlay/30 rounded-pill h-1 w-3/4 overflow-hidden"
+        >
+          <span
+            class="bg-on-media-overlay rounded-pill block h-full transition-[width] duration-200"
+            :style="{ width: `${item.progress}%` }"
+          />
+        </span>
+      </div>
+      <div
+        v-else-if="failureLabelKey(item)"
+        class="bg-error/15 absolute inset-0 z-40 flex flex-col items-center justify-center gap-2 p-2 text-center backdrop-blur-(--dms-blur-veil)"
+      >
+        <span
+          class="bg-error text-2xs text-inverted rounded-md px-2 py-0.5 font-semibold"
+        >
+          {{ item.errorMessage ?? t(failureLabelKey(item)!) }}
+        </span>
+        <UButton
+          v-if="item.file"
+          icon="i-lucide-rotate-cw"
+          :label="t('dms.form.image.retry')"
+          size="xs"
+          color="error"
+          variant="outline"
+          class="bg-default"
+          @click.stop="retryUpload(item.id)"
+        />
+        <UButton
+          v-if="showDeleteWithRetry || !item.file"
+          icon="i-lucide-trash-2"
+          :label="t('dms.form.image.delete')"
+          size="xs"
+          color="error"
+          variant="outline"
+          class="bg-default"
+          @click.stop="removeItem(item.id)"
+        />
+      </div>
+    </DefineStatusOverlay>
     <div v-if="multiple" class="flex flex-col gap-3">
       <div
         class="grid grid-cols-[repeat(auto-fill,minmax(min(8.25rem,calc(50%-0.375rem)),1fr))] gap-3"
@@ -132,51 +186,7 @@ const {
               />
             </UTooltip>
           </div>
-          <div
-            v-if="item.status === 'uploading'"
-            class="bg-media-overlay/40 text-on-media-overlay absolute inset-0 z-40 flex flex-col items-center justify-center gap-2 backdrop-blur-(--dms-blur-veil)"
-          >
-            <span class="text-sm font-semibold tabular-nums">
-              {{ item.progress }}%
-            </span>
-            <span
-              class="bg-on-media-overlay/30 rounded-pill h-1 w-3/4 overflow-hidden"
-            >
-              <span
-                class="bg-on-media-overlay rounded-pill block h-full transition-[width] duration-200"
-                :style="{ width: `${item.progress}%` }"
-              />
-            </span>
-          </div>
-          <div
-            v-else-if="failureLabelKey(item)"
-            class="bg-error/15 absolute inset-0 z-40 flex flex-col items-center justify-center gap-2 p-2 text-center backdrop-blur-(--dms-blur-veil)"
-          >
-            <span
-              class="bg-error text-2xs text-inverted rounded-md px-2 py-0.5 font-semibold"
-            >
-              {{ item.errorMessage ?? t(failureLabelKey(item)!) }}
-            </span>
-            <UButton
-              v-if="item.file"
-              icon="i-lucide-rotate-cw"
-              :label="t('dms.form.image.retry')"
-              size="xs"
-              color="error"
-              variant="outline"
-              class="bg-default"
-              @click.stop="retryUpload(item.id)"
-            />
-            <UButton
-              icon="i-lucide-trash-2"
-              :label="t('dms.form.image.delete')"
-              size="xs"
-              color="error"
-              variant="outline"
-              class="bg-default"
-              @click.stop="removeItem(item.id)"
-            />
-          </div>
+          <ReuseStatusOverlay :item="item" :show-delete-with-retry="true" />
         </div>
         <UButton
           v-if="!isFull && !disabled"
@@ -297,52 +307,7 @@ const {
               />
             </UTooltip>
           </div>
-          <div
-            v-if="singleItem.status === 'uploading'"
-            class="bg-media-overlay/40 text-on-media-overlay absolute inset-0 z-40 flex flex-col items-center justify-center gap-2 backdrop-blur-(--dms-blur-veil)"
-          >
-            <span class="text-sm font-semibold tabular-nums">
-              {{ singleItem.progress }}%
-            </span>
-            <span
-              class="bg-on-media-overlay/30 rounded-pill h-1 w-3/4 overflow-hidden"
-            >
-              <span
-                class="bg-on-media-overlay rounded-pill block h-full transition-[width] duration-200"
-                :style="{ width: `${singleItem.progress}%` }"
-              />
-            </span>
-          </div>
-          <div
-            v-else-if="failureLabelKey(singleItem)"
-            class="bg-error/15 absolute inset-0 z-40 flex flex-col items-center justify-center gap-2 p-2 text-center backdrop-blur-(--dms-blur-veil)"
-          >
-            <span
-              class="bg-error text-2xs text-inverted rounded-md px-2 py-0.5 font-semibold"
-            >
-              {{ singleItem.errorMessage ?? t(failureLabelKey(singleItem)!) }}
-            </span>
-            <UButton
-              v-if="singleItem.file"
-              icon="i-lucide-rotate-cw"
-              :label="t('dms.form.image.retry')"
-              size="xs"
-              color="error"
-              variant="outline"
-              class="bg-default"
-              @click="retryUpload(singleItem.id)"
-            />
-            <UButton
-              v-else
-              icon="i-lucide-trash-2"
-              :label="t('dms.form.image.delete')"
-              size="xs"
-              color="error"
-              variant="outline"
-              class="bg-default"
-              @click="removeItem(singleItem.id)"
-            />
-          </div>
+          <ReuseStatusOverlay :item="singleItem" />
         </div>
         <div class="flex min-w-0 flex-1 flex-col">
           <div class="text-default truncate text-sm font-semibold">

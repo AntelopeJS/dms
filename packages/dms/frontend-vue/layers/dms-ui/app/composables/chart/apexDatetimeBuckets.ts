@@ -115,16 +115,7 @@ function calendarDayOf(
   x: Exclude<ChartSeries["data"][number], number>["x"] | undefined,
   readDay: typeof localDay,
 ): CalendarDay | null {
-  if (isString(x)) {
-    const match = DATE_ONLY.exec(x);
-    if (match) {
-      return {
-        year: Number(match[1]),
-        month: Number(match[2]),
-        day: Number(match[3]),
-      };
-    }
-  }
+  if (isString(x) && DATE_ONLY.test(x)) return dayOfKey(x);
   if (!isString(x) && !isNumber(x) && !(x instanceof Date)) {
     return null;
   }

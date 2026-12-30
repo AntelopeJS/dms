@@ -13,7 +13,6 @@ export const TABLE_VIEW_SHIFT_A_METADATA: ShortcutMetadata = {
   component: "$dms.components.tableview",
   condition: {
     descriptionKey: "$dms.shortcuts.tableview.shift_a.condition",
-    check: "rowActions.hasSelection",
   },
 };
 

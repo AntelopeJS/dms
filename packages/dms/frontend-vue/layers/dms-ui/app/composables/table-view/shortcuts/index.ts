@@ -4,10 +4,7 @@ import type {
   TableRowActionOptions,
   Data,
 } from "../../../build/components/table/TableRoot.vue";
-import {
-  TABLE_VIEW_META_R_METADATA,
-  createTableViewMetaRShortcut,
-} from "./tableViewMetaR";
+import { TABLE_VIEW_META_R_METADATA } from "./tableViewMetaR";
 import {
   TABLE_VIEW_SHIFT_N_METADATA,
   createTableViewShiftNShortcut,
@@ -66,7 +63,7 @@ export function buildTableViewShortcuts<T extends Data>({
   activeElement,
 }: BuildTableViewShortcutsParams<T>): ComputedRef<TableViewShortcuts> {
   const shortcuts = {
-    meta_r: createTableViewMetaRShortcut(refresh),
+    meta_r: refresh,
     shift_n: createTableViewShiftNShortcut(tableProps, newRow),
     shift_a: createTableViewShiftAShortcut(tableProps, data, rowSelect),
   };
