@@ -12,11 +12,11 @@ import type {
 } from "./option-filtering";
 import type {
   TableViewRowClick,
-  TableViewInlineEditOption,
   TableViewColumnsOptions,
   TableViewTab,
   TableViewViewsOptions,
 } from "./option-views";
+import type { TableViewInlineEditOptions } from "../inline-edit";
 import type {
   KanbanOptions,
   GroupedOptions,
@@ -35,9 +35,15 @@ import type { TableViewGuards } from "../../types/guards";
  * The options of `TableView()`. `T` is the data controller, whose fields the
  * rules and the guards name.
  */
-export interface TableViewOptions<
-  T extends object = Record<string, unknown>,
-> extends TableViewInlineEditOption {
+export interface TableViewOptions<T extends object = Record<string, unknown>> {
+  /**
+   * Lets the user edit a row's simple values in the grid, one cell at a
+   * time, each saved at once. `true` edits every cell that can be edited.
+   * See {@link TableViewInlineEditOptions}.
+   * @example true
+   * @example { inputs: "always" }
+   */
+  inlineEdit?: boolean | TableViewInlineEditOptions;
   /**
    * Heading above the table: a text, or an i18n key with `$`. A table view
    * that sets none takes its page's title when it is the only table view

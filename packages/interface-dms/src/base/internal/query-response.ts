@@ -1,7 +1,5 @@
 import type { SeriesMeasure, SeriesPoint } from "../query-response";
 
-const DEFAULT_MEASURE: SeriesMeasure = "sum";
-
 const total = (values: number[]): number =>
   values.reduce((running, value) => running + value, 0);
 
@@ -28,13 +26,12 @@ const HEADLINE_BY_MEASURE: ReadonlyMap<
  * maximum of the group figures. An average is the average of the group averages,
  * which is not the average over all the rows — the two differ whenever the groups
  * are not the same size, and computing the real one would mean a second query.
- * Said here because a card showing it should not imply otherwise.
  *
  * @internal
  */
 export function headline(
   points: SeriesPoint[],
-  measure: SeriesMeasure = DEFAULT_MEASURE,
+  measure: SeriesMeasure,
 ): number | undefined {
   const values = measuredValues(points);
   if (values.length === 0) {

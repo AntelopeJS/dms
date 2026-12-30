@@ -21,6 +21,7 @@ import type {
   CalendarTime,
   CalendarToolbar,
 } from "../calendar";
+import { CALENDAR_SIDEBAR_SECTIONS } from "../calendar-types";
 import { blockRealtimeTopicOption } from "../display";
 import type { ActionTargetSerialized } from "../types/action-target";
 import { TONES } from "../types/tone";
@@ -29,7 +30,6 @@ import { toneEnum } from "./display";
 import { CalendarFieldOptionSchema } from "./calendar-form-schema";
 import { FieldConditionSchema } from "./field-condition-schema";
 import {
-  type CalendarSchemaConstants,
   calendarColor,
   isTimeZone,
   timeOfDay,
@@ -125,6 +125,20 @@ const CalendarResourceSchema = z.strictObject({
   ),
 }) satisfies BlockOptionsFor<CalendarResource>;
 
+const calendarActionPermissionOptions = () => ({
+  permission: ui(
+    z.string().optional().describe("An action of this calendar, by name."),
+    { label: "Action", advanced: true },
+  ),
+  permissionId: ui(
+    z
+      .string()
+      .optional()
+      .describe("The permission it needs, by id. It wins over `permission`."),
+    { label: "Permission", widget: "permission" },
+  ),
+});
+
 /** @internal */
 export const CalendarEventActionSchema = z.strictObject({
   id: ui(z.string().min(1), { label: "Key" }),
@@ -156,17 +170,7 @@ export const CalendarEventActionSchema = z.strictObject({
       ),
     { label: "Shortcut", widget: "text" },
   ),
-  permission: ui(
-    z.string().optional().describe("An action of this calendar, by name."),
-    { label: "Action", advanced: true },
-  ),
-  permissionId: ui(
-    z
-      .string()
-      .optional()
-      .describe("The permission it needs, by id. It wins over `permission`."),
-    { label: "Permission", widget: "permission" },
-  ),
+  ...calendarActionPermissionOptions(),
 }) satisfies BlockOptionsFor<CalendarEventActionSerialized>;
 
 /** @internal */
@@ -180,17 +184,7 @@ export const CalendarCustomButtonSchema = z.strictObject({
     ),
     { label: "Target", widget: "json" },
   ),
-  permission: ui(
-    z.string().optional().describe("An action of this calendar, by name."),
-    { label: "Action", advanced: true },
-  ),
-  permissionId: ui(
-    z
-      .string()
-      .optional()
-      .describe("The permission it needs, by id. It wins over `permission`."),
-    { label: "Permission", widget: "permission" },
-  ),
+  ...calendarActionPermissionOptions(),
 }) satisfies BlockOptionsFor<CalendarCustomButtonSerialized>;
 
 const CalendarQuickFilterSchema = z.strictObject({
@@ -305,9 +299,7 @@ export const CalendarToolbarSchema = z.strictObject({
 }) satisfies BlockOptionsFor<CalendarToolbar>;
 
 /** @internal */
-export function calendarSidebarSchema(
-  sections: CalendarSchemaConstants["sidebarSections"],
-) {
+export function calendarSidebarSchema() {
   return z.strictObject({
     position: ui(
       z.enum(["left", "right"]).optional().describe("Defaults to `left`."),
@@ -315,7 +307,7 @@ export function calendarSidebarSchema(
     ),
     sections: ui(
       z
-        .array(z.enum(sections))
+        .array(z.enum(CALENDAR_SIDEBAR_SECTIONS))
         .optional()
         .describe(
           "The sections shown, in this order. Defaults to the mini calendar and the categories.",

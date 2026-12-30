@@ -152,27 +152,26 @@ export const extractBulkArgIds: IdExtractor<string | string[] | undefined> = (
   return Array.isArray(ids) ? ids : [ids];
 };
 
-const isRealtimeEnabled = (target: {
+type RealtimeController = {
   constructor: ConstructorParameters<typeof DataAPIMeta>[0];
-}): boolean => getTableViewMetaFor(target).options.realtime !== false;
+};
+
+const isRealtimeEnabled = (target: RealtimeController): boolean =>
+  getTableViewMetaFor(target).options.realtime !== false;
 
 /**
  * The tenant a table's realtime events are published for: the request's,
  * unless the table's rows live in the schema every tenant shares.
  */
 const realtimeTenantOf = (
-  target: { constructor: ConstructorParameters<typeof DataAPIMeta>[0] },
+  target: RealtimeController,
   ctx: RequestContext,
 ): string | undefined =>
   GetMetadata(target.constructor, DataAPIMeta).schemaName === CORE_SCHEMA_NAME
     ? undefined
     : getRequestTenantId(ctx);
 
-const CHANGED_COUNT_KEYS: ["deleted", "archivedCount", "restoredCount"] = [
-  "deleted",
-  "archivedCount",
-  "restoredCount",
-];
+const CHANGED_COUNT_KEYS = ["deleted", "archivedCount", "restoredCount"];
 
 /**
  * Whether a write reports changing no row: its row rules refused every id,
@@ -200,10 +199,6 @@ interface MutationConfig<P> {
   /** The route archives the rows (`true`) or restores them (`false`). */
   archived?: boolean;
 }
-
-type RealtimeController = {
-  constructor: ConstructorParameters<typeof DataAPIMeta>[0];
-};
 
 /**
  * `baseRoute` (a write behind its permission check) followed by the realtime

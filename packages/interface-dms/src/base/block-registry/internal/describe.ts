@@ -86,15 +86,11 @@ function unwrap(schema: z.core.$ZodType): UnwrapResult {
   const descriptions: Array<string | undefined> = [];
   let current = schema;
   let isRequired = false;
-  let peeled = true;
-  for (let step = 0; step < MAX_WRAPPERS && peeled; step++) {
+  for (let step = 0; step < MAX_WRAPPERS; step++) {
     hints.push(getUiHints(current));
     descriptions.push(descriptionOf(current));
     const inner = innerAccessor(current);
-    if (!inner) {
-      peeled = false;
-      break;
-    }
+    if (!inner) break;
     isRequired ||= current instanceof z.core.$ZodNonOptional;
     result.optional ||= !isRequired && allowsAbsence(current);
     result.nullable ||= current instanceof z.core.$ZodNullable;
@@ -108,7 +104,7 @@ function unwrap(schema: z.core.$ZodType): UnwrapResult {
   }
   hints.push(getUiHints(current));
   descriptions.push(descriptionOf(current));
-  result.exhausted = peeled && innerAccessor(current) !== undefined;
+  result.exhausted = innerAccessor(current) !== undefined;
   result.schema = current;
   result.ui = mergeUiHints(hints);
   result.description = descriptions.find((entry) => !!entry);

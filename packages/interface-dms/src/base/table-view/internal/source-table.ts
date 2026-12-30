@@ -153,10 +153,7 @@ function assertSourceOptions(
     ...(options.card?.fields ?? []),
   ];
   for (const key of keys) {
-    const column = Object.hasOwn(options.columns, key)
-      ? options.columns[key]
-      : undefined;
-    if (!column) {
+    if (!Object.hasOwn(options.columns, key)) {
       throw new Error(`${where} references unknown column "${key}"`);
     }
   }
@@ -286,14 +283,11 @@ export function configureSourceTable<
   spec: SourceTableSpec<Column, Served>,
 ): Builder {
   assertSourceOptions(spec.where, options);
-  const declaredCustomButtons = options.customButtons;
-  const declaredCustomRowActions = options.rowActions?.custom;
-  const declaredTabs = options.tabs;
   builder.action(LIST_ACTION, {
     title: "$dms.table.action_list",
     icon: "i-ph-list",
   });
-  for (const { id, permission, permissionId } of declaredCustomButtons ?? []) {
+  for (const { id, permission, permissionId } of options.customButtons ?? []) {
     if (id) builder.button(id, { permission, permissionId });
   }
   declareEmbeddedBlocks(builder, tableViewEmbeddedBlocks(options));
@@ -324,7 +318,7 @@ export function configureSourceTable<
           ...embedded.rowActions,
           custom: await resolveCustomRowActions(
             permissions,
-            declaredCustomRowActions,
+            options.rowActions?.custom,
             embedded.rowActions?.custom,
             permissionId,
             context,
@@ -332,14 +326,14 @@ export function configureSourceTable<
         },
         customButtons: await resolveCustomButtons(
           permissions,
-          declaredCustomButtons,
+          options.customButtons,
           embedded.customButtons,
           permissionId,
           context,
         ),
         tabs: await resolveTableViewTabs(
           permissions,
-          declaredTabs,
+          options.tabs,
           embedded.tabs,
           permissionId,
         ),

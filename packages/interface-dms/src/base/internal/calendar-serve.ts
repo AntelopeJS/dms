@@ -10,7 +10,7 @@ import type {
 import {
   serializeActionTarget,
   targetBlock,
-} from "../types/internal/action-target";
+} from "../../component-options/internal/action-target";
 
 type DeclaredActions = Pick<CalendarProps, "eventActions" | "customButtons">;
 

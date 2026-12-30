@@ -4,15 +4,18 @@ import type {
   CalendarCreate,
   CalendarDetails,
   CalendarEditing,
-  CalendarField,
-  CalendarFieldOption,
-  CalendarRelation,
-  CalendarRelationField,
-  CalendarValueField,
-  CalendarValueFieldKind,
 } from "../calendar";
+import {
+  CALENDAR_BUILT_IN_FIELDS,
+  CALENDAR_VALUE_FIELD_KINDS,
+  type CalendarField,
+  type CalendarFieldOption,
+  type CalendarRelation,
+  type CalendarRelationField,
+  type CalendarValueField,
+  type CalendarValueFieldKind,
+} from "../calendar-types";
 import { blockTextSchema } from "./composed-text";
-import type { CalendarSchemaConstants } from "./calendar-values";
 
 /** @internal */
 export const CalendarFieldOptionSchema = z.strictObject({
@@ -143,16 +146,14 @@ const BUILT_IN_HELD_KIND: ReadonlyMap<
   ["categoryId", { kind: "select", holds: "one id" }],
 ]);
 
-function calendarValueFieldSchema(
-  kinds: CalendarSchemaConstants["valueFieldKinds"],
-) {
+function calendarValueFieldSchema() {
   return z
     .strictObject({
       id: calendarFieldId(),
       label: calendarFieldLabel(),
       kind: ui(
         z
-          .enum(kinds)
+          .enum(CALENDAR_VALUE_FIELD_KINDS)
           .optional()
           .describe(
             "The input the field is filled in with. Defaults to the kind of the built-in field, else to `text`.",
@@ -185,9 +186,7 @@ function calendarValueFieldSchema(
     }) satisfies BlockOptionsFor<CalendarValueField>;
 }
 
-function calendarRelationFieldSchema(
-  builtIn: CalendarSchemaConstants["builtInFields"],
-) {
+function calendarRelationFieldSchema() {
   return z
     .strictObject({
       id: calendarFieldId(),
@@ -202,23 +201,26 @@ function calendarRelationFieldSchema(
       required: calendarFieldRequired(),
       placeholder: calendarFieldPlaceholder(),
     })
-    .refine((field) => !builtIn.some((id) => id === field.id), {
-      message:
-        "A relation field keeps its record in the data of the event: its key is not a built-in field",
-      path: ["id"],
-    }) satisfies BlockOptionsFor<CalendarRelationField>;
+    .refine(
+      (field) => !CALENDAR_BUILT_IN_FIELDS.some((id) => id === field.id),
+      {
+        message:
+          "A relation field keeps its record in the data of the event: its key is not a built-in field",
+        path: ["id"],
+      },
+    ) satisfies BlockOptionsFor<CalendarRelationField>;
 }
 
 /** A field of the details form: a field that holds a value, or a `relation` field that names where its records are. */
-function calendarFieldSchema(constants: CalendarSchemaConstants) {
+function calendarFieldSchema() {
   return z.union([
-    calendarValueFieldSchema(constants.valueFieldKinds),
-    calendarRelationFieldSchema(constants.builtInFields),
+    calendarValueFieldSchema(),
+    calendarRelationFieldSchema(),
   ]) satisfies BlockOptionsFor<CalendarField>;
 }
 
 /** @internal */
-export function calendarEditingSchema(constants: CalendarSchemaConstants) {
+export function calendarEditingSchema() {
   return z.strictObject({
     create: ui(
       z
@@ -231,7 +233,7 @@ export function calendarEditingSchema(constants: CalendarSchemaConstants) {
     ),
     fields: ui(
       z
-        .array(calendarFieldSchema(constants))
+        .array(calendarFieldSchema())
         .optional()
         .describe(
           "The fields of the details form. Defaults to the built-in fields.",

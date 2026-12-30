@@ -107,7 +107,6 @@ export function declaresCounters(
 }
 
 const COUNT_BATCH_PATH = "count/batch";
-const COUNT_BATCH_METHOD = "get";
 const EDGE_SLASHES = /^\/+|\/+$/g;
 
 const controllersWarnedForTabCounts = new WeakSet<ControllerClass>();
@@ -116,12 +115,11 @@ const controllersWarnedForTabCounts = new WeakSet<ControllerClass>();
 export function servesRoute(
   endpoints: Record<string, DataControllerCallbackWithOptions>,
   path: string,
-  method: string,
 ): boolean {
   return Object.entries(endpoints).some(
     ([key, entry]) =>
       (entry.endpoint ?? key).replace(EDGE_SLASHES, "") === path &&
-      entry.callback.method.toLowerCase() === method,
+      entry.callback.method.toLowerCase() === "get",
   );
 }
 
@@ -140,7 +138,7 @@ export function warnIfTabsLackCountBatch(
   endpoints: Record<string, DataControllerCallbackWithOptions>,
 ): void {
   if (!hasCounters || controllersWarnedForTabCounts.has(controller)) return;
-  if (servesRoute(endpoints, COUNT_BATCH_PATH, COUNT_BATCH_METHOD)) return;
+  if (servesRoute(endpoints, COUNT_BATCH_PATH)) return;
   controllersWarnedForTabCounts.add(controller);
   Logging.Warn(
     `[DMS] TableView on "${controller.name}" (${location}) declares filter tabs, counted views or counted groups but its controller mounts no GET ${location}/${COUNT_BATCH_PATH} route: their counters will fail. Mount \`countBatch: TableViewRoutes.CountBatch\` on the controller.`,

@@ -75,7 +75,6 @@ export interface TenantTokenInput {
  * answers. Each call reads the user and the session from the database, while the
  * auth decorators of one request share one read and one `User` object.
  *
- * @param ctx The request context a parameter provider receives
  * @throws HTTPResult 401 when the token is missing or refused, when the user's
  * email must be validated and is not, or when the request already carries
  * another user or tenant
@@ -193,8 +192,6 @@ export const IfAuthUser = CreateJwtAuthDecorator({
  * convention: modules are owner-only administration spaces. The DMS applies it
  * to the pages of a module and to the pages that set `ownerOnly`, except those
  * that set `publicAccess` or `authOnly`.
- *
- * @returns Authentication decorator
  */
 export const AuthOwnerOnly = () => {
   const decorator = CreateJwtAuthDecorator({
@@ -206,7 +203,6 @@ export const AuthOwnerOnly = () => {
 
 /**
  * Generate an access token for a user
- * @param tenantId The tenant the token is issued for
  * @param user The user the token is issued for. Replacing their `authKey`
  * invalidates the token
  * @param sessionId The id `createSession` returned. The type lets it be left
@@ -247,7 +243,6 @@ export const revokeMemberToken =
  *
  * It does not store the token. Pass it to `SessionModel.replaceRefreshToken` or
  * `SessionModel.rotateRefreshToken`, which make it the session's current one.
- * @param tenantId The tenant the token is issued for
  * @param user The user the token is issued for. Replacing their `authKey`
  * invalidates the token
  * @param sessionId The id `createSession` returned. The type lets it be left
@@ -273,7 +268,6 @@ export const generateRefreshToken =
  * The caller still checks that the session exists, that the token is its
  * current one (`isCurrentRefreshToken`) and that the user still
  * has access to the tenant.
- * @param token The refresh token as the client sent it
  * @returns The user id and tenantId, with the `sessionId` every refresh token
  * carries
  * @throws HTTPResult 401 (`$dms.refusals.auth.invalid_session_token`) for every
@@ -414,7 +408,6 @@ export const sendAdminInviteEmail =
  * listed in `auth.userSensitiveKeys`, where a dotted key reaches a nested
  * property.
  * @param user The row to copy, which keeps its keys
- * @returns Partial user without sensitive keys
  */
 export const sanitizeUser = InterfaceFunction<(user: User) => Partial<User>>();
 
@@ -432,21 +425,15 @@ async function notifyAccountCreation(
 ): Promise<void> {
   fireAndForget(NotifyWelcome(user._id, user.name), "welcome notification");
 
-  try {
-    const owners = await userModel.getOwners();
-    const ownerIds = owners
-      .map((owner) => owner._id)
-      .filter((id) => id !== user._id);
+  const owners = await userModel.getOwners();
+  const ownerIds = owners
+    .map((owner) => owner._id)
+    .filter((id) => id !== user._id);
 
-    if (ownerIds.length > 0) {
-      fireAndForget(
-        NotifyCollaboratorJoined(ownerIds, user.name, user.email),
-        "collaborator joined notification",
-      );
-    }
-  } catch (error) {
-    Logging.Error(
-      `[DMS] Failed to notify owners of new collaborator "${user._id}": ${String(error)}`,
+  if (ownerIds.length > 0) {
+    fireAndForget(
+      NotifyCollaboratorJoined(ownerIds, user.name, user.email),
+      "collaborator joined notification",
     );
   }
 }
@@ -465,10 +452,6 @@ async function notifyAccountCreation(
  * a failing subscriber is logged rather than allowed to fail the request and
  * strand the user without a valid retry token. The notifications run in the
  * background: this waits for the hook only, and logs a notification that fails.
- *
- * @param userModel Users model
- * @param user The registered account
- * @param tenantId Tenant the account joined
  */
 export async function announceRegistration(
   userModel: UserModel,
@@ -477,7 +460,7 @@ export async function announceRegistration(
 ): Promise<void> {
   fireAndForget(
     notifyAccountCreation(userModel, user),
-    "account creation notification",
+    `account creation notification for "${user._id}"`,
   );
 
   try {
@@ -496,8 +479,6 @@ export async function announceRegistration(
  * Stores a new sign-in of a user. The row holds no refresh token yet: issue one
  * with the returned id, then store it with `SessionModel.replaceRefreshToken`.
  *
- * @param sessionModel Sessions model
- * @param userId The user who signed in
  * @param userAgent Raw `User-Agent` header, which the browser, system and
  * device of the row are read from
  * @param ip Client address, stored as given

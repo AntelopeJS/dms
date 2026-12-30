@@ -56,10 +56,6 @@ function openRefreshToken(sealed: string, predecessor: string): string | null {
  * Whether a presented refresh token is the session's current one. The two
  * hashes are compared in constant time. A session that holds no token yet
  * answers false.
- *
- * @param session The session the token claims
- * @param presentedToken Token the client presented
- * @returns True when the token is the session's current refresh token
  */
 export function isCurrentRefreshToken(
   session: Session,
@@ -94,11 +90,8 @@ export class SessionModel extends BasicDataModel(Session, SESSIONS_TABLE_NAME) {
    * at once both stay signed in. The predecessor after that window counts as a
    * replay. A rotation also sets `lastActiveAt`.
    *
-   * @param sessionId The session the presented token names
    * @param presentedToken A token whose signature the caller verified and
    * whose claims name `sessionId`
-   * @param refreshToken The new token, which becomes the current one
-   * @param rotatedAt When the rotation happens, now by default
    * @returns The session's current token, or `null` when the presented one
    * is refused
    */
@@ -206,8 +199,6 @@ export class SessionModel extends BasicDataModel(Session, SESSIONS_TABLE_NAME) {
    * Deletes the sessions nobody has used since a date. A session's current
    * refresh token is issued no later than its last activity, so once that
    * activity is older than the refresh token lifetime, no token can revive it.
-   *
-   * @param threshold Sessions last active before this date are deleted
    */
   async deleteInactiveSince(threshold: Date): Promise<void> {
     await this.table

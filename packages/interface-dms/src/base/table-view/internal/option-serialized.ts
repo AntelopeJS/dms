@@ -2,7 +2,6 @@ import type { CustomButtonSerialized } from "../../types/custom-button";
 import type { TableViewRowActionOptionsSerialized } from "./option-row-actions";
 import type { ComponentInfoSerialized } from "../../../component";
 import type { FormPropsSerialized } from "../../form-types";
-import type { QueryParamFilters, RouteParamFilters } from "./option-filtering";
 import type {
   TableViewTabSerialized,
   TableViewViewsSerialized,
@@ -48,11 +47,6 @@ export interface TableViewOptionsSerialized
   /** Whether the controller mounts both the `import` and the `new` routes, and the caller may add rows. */
   enableTableImport: boolean;
   customButtons?: CustomButtonSerialized[];
-  /**
-   * Filters set when the table opens. One without a `value` opens the filters
-   * row, for the user to fill it in.
-   */
-  defaultFilters?: Array<{ accessorKey: string; value?: string; mode: string }>;
   rowActions?: TableViewRowActionOptionsSerialized;
   /**
    * The generated forms, under `new`, `edit` and `view`. A form the caller
@@ -62,12 +56,6 @@ export interface TableViewOptionsSerialized
     string,
     ComponentInfoSerialized<FormPropsSerialized> | undefined
   >;
-  /** The sort while the user has picked none, ascending without `desc`. */
-  defaultSort?: { field: string; desc?: boolean };
-  /** Filters by name of a parameter of the page's query string. */
-  queryParamFilters?: QueryParamFilters;
-  /** Filters by name of a parameter of the page's slug. */
-  routeParamFilters?: RouteParamFilters;
   /** The declared tabs, or the ones `tabsFrom` read from the rows. */
   tabs?: TableViewTabSerialized[];
   /**

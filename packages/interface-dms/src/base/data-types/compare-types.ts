@@ -27,6 +27,27 @@ type ComparedRow = Parameters<DataCompareMode["filter"]>[4];
  * `PhoneType` and `SelectType` override it to compare the text as typed too.
  */
 export namespace DefaultDataCompareTypes {
+  function comparedValue(value: string) {
+    const parsed = parseValue(value);
+    assertPrimitiveValue(parsed);
+    return parsed instanceof Date ? parsed.getTime() : parsed;
+  }
+
+  function epochBound(bound: Primitive): number | undefined {
+    if (bound instanceof Date) {
+      return bound.getTime();
+    }
+    return isNumber(bound) ? bound : undefined;
+  }
+
+  function orderedBound(value: string): number {
+    const bound = epochBound(parseValue(value));
+    if (bound === undefined) {
+      refuseFilterValue(value);
+    }
+    return bound;
+  }
+
   @RegisterDataCompareMode("is")
   export class Is implements DataCompareMode {
     filter(
@@ -36,13 +57,7 @@ export namespace DefaultDataCompareTypes {
       value: string,
       _row: ComparedRow,
     ): ValueProxyOrValue<boolean> {
-      const parsedValue = parseValue(value);
-      assertPrimitiveValue(parsedValue);
-
-      if (parsedValue instanceof Date) {
-        return proxy.eq(parsedValue.getTime());
-      }
-      return proxy.eq(parsedValue);
+      return proxy.eq(comparedValue(value));
     }
   }
 
@@ -55,13 +70,7 @@ export namespace DefaultDataCompareTypes {
       value: string,
       _row: ComparedRow,
     ): ValueProxyOrValue<boolean> {
-      const parsedValue = parseValue(value);
-      assertPrimitiveValue(parsedValue);
-
-      if (parsedValue instanceof Date) {
-        return proxy.ne(parsedValue.getTime());
-      }
-      return proxy.ne(parsedValue);
+      return proxy.ne(comparedValue(value));
     }
   }
 
@@ -78,16 +87,7 @@ export namespace DefaultDataCompareTypes {
       value: string,
       _row: ComparedRow,
     ): ValueProxyOrValue<boolean> {
-      const parsedValue = parseValue(value);
-
-      if (!isNumber(parsedValue) && !(parsedValue instanceof Date)) {
-        refuseFilterValue(value);
-      }
-
-      if (parsedValue instanceof Date) {
-        return whenValueSet(proxy, proxy.gt(parsedValue.getTime()));
-      }
-      return whenValueSet(proxy, proxy.gt(parsedValue));
+      return whenValueSet(proxy, proxy.gt(orderedBound(value)));
     }
   }
 
@@ -104,16 +104,7 @@ export namespace DefaultDataCompareTypes {
       value: string,
       _row: ComparedRow,
     ): ValueProxyOrValue<boolean> {
-      const parsedValue = parseValue(value);
-
-      if (!isNumber(parsedValue) && !(parsedValue instanceof Date)) {
-        refuseFilterValue(value);
-      }
-
-      if (parsedValue instanceof Date) {
-        return whenValueSet(proxy, proxy.lt(parsedValue.getTime()));
-      }
-      return whenValueSet(proxy, proxy.lt(parsedValue));
+      return whenValueSet(proxy, proxy.lt(orderedBound(value)));
     }
   }
 
@@ -130,16 +121,7 @@ export namespace DefaultDataCompareTypes {
       value: string,
       _row: ComparedRow,
     ): ValueProxyOrValue<boolean> {
-      const parsedValue = parseValue(value);
-
-      if (!isNumber(parsedValue) && !(parsedValue instanceof Date)) {
-        refuseFilterValue(value);
-      }
-
-      if (parsedValue instanceof Date) {
-        return whenValueSet(proxy, proxy.ge(parsedValue.getTime()));
-      }
-      return whenValueSet(proxy, proxy.ge(parsedValue));
+      return whenValueSet(proxy, proxy.ge(orderedBound(value)));
     }
   }
 
@@ -156,16 +138,7 @@ export namespace DefaultDataCompareTypes {
       value: string,
       _row: ComparedRow,
     ): ValueProxyOrValue<boolean> {
-      const parsedValue = parseValue(value);
-
-      if (!isNumber(parsedValue) && !(parsedValue instanceof Date)) {
-        refuseFilterValue(value);
-      }
-
-      if (parsedValue instanceof Date) {
-        return whenValueSet(proxy, proxy.le(parsedValue.getTime()));
-      }
-      return whenValueSet(proxy, proxy.le(parsedValue));
+      return whenValueSet(proxy, proxy.le(orderedBound(value)));
     }
   }
 
@@ -201,13 +174,6 @@ export namespace DefaultDataCompareTypes {
     ): ValueProxyOrValue<boolean> {
       return proxy.default(null).ne(null);
     }
-  }
-
-  function epochBound(bound: Primitive): number | undefined {
-    if (bound instanceof Date) {
-      return bound.getTime();
-    }
-    return isNumber(bound) ? bound : undefined;
   }
 
   /**
@@ -301,9 +267,7 @@ export namespace DefaultDataCompareTypes {
       value: string,
       _row: ComparedRow,
     ): ValueProxyOrValue<boolean> {
-      const dbVal = proxy;
-      const escapedValue = escapeRegex(value);
-      return dbVal.match(`(?i)${escapedValue}`);
+      return proxy.match(`(?i)${escapeRegex(value)}`);
     }
   }
 
@@ -317,9 +281,7 @@ export namespace DefaultDataCompareTypes {
       value: string,
       _row: ComparedRow,
     ): ValueProxyOrValue<boolean> {
-      const dbVal = proxy;
-      const escapedValue = escapeRegex(value);
-      return dbVal.match(`(?i)${escapedValue}`).not();
+      return proxy.match(`(?i)${escapeRegex(value)}`).not();
     }
   }
 

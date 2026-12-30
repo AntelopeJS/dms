@@ -1,11 +1,11 @@
 import { ComponentBuilder } from "../../../component";
 import { type FormBuilder, FormEvents } from "../../form-types";
-import { serializeActionTarget } from "../../types/internal/action-target";
+import { serializeActionTarget } from "../../../component-options/internal/action-target";
 import type {
   CustomButton,
   CustomButtonSerialized,
 } from "../../types/custom-button";
-import { serializeActionConfirm } from "../../internal/confirm-dialog";
+import { serializeActionConfirm } from "../../../component-options/internal/confirm-dialog";
 import {
   LIST_ACTION,
   SELECT_ACTION,
@@ -43,8 +43,9 @@ import {
   serializeRowActionConfig,
   tableViewActionDependencies,
 } from "./factory-private-actions";
-import { serializeCard } from "./factory-private-displays";
 import { pageParamToken, toFormPageUrl } from "./factory-private-urls";
+
+export { joinPageSlug } from "./factory-private-urls";
 import { isString } from "../../../utils/internal/type-check";
 
 /** @internal */
@@ -304,6 +305,26 @@ const BUILTIN_DISPLAY_OPTIONS = new Map<string, BuiltinDisplayOptions>([
   [GROUPED_DISPLAY_ID, ({ grouped }) => (grouped ? { ...grouped } : undefined)],
 ]);
 
+/** The card both card displays draw: the table view's `card`. */
+function serializeCard({
+  card,
+}: TableViewDisplaySources): TableViewCardOptionsSerialized | undefined {
+  if (
+    !card?.fields &&
+    !card?.component &&
+    !card?.minWidth &&
+    !card?.skeletonHeight
+  )
+    return undefined;
+  const serialized: TableViewCardOptionsSerialized = {
+    fields: card.fields,
+    component: card.component?.serializeSync(),
+  };
+  if (card.minWidth) serialized.minWidth = card.minWidth;
+  if (card.skeletonHeight) serialized.skeletonHeight = card.skeletonHeight;
+  return serialized;
+}
+
 /**
  * The `kanban` and `grouped` options are transported to the frontend as
  * `displays` entries (`{ id: "kanban", options }`), not as dedicated fields;
@@ -426,15 +447,6 @@ export const FORM_PAGE_KINDS: FormPageKind[] =
   Object.values(FORM_PAGE_KIND_NAMES);
 
 /**
- * Append a form page slug to the slug of the page carrying the table view.
- *
- * @internal
- */
-export function joinPageSlug(pageSlug: string, slug: string): string {
-  return `${pageSlug}/${slug}`.replace(/\/+/g, "/");
-}
-
-/**
  * The key identifying a table view among the components of its page: the last
  * segment of its permission id relative to the page's permission id.
  *
@@ -446,9 +458,6 @@ export function joinPageSlug(pageSlug: string, slug: string): string {
  * on one page get URLs of their own; the *simple* key rather than the whole
  * component path, so the URL stays readable and survives the layout being
  * reorganised around the table view.
- *
- * @param permissionId Permission id of the table view
- * @param pagePermissionId Permission id of the page carrying it
  *
  * @internal
  */
@@ -473,9 +482,7 @@ export function formRouteKey(
  * The slug a page-mode form page takes, relative to the page carrying the table
  * view.
  *
- * A declared `urlSlug` is full control — it is taken as it stands, no key
- * segment inserted, which is both what every existing declaration already meant
- * and the escape hatch for anyone wanting a specific URL.
+ * A declared `urlSlug` is taken as it stands, with no key segment inserted.
  *
  * @internal
  */
@@ -503,7 +510,7 @@ export function buildFormPageUrls(
   pages?: FormContainerPages,
 ): TableViewFormPageUrls {
   const urlOf = (kind: FormPageKind) =>
-    toFormPageUrl(pageSlug, formPageSlug(kind, routeKey, pages), joinPageSlug);
+    toFormPageUrl(pageSlug, formPageSlug(kind, routeKey, pages));
   return { new: urlOf("new"), edit: urlOf("edit"), view: urlOf("view") };
 }
 
@@ -560,7 +567,6 @@ export function buildFormRedirectUrl(frame: FormRouteFrame): string {
  * inherits that context. The form resolves these tokens at submit time and
  * drops any that are absent.
  *
- * @param filters URL filters of the table view
  * @param frame Route of the form page the form is registered under; without
  * one, the form renders on the page carrying the table view
  *

@@ -574,3 +574,18 @@ export interface CalendarSaveResponse extends BlockSaveResponse<CalendarEvent> {
    */
   refresh?: boolean;
 }
+
+/**
+ * The sections of the sidebar. `resources` lists the resources by group, and
+ * is experimental. A click on one hides or shows its column or row, and in a
+ * view with `resourcesAtOnce` it picks the resources shown.
+ */
+export const CALENDAR_SIDEBAR_SECTIONS = [
+  "miniCalendar",
+  "categories",
+  "resources",
+  "upcoming",
+] as const;
+
+/** A section of the sidebar. See {@link CALENDAR_SIDEBAR_SECTIONS}. */
+export type CalendarSidebarSection = (typeof CALENDAR_SIDEBAR_SECTIONS)[number];

@@ -10,21 +10,14 @@ import {
 import { resolveTableViewTabs } from "./tabs";
 import { resolveTableViewViews } from "./views";
 import { type TableViewColumnValues, withColumnValues } from "./column-values";
-import { serveTableViewEmbeds, type TableViewEmbeds } from "./embedded-blocks";
+import { serveTableViewEmbeds } from "./embedded-blocks";
 
 type FilterArguments = Parameters<
   Parameters<ComponentBuilder<TableViewOptionsSerialized>["onFilter"]>[0]
 >;
 
 interface FilterDeclarations<T extends object> {
-  declaredCustomButtons: TableViewOptions<T>["customButtons"];
-  declaredCustomRowActions: NonNullable<
-    TableViewOptions<T>["rowActions"]
-  >["custom"];
-  declaredTabs: TableViewOptions<T>["tabs"];
-  declaredViews: TableViewOptions<T>["views"];
-  /** What the options embed besides the custom buttons and row actions. */
-  declaredEmbeds: TableViewEmbeds<T>;
+  declaredOptions: TableViewOptions<T>;
   meta: TableViewMeta;
   /** The writes the controller mounts a route for: nobody is offered the others. */
   mountedWrites: Record<"new" | "edit" | "delete", boolean>;
@@ -40,11 +33,7 @@ export async function filterTableViewOptions<T extends object>(
   request: FilterArguments,
 ): Promise<TableViewOptionsSerialized> {
   const {
-    declaredCustomButtons,
-    declaredCustomRowActions,
-    declaredTabs,
-    declaredViews,
-    declaredEmbeds,
+    declaredOptions,
     meta,
     mountedWrites,
     customFormPages,
@@ -73,7 +62,7 @@ export async function filterTableViewOptions<T extends object>(
     grants,
     custom: await resolveCustomRowActions(
       permissions,
-      declaredCustomRowActions,
+      declaredOptions.rowActions?.custom,
       options.rowActions?.custom,
       permissionId,
       context,
@@ -83,7 +72,7 @@ export async function filterTableViewOptions<T extends object>(
 
   const adaptedCustomButtons = await resolveCustomButtons(
     permissions,
-    declaredCustomButtons,
+    declaredOptions.customButtons,
     options.customButtons,
     permissionId,
     context,
@@ -91,20 +80,20 @@ export async function filterTableViewOptions<T extends object>(
 
   const adaptedTabs = await resolveTableViewTabs(
     permissions,
-    declaredTabs,
+    declaredOptions.tabs,
     options.tabs,
     permissionId,
   );
 
   const adaptedViews = await resolveTableViewViews(
     permissions,
-    declaredViews,
+    declaredOptions.views,
     options.views,
     permissionId,
   );
 
   const served = await serveTableViewEmbeds(
-    declaredEmbeds,
+    declaredOptions,
     {
       ...options,
       enableTableExport: options.enableTableExport && grants.export,

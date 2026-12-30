@@ -28,16 +28,17 @@ interface RowActionDefaults {
    */
   offered?: boolean;
   /** When the action is offered at all, for one that depends on another. */
-  note?: string;
+  note: string;
 }
 
 const rowActionOption = (
   label: string,
   order: number,
-  { offered = true, note }: RowActionDefaults = {},
+  { offered = true, note }: RowActionDefaults,
 ) => {
-  const action = z.union([z.boolean(), rowActionConfigSchema]);
-  const described = note ? action.describe(note) : action;
+  const described = z
+    .union([z.boolean(), rowActionConfigSchema])
+    .describe(note);
   return ui(offered ? described.default(true) : described.optional(), {
     label,
     order,

@@ -58,10 +58,6 @@ export interface TableViewColumnValues {
   kept: Map<string, KeptRead>;
 }
 
-function isTraversable(value: unknown): value is object {
-  return isObject(value) && !isNull(value);
-}
-
 /** The options of a component that reads column values: a table view's, or a form's it opens as a page. */
 type ReadingOptions = TableViewOptionsSerialized | FormPropsSerialized;
 
@@ -78,7 +74,7 @@ function referencingOptionsIn(options: ReadingOptions): ReferencingOptions[] {
     seen.add(node);
     if (isReferencingOptions(node)) found.push(node);
     for (const child of Object.values(node)) {
-      if (isTraversable(child)) pending.push(child);
+      if (isObject(child) && !isNull(child)) pending.push(child);
     }
   }
   return found;

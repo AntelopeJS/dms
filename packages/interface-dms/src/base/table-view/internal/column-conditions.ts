@@ -191,9 +191,7 @@ export const withColumnConditions = <
   [RequestContext, P, Validation.WrittenBody, ...Rest]
 > => ({
   func: async function (
-    this: Parameters<typeof fetchRowForGuard>[0] & {
-      constructor: ConstructorParameters<typeof DataAPIMeta>[0];
-    },
+    this: ConditionedController,
     ctx: RequestContext,
     params: P,
     rawBody: Validation.WrittenBody,

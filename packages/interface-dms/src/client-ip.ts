@@ -3,7 +3,6 @@ import type { RequestContext } from "@antelopejs/interface-api";
 import { InterfaceFunction } from "@antelopejs/interface-core";
 
 const FORWARDED_FOR_HEADER = "x-forwarded-for";
-const FORWARDED_FOR_SEPARATOR = ",";
 
 /** What a request exposes about the address it came from. */
 export interface ClientAddressSource {
@@ -34,7 +33,7 @@ export const ResolveClientIp =
 
 function forwardedForOf(context: RequestContext): string | undefined {
   const header = context.rawRequest.headers[FORWARDED_FOR_HEADER];
-  return Array.isArray(header) ? header.join(FORWARDED_FOR_SEPARATOR) : header;
+  return Array.isArray(header) ? header.join(",") : header;
 }
 
 /**

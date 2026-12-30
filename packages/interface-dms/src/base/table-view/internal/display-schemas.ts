@@ -1,11 +1,12 @@
 import { z } from "zod";
 import { type BlockOptionsFor, opaqueOption, ui } from "../../block-registry";
-import type {
-  KanbanOptions,
-  TableViewCardOptions,
-  TableViewDisplayOption,
-  TableViewExpandableComponent,
-  TableViewExpandableOptions,
+import {
+  type KanbanOptions,
+  MAX_TABLE_PAGE_SIZE,
+  type TableViewCardOptions,
+  type TableViewDisplayOption,
+  type TableViewExpandableComponent,
+  type TableViewExpandableOptions,
 } from "../options";
 
 const DEFAULT_KANBAN_COLUMN_MAX_HEIGHT = "60vh";
@@ -203,10 +204,32 @@ export const expandableSchema = z.union([
  *
  * @internal
  */
-export const displayIdOption = (label: string, description?: string) =>
-  ui(
-    description
-      ? z.string().optional().describe(description)
-      : z.string().optional(),
-    { label, group: "advanced" },
-  );
+export const displayIdOption = (label: string, description: string) =>
+  ui(z.string().optional().describe(description), {
+    label,
+    group: "advanced",
+  });
+
+/**
+ * Rows shown per page, shared by `TableView` and `Matrix`.
+ *
+ * @internal
+ */
+export const pageSizeSchema = ui(
+  z
+    .number()
+    .int()
+    .min(1)
+    .max(MAX_TABLE_PAGE_SIZE)
+    .optional()
+    .describe(
+      "Rows shown per page until the user picks another number, from 1 to 50. Defaults to 10.",
+    ),
+  {
+    label: "Rows per page",
+    group: "appearance",
+    widget: "number",
+    min: 1,
+    max: MAX_TABLE_PAGE_SIZE,
+  },
+);

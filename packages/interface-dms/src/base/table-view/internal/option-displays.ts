@@ -43,24 +43,12 @@ export interface TableViewCardOptions {
 }
 
 /** The card of the `kanban` and `cards` displays as it reaches the client. */
-export interface TableViewCardOptionsSerialized {
-  /**
-   * Columns shown on the card below its title. Without it the card shows its
-   * first few listable columns.
-   */
-  fields?: string[];
+export interface TableViewCardOptionsSerialized extends Omit<
+  TableViewCardOptions,
+  "component"
+> {
   /** Frontend component drawing the whole card. */
   component?: ComponentInfoSerialized;
-  /**
-   * `cards` display only: the narrowest a card gets, as a CSS length. Defaults
-   * to `"230px"`.
-   */
-  minWidth?: string;
-  /**
-   * `cards` display only: the height of a placeholder card while the page
-   * loads, as a CSS length.
-   */
-  skeletonHeight?: string;
 }
 
 /** The kanban options as its display entry carries them. */

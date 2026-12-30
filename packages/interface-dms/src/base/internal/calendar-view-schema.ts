@@ -1,12 +1,12 @@
 import { z } from "zod";
 import { type BlockOptionsFor, ui } from "../block-registry";
-import type { CalendarView } from "../calendar";
-import { blockTextSchema } from "./composed-text";
 import {
-  type CalendarSchemaConstants,
-  timeOfDay,
-  weekday,
-} from "./calendar-values";
+  CALENDAR_TIMELINE_SCALES,
+  CALENDAR_VIEW_TYPES,
+  type CalendarView,
+} from "../calendar-views";
+import { blockTextSchema } from "./composed-text";
+import { timeOfDay, weekday } from "./calendar-values";
 
 const viewId = () =>
   ui(
@@ -91,9 +91,7 @@ const viewResourcesAtOnce = () =>
  *
  * @internal
  */
-export function calendarViewSchema(
-  scales: CalendarSchemaConstants["timelineScales"],
-) {
+export function calendarViewSchema() {
   return z.discriminatedUnion("type", [
     z.strictObject({
       id: viewId(),
@@ -153,7 +151,7 @@ export function calendarViewSchema(
       dayEnd: viewDayEnd(),
       scale: ui(
         z
-          .enum(scales)
+          .enum(CALENDAR_TIMELINE_SCALES)
           .optional()
           .describe(
             "What a column stands for. Defaults to `slot` with named slots, else to `hour` over one day and to `day` over several.",
@@ -175,14 +173,9 @@ export function calendarViewSchema(
  *
  * @internal
  */
-export function calendarViewsSchema(constants: CalendarSchemaConstants) {
+export function calendarViewsSchema() {
   return z
-    .array(
-      z.union([
-        z.enum(constants.viewTypes),
-        calendarViewSchema(constants.timelineScales),
-      ]),
-    )
+    .array(z.union([z.enum(CALENDAR_VIEW_TYPES), calendarViewSchema()]))
     .optional()
     .describe(
       "The views offered. A string is a view of that type. Defaults to month, week, day and list.",

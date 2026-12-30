@@ -1,11 +1,16 @@
 /** @internal @packageDocumentation */
-import type { joinPageSlug, FormRouteFrame } from "./factory-helpers";
+import type { FormRouteFrame } from "./factory-helpers";
 
-export function toFormPageUrl(
-  pageSlug: string,
-  slug: string,
-  joinSlug: typeof joinPageSlug,
-): string {
+/**
+ * Append a form page slug to the slug of the page carrying the table view.
+ *
+ * @internal
+ */
+export function joinPageSlug(pageSlug: string, slug: string): string {
+  return `${pageSlug}/${slug}`.replace(/\/+/g, "/");
+}
+
+export function toFormPageUrl(pageSlug: string, slug: string): string {
   if (slug.startsWith("/")) return slug;
   const parts = slug.split("/");
   let parentCount = 0;
@@ -13,7 +18,7 @@ export function toFormPageUrl(
     parentCount++;
   }
   const segments = pageSlug.replace(/\/$/, "").split("/");
-  return joinSlug(
+  return joinPageSlug(
     segments.slice(0, segments.length - parentCount).join("/"),
     parts.slice(parentCount).join("/"),
   );

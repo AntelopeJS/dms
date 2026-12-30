@@ -1,11 +1,6 @@
 import { ComponentBuilder } from "../component";
 import { z } from "zod";
-import {
-  type BlockOptionsFor,
-  type BlockSample,
-  RegisterBlockType,
-  ui,
-} from "./block-registry";
+import { type BlockOptionsFor, RegisterBlockType, ui } from "./block-registry";
 import type { BaseComponentProps } from "./types";
 import { SIZES } from "./types/size";
 
@@ -404,9 +399,10 @@ export const PeriodSelectorSchema = z.object({
   ),
 }) satisfies BlockOptionsFor<PeriodSelectorProps>;
 
-const PERIOD_SELECTOR_SAMPLE_BODY: BlockSample = {
-  options: { showRangeLabel: true, maxDays: 90 },
-};
+const PERIOD_SELECTOR_SAMPLE_OPTIONS = {
+  showRangeLabel: true,
+  maxDays: 90,
+} as const;
 
 RegisterBlockType({
   type: "PeriodSelector",
@@ -422,7 +418,7 @@ RegisterBlockType({
   },
   sample: {
     options: {
-      ...PERIOD_SELECTOR_SAMPLE_BODY.options,
+      ...PERIOD_SELECTOR_SAMPLE_OPTIONS,
       id: "sample-period-popover",
       variant: "default",
       defaultPreset: "last-30-days",
@@ -446,7 +442,7 @@ RegisterBlockType({
         id: "segmented",
         label: "Segmented",
         options: {
-          ...PERIOD_SELECTOR_SAMPLE_BODY.options,
+          ...PERIOD_SELECTOR_SAMPLE_OPTIONS,
           id: "sample-period-segmented",
           variant: "segmented",
           defaultPreset: "last-7-days",

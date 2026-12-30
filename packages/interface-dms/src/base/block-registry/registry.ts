@@ -1,9 +1,5 @@
 import type { z } from "zod";
-import {
-  cloneDefault,
-  collectDefaults,
-  describeOptions,
-} from "./internal/describe";
+import { collectDefaults, describeOptions } from "./internal/describe";
 import type { BlockTypeDefinition, BlockTypeDescriptor } from "./types";
 import { isObject } from "../../utils/internal/type-check";
 
@@ -36,7 +32,7 @@ function describe(definition: BlockTypeDefinition): BlockTypeDescriptor {
   const descriptor: BlockTypeDescriptor = {
     ...rest,
     config,
-    defaults: cloneDefault(collectDefaults(config)),
+    defaults: collectDefaults(config),
   };
   if (childMeta) descriptor.childMeta = describeOptions(childMeta);
   return descriptor;
@@ -45,10 +41,6 @@ function describe(definition: BlockTypeDefinition): BlockTypeDescriptor {
 /**
  * Descriptors are cached and shared, so they are frozen: a consumer that
  * normalised one in place would otherwise corrupt every later read.
- *
- * Defaults are cloned rather than frozen in place: zod hands back the very
- * object passed to `.default()` on every parse, so freezing it would make that
- * shared instance unwritable for every other consumer of the schema.
  */
 function deepFreeze<T>(value: T): T {
   if (!isObject(value) || value === null || Object.isFrozen(value)) {

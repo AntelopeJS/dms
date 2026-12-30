@@ -10,8 +10,8 @@ import {
   serveEmbeddedBlock,
 } from "../../../page/internal/embedded-blocks";
 import { isObject } from "../../../utils/internal/type-check";
-import { confirmBlock } from "../../internal/confirm-dialog";
-import { targetBlock } from "../../types/internal/action-target";
+import { confirmBlock } from "../../../component-options/internal/confirm-dialog";
+import { targetBlock } from "../../../component-options/internal/action-target";
 import {
   CARDS_DISPLAY_ID,
   KANBAN_DISPLAY_ID,

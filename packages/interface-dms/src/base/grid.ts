@@ -8,9 +8,6 @@ const GRID_ROW_COMPONENT_NAME = "dms-grid-row";
 const GRID_DEFAULT_GAP = "1rem";
 const GRID_DEFAULT_MIN_COLUMN_WIDTH = "240px";
 
-/**
- * Options for Grid component
- */
 export interface GridOptions {
   /**
    * Gap between rows and columns (CSS unit)
@@ -63,8 +60,6 @@ export const GridChildSchema = z.object({
 });
 
 /**
- * Grid - Responsive Grid Container
- *
  * A grid container that automatically calculates the number of columns based on
  * the maximum number of children in any row. Each GridRow child will be rendered
  * as a row in the grid.
@@ -104,8 +99,6 @@ export function Grid(options?: GridOptions): ComponentBuilder<GridOptions> {
 }
 
 /**
- * GridRow - Grid Row Component
- *
  * Represents a single row in a Grid. All children of a GridRow will be laid out
  * horizontally within that row, with equal spacing.
  *

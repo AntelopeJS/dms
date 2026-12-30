@@ -2,9 +2,7 @@ import type { z } from "zod";
 import type { BlockOptionUi } from "../types";
 
 /**
- * Hints live in a side table rather than in the schema, so validation and type
- * inference are untouched. `ui()`, the declaration side, lives in `./helpers`
- * with the other authoring helpers; reading them stays here.
+ * UI hints attached to schema nodes by `ui()`.
  *
  * @internal
  */

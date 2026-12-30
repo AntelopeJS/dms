@@ -7,12 +7,8 @@ import {
 } from "../../utils/internal/type-check";
 import { ComponentBuilder } from "../../component";
 import { ownEntry } from "../../internal/own-entry";
-import type {
-  adaptFieldValidationSchema,
-  formEntries,
-  FormSchemaSource,
-  isAcceptanceField,
-} from "../form-schema";
+import { getDataTypeId } from "../data-types/core";
+import type { formEntries, FormSchemaSource } from "../form-schema";
 import {
   isFieldGroup,
   type FormBuilder,
@@ -21,37 +17,21 @@ import {
   type FormProps,
 } from "../form-types";
 
-/** @internal */
-export function buildSchema(
-  fields: FormFieldOrGroup[],
-  adapt: typeof adaptFieldValidationSchema,
-  isAcceptance: typeof isAcceptanceField,
-) {
-  const properties: Record<string, z.ZodTypeAny> = {};
-
-  function addFieldToSchema(field: FormField): void {
-    const baseSchema =
-      field.required && isAcceptance(field)
-        ? z.literal(true)
-        : field.type.getValidation();
-    properties[field.id] = adapt(baseSchema, {
-      localized: field.localized,
-      required: field.required,
-      fallbackLocale: field.fallbackLocale,
-    });
-  }
-
-  for (const item of fields) {
-    if (isFieldGroup(item)) {
-      for (const field of item.fields) {
-        addFieldToSchema(field);
-      }
-    } else {
-      addFieldToSchema(item);
-    }
-  }
-
-  return z.object(properties);
+/** Options of {@link adaptFieldValidationSchema}. */
+export interface FieldValidationOptions {
+  /**
+   * The value is a map of values by locale, each empty (`""`) or checked by
+   * the schema.
+   */
+  localized?: boolean;
+  /** Without it the value may be `null` or absent. */
+  required?: boolean;
+  /**
+   * The language a localized field falls back to: a value holding any
+   * language must hold this one, reported on `[fallbackLocale]`. Read only
+   * with `localized`.
+   */
+  fallbackLocale?: string;
 }
 
 const REQUIRED_MESSAGE = "$dms.field_errors.required";
@@ -102,19 +82,94 @@ export function withFallbackLocale(
   });
 }
 
-const FIELDS_KEY = "fields";
+/**
+ * Adapts a Zod schema to handle localization and optional/required state. A
+ * required text, file or list must also hold something, and a required
+ * localized value must hold a language: an empty one is refused. The `Column`
+ * decorator applies the localization rules to a data controller's fields, where
+ * `@Mandatory` decides whether a value is required and accepts an empty text.
+ */
+export function adaptFieldValidationSchema(
+  baseSchema: z.ZodTypeAny,
+  options: FieldValidationOptions,
+): z.ZodTypeAny {
+  let schema = baseSchema;
 
-function isFormBuilder(source: FormSchemaSource): source is FormBuilder {
-  return source instanceof ComponentBuilder && FIELDS_KEY in source;
+  if (options.localized) {
+    schema = z.record(z.string(), z.union([z.literal(""), schema]));
+    if (options.fallbackLocale) {
+      schema = withFallbackLocale(schema, options.fallbackLocale);
+    }
+  }
+
+  if (!options.required) {
+    schema = schema.nullable().optional();
+  } else if (options.localized) {
+    schema = requiringLanguage(schema);
+  } else if (schema instanceof z.ZodString) {
+    schema = schema.min(1);
+  } else if (schema instanceof z.ZodArray) {
+    schema = schema.min(1);
+  } else {
+    schema = requiringValue(schema);
+  }
+
+  return schema;
 }
 
-const SECTIONS_KEY = "sections";
+const BOOLEAN_TYPE_ID = "boolean";
+const ACCEPTANCE_COMPONENTS = new Set(["dms-input-checkbox"]);
+
+/** Whether a field is a box to tick: required, only `true` passes. */
+export function isAcceptanceField(field: FormField): boolean {
+  if (getDataTypeId(field.type) !== BOOLEAN_TYPE_ID) return false;
+  const component = field.inputComponent ?? field.type.inputComponent();
+  return ACCEPTANCE_COMPONENTS.has(component.componentName);
+}
+
+/**
+ * The schema of the values a list of fields submits. It is one flat object: a
+ * grouped field sits in it under its own `id`.
+ */
+export function buildFormSchema(
+  fields: FormFieldOrGroup[],
+): z.ZodObject<Record<string, z.ZodTypeAny>> {
+  const properties: Record<string, z.ZodTypeAny> = {};
+
+  function addFieldToSchema(field: FormField): void {
+    const baseSchema =
+      field.required && isAcceptanceField(field)
+        ? z.literal(true)
+        : field.type.getValidation();
+    properties[field.id] = adaptFieldValidationSchema(baseSchema, {
+      localized: field.localized,
+      required: field.required,
+      fallbackLocale: field.fallbackLocale,
+    });
+  }
+
+  for (const item of fields) {
+    if (isFieldGroup(item)) {
+      for (const field of item.fields) {
+        addFieldToSchema(field);
+      }
+    } else {
+      addFieldToSchema(item);
+    }
+  }
+
+  return z.object(properties);
+}
+
+function isFormBuilder(source: FormSchemaSource): source is FormBuilder {
+  return source instanceof ComponentBuilder && "fields" in source;
+}
 
 function isFormProps(source: FormSchemaSource): source is FormProps {
   if (typeof source !== "object" || source === null) return false;
   return (
-    (FIELDS_KEY in source && Array.isArray(source.fields)) ||
-    (SECTIONS_KEY in source && Array.isArray(source.sections))
+    ("fields" in source && Array.isArray(source.fields)) ||
+    ("sections" in source && Array.isArray(source.sections))
   );
 }
 

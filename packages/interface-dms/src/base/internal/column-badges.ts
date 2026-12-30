@@ -117,7 +117,7 @@ export function badgeTabs(
   badges: readonly ColumnBadge[],
 ): ColumnBadgeTab[] {
   const taken = new Set<string>([ALL_TAB_ID]);
-  const tabs = badges.map((badge, index) => {
+  return badges.map((badge, index) => {
     const id = tabId(column, badge.value);
     let unique = id;
     for (let next = index; taken.has(unique); next += 1) {
@@ -131,5 +131,4 @@ export function badgeTabs(
       textColor: badge.tone,
     };
   });
-  return tabs;
 }

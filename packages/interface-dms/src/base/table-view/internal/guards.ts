@@ -139,15 +139,13 @@ interface GuardedActionAnswers {
 /** The work a guarded action runs once its route answered `A`. */
 type AnsweredWork<A> = (answer: A) => void | Promise<void>;
 
-interface GuardInvocationConfig<P, B, A = void> {
-  invokeGuard: (
-    controller: GuardedController,
-    ctx: RequestContext,
-    params: P,
-    body: B,
-    guard: GuardFn<any, unknown, any>,
-  ) => Promise<void | AnsweredWork<A>>;
-}
+type GuardInvoker<P, B, A = void> = (
+  controller: GuardedController,
+  ctx: RequestContext,
+  params: P,
+  body: B,
+  guard: GuardFn<any, unknown, any>,
+) => Promise<void | AnsweredWork<A>>;
 
 /**
  * The row stored under the primary key `key`, read back for an after-write.
@@ -160,9 +158,21 @@ const readWrittenRow = async (controller: GuardedController, key: string) => {
   return row;
 };
 
+const invokeConfirmGuard = async (
+  controller: GuardedController,
+  ctx: RequestContext,
+  ids: string | string[],
+  body: Buffer,
+  guard: GuardFn<any, unknown, any>,
+) =>
+  guard.call(controller, ctx, {
+    ids: normalizeToArray(ids),
+    values: parseConfirmValues(body),
+  });
+
 /** The guard adapter of each guarded action. */
 type GuardInvocationConfigs = {
-  [K in GuardedActionName]: GuardInvocationConfig<
+  [K in GuardedActionName]: GuardInvoker<
     GuardedActionParams[K],
     GuardedActionBodies[K],
     GuardedActionAnswers[K]
@@ -170,57 +180,30 @@ type GuardInvocationConfigs = {
 };
 
 const ACTION_GUARD_CONFIGS: GuardInvocationConfigs = {
-  edit: {
-    invokeGuard: async (controller, ctx, params, body, guard) => {
-      const idField = storedRowIdKey(controller);
-      const id = String(params.id);
-      const current = await fetchRowForGuard(controller, id, idField);
-      throwHttpAssert(current, 404, "$dms.refusals.table.row_not_found");
-      const afterWrite = await guard.call(controller, ctx, {
-        id,
-        body,
-        current,
-      });
-      if (!afterWrite) return undefined;
-      const { _id: key } = current;
-      throwHttpAssert(isString(key), 500, "Stored row has no primary key");
-      return async () => afterWrite(await readWrittenRow(controller, key));
-    },
+  edit: async (controller, ctx, params, body, guard) => {
+    const idField = storedRowIdKey(controller);
+    const id = String(params.id);
+    const current = await fetchRowForGuard(controller, id, idField);
+    throwHttpAssert(current, 404, "$dms.refusals.table.row_not_found");
+    const afterWrite = await guard.call(controller, ctx, {
+      id,
+      body,
+      current,
+    });
+    if (!afterWrite) return undefined;
+    const { _id: key } = current;
+    throwHttpAssert(isString(key), 500, "Stored row has no primary key");
+    return async () => afterWrite(await readWrittenRow(controller, key));
   },
-  delete: {
-    invokeGuard: async (controller, ctx, params, body, guard) => {
-      const ids = normalizeToArray(params.id);
-      return guard.call(controller, ctx, {
-        ids,
-        values: parseConfirmValues(body),
-      });
-    },
-  },
-  archive: {
-    invokeGuard: async (controller, ctx, params, body, guard) => {
-      const ids = normalizeToArray(params);
-      return guard.call(controller, ctx, {
-        ids,
-        values: parseConfirmValues(body),
-      });
-    },
-  },
-  restore: {
-    invokeGuard: async (controller, ctx, params, body, guard) => {
-      const ids = normalizeToArray(params);
-      return guard.call(controller, ctx, {
-        ids,
-        values: parseConfirmValues(body),
-      });
-    },
-  },
-  new: {
-    invokeGuard: async (controller, ctx, _params, body, guard) => {
-      const afterWrite = await guard.call(controller, ctx, { body });
-      if (!afterWrite) return undefined;
-      return async (answer) =>
-        afterWrite(await readWrittenRow(controller, answer._id));
-    },
+  delete: (controller, ctx, params, body, guard) =>
+    invokeConfirmGuard(controller, ctx, params.id, body, guard),
+  archive: invokeConfirmGuard,
+  restore: invokeConfirmGuard,
+  new: async (controller, ctx, _params, body, guard) => {
+    const afterWrite = await guard.call(controller, ctx, { body });
+    if (!afterWrite) return undefined;
+    return async (answer) =>
+      afterWrite(await readWrittenRow(controller, answer._id));
   },
 };
 
@@ -315,7 +298,7 @@ export const createGuardedConfirmRoute = <
   R,
   [RequestContext, GuardedActionParams[K], Buffer]
 > => {
-  const config: GuardInvocationConfig<GuardedActionParams[K], Buffer> =
+  const invokeGuard: GuardInvoker<GuardedActionParams[K], Buffer> =
     ACTION_GUARD_CONFIGS[actionName];
   return {
     func: async function (
@@ -327,7 +310,7 @@ export const createGuardedConfirmRoute = <
       await AssertConnectionWritable(this.constructor);
       const guard = getGuardForAction(this, actionName);
       const afterWrite = guard
-        ? await config.invokeGuard(this, ctx, params, confirmBody, guard)
+        ? await invokeGuard(this, ctx, params, confirmBody, guard)
         : undefined;
       const result = await baseRoute.func.call(this, ctx, params);
       if (afterWrite) await runAfterWrite(afterWrite, actionName);
@@ -365,7 +348,7 @@ export const createGuardedWriteRoute = <
   R,
   [RequestContext, GuardedActionParams[K], Validation.WrittenBody, ...Rest]
 > => {
-  const config: GuardInvocationConfig<
+  const invokeGuard: GuardInvoker<
     GuardedActionParams[K],
     Validation.RequestBody,
     GuardedActionAnswers[K]
@@ -387,21 +370,13 @@ export const createGuardedWriteRoute = <
       );
       const written = rowIdKeyParams(this, params);
       const guard = getGuardForAction(this, actionName);
-      if (!guard) {
-        const result = await audit.run(() =>
-          baseRoute.func.call(this, ctx, written, body, ...rest),
-        );
-        audit.written(CREATED_ROW.safeParse(result).data?._id);
-        return result;
+      let writtenBody: Validation.WrittenBody = body;
+      let afterWrite: void | AnsweredWork<GuardedActionAnswers[K]> = undefined;
+      if (guard) {
+        const parsed = Validation.ParseBody(body);
+        afterWrite = await invokeGuard(this, ctx, params, parsed, guard);
+        writtenBody = parsed;
       }
-      const writtenBody = Validation.ParseBody(body);
-      const afterWrite = await config.invokeGuard(
-        this,
-        ctx,
-        params,
-        writtenBody,
-        guard,
-      );
       const result = await audit.run(() =>
         baseRoute.func.call(this, ctx, written, writtenBody, ...rest),
       );

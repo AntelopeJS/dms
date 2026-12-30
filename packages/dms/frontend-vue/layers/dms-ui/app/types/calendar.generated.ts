@@ -32,6 +32,7 @@ import type {
   CalendarPropose,
   CalendarResource,
   CalendarResourceGroup,
+  CalendarSidebarSection,
   CalendarSlot,
   CalendarView,
   CalendarViewType,
@@ -191,21 +192,6 @@ export interface CalendarToolbar {
   /** Prints the period shown on an A4 landscape sheet. Without it, printing the page keeps the page's own sheet. */
   print?: boolean;
 }
-
-/**
- * The sections of the sidebar. `resources` lists the resources by group, and
- * is experimental. A click on one hides or shows its column or row, and in a
- * view with `resourcesAtOnce` it picks the resources shown.
- */
-export const CALENDAR_SIDEBAR_SECTIONS = [
-  "miniCalendar",
-  "categories",
-  "resources",
-  "upcoming",
-] as const;
-
-/** A section of the sidebar. See {@link CALENDAR_SIDEBAR_SECTIONS}. */
-export type CalendarSidebarSection = (typeof CALENDAR_SIDEBAR_SECTIONS)[number];
 
 /** A column beside the views, on the left or on the right. */
 export interface CalendarSidebar {

@@ -1,16 +1,4 @@
-import "@antelopejs/interface-core";
-import "@antelopejs/interface-data-api/metadata";
-import "@antelopejs/interface-file-storage";
-import "zod";
-import "../../utils/internal/value-parser";
-import "../../utils/internal/type-check";
-import "../../attachments";
-import "../form-schema";
-import "../types";
-import "./core";
 import * as FieldTypes from "./field-types";
-import "./internal/compare-types";
-import "./compare-types";
 import * as defaultOptions from "./default/options";
 import * as defaultNumbers from "./default/numbers";
 import * as defaultChoices from "./default/choices";
@@ -85,33 +73,14 @@ export namespace DefaultDataTypes {
   export import ImageTypeOptions = defaultFiles.ImageTypeOptions;
   export import ImageType = defaultFiles.ImageType;
 
-  export const ArrayType = FieldTypes.ArrayType;
-
-  export type ArrayType = FieldTypes.ArrayType;
-
+  export import ArrayType = FieldTypes.ArrayType;
   export type ArrayTypeOptions = FieldTypes.ArrayTypeOptions;
-
-  export const KeyValueType = FieldTypes.KeyValueType;
-
-  export type KeyValueType = FieldTypes.KeyValueType;
-
+  export import KeyValueType = FieldTypes.KeyValueType;
   export type KeyValueTypeOptions = FieldTypes.KeyValueTypeOptions;
-
-  export const SecretType = FieldTypes.SecretType;
-
-  export type SecretType = FieldTypes.SecretType;
-
+  export import SecretType = FieldTypes.SecretType;
   export type SecretTypeOptions = FieldTypes.SecretTypeOptions;
-
-  export const CodeType = FieldTypes.CodeType;
-
-  export type CodeType = FieldTypes.CodeType;
-
+  export import CodeType = FieldTypes.CodeType;
   export type CodeTypeOptions = FieldTypes.CodeTypeOptions;
-
-  export const TagsType = FieldTypes.TagsType;
-
-  export type TagsType = FieldTypes.TagsType;
-
+  export import TagsType = FieldTypes.TagsType;
   export type TagsTypeOptions = FieldTypes.TagsTypeOptions;
 }

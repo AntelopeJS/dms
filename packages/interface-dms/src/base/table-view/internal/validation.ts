@@ -193,11 +193,18 @@ const KANBAN_GROUP_TYPE_ELIGIBILITY = new Map<
   ["status", () => true],
 ]);
 
-function validateKanbanField(
+/**
+ * The kanban groups on an eligible column.
+ *
+ * @internal
+ */
+export function validateKanbanOptions(
   controllerName: string,
   meta: TableViewMeta,
-  groupByField: string,
+  kanban: KanbanOptions | undefined,
 ): void {
+  if (!kanban) return;
+  const { groupByField } = kanban;
   const groupColumn = ownEntry(meta.columns, groupByField);
   if (!groupColumn) {
     throw new Error(
@@ -213,21 +220,6 @@ function validateKanbanField(
       `TableView kanban groupByField "${groupByField}" on ${controllerName} must be a non-multiple SelectType, a BooleanType or a StatusType column (got "${typeId}")`,
     );
   }
-}
-
-/**
- * The kanban groups on an eligible column and shows declared columns on its
- * cards.
- *
- * @internal
- */
-export function validateKanbanOptions(
-  controllerName: string,
-  meta: TableViewMeta,
-  kanban: KanbanOptions | undefined,
-): void {
-  if (!kanban) return;
-  validateKanbanField(controllerName, meta, kanban.groupByField);
 }
 
 /** Display ids the DMS keeps for its built-in displays. */
@@ -274,32 +266,17 @@ interface DisplayDeclarations {
   displays?: TableViewDisplayOption[];
 }
 
-const IMPLICIT_DISPLAYS: readonly TableViewDisplayOption[] = [
-  { id: TABLE_DISPLAY_ID },
-];
-
 /**
- * The displays a table view lists: its `displays`, else the built-in table
- * alone. A table view that lists its displays names the table among them to
- * keep it.
- */
-function listedDisplays(
-  displays: TableViewDisplayOption[] | undefined,
-): readonly TableViewDisplayOption[] {
-  return displays ?? IMPLICIT_DISPLAYS;
-}
-
-/**
- * The displays a table view offers, in the switcher's order: the listed ones,
- * then the kanban board and the grouped display their own options declare
- * when the list does not place them.
+ * The displays a table view offers, in the switcher's order: `options.displays`
+ * (or the built-in table alone when absent), then the kanban board and the
+ * grouped display their own options declare when the list does not place them.
  *
  * @internal
  */
 export function offeredDisplays(
   options: DisplayDeclarations,
 ): TableViewDisplayOption[] {
-  const listed = listedDisplays(options.displays);
+  const listed = options.displays ?? [{ id: TABLE_DISPLAY_ID }];
   const declaredByOption = [
     ...(options.kanban ? [KANBAN_DISPLAY_ID] : []),
     ...(options.grouped ? [GROUPED_DISPLAY_ID] : []),
@@ -355,8 +332,6 @@ function isSortableColumn(meta: TableViewMeta, key: string): boolean {
   return ownEntry(fields, key)?.sortable !== undefined;
 }
 
-const DAY_GROUPING_TYPE_ID = "date";
-
 /**
  * The grouped display sorts on its column, which must therefore be a sortable
  * column, and a date one to be grouped by day or week.
@@ -382,7 +357,7 @@ export function validateGroupedOptions(
     );
   }
   const typeId = getDataTypeId(column.type);
-  if (by && by !== "value" && typeId !== DAY_GROUPING_TYPE_ID) {
+  if (by && by !== "value" && typeId !== "date") {
     throw new Error(
       `TableView grouped on ${controllerName} groups "${groupByField}" by ${by}, which needs a DateType column (got "${typeId}")`,
     );
@@ -395,8 +370,6 @@ export function validateGroupedOptions(
     );
   }
 }
-
-const NUMBER_TYPE_ID = "number";
 
 /**
  * A hand-ordered table writes its position column through the edit route:
@@ -413,7 +386,7 @@ export function validateReorder<T extends object>(
   if (!field) return;
   const where = `TableView reorder field "${field}" on ${controllerName}`;
   const column = meta.columns[field];
-  if (!column || getDataTypeId(column.type) !== NUMBER_TYPE_ID) {
+  if (!column || getDataTypeId(column.type) !== "number") {
     throw new Error(`${where} must be a NumberType column`);
   }
   const fieldMeta = GetMetadata(meta.target, DataAPIMeta).fields[field];

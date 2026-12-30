@@ -431,16 +431,12 @@ export class TableViewMeta {
     return result;
   }
 
-  private buildConfig() {
-    return buildTableConfig(this, serializeType);
-  }
-
   /**
    * The `location` of the controller's routes and its columns as the frontend
    * receives them, in their order. Built again at each read.
    */
   public get config() {
-    return this.buildConfig();
+    return buildTableConfig(this, serializeType);
   }
 
   /** Declares the column of a field, in place of one declared before. */

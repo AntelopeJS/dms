@@ -4,17 +4,6 @@ import type { ColumnDisplay, ColumnDisplaySerialized } from "../column-display";
 export const displayIds = new WeakMap<object, string>();
 
 /**
- * The id a display instance is registered under, if any.
- *
- * @internal
- */
-export function getColumnDisplayId(
-  display: ColumnDisplay<object>,
-): string | undefined {
-  return displayIds.get(display.constructor);
-}
-
-/**
  * A column display as the column metadata carries it. Throws for a display
  * whose class was never registered: its cells would fall back to the column's
  * type without a word.
@@ -25,7 +14,7 @@ export function serializeColumnDisplay(
   display: ColumnDisplay<object> | undefined,
 ): ColumnDisplaySerialized | undefined {
   if (!display) return undefined;
-  const type = getColumnDisplayId(display);
+  const type = displayIds.get(display.constructor);
   if (!type) {
     throw new Error(
       `Column display ${display.constructor.name} is not registered: decorate its class with @RegisterDisplay("<module>:<id>")`,

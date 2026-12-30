@@ -1,15 +1,10 @@
 import type { Component, ComponentInfoSerialized } from "../component";
 
 /**
- * A drawer as wide as the window; a modal as wide as `5xl` and nearly as high as
- * the window.
- */
-type FullModalSize = "full";
-
-/**
  * How wide a modal or a side drawer opens, from `sm` (384px) to `5xl` (1024px).
  * A modal is never narrower than `3xl` (768px): it opens at that width for a
- * smaller size, and without one.
+ * smaller size, and without one. `full` makes a drawer as wide as the window,
+ * and a modal as wide as `5xl` and nearly as high as the window.
  */
 export type ModalSize =
   | "sm"
@@ -20,7 +15,7 @@ export type ModalSize =
   | "3xl"
   | "4xl"
   | "5xl"
-  | FullModalSize;
+  | "full";
 
 /** The edge of the window a `drawer` action target slides in from. */
 export type DrawerDirection = "top" | "right" | "bottom" | "left";
@@ -366,99 +361,4 @@ export type ActionTargetSerialized =
       type: "sidePanel";
       component: ComponentInfoSerialized;
     } & SidePanelTargetOptions)
-  | { type: "page"; url: string }
-  | { type: "external"; url: string; newTab?: boolean }
-  | DownloadActionTarget
-  | {
-      type: "quickAction";
-      /**
-       * Key of the quick action to run: `category:id`, or the bare id when no
-       * other category uses it. A page header leaves the button out for users
-       * the quick action is not served to. Elsewhere the button stays, and a
-       * click does nothing.
-       */
-      id: string;
-    }
-  | {
-      type: "api";
-      /** Takes the page URL tokens and `{{row.field}}`, as a `page` target. */
-      url: string;
-      /**
-       * `POST` by default. The table reloads its rows after the request, unless
-       * it is a `GET`.
-       */
-      method?: "GET" | "POST" | "PUT" | "DELETE" | "PATCH";
-      /**
-       * JSON body sent with the request. The values of the action's confirm
-       * `fields` are merged into it, the input winning.
-       */
-      body?: NonNullable<Extract<ActionTarget, { type: "api" }>["body"]>;
-      /**
-       * Field of the JSON response copied to the clipboard on success (a
-       * share link, a token).
-       */
-      copy?: string;
-      /**
-       * Page of the dashboard opened once the request succeeded, after the
-       * success toast: a path starting with `/` (an absolute URL is refused
-       * when the target is serialized). Takes the tokens of `url`, plus
-       * `{{response.<field>}}`, a field of the JSON response (a dotted path
-       * reads a nested one). A field the response lacks leaves the user on
-       * the page, with a console warning.
-       * @example "/sales/invoices/{{response._id}}"
-       */
-      redirect?: string;
-      /**
-       * Toast shown once the request succeeded: an i18n key (`$`-prefixed) or a
-       * literal, receiving the row's fields, and `count` when the action ran on
-       * a selection. A `warning` in the JSON response is shown instead.
-       */
-      successMessage: string;
-    }
-  | {
-      type: "exportJob";
-      /** Takes the page URL tokens and `{{row.field}}`, as a `page` target. */
-      url: string;
-      /** Method of the request that starts the job; `POST` by default. */
-      method?: "GET" | "POST";
-      /**
-       * As `url`, plus `{{job.id}}`: the id of the job the start answered.
-       * Defaults to `url` without its final `/start`, then `/status/<job id>`.
-       */
-      statusUrl?: string;
-      /**
-       * As `url`, plus `{{job.id}}`: the id of the job the start answered.
-       * Defaults to `url` without its final `/start`, then `/download/<job id>`.
-       */
-      downloadUrl?: string;
-      /**
-       * Texts of the toast that follows the job, each an i18n key
-       * (`$`-prefixed) or a literal unless said otherwise.
-       */
-      labels?: {
-        /** Title while the job runs. Defaults to "Export data". */
-        title?: string;
-        /** Text while the job runs. Defaults to "Exporting...". */
-        exporting?: string;
-        /** Text while the file downloads. Defaults to "Downloading...". */
-        downloading?: string;
-        /** Title once the file is saved. Defaults to "Export completed". */
-        successTitle?: string;
-        /**
-         * Text once the file is saved. Defaults to "Data has been successfully
-         * exported".
-         */
-        successMessage?: string;
-        /**
-         * Text of a failure the server does not explain. An i18n key only: a
-         * literal is not shown. Defaults to "Error".
-         */
-        errorTitle?: string;
-        /**
-         * Label of the button that starts the job again after a failure. An
-         * i18n key only: the button is left out for a literal. Defaults to
-         * "Retry".
-         */
-        retry?: string;
-      };
-    };
+  | Exclude<ActionTarget, { component: Component }>;

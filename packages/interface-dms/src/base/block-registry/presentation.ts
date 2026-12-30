@@ -33,22 +33,16 @@ const PRESENTATION_WIDGETS = new Set([
   "url",
 ]);
 
-function isPresentation(option: BlockOptionSchema): boolean {
+function hasPresentationHints(option: BlockOptionSchema): boolean {
   return (
     IsSimpleBlockOption(option) &&
     option.ui?.group !== "data" &&
-    !option.truncated &&
     (!option.ui?.widget || PRESENTATION_WIDGETS.has(option.ui.widget))
   );
 }
 
 function hasRestrictedHints(option: BlockOptionSchema): boolean {
-  if (
-    !IsSimpleBlockOption(option) ||
-    option.ui?.group === "data" ||
-    (option.ui?.widget && !PRESENTATION_WIDGETS.has(option.ui.widget))
-  )
-    return true;
+  if (!hasPresentationHints(option)) return true;
   const children = [
     ...Object.values(option.properties ?? {}),
     ...[option.items, option.values, option.keys].filter(
@@ -122,7 +116,7 @@ export function BlockPresentationPaths(
         continue;
       if (!prefix && Object.hasOwn(descriptor.fixedOptions ?? {}, key))
         continue;
-      if (!isPresentation(option)) continue;
+      if (option.truncated || !hasPresentationHints(option)) continue;
       const path = prefix ? `${prefix}.${key}` : key;
       if (option.allOf || option.prefixItems) continue;
       if (option.type === "object" && option.properties) {

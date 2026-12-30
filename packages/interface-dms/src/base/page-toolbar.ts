@@ -13,15 +13,8 @@ import {
   ui,
 } from "./block-registry";
 import { LiveToggle, type LiveToggleProps } from "./live-toggle";
-import {
-  PeriodSelector,
-  type PeriodComparison,
-  type PeriodComparisonControl,
-  type PeriodPreset,
-  type PeriodSelectorProps,
-} from "./period-selector";
+import { PeriodSelector, type PeriodSelectorProps } from "./period-selector";
 import type { BaseComponentProps } from "./types";
-import type { JsonValue } from "./types/json";
 
 /** How large the toolbar draws its controls, its children's by default. */
 export const PAGE_TOOLBAR_SIZES = ["xs", "sm", "md"] as const;
@@ -144,13 +137,6 @@ export const PAGE_TOOLBAR_LIVE_DEFAULTS: LiveToggleProps = {
   variant: "pill",
 };
 
-const TOOLBAR_PRESETS: PeriodPreset[] = [
-  "last-hour",
-  "last-24h",
-  "last-7-days",
-  "last-30-days",
-];
-
 /**
  * The `PeriodSelector` of `pageToolbar()` unless its `period` says otherwise:
  * the start of the window from now ("since yesterday 11:29"), then the
@@ -165,27 +151,9 @@ export const PAGE_TOOLBAR_PERIOD_DEFAULTS: PeriodSelectorProps = {
   variant: "segmented",
   align: "right",
   rangeLabel: "relative",
-  presets: TOOLBAR_PRESETS,
+  presets: ["last-hour", "last-24h", "last-7-days", "last-30-days"],
   defaultPreset: "last-24h",
 };
-
-const SELECTOR_DEFAULT_COMPARISONS: PeriodComparison[] = [
-  "none",
-  "previous-period",
-  "previous-year",
-];
-
-/**
- * The comparison control of a toolbar's period: a menu for more than one
- * choice, none for a single one. The comparison it starts on is the
- * selector's own default.
- */
-function toolbarComparisonSetup(period: PeriodSelectorProps) {
-  const offered = period.comparisons ?? SELECTOR_DEFAULT_COMPARISONS;
-  const comparisonControl: PeriodComparisonControl =
-    offered.length <= 1 ? "hidden" : "menu";
-  return { comparisonControl };
-}
 
 /** The child id of the toolbar's `LiveToggle` unless `live.childId` says otherwise. */
 export const PAGE_TOOLBAR_LIVE_CHILD_ID = "live";
@@ -272,9 +240,13 @@ function toolbarControls(
   }
   if (period !== false) {
     const { childId, meta, transformOptions, ...periodProps } = period ?? {};
+    const comparisonControl: PeriodSelectorProps["comparisonControl"] =
+      periodProps.comparisons && periodProps.comparisons.length <= 1
+        ? "hidden"
+        : "menu";
     const periodOptions = {
       ...PAGE_TOOLBAR_PERIOD_DEFAULTS,
-      ...toolbarComparisonSetup(periodProps),
+      comparisonControl,
       ...periodProps,
     };
     controls.push({
@@ -315,25 +287,19 @@ export const PageToolbarSchema = z.object({
   ),
 }) satisfies BlockOptionsFor<PageToolbarProps>;
 
-const SEEDED_OPTIONS_SCHEMA = z.record(z.string(), z.json());
-
-function jsonOptions(options: BlockInitialChild["options"]): {
-  [key: string]: JsonValue;
-} {
-  return SEEDED_OPTIONS_SCHEMA.parse(options);
-}
-
 const PAGE_TOOLBAR_SAMPLE_CHILDREN: BlockSampleChild[] = toolbarControls(
   undefined,
   undefined,
 ).map(({ id, type, options }) => ({
   id,
   type,
-  options: jsonOptions(
-    type === "PeriodSelector"
-      ? { ...options, id: "sample-page-toolbar" }
-      : options,
-  ),
+  options: z
+    .record(z.string(), z.json())
+    .parse(
+      type === "PeriodSelector"
+        ? { ...options, id: "sample-page-toolbar" }
+        : options,
+    ),
 }));
 
 RegisterBlockType({
