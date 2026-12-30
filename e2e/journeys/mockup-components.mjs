@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { fieldOf, itemsOf, parseJson, toolText, withBridge } from "../mcp-bridge.mjs";
-import { compiledPages, writeSpec } from "./mockups/spec.mjs";
+import { compiledPages, until, writeSpec } from "./mockups/spec.mjs";
 
 /**
  * @typedef {import("@antelopejs/dms/e2e").Ctx} Ctx
@@ -11,8 +11,6 @@ const MOCKUP = "custom-sections";
 const CLUB = "club-card";
 const PROMO = "spring-promo";
 const PREVIEW_PATH = "/dms-preview";
-const WAIT_MS = 30_000;
-const POLL_MS = 250;
 
 const CLUB_TREE = {
   component: "DmsCardPanel",
@@ -21,21 +19,6 @@ const CLUB_TREE = {
     { component: "DmsStatusPill", props: { label: "Gold tier", tone: "warning" } },
   ],
 };
-
-/**
- * @template T
- * @param {() => Promise<T>} read
- * @param {(value: T) => boolean} accept
- */
-async function until(read, accept) {
-  const deadline = Date.now() + WAIT_MS;
-  let value = await read();
-  while (!accept(value) && Date.now() < deadline) {
-    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
-    value = await read();
-  }
-  return value;
-}
 
 /**
  * @param {import("playwright-core").Page} page
@@ -57,7 +40,6 @@ async function convert(page, pointer, name) {
   await page.locator("[data-dms-mockup-convert-submit]").click();
 }
 
-/** Converting a custom section into a reusable component, in the development-only mockup editor. */
 export const journeys = [
   {
     id: "mockup-convert-custom-section",

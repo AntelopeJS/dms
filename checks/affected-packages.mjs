@@ -134,7 +134,6 @@ export const PACKAGES = [
 const DOCS = [
   "README.md",
   "docs/**",
-  "docs-data/examples.json",
   "packages/*/README.md",
   "packages/*/docs/**",
   "packages/*/docs/**/.*",
@@ -395,21 +394,13 @@ export const planRun = (env, checks, changedFiles) => {
   };
 };
 
-/**
- * The formal checks `checks/formal-checks.ts` lists.
- *
- * @returns {Promise<FormalCheck[]>}
- */
-export const loadFormalChecks = async () =>
-  formal.map(({ name, covers, files }) => ({ name, covers, files }));
-
 if (import.meta.main) {
   const run = planRun(
     {
       tier: process.env["ANTELOPEJS_CI_TIER"],
       base: process.env["ANTELOPEJS_TEST_BASE"],
     },
-    await loadFormalChecks(),
+    formal,
     gitChangedFiles,
   );
   for (const [key, value] of Object.entries(run)) {

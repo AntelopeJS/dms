@@ -1,6 +1,6 @@
 import { rmSync } from "node:fs";
 import { join } from "node:path";
-import { compiledPages, writeDefinition, writeSpec } from "./mockups/spec.mjs";
+import { openAdminForMockup, writeDefinition, writeSpec } from "./mockups/spec.mjs";
 
 /**
  * @typedef {import("@antelopejs/dms/e2e").Ctx} Ctx
@@ -76,7 +76,6 @@ const isOnCanvas = (page) =>
       () => false,
     );
 
-/** The mockup search in the Design system tab: Ctrl K opens it alone, finds a composition among 24 by its name and flies the canvas to its card, then hands the keyboard back to the canvas. */
 export const journeys = [
   {
     id: "components-search-reaches-a-composition",
@@ -90,9 +89,7 @@ export const journeys = [
       for (let index = 0; index < COUNT; index += 1) writeDefinition(ctx, nameOf(index), definitionOf(index));
       writeSpec(ctx, mockup, SPEC);
       try {
-        await ctx.verify("the mockup compiles", [ctx.equal("pages", await compiledPages(ctx, mockup, 1), 1)], { critical: true });
-        const tab = await ctx.tab("admin");
-        await tab.signIn("admin");
+        const tab = await openAdminForMockup(ctx, mockup, 1);
         await tab.goto(`/studio/${mockup}?mode=design`);
         const { page } = tab;
         await page.locator("[data-dms-project-grid] [data-dms-component-card]").first().waitFor({ timeout: WAIT_MS });

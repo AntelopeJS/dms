@@ -48,7 +48,6 @@ function badRequest(error: z.ZodError): HTTPResult {
   );
 }
 
-/** Counts a notification the caller sent, and refreshes the menu badge. */
 function countSent(user: User, ctx: RequestContext): void {
   countSentNotification(user._id);
   fireAndForget(
@@ -184,7 +183,6 @@ export class NotificationAPIController extends Controller("/api/notification") {
     return { success: true, message: "Notification sent!" };
   }
 
-  /** Sends the preset picked in the form: see `NOTIFICATION_PRESETS`. */
   @Post("send-preset")
   async sendPreset(
     @Context() ctx: RequestContext,

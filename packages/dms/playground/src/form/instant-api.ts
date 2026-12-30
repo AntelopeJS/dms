@@ -8,14 +8,16 @@ import {
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import { formSchema } from "@antelopejs/interface-dms/base/form";
 import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
-import type { DemoRecord } from "./demo-record-api";
+import {
+  checkedOrRefused,
+  type DemoRecord,
+  JSON_TYPE,
+} from "./demo-record-api";
 import { PageFormInstant } from "./instant/page";
 import { z } from "zod";
 
-const HTTP_BAD_REQUEST = 400;
 const HTTP_CONFLICT = 409;
 const HTTP_UNAVAILABLE = 503;
-const JSON_TYPE = "application/json";
 const TAKEN_NAME = "taken";
 const OFFLINE_NAME = "offline";
 
@@ -62,17 +64,10 @@ export class FormInstantAPIController extends Controller("/api/form-instant") {
     if (body.name === OFFLINE_NAME) {
       throw new HTTPResult(HTTP_UNAVAILABLE, "Service unavailable");
     }
-    const parsed = await formSchema(PageFormInstant.form)
-      .partial()
-      .safeParseAsync(body);
-    if (!parsed.success) {
-      throw new HTTPResult(
-        HTTP_BAD_REQUEST,
-        JSON.stringify(parsed.error.issues),
-        JSON_TYPE,
-      );
-    }
-    Object.assign(preferences, PreferencesSchema.partial().parse(parsed.data));
+    const parsed = checkedOrRefused(
+      await formSchema(PageFormInstant.form).partial().safeParseAsync(body),
+    );
+    Object.assign(preferences, PreferencesSchema.partial().parse(parsed));
     return preferences;
   }
 }

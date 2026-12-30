@@ -2,11 +2,12 @@ import type {
   CalendarEvent,
   CalendarProposal,
 } from "@antelopejs/interface-dms/base/calendar";
-import type { CalendarRefusal } from "../save";
+import { type CalendarRefusal, final } from "../save";
 import {
   addDays,
   dayOf,
   endsBeforeStart,
+  minutesOf,
   minutesOfDay,
   overlaps,
   timeOf,
@@ -26,21 +27,12 @@ const HALF_HOUR = 30;
 const PROPOSAL_DAYS = 14;
 const WEEKEND = new Set([0, 6]);
 
-function minutesOf(time: string): number {
-  const [hours = 0, minutes = 0] = time.split(":").map(Number);
-  return hours * MINUTES_PER_HOUR + minutes;
-}
-
 const OPENS = minutesOf(BOOKINGS_DAY_START);
 const CLOSES = minutesOf(BOOKINGS_DAY_END);
 
 function wallTime(minutes: number): string {
   const pad = (value: number) => String(value).padStart(2, "0");
   return `${pad(Math.floor(minutes / MINUTES_PER_HOUR))}:${pad(minutes % MINUTES_PER_HOUR)}`;
-}
-
-function final(message: string, field: string): CalendarRefusal {
-  return { message, field, retryable: false };
 }
 
 export function isRoomTaken(

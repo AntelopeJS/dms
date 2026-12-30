@@ -43,7 +43,6 @@ async function firstQuantity(tab) {
   return { cell, reference: match[1], shown: match[2] };
 }
 
-/** A Matrix saves a typed cell through its own save route, and the value is still there after a reload. */
 export const journeys = [
   {
     id: "matrix-cell-edit-persists",

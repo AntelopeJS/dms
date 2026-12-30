@@ -1,7 +1,6 @@
 import { DemoRecordController } from "../demo-record-api";
 import { PageFormSectionsJump } from "./page";
 
-/** Loads and saves the plan of "Sections, grouped chips". */
 export const FormSectionsJumpAPIController = DemoRecordController({
   location: "/api/form-sections-jump",
   guard: PageFormSectionsJump,

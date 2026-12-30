@@ -1,7 +1,6 @@
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@antelopejs/dms/e2e";
+import { writeSpec } from "./journeys/mockups/spec.mjs";
 
 const SETTLE_MS = 5000;
 const HYDRATION_WARNING = /hydrat/i;
@@ -35,33 +34,23 @@ test("a fresh load of a Studio mockup page logs no hydration warning (fails when
   adminPage,
   dms,
 }) => {
-  const folder = join(
-    dms.state.runPlayground ?? dms.state.playground,
-    "mockups",
-    MOCKUP,
-  );
-  mkdirSync(folder, { recursive: true });
-  writeFileSync(
-    join(folder, "spec.json"),
-    JSON.stringify({
-      version: 1,
-      title: "Hydration",
-      categories: [{ id: "root", title: "Root" }],
-      pages: [
-        {
-          id: "home",
-          title: "Home",
-          category: "root",
-          tree: [
-            {
-              type: "KpiCard",
-              options: { title: "Revenue", staticValue: 9 },
-            },
-          ],
-        },
-      ],
-    }),
-  );
+  writeSpec(dms, MOCKUP, {
+    title: "Hydration",
+    categories: [{ id: "root", title: "Root" }],
+    pages: [
+      {
+        id: "home",
+        title: "Home",
+        category: "root",
+        tree: [
+          {
+            type: "KpiCard",
+            options: { title: "Revenue", staticValue: 9 },
+          },
+        ],
+      },
+    ],
+  });
   const warnings = hydrationWarnings(adminPage);
   const answer = await adminPage.goto(`/studio/${MOCKUP}?page=home`);
   expect(answer?.ok()).toBe(true);

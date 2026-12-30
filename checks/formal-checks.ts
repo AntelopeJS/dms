@@ -1,13 +1,10 @@
 /**
- * A formal check: the source files it covers, the check's own files, the
- * command that runs it and how its output names a violated rule.
+ * A formal check: the source files it covers and the check's own files.
  */
 export interface FormalCheck {
   name: string;
   covers: string[];
   files: string[];
-  command: string[];
-  violation: RegExp | null;
 }
 
 /** The formal checks of the repository, which CI's selector (`checks/affected-packages.mjs`) runs when a change touches their `covers` or `files`. */
@@ -30,12 +27,6 @@ export const formal: FormalCheck[] = [
       "packages/dms/src/routes/auth/signup.ts",
     ],
     files: [".agents/skills/formal-onboarding-bootstrap/**"],
-    command: [
-      "node",
-      ".agents/skills/formal-onboarding-bootstrap/check.mjs",
-      "--full",
-    ],
-    violation: /^(?:finding|BROKEN|CHANGED|HOLDS) +(\w+)/gm,
   },
   {
     name: "formal-tenant-lifecycle",
@@ -48,12 +39,6 @@ export const formal: FormalCheck[] = [
       "packages/dms/src/hooks/tenant-deleted.ts",
     ],
     files: [".agents/skills/formal-tenant-lifecycle/**"],
-    command: [
-      "node",
-      ".agents/skills/formal-tenant-lifecycle/check.mjs",
-      "--full",
-    ],
-    violation: /^(?:finding|BROKEN|CHANGED|HOLDS) +(\w+)/gm,
   },
   {
     name: "formal-default-tenant-provisioning",
@@ -64,12 +49,6 @@ export const formal: FormalCheck[] = [
       "packages/interface-dms/src/db/tables/tenants.table.ts",
     ],
     files: [".agents/skills/formal-default-tenant-provisioning/**"],
-    command: [
-      "node",
-      ".agents/skills/formal-default-tenant-provisioning/check.mjs",
-      "--full",
-    ],
-    violation: /^(?:finding|BROKEN|CHANGED|HOLDS) +(\w+)/gm,
   },
   {
     name: "formal-realtime-tabs",
@@ -99,12 +78,6 @@ export const formal: FormalCheck[] = [
       "packages/dms/frontend-vue/layers/dms-layout/app/pages/[...slug].vue",
     ],
     files: [".agents/skills/formal-realtime-tabs/**"],
-    command: [
-      "node",
-      ".agents/skills/formal-realtime-tabs/check.mjs",
-      "--full",
-    ],
-    violation: /^(?:finding|BROKEN|CHANGED|HOLDS) +(\w+)/gm,
   },
   {
     name: "formal-route-patterns",
@@ -117,12 +90,6 @@ export const formal: FormalCheck[] = [
       ".agents/skills/formal-route-patterns/**",
       ".agents/formal/run-properties.cts",
     ],
-    command: [
-      "node",
-      ".agents/skills/formal-route-patterns/check.mjs",
-      "--full",
-    ],
-    violation: /^(?:finding|BROKEN|CHANGED|HOLDS) +(\w+)/gm,
   },
   {
     name: "formal-option-patch-prune",
@@ -135,12 +102,6 @@ export const formal: FormalCheck[] = [
       ".agents/skills/formal-option-patch-prune/**",
       ".agents/formal/run-properties.cts",
     ],
-    command: [
-      "node",
-      ".agents/skills/formal-option-patch-prune/check.mjs",
-      "--full",
-    ],
-    violation: /^(?:finding|BROKEN|CHANGED|HOLDS) +(\w+)/gm,
   },
   {
     name: "formal-ai-answers-no-row-values",
@@ -169,11 +130,6 @@ export const formal: FormalCheck[] = [
       "packages/dms/src/test/formal/ai-answers-no-row-values.test.ts",
       "packages/dms/src/test/formal/helpers/**",
     ],
-    command: [
-      "node",
-      ".agents/skills/formal-ai-answers-no-row-values/check.mjs",
-    ],
-    violation: /^(?:finding|BROKEN|CHANGED|HOLDS) +(\w+)/gm,
   },
   {
     name: "formal-block-writes-judge-request-targets",
@@ -192,11 +148,6 @@ export const formal: FormalCheck[] = [
       "packages/dms/src/test/formal/block-writes-judge-request-targets.test.ts",
       "packages/dms/src/test/formal/helpers/**",
     ],
-    command: [
-      "node",
-      ".agents/skills/formal-block-writes-judge-request-targets/check.mjs",
-    ],
-    violation: /^(?:finding|BROKEN|CHANGED|HOLDS) +(\w+)/gm,
   },
   {
     name: "formal-builder-option-echo",
@@ -220,8 +171,6 @@ export const formal: FormalCheck[] = [
       "packages/dms/src/test/unit/builder/builder-option-echo.formal.test.ts",
       "packages/dms/src/test/unit/builder/helpers/option-spellings.ts",
     ],
-    command: ["node", ".agents/skills/formal-builder-option-echo/check.mjs"],
-    violation: /^(?:finding|BROKEN|CHANGED|HOLDS) +(\w+)/gm,
   },
   {
     name: "formal-invite-creation",
@@ -238,11 +187,5 @@ export const formal: FormalCheck[] = [
       "packages/interface-dms/src/db/tables/inviteResolutions.table.ts",
     ],
     files: [".agents/skills/formal-invite-creation/**"],
-    command: [
-      "node",
-      ".agents/skills/formal-invite-creation/check.mjs",
-      "--full",
-    ],
-    violation: /^(?:finding|BROKEN|CHANGED|HOLDS) +(\w+)/gm,
   },
 ];

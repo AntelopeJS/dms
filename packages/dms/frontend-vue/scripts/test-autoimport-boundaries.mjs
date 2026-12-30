@@ -26,7 +26,6 @@ function write(file, text) {
   const target = join(pkg, file);
   mkdirSync(dirname(target), { recursive: true });
   writeFileSync(target, text);
-  return target;
 }
 
 function run() {

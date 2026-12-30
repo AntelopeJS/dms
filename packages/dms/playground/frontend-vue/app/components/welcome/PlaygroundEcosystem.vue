@@ -68,10 +68,7 @@ const ACCENTS: Record<EcosystemAccent, AccentColors> = {
  * backend (`.options()`); only the brand colours live here, since no block
  * tone carries them.
  */
-const props = withDefaults(defineProps<Props>(), {
-  description: undefined,
-  hosting: undefined,
-});
+const props = defineProps<Props>();
 
 function accentStyle(accent: EcosystemAccent) {
   const colors = ACCENTS[accent];
@@ -177,8 +174,6 @@ const LINK_ATTRIBUTES = { target: "_blank", rel: "noopener noreferrer" };
 </template>
 
 <style scoped>
-/* --eco-strong is the accent for text and solid fills: the dark ramp step on
-   dark surfaces, the light one on light surfaces. */
 .eco-accent {
   --eco-strong: var(--eco-light);
 }

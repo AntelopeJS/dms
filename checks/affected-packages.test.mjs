@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   affectedPackages,
-  loadFormalChecks,
   PACKAGES,
   planRun,
   selectFormal,
   selectPackages,
 } from "./affected-packages.mjs";
+import { formal as CHECKS } from "./formal-checks.ts";
 
 const ALL = PACKAGES.map(({ name }) => name);
 
@@ -142,7 +142,6 @@ await test("a documentation-only change selects no package (catches a docs path 
     affectedPackages([
       "README.md",
       "docs/guide.md",
-      "docs-data/examples.json",
       "packages/dms/README.md",
       "packages/dms/docs/02.building/.navigation.yml",
       "packages/interface-dms/docs-data/examples.json",
@@ -230,7 +229,6 @@ await test("an empty diff selects no package (catches an empty diff selecting ev
   assert.deepEqual(affectedPackages([]), []);
 });
 
-const CHECKS = await loadFormalChecks();
 const BUILDER_SUITE_CHECKS = ["formal-builder-option-echo"];
 
 /**

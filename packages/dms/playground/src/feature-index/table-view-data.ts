@@ -46,6 +46,7 @@ export const PAGES = {
   cascaderProducts: `${ROOT}/table-view-cascader-products`,
   users: `${ROOT}/table-view-users`,
   gateBypass: `${ROOT}/table-view-gate-bypass`,
+  inlineEdit: `${ROOT}/table-view-inline-edit`,
 };
 
 export const BY_STATUS_SLUG = `${ROOT}/table-view-tasks-by-status/:status`;

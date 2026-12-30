@@ -9,6 +9,7 @@ import type { BannerContent } from "@antelopejs/interface-dms/base/banner";
 import type { KeyValueListItem } from "@antelopejs/interface-dms/base/key-value-list";
 import type { StatGroupItem } from "@antelopejs/interface-dms/base/stat-group";
 import { notFound } from "./demo-errors";
+import { later } from "./later";
 import { ownEntry } from "../own-entry";
 
 const DEMO_LATENCY_MS = 500;
@@ -88,16 +89,10 @@ const ORDER_TONES = {
   refunded: "neutral",
 } satisfies Record<string, ActivityFeedItem["tone"]>;
 
-function later<T>(value: T): Promise<T> {
-  return new Promise((resolve) =>
-    setTimeout(() => resolve(value), DEMO_LATENCY_MS),
-  );
-}
-
 async function customerOrNotFound(id: string): Promise<DemoCustomer> {
   const customer = DEMO_CUSTOMERS.find((entry) => entry.id === id);
   if (customer) return customer;
-  await later(null);
+  await later(null, DEMO_LATENCY_MS);
   throw notFound(`No customer has the id ${id}.`, {
     title: "Unknown customer",
     icon: "i-ph-user-circle-minus",
@@ -152,17 +147,23 @@ export class BlocksCustomersApiController extends Controller(
 ) {
   @Get(":id")
   async getCustomer(@Parameter("id", "param") id: string) {
-    return later({ items: customerFacts(await customerOrNotFound(id)) });
+    return later(
+      { items: customerFacts(await customerOrNotFound(id)) },
+      DEMO_LATENCY_MS,
+    );
   }
 
   @Get(":id/stats")
   async getStats(@Parameter("id", "param") id: string) {
-    return later({ items: customerStats(await customerOrNotFound(id)) });
+    return later(
+      { items: customerStats(await customerOrNotFound(id)) },
+      DEMO_LATENCY_MS,
+    );
   }
 
   @Get(":id/status")
   async getStatus(@Parameter("id", "param") id: string) {
-    return later(customerStatus(await customerOrNotFound(id)));
+    return later(customerStatus(await customerOrNotFound(id)), DEMO_LATENCY_MS);
   }
 
   @Get(":id/counts")
@@ -179,6 +180,6 @@ export class BlocksOrdersApiController extends Controller(
   @Get("")
   getOrders(@Parameter("status", "query") status: QueryValue) {
     const orders = ORDERS.filter((order) => order.status === status);
-    return later({ items: orders.map(orderEntry) });
+    return later({ items: orders.map(orderEntry) }, DEMO_LATENCY_MS);
   }
 }

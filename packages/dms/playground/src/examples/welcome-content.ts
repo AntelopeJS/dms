@@ -8,7 +8,6 @@ export const DMS_REPOSITORY_URL = "https://github.com/AntelopeJS/dms";
 
 export const DOCS_LINKS = {
   quickstart: `${DMS_DOCS_URL}/getting-started/quickstart`,
-  pages: `${DMS_DOCS_URL}/building/pages-and-components`,
   frontendModules: `${DMS_DOCS_URL}/frontend/frontend-modules`,
   deployment: `${DMS_DOCS_URL}/shipping/deployment`,
 };
@@ -68,10 +67,8 @@ export const BUILDING_BLOCK_CARDS: NavCardItem[] = [
   },
 ];
 
-/** The feature index: every DMS feature and the page that shows it. */
 export const FEATURE_INDEX_URL = "/examples/features";
 
-/** The dashboard around the demos: pages, chrome, services, modules, settings. */
 export const DASHBOARD_CARDS: NavCardItem[] = [
   {
     icon: "i-ph-signpost",
@@ -123,7 +120,6 @@ export const DASHBOARD_CARDS: NavCardItem[] = [
   },
 ];
 
-/** The AntelopeJS products, in their own words, and where to host the DMS. */
 export const ECOSYSTEM = {
   title: "The AntelopeJS ecosystem",
   description:
@@ -179,7 +175,6 @@ export const ECOSYSTEM = {
   },
 };
 
-/** A titled step of a numbered list. */
 export interface WelcomeStep {
   label: string;
   description: string;
@@ -276,7 +271,6 @@ export const SOURCE_MAP_ITEMS: KeyValueListItem[] = [
   },
 ];
 
-/** How to report, propose and land a change. */
 export const CONTRIBUTE_ITEMS: KeyValueListItem[] = [
   {
     label: "Report a bug",

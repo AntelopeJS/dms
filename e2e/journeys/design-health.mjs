@@ -29,7 +29,6 @@ async function openHealth(page) {
   await page.waitForSelector("[data-dms-mockup-health-panel] [data-dms-health-finding]", { timeout: MODE_TIMEOUT_MS });
 }
 
-/** The mockup editor's Health panel, opened from the menu of the top bar's `⋯` button: the findings it counts and where its Go to leads. */
 export const journeys = [
   {
     id: "health-counts-and-goes-to-a-block-and-a-role",

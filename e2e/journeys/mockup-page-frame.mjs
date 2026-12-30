@@ -352,7 +352,6 @@ export const journeys = [
       await ctx.verify("the Delete item of the last section's menu opens over the New section button", [ctx.holds("they overlap", overlap !== undefined, "no overlap to press")], {
         critical: true,
       });
-      if (!overlap) return;
       const point = await screenPointAt(viewer, overlap);
       await viewer.mouse.click(point.x, point.y);
       const deleting = await appears(viewer.locator("[data-dms-mockup-section-delete-confirm]"));

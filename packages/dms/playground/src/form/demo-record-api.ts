@@ -51,6 +51,18 @@ const DemoRecordSchema = z.record(
 /** Who may read and write a demo record: the page showing its form. */
 export type DemoRecordGuard = Parameters<typeof AuthUserWithPermission>[0];
 
+/** Returns the parsed value or throws a 400 naming the issues the schema refused. */
+export function checkedOrRefused<T>(parsed: z.ZodSafeParseResult<T>): T {
+  if (!parsed.success) {
+    throw new HTTPResult(
+      HTTP_BAD_REQUEST,
+      JSON.stringify(parsed.error.issues),
+      JSON_TYPE,
+    );
+  }
+  return parsed.data;
+}
+
 /**
  * Checks a submitted body against the form's own schema, as a real endpoint
  * would, and answers the issues as a 400 the form shows under its fields. A
@@ -60,23 +72,10 @@ export async function parseFormBody(
   form: FormSchemaSource,
   body: DemoBody,
 ): Promise<DemoRecord> {
-  const parsed = await formSchema(form).partial().safeParseAsync(body);
-  if (!parsed.success) {
-    throw new HTTPResult(
-      HTTP_BAD_REQUEST,
-      JSON.stringify(parsed.error.issues),
-      JSON_TYPE,
-    );
-  }
-  const record = DemoRecordSchema.safeParse(parsed.data);
-  if (!record.success) {
-    throw new HTTPResult(
-      HTTP_BAD_REQUEST,
-      JSON.stringify(record.error.issues),
-      JSON_TYPE,
-    );
-  }
-  return record.data;
+  const parsed = checkedOrRefused(
+    await formSchema(form).partial().safeParseAsync(body),
+  );
+  return checkedOrRefused(DemoRecordSchema.safeParse(parsed));
 }
 
 /** What a demo record route serves: where, to whom, which form, its values. */

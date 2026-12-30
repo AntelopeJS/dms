@@ -13,7 +13,6 @@ const BANNER_TONES = [
 ] as const;
 const dismissed = ref(false);
 
-/** A prop as written in a template, for the demo labels. */
 const attr = (name: string, value: string) => `${name}='${value}'`;
 
 const EMPTY_VARIANTS = [
@@ -21,21 +20,34 @@ const EMPTY_VARIANTS = [
     variant: "no-data",
     title: "No orders yet",
     description: "Orders placed on the storefront show up here.",
+    actions: [{ label: "New order", icon: "i-ph-plus" }],
   },
   {
     variant: "no-result",
     title: "No results",
     description: "Try another search or clear the filters.",
+    actions: [
+      { label: "Clear filters", color: "neutral", variant: "outline" },
+    ],
   },
   {
     variant: "no-access",
     title: "Restricted",
     description: "Ask an administrator for the Billing role.",
+    actions: [],
   },
   {
     variant: "error",
     title: "Could not load invoices",
     description: "The billing service did not answer. Try again.",
+    actions: [
+      {
+        label: "Retry",
+        icon: "i-ph-arrow-clockwise",
+        color: "neutral",
+        variant: "outline",
+      },
+    ],
   },
 ] as const;
 
@@ -181,28 +193,7 @@ const STATUS_METRICS = [
             :title="item.title"
             :description="item.description"
             hatched
-            :actions="
-              item.variant === 'no-data'
-                ? [{ label: 'New order', icon: 'i-ph-plus' }]
-                : item.variant === 'no-result'
-                  ? [
-                      {
-                        label: 'Clear filters',
-                        color: 'neutral',
-                        variant: 'outline',
-                      },
-                    ]
-                  : item.variant === 'error'
-                    ? [
-                        {
-                          label: 'Retry',
-                          icon: 'i-ph-arrow-clockwise',
-                          color: 'neutral',
-                          variant: 'outline',
-                        },
-                      ]
-                    : undefined
-            "
+            :actions="[...item.actions]"
           />
         </div>
       </ShowcaseDemo>

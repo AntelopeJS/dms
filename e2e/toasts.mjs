@@ -65,10 +65,10 @@ const PROBE = `(() => {
 })()`;
 
 /**
- * Stops the recording and stores in `window.__dmsToastReport` how far any
- * toast, open or closing, rose above its place at the bottom of the stack while
- * the stack was collapsed and done folding back, and in how many such frames a
- * toast behind the front one was closing.
+ * Stops the recording and returns how far any toast, open or closing, rose
+ * above its place at the bottom of the stack while the stack was collapsed and
+ * done folding back, and in how many such frames a toast behind the front one
+ * was closing.
  */
 const REPORT = `(() => {
   cancelAnimationFrame(window.__dmsToastFrame);
@@ -84,7 +84,7 @@ const REPORT = `(() => {
     if (frame.toasts.some((toast) => toast.state === "closed" && toast.front !== "true")) closingFrames += 1;
     for (const toast of frame.toasts) rise = Math.max(rise, frame.anchor - toast.height - toast.top);
   }
-  window.__dmsToastReport = { rise: Math.round(rise), closingFrames };
+  return { rise: Math.round(rise), closingFrames };
 })()`;
 
 /**
@@ -119,17 +119,18 @@ export async function burstToasts(page, count, title) {
  * @returns {Promise<Check[]>} The checks
  */
 export async function collapsedStackChecks(ctx, page) {
-  await page.evaluate(REPORT);
+  /** @type {{ rise: number, closingFrames: number }} */
+  const { rise, closingFrames } = await page.evaluate(REPORT);
   return [
     ctx.holds(
       "toasts closed behind the front toast",
-      await page.evaluate("window.__dmsToastReport.closingFrames > 0"),
-      await page.evaluate("window.__dmsToastReport.closingFrames + ' frames'"),
+      closingFrames > 0,
+      `${closingFrames} frames`,
     ),
     ctx.holds(
       `no toast rises more than ${COLLAPSED_LIMIT_PX}px above the bottom of the stack`,
-      await page.evaluate(`window.__dmsToastReport.rise <= ${COLLAPSED_LIMIT_PX}`),
-      await page.evaluate("'highest rise ' + window.__dmsToastReport.rise + 'px'"),
+      rise <= COLLAPSED_LIMIT_PX,
+      `highest rise ${rise}px`,
     ),
   ];
 }

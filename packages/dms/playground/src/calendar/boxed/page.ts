@@ -9,8 +9,6 @@ import { BOXED_CATEGORIES, BOXED_LOCATIONS } from "./data";
 export const CALENDAR_BOXED_SLUG = "calendar-boxed";
 export const CALENDAR_BOXED_API = `${CALENDAR_API}/boxed`;
 
-const THREE_DAYS = 3;
-
 @RegisterPage()
 export class PageCalendarBoxed extends PageController(
   CALENDAR_BOXED_SLUG,
@@ -73,7 +71,7 @@ export class PageCalendarBoxed extends PageController(
     views: [
       "week",
       "month",
-      { id: "three", type: "days", days: THREE_DAYS, label: "3 days" },
+      { id: "three", type: "days", days: 3, label: "3 days" },
       "list",
     ],
     time: {

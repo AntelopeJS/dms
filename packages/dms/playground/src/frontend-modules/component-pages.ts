@@ -4,25 +4,20 @@ import { CustomComponent } from "@antelopejs/interface-dms/base/custom";
 import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
 import { Form } from "@antelopejs/interface-dms/base/form";
 import { KeyValueList } from "@antelopejs/interface-dms/base/key-value-list";
-import { DefaultLayout } from "@antelopejs/interface-dms/base/layouts";
 import { READS_URL } from "./api";
 import { customComponentsCategory } from "./category";
 
 const SOURCE_MAX_LINES = 40;
 
 @RegisterPage()
-export class PageCustomSlots extends PageController(
-  "custom-slots",
-  {
-    displayName: "Slots & injected props",
-    description:
-      "A module's Vue component receives the children the backend declares with .child(), each in its slot, and the props the DMS injects (pageId, componentId, childCount, routeParams)",
-    icon: "i-ph-brackets-curly",
-    category: customComponentsCategory,
-    order: 0,
-  },
-  DefaultLayout({}),
-) {
+export class PageCustomSlots extends PageController("custom-slots", {
+  displayName: "Slots & injected props",
+  description:
+    "A module's Vue component receives the children the backend declares with .child(), each in its slot, and the props the DMS injects (pageId, componentId, childCount, routeParams)",
+  icon: "i-ph-brackets-curly",
+  category: customComponentsCategory,
+  order: 0,
+}) {
   static frame = CustomComponent("SlotFrame")
     .options({ title: "Top-level custom component" })
     .child(
@@ -82,7 +77,6 @@ export class PageCustomBlockWiring extends PageController(
     category: customComponentsCategory,
     order: 10,
   },
-  DefaultLayout({}),
 ) {
   static wiring = CustomComponent("BlockWiringPanel");
 
@@ -120,17 +114,13 @@ export class PageCustomBlockWiring extends PageController(
 }
 
 @RegisterPage()
-export class PageCustomToolkit extends PageController(
-  "custom-toolkit",
-  {
-    displayName: "Module toolkit",
-    description:
-      "The composables a module's component calls for its data and its forms: useAuthFetch, useApiErrorPresenter, usePermissions with DmsPermissionGate, useFormDirty with useUnsavedChanges, useComposedText and DmsCodeSnippet",
-    icon: "i-ph-toolbox",
-    category: customComponentsCategory,
-    order: 20,
-  },
-  DefaultLayout({}),
-) {
+export class PageCustomToolkit extends PageController("custom-toolkit", {
+  displayName: "Module toolkit",
+  description:
+    "The composables a module's component calls for its data and its forms: useAuthFetch, useApiErrorPresenter, usePermissions with DmsPermissionGate, useFormDirty with useUnsavedChanges, useComposedText and DmsCodeSnippet",
+  icon: "i-ph-toolbox",
+  category: customComponentsCategory,
+  order: 20,
+}) {
   static toolkit = CustomComponent("ModuleToolkit");
 }

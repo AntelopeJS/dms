@@ -39,9 +39,7 @@ export function cellColumn<Row, Value>(
       const locked = access.locked?.(row);
       if (locked) return locked;
       const parsed = schema.safeParse(raw);
-      return parsed.success
-        ? undefined
-        : (parsed.error.issues[0]?.message ?? "This value is refused.");
+      return parsed.success ? undefined : parsed.error.issues[0].message;
     },
     write: (row, raw) => {
       const parsed = schema.safeParse(raw);

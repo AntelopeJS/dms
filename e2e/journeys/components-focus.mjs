@@ -1,6 +1,6 @@
 import { rmSync } from "node:fs";
 import { join } from "node:path";
-import { compiledPages, writeDefinition, writeSpec } from "./mockups/spec.mjs";
+import { openAdminForMockup, writeDefinition, writeSpec } from "./mockups/spec.mjs";
 
 /**
  * @typedef {import("@antelopejs/dms/e2e").Ctx} Ctx
@@ -45,7 +45,6 @@ async function press(page, key) {
   await page.waitForTimeout(300);
 }
 
-/** Focus on the Design system canvas: entered with a double click and with Enter, links followed with the arrows, the path walked with Alt, every step each way with no depth control, the URL, and Escape back to the Overview. */
 export const journeys = [
   {
     id: "components-mode-focus-follows-links",
@@ -59,9 +58,7 @@ export const journeys = [
       for (const [name, definition] of Object.entries(DEFINITIONS)) writeDefinition(ctx, name, definition);
       writeSpec(ctx, mockup, SPEC);
       try {
-        await ctx.verify("the mockup compiles", [ctx.equal("pages", await compiledPages(ctx, mockup, 2), 2)], { critical: true });
-        const tab = await ctx.tab("admin");
-        await tab.signIn("admin");
+        const tab = await openAdminForMockup(ctx, mockup, 2);
         await tab.goto(`/studio/${mockup}?mode=design`);
         const { page } = tab;
         const card = page.locator(`[data-dms-component-card="composition:${PILL}"]`);

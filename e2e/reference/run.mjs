@@ -1,5 +1,6 @@
 import { spawn, spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
+import { setTimeout as sleep } from "node:timers/promises";
 import playwright from "@playwright/test/package.json" with { type: "json" };
 
 const READY_TIMEOUT_MS = 180_000;
@@ -69,14 +70,6 @@ function startServer() {
     `npx -y playwright@${playwright.version} run-server --port ${SERVER_PORT} --host 0.0.0.0`,
   ]);
   if (started.status !== 0) fail(`docker run failed:\n${started.stderr}`);
-}
-
-/**
- * @param {number} ms The time to wait
- * @returns {Promise<void>} Resolves after it
- */
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /** @returns {string} What the container has logged so far */

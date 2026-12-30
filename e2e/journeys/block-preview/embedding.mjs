@@ -28,13 +28,6 @@ function recordedMessage(type) {
   return `window.received.some((data) => data?.channel === ${JSON.stringify(CHANNEL)} && data.type === ${JSON.stringify(type)})`;
 }
 
-/** A page of the dashboard's own origin that frames the preview, for the journeys that talk to it. */
-async function openOwnEmbedder(/** @type {Ctx} */ ctx, /** @type {import("@playwright/test").Page} */ page) {
-  const url = `${ctx.state.webUrl}/preview-variables-embedder`;
-  await page.route(url, (route) => route.fulfill({ contentType: "text/html", body: embedderHtml(ctx.state.webUrl) }));
-  await page.goto(url);
-}
-
 /**
  * Posts `message` on the preview channel to the frame, from the embedding page.
  * @param {import("@playwright/test").Page} page
@@ -75,14 +68,7 @@ export const journeys = [
       const ready = await tab.page
         .waitForFunction(recordedMessage("ready"), undefined, { timeout: 30_000 })
         .then(() => true, () => false);
-      await tab.page.evaluate(
-        ({ channel, tree, origin }) => {
-          const frame = document.getElementById("preview");
-          if (!(frame instanceof HTMLIFrameElement) || !frame.contentWindow) throw new Error("the preview frame is missing");
-          frame.contentWindow.postMessage({ channel, type: "render", tree }, origin);
-        },
-        { channel: CHANNEL, tree: KPI, origin: ctx.state.webUrl },
-      );
+      await postToPreview(tab.page, ctx.state.webUrl, { type: "render", tree: KPI });
       const frame = tab.page.frameLocator("#preview");
       const drawn = await frame
         .getByText("48.2K")
@@ -104,7 +90,7 @@ export const journeys = [
     async run(/** @type {Ctx} */ ctx) {
       const tab = await previewTab(ctx);
       const origin = ctx.state.webUrl;
-      await openOwnEmbedder(ctx, tab.page);
+      await openEmbedder(tab.page, `${origin}/preview-variables-embedder`, origin);
       await tab.page.waitForFunction(recordedMessage("ready"), undefined, { timeout: 30_000 });
       await postToPreview(tab.page, origin, { type: "render", tree: KPI, theme: "light" });
       const frame = tab.page.frameLocator("#preview");

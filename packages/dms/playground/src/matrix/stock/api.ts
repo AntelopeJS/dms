@@ -7,7 +7,6 @@ import { saveMatrixChanges } from "../save";
 import { STOCK_API, listStock, stockStore } from "./data";
 import { PageMatrixStock } from "./page";
 
-/** The routes of the "Stock by size" grid: its rows, and its save. */
 export class MatrixStockController extends Controller(STOCK_API) {
   @Get("/")
   list(@AuthUserWithPermission(PageMatrixStock.grid) _user: User) {

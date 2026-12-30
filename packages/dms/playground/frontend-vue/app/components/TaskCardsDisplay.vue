@@ -3,51 +3,15 @@ import { EYEBROW_CLASS } from "#dms-ui/app/entries/utils/eyebrow";
 import DmsTableEmpty from "#dms-ui/app/build/components/table/TableEmpty.vue";
 import DmsTablePagination from "#dms-ui/app/build/components/table/TablePagination.vue";
 import DmsCardGridSkeleton from "#dms-ui/app/build/components/table-view/CardGridSkeleton.vue";
-import type { TableViewDisplayContext } from "#dms-ui/app/composables/table-view/types";
+import type {
+  TableViewColumn,
+  TableViewDisplayContext,
+} from "#dms-ui/app/composables/table-view/types";
 
 type DisplayRow = TableViewDisplayContext["items"][number];
 type DisplayValue = DisplayRow[string];
 
-interface ColumnMeta {
-  id: string;
-  header: string;
-  accessorKey: string;
-  listable?: boolean;
-  type?: { id: string; inputComponent?: { options?: unknown } };
-}
-
-interface DisplayContext {
-  items: TableViewDisplayContext["items"];
-  columns: ColumnMeta[];
-  firstPageLoading: boolean;
-  pagination: { pageSize: number };
-  labelKey?: string;
-  rowIdKey: string;
-  selection: {
-    isSelected: (id: string) => boolean;
-    toggle: (id: string, value?: boolean) => void;
-  };
-  actions: {
-    canAdd: boolean;
-    canEdit: boolean;
-    canDelete: boolean;
-    add: () => void;
-    edit: (item: DisplayRow) => void;
-    delete: (ids: string[]) => void;
-    /** The custom row actions a row offers (their `rule` accepted). */
-    customFor: (item: DisplayRow) => CustomRowAction[];
-    /** Runs a custom row action on a row, as its grid menu entry does. */
-    custom: (action: CustomRowAction, item?: DisplayRow) => void;
-  };
-}
-
-interface CustomRowAction {
-  id?: string;
-  label: string;
-  icon?: string;
-}
-
-const props = defineProps<{ context: DisplayContext }>();
+const props = defineProps<{ context: TableViewDisplayContext }>();
 
 const MAX_CARD_FIELDS = 4;
 const INITIALS_LENGTH = 2;
@@ -107,7 +71,7 @@ const fieldColumns = computed(() =>
 );
 
 const FieldValue = (fieldProps: {
-  column: ColumnMeta;
+  column: TableViewColumn;
   item: DisplayRow;
 }) => {
   const value = getValue(fieldProps.item, fieldProps.column.accessorKey);

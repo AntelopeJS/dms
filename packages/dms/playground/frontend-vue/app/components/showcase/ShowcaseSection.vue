@@ -1,8 +1,4 @@
 <script setup lang="ts">
-/**
- * One component of a design-system showcase page: its name, what it is for,
- * then its labelled demos (ShowcaseDemo) in the default slot.
- */
 interface Props {
   /** Component name, e.g. "DmsIconWell". */
   title: string;
@@ -15,8 +11,6 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  description: undefined,
-  id: undefined,
   columns: 2,
 });
 

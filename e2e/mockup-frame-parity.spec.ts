@@ -2,7 +2,6 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Frame, Page } from "@playwright/test";
 import { expect, test } from "@antelopejs/dms/e2e";
-import { z } from "zod";
 
 const MOCKUP = "frame-parity";
 const VIEWPORT = { width: 1280, height: 900 };
@@ -49,8 +48,6 @@ const MOCK_EMPTY: Parts = {
   edge: "[data-dms-preview-stage]",
   page: "[data-dms-preview-block]",
 };
-
-const headerSchema = z.object({ title: z.string(), description: z.string() });
 
 /** Where the title row, its `h1` and the page's first block sit, measured in `target`. */
 async function offsetsOf(target: Page | Frame, parts: Parts): Promise<Offsets> {
@@ -112,10 +109,10 @@ async function realDashboardPage(page: Page, path: string) {
   await page.goto(path);
   const row = page.locator(REAL_DASHBOARD.title).first();
   await expect(row).toBeVisible();
-  const header = headerSchema.parse({
+  const header = {
     title: (await row.locator("h1").innerText()).trim(),
     description: (await row.locator("p").first().innerText()).trim(),
-  });
+  };
   return { header, offsets: await offsetsOf(page, REAL_DASHBOARD) };
 }
 

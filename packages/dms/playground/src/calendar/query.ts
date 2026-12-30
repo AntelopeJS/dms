@@ -2,7 +2,7 @@ import type { CalendarEvent } from "@antelopejs/interface-dms/base/calendar";
 import type { CalendarQuery } from "@antelopejs/interface-dms/base/calendar-route";
 import type { JsonValue } from "@antelopejs/interface-dms/base/types/json";
 import { z } from "zod";
-import { own } from "./own";
+import { ownEntry } from "../own-entry";
 import { addDays, dayOf, eventDays } from "./time";
 
 const SCALAR_VALUE = z.union([z.string(), z.number(), z.boolean()]);
@@ -39,7 +39,7 @@ function eventField(event: CalendarEvent, field: string): string[] {
   ]);
   const value = builtIn.has(field)
     ? builtIn.get(field)
-    : own(event.data ?? {}, field);
+    : ownEntry(event.data ?? {}, field);
   const values = Array.isArray(value) ? value : [value];
   return values.flatMap((item) => {
     const scalar = SCALAR_VALUE.safeParse(item);

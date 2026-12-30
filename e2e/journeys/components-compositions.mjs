@@ -1,11 +1,10 @@
 import { rmSync } from "node:fs";
 import { join } from "node:path";
-import { selectOnCanvas } from "./design-system/canvas.mjs";
-import { compiledPages, writeDefinition, writeSpec } from "./mockups/spec.mjs";
+import { selectOnCanvas, shows } from "./design-system/canvas.mjs";
+import { openAdminForMockup, writeDefinition, writeSpec } from "./mockups/spec.mjs";
 
 /**
  * @typedef {import("@antelopejs/dms/e2e").Ctx} Ctx
- * @typedef {import("@playwright/test").Page} Page
  */
 
 const WAIT_MS = 30_000;
@@ -35,17 +34,6 @@ const SPEC = {
   ],
 };
 
-/**
- * @param {Page} page
- * @param {string} selector
- */
-const shows = (page, selector) =>
-  page.waitForSelector(selector, { state: "visible", timeout: WAIT_MS }).then(
-    () => true,
-    () => false,
-  );
-
-/** The project's named compositions on the Design system canvas, their uses in the mockup, and the inspector of one. */
 export const journeys = [
   {
     id: "components-mode-lists-the-project-compositions",
@@ -59,9 +47,7 @@ export const journeys = [
       writeDefinition(ctx, NAME, DEFINITION);
       writeSpec(ctx, mockup, SPEC);
       try {
-        await ctx.verify("the mockup compiles", [ctx.equal("pages", await compiledPages(ctx, mockup, 2), 2)], { critical: true });
-        const tab = await ctx.tab("admin");
-        await tab.signIn("admin");
+        const tab = await openAdminForMockup(ctx, mockup, 2);
         await tab.goto(`/studio/${mockup}?mode=design`);
         await selectOnCanvas(tab.page, CARD);
         const drawn = await shows(tab.page, `${CARD} [data-dms-project-composition-sample] [data-dms-atom]`);

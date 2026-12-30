@@ -3,7 +3,7 @@ import type {
   CalendarEvent,
   CalendarFieldOption,
 } from "@antelopejs/interface-dms/base/calendar";
-import { addDays, currentYear } from "../time";
+import { addDays, currentYear, pad } from "../time";
 
 /** The team, in the order the form lists them. */
 export const LEAVE_PEOPLE = [
@@ -42,7 +42,6 @@ export const LEAVE_CATEGORIES: CalendarCategory[] = [
   },
 ];
 
-/** A leave: who, which category, the month and day it starts on, and how many days it lasts. */
 type SeedLeave = [
   person: string,
   categoryId: string,
@@ -68,9 +67,6 @@ const LEAVES: SeedLeave[] = [
   ["Tom", "sick", 11, 9, 4],
   ["Yanis", "paid", 12, 21, 8],
 ];
-
-const PAD = 2;
-const pad = (value: number) => String(value).padStart(PAD, "0");
 
 function leave(
   year: number,

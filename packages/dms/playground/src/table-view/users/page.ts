@@ -3,6 +3,7 @@ import { DefaultLayout } from "@antelopejs/interface-dms/base/layouts";
 import { TableView } from "@antelopejs/interface-dms/base/table-view";
 import { tableViewCategory } from "../category";
 import { userDataAPI } from "../data-api";
+import { demoFormPages } from "../form-texts";
 
 @RegisterPage()
 export class PageTableViewUsers extends PageController(
@@ -19,23 +20,7 @@ export class PageTableViewUsers extends PageController(
   static table = TableView(userDataAPI, {
     caption: "Users",
     labelKey: "name",
-    formContainer: {
-      type: "page",
-      pages: {
-        new: {
-          displayName: "$demo.forms.user.new_title",
-          description: "$demo.forms.user.new_description",
-        },
-        edit: {
-          displayName: "$demo.forms.user.edit_title",
-          description: "$demo.forms.user.edit_description",
-        },
-        details: {
-          displayName: "$demo.forms.user.view_title",
-          description: "$demo.forms.user.view_description",
-        },
-      },
-    },
+    formContainer: { type: "page", pages: demoFormPages("user") },
     rowActions: {
       add: true,
       edit: true,

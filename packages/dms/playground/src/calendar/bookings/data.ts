@@ -110,7 +110,6 @@ function seedBooking(
   return isCheckedIn ? checkedIn(booking) : booking;
 }
 
-/** The bookings of the current week. */
 export function seedRoomBookings(): CalendarEvent[] {
   const monday = currentWeek();
   return BOOKINGS.map((seed, index) => seedBooking(monday, seed, index));

@@ -176,7 +176,6 @@ function seedMeeting(
   };
 }
 
-/** A meeting marked as done: dimmed, with a badge. */
 export function markedDone(event: CalendarEvent): CalendarEvent {
   return {
     ...event,
@@ -199,7 +198,6 @@ function fair(monday: string): CalendarEvent {
   };
 }
 
-/** The sales calendar, its dates computed from the current week. */
 export function seedBoxed(): CalendarEvent[] {
   const monday = currentWeek();
   return [

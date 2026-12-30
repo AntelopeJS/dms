@@ -12,21 +12,13 @@ import type {
   CalendarEvent,
   CalendarSaveResponse,
 } from "@antelopejs/interface-dms/base/calendar";
-import {
-  readCalendarQuery,
-  readCalendarSaveRequest,
-} from "@antelopejs/interface-dms/base/calendar-route";
+import { readCalendarSaveRequest } from "@antelopejs/interface-dms/base/calendar-route";
 import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
-import { eventsFor } from "../query";
-import { type CalendarRefusal } from "../save";
+import { type CalendarRefusal, final } from "../save";
 import { CalendarStore } from "../store";
 import { endsBeforeStart, eventDays } from "../time";
 import { LEAVE_PEOPLE, seedLeave } from "./data";
 import { CALENDAR_LEAVE_API, PageCalendarLeave } from "./page";
-
-function final(message: string, field: string): CalendarRefusal {
-  return { message, field, retryable: false };
-}
 
 const lastDayOf = (event: CalendarEvent) => event.end ?? event.start;
 
@@ -93,8 +85,7 @@ export class CalendarLeaveController extends Controller(CALENDAR_LEAVE_API) {
 
   @Get("events")
   list(@Context() ctx: RequestContext): CalendarData {
-    const query = readCalendarQuery(ctx.url.searchParams);
-    return { events: store.answer(eventsFor(store.events, query)) };
+    return store.list(ctx.url.searchParams);
   }
 
   @Post("save")

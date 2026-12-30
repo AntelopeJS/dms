@@ -44,14 +44,13 @@ async function untilConnectedAs(ctx, appName) {
 }
 
 /**
- * Polls `database_connections` until `done` accepts the entry of the connection.
+ * Polls `database_connections` until the entry of the connection answers without an error.
  *
  * @param {import("../../mcp-bridge.mjs").Session} session
  * @param {string} id The connection
- * @param {(entry: unknown) => boolean} done Whether the entry reads as expected
  * @returns {Promise<{ entry: unknown, raw: string }>} The last entry read, and the whole answer
  */
-async function connectionEntry(session, id, done) {
+async function connectionEntry(session, id) {
   const deadline = Date.now() + RESTART_TIMEOUT_MS;
   let entry;
   let raw = "";
@@ -62,7 +61,7 @@ async function connectionEntry(session, id, done) {
       .then(() => session.call("database_connections"))
       .then((answer) => toolText(answer).text, (/** @type {unknown} */ error) => String(error));
     entry = itemsOf(parseJson(raw)).find((item) => fieldOf(item, "connection") === id);
-    if (entry !== undefined && done(entry)) break;
+    if (entry !== undefined && answers(entry)) break;
   }
   return { entry, raw };
 }
@@ -100,7 +99,7 @@ export const journeys = [
         await operation(session, "builder_configure_project", { steps });
         const written = await operation(session, "builder_configure_project", { steps });
         await ctx.verify("the batch is written", [ctx.holds("ConfigureProject answers ok", written.ok, written.raw.slice(0, 600))], { critical: true });
-        const listed = await connectionEntry(session, id, answers);
+        const listed = await connectionEntry(session, id);
         await ctx.verify("the restart connects on the first URL", [
           ctx.holds("database_connections lists the connection without an error", listed.entry !== undefined && answers(listed.entry), listed.raw.slice(0, 600)),
           ctx.holds("the MongoDB server logged a client named by the first URL", await untilConnectedAs(ctx, first), first),
@@ -114,7 +113,7 @@ export const journeys = [
           ctx.holds("builder_map_resources answered ok on the first URL", read.ok, read.raw.slice(0, 400)),
         ], { critical: true });
 
-        const after = await connectionEntry(session, id, answers);
+        const after = await connectionEntry(session, id);
         await ctx.verify("after the restart the connection answers on the corrected URL", [
           ctx.holds("database_connections lists it without an error", after.entry !== undefined && answers(after.entry), after.raw.slice(0, 600)),
           ctx.holds("the MongoDB server logged a client named by the corrected URL", await untilConnectedAs(ctx, corrected), corrected),

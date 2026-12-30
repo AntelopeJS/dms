@@ -12,12 +12,9 @@ import type {
   CalendarEvent,
   CalendarSaveResponse,
 } from "@antelopejs/interface-dms/base/calendar";
-import {
-  readCalendarQuery,
-  readCalendarSaveRequest,
-} from "@antelopejs/interface-dms/base/calendar-route";
+import { readCalendarSaveRequest } from "@antelopejs/interface-dms/base/calendar-route";
 import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
-import { eventInRange, eventsFor } from "../query";
+import { eventInRange } from "../query";
 import { type CalendarRefusal, actionId, missing } from "../save";
 import { CalendarStore } from "../store";
 import {
@@ -97,10 +94,7 @@ export class CalendarBoxedController extends Controller(CALENDAR_BOXED_API) {
 
   @Get("events")
   list(@Context() ctx: RequestContext): CalendarData {
-    const query = readCalendarQuery(ctx.url.searchParams);
-    return {
-      events: store.answer(eventsFor(store.events, query)),
-    };
+    return store.list(ctx.url.searchParams);
   }
 
   @Post("save")

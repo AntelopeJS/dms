@@ -2,6 +2,7 @@ import { isUserRow, listOf, stringIn } from "../rows.mjs";
 import { accountJourneys } from "./auth/accounts.mjs";
 import { sessionLifecycleJourneys } from "./auth/session-lifecycle.mjs";
 import { storedAccountJourneys } from "./auth/stored-account.mjs";
+import { login } from "./settings-account/steps.mjs";
 
 /**
  * @typedef {import("@antelopejs/dms/e2e").Ctx} Ctx
@@ -16,10 +17,6 @@ const FIRST_CHECK_MESSAGES = [
   { locale: "fr", required: /Ce champ est obligatoire\./, invalid: /Saisissez une adresse e-mail valide\./ },
 ];
 const RESET_CODE = /verification code is:\s*([A-Z0-9]{10})/;
-
-function login(/** @type {Ctx} */ ctx, /** @type {string} */ label, /** @type {string} */ email, /** @type {string} */ password) {
-  return ctx.api(label, { method: "POST", path: "/api/auth/login", as: "anon", body: { email, password } });
-}
 
 async function fillLoginForm(/** @type {Tab} */ tab, /** @type {string} */ email, /** @type {string} */ password) {
   await tab.fill({ role: "textbox", name: "Email address" }, email);

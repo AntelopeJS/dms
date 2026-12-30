@@ -244,8 +244,6 @@ export function helioCustomerRecord(): FixtureRow {
     email: "contact@boulangerie-lejeune.be",
     phone: "+32 4 223 18 40",
     vatNumber: "BE0712345678",
-    segment: "commercial",
-    newsletter: true,
   };
 }
 

@@ -58,12 +58,9 @@ function pascalCase(name) {
  * @returns {string[]} The `.vue` files under `directory`, outside `node_modules`.
  */
 function vueFiles(directory) {
-  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-    if (entry.name === "node_modules") return [];
-    const path = join(directory, entry.name);
-    if (entry.isDirectory()) return vueFiles(path);
-    return entry.name.endsWith(".vue") ? [path] : [];
-  });
+  return readdirSync(directory, { recursive: true, encoding: "utf8" })
+    .filter((entry) => entry.endsWith(".vue"))
+    .map((entry) => join(directory, entry));
 }
 
 /**

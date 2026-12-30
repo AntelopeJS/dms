@@ -52,6 +52,29 @@ export const publishablePackages = (root) =>
     .sort();
 
 /**
+ * @param {string} command
+ * @param {string[]} args
+ * @param {string} cwd
+ * @param {NodeJS.ProcessEnv} [env]
+ * @returns {string} The standard output.
+ */
+const runOrThrow = (command, args, cwd, env) => {
+  const run = spawnSync(command, args, {
+    cwd,
+    env,
+    encoding: "utf8",
+    maxBuffer: 1 << 28,
+    shell: process.platform === "win32",
+  });
+  if (run.status !== 0) {
+    throw new Error(
+      `${command} ${args.join(" ")} failed in ${cwd}: ${run.stderr.trim()}`,
+    );
+  }
+  return run.stdout;
+};
+
+/**
  * The paths `npm pack` would put in the tarball of a package, as `npm pack
  * --dry-run --json --ignore-scripts` lists them. It reads `files`, the ignore
  * files and the always-included files the way the registry upload does.
@@ -60,21 +83,14 @@ export const publishablePackages = (root) =>
  * @returns {string[]}
  */
 export const packedFiles = (directory) => {
-  const run = spawnSync(
-    "npm",
-    ["pack", "--dry-run", "--json", "--ignore-scripts"],
-    {
-      cwd: directory,
-      encoding: "utf8",
-      maxBuffer: 1 << 28,
-      shell: process.platform === "win32",
-    },
-  );
-  if (run.status !== 0) {
-    throw new Error(`npm pack failed in ${directory}: ${run.stderr.trim()}`);
-  }
   /** @type {unknown} */
-  const [report] = JSON.parse(run.stdout);
+  const [report] = JSON.parse(
+    runOrThrow(
+      "npm",
+      ["pack", "--dry-run", "--json", "--ignore-scripts"],
+      directory,
+    ),
+  );
   const files = isRecord(report) ? report["files"] : undefined;
   if (!Array.isArray(files)) {
     throw new Error(`npm pack listed no files for ${directory}`);
@@ -105,29 +121,6 @@ const DEPENDENCY_FIELDS = [
   "peerDependencies",
   "optionalDependencies",
 ];
-
-/**
- * @param {string} command
- * @param {string[]} args
- * @param {string} cwd
- * @param {NodeJS.ProcessEnv} [env]
- * @returns {string} The standard output.
- */
-const runOrThrow = (command, args, cwd, env) => {
-  const run = spawnSync(command, args, {
-    cwd,
-    env,
-    encoding: "utf8",
-    maxBuffer: 1 << 28,
-    shell: process.platform === "win32",
-  });
-  if (run.status !== 0) {
-    throw new Error(
-      `${command} ${args.join(" ")} failed in ${cwd}: ${run.stderr.trim()}`,
-    );
-  }
-  return run.stdout;
-};
 
 /**
  * The `workspace:` specs left in any manifest of the tarball `pnpm pack`

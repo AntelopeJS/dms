@@ -37,6 +37,7 @@ const SKIPPED_FILE = /\.(?:test|spec|d)\.[cm]?ts$/;
 const ELEMENT = 1;
 const COMPONENT_TAG = 1;
 const ATTRIBUTE = 6;
+const COMPOUND_EXPRESSION = 8;
 
 const COMPONENT_FILE = /\/app\/(?:build\/)?components\/(?:.*\/)?([^/]+)\.vue$/;
 const INTERNAL_FILE = /\/app\/build\/components\/(?:.*\/)?([^/]+)\.vue$/;
@@ -281,25 +282,9 @@ function isStaticIs(prop) {
  * @returns {TemplateNode[]} The child nodes of `node`.
  */
 function childrenOf(node) {
-  /** @type {TemplateNode[]} */
-  const children = [];
-  if ("children" in node)
-    for (const child of node.children)
-      if (isTemplateNode(child)) children.push(child);
-  return children;
-}
-
-/**
- * @param {unknown} value
- * @returns {value is TemplateNode} Whether `value` is a template node.
- */
-function isTemplateNode(value) {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    "type" in value &&
-    typeof value.type === "number"
-  );
+  return "children" in node && node.type !== COMPOUND_EXPRESSION
+    ? node.children
+    : [];
 }
 
 /**
@@ -318,8 +303,6 @@ function templateUses(node) {
 }
 
 /**
- * What one source file names by string or tag, with the line of each.
- *
  * @param {SourceText} sourceText
  * @param {Tools} tools
  * @returns {Use[]} Each name the file names by string or tag, with its kind and line.

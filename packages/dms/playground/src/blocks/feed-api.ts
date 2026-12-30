@@ -17,6 +17,7 @@ import type { JsonValue } from "@antelopejs/interface-dms/base/types";
 import { PublishMessage } from "@antelopejs/interface-dms/realtime";
 import { notFound, serviceUnavailable } from "./demo-errors";
 import { ago, attentionEntries, workspaceActivity } from "./feed-data";
+import { later } from "./later";
 import { ownEntry } from "../own-entry";
 import { queryText } from "../query-text";
 import { workspaceForm } from "./settings";
@@ -33,7 +34,7 @@ const ACTIVITY_EVENT_TYPE = "activity.add";
 const QUOTA_EVENT_TYPE = "quota.update";
 const MAX_ADDED_ENTRIES = 5;
 const QUOTA_STEP = 5_000;
-const QUOTA_MAX = 100_000;
+export const QUOTA_MAX = 100_000;
 const DEFAULT_PERIOD = "this-month";
 
 const QUOTA_BY_PERIOD = {
@@ -50,12 +51,6 @@ const ATTENTION_COUNT_BY_PERIOD = {
 let quotaUsedThisMonth = QUOTA_BY_PERIOD[DEFAULT_PERIOD];
 const addedEntries: ActivityFeedItem[] = [];
 let addedSequence = 0;
-
-function later<T>(value: T): Promise<T> {
-  return new Promise((resolve) =>
-    setTimeout(() => resolve(value), DEMO_LATENCY_MS),
-  );
-}
 
 function newEntry(): ActivityFeedItem {
   addedSequence += 1;
@@ -92,7 +87,10 @@ export class BlocksFeedApiController extends Controller("/api/blocks-feed") {
 
   @Get("activity")
   getActivity() {
-    return later({ items: [...addedEntries, ...workspaceActivity()] });
+    return later(
+      { items: [...addedEntries, ...workspaceActivity()] },
+      DEMO_LATENCY_MS,
+    );
   }
 
   @Post("activity/add")
@@ -105,10 +103,13 @@ export class BlocksFeedApiController extends Controller("/api/blocks-feed") {
 
   @Get("attention")
   getAttention(@Parameter("preset", "query") preset: QueryValue) {
-    return later({
-      items: attentionEntries(),
-      count: ownEntry(ATTENTION_COUNT_BY_PERIOD, queryText(preset) ?? ""),
-    });
+    return later(
+      {
+        items: attentionEntries(),
+        count: ownEntry(ATTENTION_COUNT_BY_PERIOD, queryText(preset) ?? ""),
+      },
+      DEMO_LATENCY_MS,
+    );
   }
 
   @Get("quota")
@@ -118,7 +119,7 @@ export class BlocksFeedApiController extends Controller("/api/blocks-feed") {
     const value = isCurrentMonth
       ? quotaUsedThisMonth
       : (ownEntry(QUOTA_BY_PERIOD, queryText(preset) ?? "") ?? 0);
-    return later({ value });
+    return later({ value }, DEMO_LATENCY_MS);
   }
 
   @Post("quota/use")
@@ -137,46 +138,49 @@ export class BlocksFeedApiController extends Controller("/api/blocks-feed") {
 
   @Get("seats")
   getSeats() {
-    return later({
-      max: 10,
-      hint: {
-        key: "demo.blocks.meter.seats_hint",
-        params: { used: 8, free: 2 },
+    return later(
+      {
+        max: 10,
+        hint: {
+          key: "demo.blocks.meter.seats_hint",
+          params: { used: 8, free: 2 },
+        },
+        segments: [
+          {
+            value: 6,
+            label: {
+              key: "demo.blocks.meter.members",
+              params: { count: { type: "count", value: 6 } },
+            },
+          },
+          {
+            value: 2,
+            tone: "soft",
+            label: {
+              key: "demo.blocks.meter.pending_invites",
+              params: { count: { type: "count", value: 2 } },
+            },
+          },
+        ],
       },
-      segments: [
-        {
-          value: 6,
-          label: {
-            key: "demo.blocks.meter.members",
-            params: { count: { type: "count", value: 6 } },
-          },
-        },
-        {
-          value: 2,
-          tone: "soft",
-          label: {
-            key: "demo.blocks.meter.pending_invites",
-            params: { count: { type: "count", value: 2 } },
-          },
-        },
-      ],
-    });
+      DEMO_LATENCY_MS,
+    );
   }
 
   @Get("empty")
   getEmpty() {
-    return later({ items: [] });
+    return later({ items: [] }, DEMO_LATENCY_MS);
   }
 
   @Get("broken")
   async getBroken(): Promise<never> {
-    await later(null);
+    await later(null, DEMO_LATENCY_MS);
     throw serviceUnavailable();
   }
 
   @Get("gone")
   async getGone(): Promise<never> {
-    await later(null);
+    await later(null, DEMO_LATENCY_MS);
     throw notFound("The Shopify connector was removed.", {
       title: "Feed removed",
       icon: "i-ph-plugs",
@@ -191,17 +195,20 @@ export class BlocksFeedApiController extends Controller("/api/blocks-feed") {
 
   @Get("workspace/summary")
   getWorkspaceSummary() {
-    return later({
-      items: [
-        { label: "Name", value: workspace.name },
-        {
-          label: "URL",
-          value: `app.antelopejs.com/${workspace.slug}`,
-          type: "mono",
-        },
-        { label: "Language", value: workspace.language, type: "mono" },
-      ],
-    });
+    return later(
+      {
+        items: [
+          { label: "Name", value: workspace.name },
+          {
+            label: "URL",
+            value: `app.antelopejs.com/${workspace.slug}`,
+            type: "mono",
+          },
+          { label: "Language", value: workspace.language, type: "mono" },
+        ],
+      },
+      DEMO_LATENCY_MS,
+    );
   }
 
   @Put("workspace")

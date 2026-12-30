@@ -58,7 +58,7 @@ function wallTime(ms: number, format: Intl.DateTimeFormat): WallTime {
   };
 }
 
-function pad(value: number): string {
+export function pad(value: number): string {
   return String(Math.abs(value)).padStart(PAD, "0");
 }
 
@@ -142,6 +142,12 @@ export function dayOf(value: string, timeZone = DEMO_TIME_ZONE): string {
 export function minutesOfDay(value: string, timeZone = DEMO_TIME_ZONE): number {
   const wall = wallTime(Date.parse(value), formatOf(timeZone));
   return wall.hour * MINUTES_PER_HOUR + wall.minute;
+}
+
+/** Minutes since midnight of a wall time ("08:00"). */
+export function minutesOf(time: string): number {
+  const [hours = 0, minutes = 0] = time.split(":").map(Number);
+  return hours * MINUTES_PER_HOUR + minutes;
 }
 
 /** "HH:MM" of an instant, in a zone (the demo zone by default). */

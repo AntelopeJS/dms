@@ -2,7 +2,6 @@ import {
   Context,
   Controller,
   Get,
-  HTTPResult,
   JSONBody,
   Put,
   type RequestContext,
@@ -24,11 +23,9 @@ import {
   ProfileModel,
   Theme,
 } from "./profile-database";
-import { JSON_TYPE } from "./demo-record-api";
+import { checkedOrRefused } from "./demo-record-api";
 import { PageFormProfileEdit } from "./profile-edit/page";
 import { contributedForm } from "./profile-edit/slot";
-
-const HTTP_BAD_REQUEST = 400;
 
 /** What the forms of the page may write, the field of the slot included. */
 const ProfileSchema = formSchema(
@@ -45,15 +42,7 @@ const ProfileSchema = formSchema(
 async function checkedUpdates(
   body: Partial<Profile>,
 ): Promise<Partial<Profile>> {
-  const parsed = await ProfileSchema.safeParseAsync(body);
-  if (!parsed.success) {
-    throw new HTTPResult(
-      HTTP_BAD_REQUEST,
-      JSON.stringify(parsed.error.issues),
-      JSON_TYPE,
-    );
-  }
-  return parsed.data;
+  return checkedOrRefused(await ProfileSchema.safeParseAsync(body));
 }
 
 /**
@@ -114,7 +103,7 @@ export class ProfileAPIController extends Controller("/api/profile") {
 
   @Get("first")
   async getFirstProfile() {
-    return this.formatProfileResponse(await this.getOrCreateDefaultProfile());
+    return this.getOrCreateDefaultProfile();
   }
 
   @Put("first/update")
@@ -159,11 +148,5 @@ export class ProfileAPIController extends Controller("/api/profile") {
     const created = await this.model.get(DEFAULT_PROFILE_ID);
     if (!created) throw new Error("Default profile was not created");
     return created;
-  }
-
-  private formatProfileResponse(profile: Pick<Profile, keyof Profile>) {
-    return {
-      ...profile,
-    };
   }
 }

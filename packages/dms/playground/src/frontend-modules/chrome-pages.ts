@@ -1,21 +1,16 @@
 import { PageController, RegisterPage } from "@antelopejs/interface-dms/page";
 import { CustomComponent } from "@antelopejs/interface-dms/base/custom";
-import { DefaultLayout } from "@antelopejs/interface-dms/base/layouts";
 import { dashboardChromeCategory } from "./category";
 
 @RegisterPage()
-export class PageChromeSidePanel extends PageController(
-  "chrome-side-panel",
-  {
-    displayName: "Side panel",
-    description:
-      "A module docks its own panel on the right of every page with registerSidePanel. Open it from the header button or from the buttons below, then resize it and navigate: it stays mounted",
-    icon: "i-ph-sidebar-simple",
-    category: dashboardChromeCategory,
-    order: 0,
-  },
-  DefaultLayout({}),
-) {
+export class PageChromeSidePanel extends PageController("chrome-side-panel", {
+  displayName: "Side panel",
+  description:
+    "A module docks its own panel on the right of every page with registerSidePanel. Open it from the header button or from the buttons below, then resize it and navigate: it stays mounted",
+  icon: "i-ph-sidebar-simple",
+  category: dashboardChromeCategory,
+  order: 0,
+}) {
   static guide = CustomComponent("ChromeSidePanelGuide");
 }
 
@@ -30,24 +25,19 @@ export class PageChromeSidebarWidgets extends PageController(
     category: dashboardChromeCategory,
     order: 10,
   },
-  DefaultLayout({}),
 ) {
   static guide = CustomComponent("ChromeSidebarWidgetsGuide");
 }
 
 @RegisterPage()
-export class PageChromeAppWidgets extends PageController(
-  "chrome-app-widgets",
-  {
-    displayName: "App widgets & overlays",
-    description:
-      "The framed widget dock in the bottom-left corner (useAppWidgets) and a free, self-positioned overlay (useAppOverlay). Add and remove both from this page, then hover the dock",
-    icon: "i-ph-stack",
-    category: dashboardChromeCategory,
-    order: 20,
-  },
-  DefaultLayout({}),
-) {
+export class PageChromeAppWidgets extends PageController("chrome-app-widgets", {
+  displayName: "App widgets & overlays",
+  description:
+    "The framed widget dock in the bottom-left corner (useAppWidgets) and a free, self-positioned overlay (useAppOverlay). Add and remove both from this page, then hover the dock",
+  icon: "i-ph-stack",
+  category: dashboardChromeCategory,
+  order: 20,
+}) {
   static guide = CustomComponent("ChromeAppWidgetsGuide");
 }
 
@@ -62,7 +52,6 @@ export class PageChromeCommandPalette extends PageController(
     category: dashboardChromeCategory,
     order: 30,
   },
-  DefaultLayout({}),
 ) {
   static guide = CustomComponent("ChromeCommandPaletteGuide");
 }
@@ -78,23 +67,18 @@ export class PageChromeHeaderActions extends PageController(
     category: dashboardChromeCategory,
     order: 40,
   },
-  DefaultLayout({}),
 ) {
   static guide = CustomComponent("ChromeHeaderActionsGuide");
 }
 
 @RegisterPage()
-export class PageChromeLinks extends PageController(
-  "chrome-links",
-  {
-    displayName: "Footer & sign-in links",
-    description:
-      "Links a module adds to the footer of the sign-in screens (registerFooterLink) and under the sign-in form (registerAuthLink). Open the sign-in page in a private window to see them",
-    icon: "i-ph-link",
-    category: dashboardChromeCategory,
-    order: 50,
-  },
-  DefaultLayout({}),
-) {
+export class PageChromeLinks extends PageController("chrome-links", {
+  displayName: "Footer & sign-in links",
+  description:
+    "Links a module adds to the footer of the sign-in screens (registerFooterLink) and under the sign-in form (registerAuthLink). Open the sign-in page in a private window to see them",
+  icon: "i-ph-link",
+  category: dashboardChromeCategory,
+  order: 50,
+}) {
   static guide = CustomComponent("ChromeLinksGuide");
 }

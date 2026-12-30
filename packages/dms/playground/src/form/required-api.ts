@@ -8,7 +8,11 @@ import { z } from "zod";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import { formSchema } from "@antelopejs/interface-dms/base/form";
 import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
-import { type DemoRecord, JSON_TYPE } from "./demo-record-api";
+import {
+  checkedOrRefused,
+  type DemoRecord,
+  JSON_TYPE,
+} from "./demo-record-api";
 import { PageFormRequired } from "./required/page";
 
 const HTTP_BAD_REQUEST = 400;
@@ -66,14 +70,9 @@ export class FormRequiredAPIController extends Controller(
   async submit(@JSONBody() body: DemoRecord) {
     refuseTakenUsername(body);
     refuseUnknownPostalCode(body);
-    const parsed = await formSchema(PageFormRequired.form).safeParseAsync(body);
-    if (!parsed.success) {
-      throw new HTTPResult(
-        HTTP_BAD_REQUEST,
-        JSON.stringify(parsed.error.issues),
-        JSON_TYPE,
-      );
-    }
+    checkedOrRefused(
+      await formSchema(PageFormRequired.form).safeParseAsync(body),
+    );
     return { message: "Valid" };
   }
 }

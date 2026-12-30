@@ -14,18 +14,25 @@ export function fieldOnDisk(root, path, key) {
 
 
 /**
+ * @param {string} root
+ * @returns {(path: string, value: unknown) => void}
+ */
+function designWriter(root) {
+  return (path, value) => {
+    const file = join(root, "design", path);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
+  };
+}
+
+/**
  * Writes a design/ laid out as the builder writes it, whose only token is the radius unit, in both schemes.
  *
  * @param {string} root
  * @param {number} rem
  */
 export function writeRadius(root, rem) {
-  /** @param {string} path @param {unknown} value */
-  const write = (path, value) => {
-    const file = join(root, "design", path);
-    mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
-  };
+  const write = designWriter(root);
   write("theme.json", { resolver: "tokens/design.resolver.json" });
   write("tokens/design.resolver.json", {
     $schema: "https://www.designtokens.org/schemas/2025.10/resolver.json",
@@ -56,12 +63,7 @@ export function colorToken(hex) {
  * @param {Record<string, unknown>} tokens
  */
 export function writeLightTokens(root, tokens) {
-  /** @param {string} path @param {unknown} value */
-  const write = (path, value) => {
-    const file = join(root, "design", path);
-    mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
-  };
+  const write = designWriter(root);
   write("theme.json", { resolver: "tokens/design.resolver.json" });
   write("tokens/design.resolver.json", {
     version: "2025.10",

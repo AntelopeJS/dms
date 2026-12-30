@@ -12,12 +12,8 @@ import type {
   CalendarEvent,
   CalendarSaveResponse,
 } from "@antelopejs/interface-dms/base/calendar";
-import {
-  readCalendarQuery,
-  readCalendarSaveRequest,
-} from "@antelopejs/interface-dms/base/calendar-route";
+import { readCalendarSaveRequest } from "@antelopejs/interface-dms/base/calendar-route";
 import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
-import { eventsFor } from "../query";
 import { type CalendarRefusal } from "../save";
 import { CalendarStore, type RuleContext } from "../store";
 import {
@@ -91,8 +87,7 @@ export class CalendarEmbeddedController extends Controller(
 
   @Get("events")
   list(@Context() ctx: RequestContext): CalendarData {
-    const query = readCalendarQuery(ctx.url.searchParams);
-    return { events: store.answer(eventsFor(store.events, query)) };
+    return store.list(ctx.url.searchParams);
   }
 
   @Post("save")
@@ -112,7 +107,6 @@ export class CalendarEmbeddedController extends Controller(
     return store.save(readCalendarSaveRequest(body));
   }
 
-  /** The IT on-call turns, read-only, computed from the current week on each read. */
   @Get("on-call")
   onCall(): CalendarData {
     return onCallData();

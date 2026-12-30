@@ -51,7 +51,6 @@ function inviteAnswer(body: z.infer<typeof InviteBody>) {
   };
 }
 
-/** The routes of the "Saving & submit" demo. */
 export class FormSavingAPIController extends Controller(FORM_SAVING_API) {
   @AuthUserWithPermission(PageFormSaving)
   declare user: User;

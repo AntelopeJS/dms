@@ -19,6 +19,18 @@ const kpi = (title: string, icon: string, value: number, delta: number) =>
     compareLabel: "vs previous period",
   });
 
+const kpiRow = () =>
+  GridRow()
+    .child("sends", kpi("Sends", "i-ph-paper-plane-tilt", 128400, 4.2))
+    .child(
+      "deliverability",
+      kpi("Deliverability", "i-ph-check-circle", 98, 0.4),
+    )
+    .child("openRate", kpi("Open rate", "i-ph-envelope-open", 42, -1.8))
+    .child("clickRate", kpi("Click rate", "i-ph-cursor-click", 12, 2.6))
+    .child("bounces", kpi("Bounces", "i-ph-arrow-u-up-left", 1420, -9.1))
+    .child("unsubscribes", kpi("Unsubscribes", "i-ph-user-minus", 318, -3.3));
+
 /**
  * The narrow-viewport stress case: six KPI cards on a single row, the shape
  * every module overview page uses. It is the page that shows whether the grid
@@ -36,36 +48,12 @@ export class PageGridDense extends PageController("grid-dense", {
   static kpis = Grid({
     gap: GRID_GAP,
     minColumnWidth: COMPACT_MIN_COLUMN_WIDTH,
-  }).child(
-    "row",
-    GridRow()
-      .child("sends", kpi("Sends", "i-ph-paper-plane-tilt", 128400, 4.2))
-      .child(
-        "deliverability",
-        kpi("Deliverability", "i-ph-check-circle", 98, 0.4),
-      )
-      .child("openRate", kpi("Open rate", "i-ph-envelope-open", 42, -1.8))
-      .child("clickRate", kpi("Click rate", "i-ph-cursor-click", 12, 2.6))
-      .child("bounces", kpi("Bounces", "i-ph-arrow-u-up-left", 1420, -9.1))
-      .child("unsubscribes", kpi("Unsubscribes", "i-ph-user-minus", 318, -3.3)),
-  );
+  }).child("row", kpiRow());
 
   static kpisMinWidth = Grid({
     gap: GRID_GAP,
     minColumnWidth: MIN_COLUMN_WIDTH,
-  }).child(
-    "row",
-    GridRow()
-      .child("sends", kpi("Sends", "i-ph-paper-plane-tilt", 128400, 4.2))
-      .child(
-        "deliverability",
-        kpi("Deliverability", "i-ph-check-circle", 98, 0.4),
-      )
-      .child("openRate", kpi("Open rate", "i-ph-envelope-open", 42, -1.8))
-      .child("clickRate", kpi("Click rate", "i-ph-cursor-click", 12, 2.6))
-      .child("bounces", kpi("Bounces", "i-ph-arrow-u-up-left", 1420, -9.1))
-      .child("unsubscribes", kpi("Unsubscribes", "i-ph-user-minus", 318, -3.3)),
-  );
+  }).child("row", kpiRow());
 
   static mixedRows = Grid({ gap: GRID_GAP })
     .child(

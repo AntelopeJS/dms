@@ -1,7 +1,6 @@
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import type { Frame, Page } from "@playwright/test";
 import { expect, test } from "@antelopejs/dms/e2e";
+import { writeSpec } from "./journeys/mockups/spec.mjs";
 
 const MOCKUP = "section-title";
 const VIEWPORT = { width: 1280, height: 900 };
@@ -58,33 +57,23 @@ for (const { locale, language, label } of LABELS) {
       await expect(
         adminPage.getByRole("combobox", { name: /Langue|Language/ }),
       ).toContainText(language);
-      const folder = join(
-        dms.state.runPlayground ?? dms.state.playground,
-        "mockups",
-        `${MOCKUP}-${locale.slice(0, 2)}`,
-      );
-      mkdirSync(folder, { recursive: true });
-      writeFileSync(
-        join(folder, "spec.json"),
-        JSON.stringify({
-          version: 1,
-          title: "Section title",
-          categories: [{ id: "root", title: SECTION_KEY }],
-          pages: [
-            {
-              id: "home",
-              title: "Home",
-              category: "root",
-              tree: [
-                {
-                  type: "KpiCard",
-                  options: { title: "Revenue", staticValue: 9 },
-                },
-              ],
-            },
-          ],
-        }),
-      );
+      writeSpec(dms, `${MOCKUP}-${locale.slice(0, 2)}`, {
+        title: "Section title",
+        categories: [{ id: "root", title: SECTION_KEY }],
+        pages: [
+          {
+            id: "home",
+            title: "Home",
+            category: "root",
+            tree: [
+              {
+                type: "KpiCard",
+                options: { title: "Revenue", staticValue: 9 },
+              },
+            ],
+          },
+        ],
+      });
       await adminPage.goto(`/studio/${MOCKUP}-${locale.slice(0, 2)}?page=home`);
       const frame = await drawnPreview(adminPage);
       await expect(async () => {

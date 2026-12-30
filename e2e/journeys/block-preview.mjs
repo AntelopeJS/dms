@@ -10,6 +10,34 @@ import { KPI, previewTab, stateParam } from "./block-preview/preview.mjs";
 const STARTERS = new URL("../../packages/dms/frontend-vue/tests/fixtures/mockup-starters/nodes.json", import.meta.url);
 const NOT_DRAWN_TEXT = /Server error|is not iterable|Cannot read properties|is not a registered (?:block type|component)|reads a backend resource, which a preview does not have|was not drawn/;
 const SITE_PATH_OR_URL = /^(\/|[a-z][a-z0-9+.-]*:)/i;
+const XSS = '<img src="x" onerror="document.body.dataset.pwn = \'ran\'"><b id="injected">pwn</b>';
+
+/** @param {import("@antelopejs/dms/e2e").Tab} tab */
+function watchPreview(tab) {
+  /** @type {string[]} */
+  const warnings = [];
+  tab.page.on("console", (message) => {
+    if (/hydrat/i.test(message.text())) warnings.push(message.text());
+  });
+  /** @type {string[]} */
+  const requests = [];
+  tab.page.on("request", (request) => requests.push(request.url()));
+  return { warnings, requests };
+}
+
+/**
+ * @param {Ctx} ctx
+ * @param {{ handled: string, injected: number }} page
+ * @param {{ warnings: string[], requests: string[] }} observed
+ */
+function nothingRanChecks(ctx, page, { warnings, requests }) {
+  return [
+    ctx.holds("no handler ran", page.handled === "none", page.handled),
+    ctx.holds("no injected element or handler attribute", page.injected === 0, page.injected),
+    ctx.holds("no request to example.invalid", !requests.some((url) => url.includes("example.invalid")), requests.filter((url) => url.includes("example.invalid")).join(", ") || "none"),
+    ctx.holds("no hydration warning", warnings.length === 0, warnings.join(" | ") || "none"),
+  ];
+}
 
 /**
  * The nodes the /studio Add tab starts each block as, but those reading a mockup fixture, which only the dev mockup
@@ -76,25 +104,17 @@ export const journeys = [
     onboard: false,
     async run(/** @type {Ctx} */ ctx) {
       const tab = await previewTab(ctx);
-      const xss = '<img src="x" onerror="document.body.dataset.pwn = \'ran\'"><b id="injected">pwn</b>';
-      const ownProto = parseJson(`{"type":"KpiCard","options":{"title":"Prototype","__proto__":{"innerHTML":${JSON.stringify(xss)}}}}`);
+      const ownProto = parseJson(`{"type":"KpiCard","options":{"title":"Prototype","__proto__":{"innerHTML":${JSON.stringify(XSS)}}}}`);
       const tree = [
-        { type: "NoSuchBlock", options: { innerHTML: xss } },
+        { type: "NoSuchBlock", options: { innerHTML: XSS } },
         { componentName: "DmsTableRoot" },
-        { type: "KpiCard", options: { title: "Injected", innerHTML: xss } },
+        { type: "KpiCard", options: { title: "Injected", innerHTML: XSS } },
         { type: "KpiCard", options: { title: "Clicked", onclick: "document.body.dataset.pwn = 'clicked'" } },
         { type: "HStack", options: { spacing: "0;background:url(https://example.invalid/leak)" }, children: [KPI] },
         { type: "Card", children: [{ ...KPI, slot: "evil" }] },
         ownProto,
       ];
-      /** @type {string[]} */
-      const warnings = [];
-      tab.page.on("console", (message) => {
-        if (/hydrat/i.test(message.text())) warnings.push(message.text());
-      });
-      /** @type {string[]} */
-      const requests = [];
-      tab.page.on("request", (request) => requests.push(request.url()));
+      const observed = watchPreview(tab);
       await tab.goto(`/dms-preview?state=${stateParam({ tree })}`);
       await ctx.verify("each refused node says why", [
         tab.shows(/“NoSuchBlock” is not a registered block type/),
@@ -111,11 +131,8 @@ export const journeys = [
         leaks: [...document.querySelectorAll(".dms-hstack")].filter((stack) => /background/.test(stack.getAttribute("style") ?? "")).length,
       }));
       await ctx.verify("nothing the tree carried runs, loads or styles the page", [
-        ctx.holds("no handler ran", page.handled === "none", page.handled),
-        ctx.holds("no injected element or handler attribute", page.injected === 0, page.injected),
+        ...nothingRanChecks(ctx, page, observed),
         ctx.holds("no stack style carries a second declaration", page.leaks === 0, page.leaks),
-        ctx.holds("no request to example.invalid", !requests.some((url) => url.includes("example.invalid")), requests.filter((url) => url.includes("example.invalid")).join(", ") || "none"),
-        ctx.holds("no hydration warning", warnings.length === 0, warnings.join(" | ") || "none"),
       ]);
     },
   },
@@ -126,30 +143,22 @@ export const journeys = [
     onboard: false,
     async run(/** @type {Ctx} */ ctx) {
       const tab = await previewTab(ctx);
-      const xss = '<img src="x" onerror="document.body.dataset.pwn = \'ran\'"><b id="injected">pwn</b>';
       const tree = {
         component: "DmsCardPanel",
         props: { title: "Loyalty programme" },
         slots: { footer: ["Tiers update every night."] },
         children: [
           { component: "DmsStatusPill", props: { label: "Gold", tone: "warning" } },
-          { component: "x-evil", props: { innerHTML: xss } },
-          { component: "DmsEyebrowLabel", props: { innerHTML: xss } },
+          { component: "x-evil", props: { innerHTML: XSS } },
+          { component: "DmsEyebrowLabel", props: { innerHTML: XSS } },
           { component: "DmsStatusPill", props: { onclick: "document.body.dataset.pwn = 'clicked'" } },
           { component: "DmsCardPanel", props: { as: "script" } },
           { component: "DmsHStack", props: { spacing: "0;background:url(https://example.invalid/leak)" } },
           { component: "DmsTableRoot" },
-          { component: "DmsIconWell", slots: { footer: [xss] } },
+          { component: "DmsIconWell", slots: { footer: [XSS] } },
         ],
       };
-      /** @type {string[]} */
-      const warnings = [];
-      tab.page.on("console", (message) => {
-        if (/hydrat/i.test(message.text())) warnings.push(message.text());
-      });
-      /** @type {string[]} */
-      const requests = [];
-      tab.page.on("request", (request) => requests.push(request.url()));
+      const observed = watchPreview(tab);
       await tab.goto(`/dms-preview?state=${stateParam({ tree: [{ type: "Composition", options: { tree } }] })}`);
       await ctx.verify("the atoms draw, and each refused node says why", [
         tab.shows(/Loyalty programme/i),
@@ -167,12 +176,7 @@ export const journeys = [
         handled: document.body.dataset.pwn ?? "none",
         injected: document.querySelectorAll("#injected, img[onerror], [onclick], script.dms-card, x-evil").length,
       }));
-      await ctx.verify("nothing the composition carried runs, loads or styles the page", [
-        ctx.holds("no handler ran", page.handled === "none", page.handled),
-        ctx.holds("no injected element or handler attribute", page.injected === 0, page.injected),
-        ctx.holds("no request to example.invalid", !requests.some((url) => url.includes("example.invalid")), requests.filter((url) => url.includes("example.invalid")).join(", ") || "none"),
-        ctx.holds("no hydration warning", warnings.length === 0, warnings.join(" | ") || "none"),
-      ]);
+      await ctx.verify("nothing the composition carried runs, loads or styles the page", nothingRanChecks(ctx, page, observed));
     },
   },
   {
@@ -182,13 +186,12 @@ export const journeys = [
     onboard: false,
     async run(/** @type {Ctx} */ ctx) {
       const tab = await previewTab(ctx);
-      const xss = '<img src="x" onerror="document.body.dataset.pwn = \'ran\'"><b id="injected">pwn</b>';
       const leak = "0;background:url(https://example.invalid/leak)";
       const script = "javascript:document.body.dataset.pwn = 'clicked'";
       const tree = [
         {
           type: "Grid",
-          options: { gap: `1px} </style>${xss}<style> {`, minColumnWidth: leak },
+          options: { gap: `1px} </style>${XSS}<style> {`, minColumnWidth: leak },
           children: [{ type: "GridRow", children: [KPI, KPI, KPI] }],
         },
         { type: "Placeholder", options: { label: "Sized", height: leak, width: leak } },
@@ -212,14 +215,7 @@ export const journeys = [
           },
         },
       ];
-      /** @type {string[]} */
-      const warnings = [];
-      tab.page.on("console", (message) => {
-        if (/hydrat/i.test(message.text())) warnings.push(message.text());
-      });
-      /** @type {string[]} */
-      const requests = [];
-      tab.page.on("request", (request) => requests.push(request.url()));
+      const observed = watchPreview(tab);
       await tab.goto(`/dms-preview?state=${stateParam({ tree })}`);
       await ctx.verify("the blocks draw with what their options may hold", [
         tab.shows(/48\.2K/),
@@ -241,12 +237,9 @@ export const journeys = [
         ).length,
       }));
       await ctx.verify("nothing the options carried runs, loads or styles the page", [
-        ctx.holds("no handler ran", page.handled === "none", page.handled),
-        ctx.holds("no injected element or handler attribute", page.injected === 0, page.injected),
+        ...nothingRanChecks(ctx, page, observed),
         ctx.holds("no link opens another scheme", page.schemes.length === 0, page.schemes.join(", ") || "none"),
         ctx.holds("no style carries a second declaration", page.leaks === 0, page.leaks),
-        ctx.holds("no request to example.invalid", !requests.some((url) => url.includes("example.invalid")), requests.filter((url) => url.includes("example.invalid")).join(", ") || "none"),
-        ctx.holds("no hydration warning", warnings.length === 0, warnings.join(" | ") || "none"),
       ]);
     },
   },

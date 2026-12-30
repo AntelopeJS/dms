@@ -2,6 +2,12 @@ import { Controller, Get, Post } from "@antelopejs/interface-api";
 import { AuthUser } from "@antelopejs/interface-dms/auth";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import { PublishMessage } from "@antelopejs/interface-dms/realtime";
+import type {
+  ChartCardPayload,
+  ChartPayload,
+  Point,
+  TopListPayload,
+} from "./dashboard-types";
 
 export const REALTIME_DEMO_TOPIC = "stats:realtime-demo";
 const REALTIME_DEMO_EVENT_TYPE = "stats.update";
@@ -11,29 +17,6 @@ const SERIES_LENGTH = 24;
 const VALUE_MIN = 100;
 const VALUE_RANGE = 400;
 const TOP_POINTS = 5;
-
-interface Point {
-  x: string;
-  y: number;
-}
-
-interface RealtimeDemoPayload {
-  series: Array<{ name: string; data: Point[] }>;
-}
-
-interface RealtimeCardPayload extends RealtimeDemoPayload {
-  value: number;
-}
-
-interface RealtimeTopItem {
-  id: string;
-  title: string;
-  value: number;
-}
-
-interface RealtimeTopResponse {
-  items: RealtimeTopItem[];
-}
 
 let nextSequence = 0;
 
@@ -62,12 +45,12 @@ export class RealtimeDemoApiController extends Controller(
   declare user: User;
 
   @Get("data")
-  getData(): RealtimeDemoPayload {
+  getData(): ChartPayload {
     return { series: [{ name: SERIES_NAME, data: realtimeSeries }] };
   }
 
   @Get("card")
-  getCard(): RealtimeCardPayload {
+  getCard(): ChartCardPayload {
     const last = realtimeSeries[realtimeSeries.length - 1];
     return {
       value: last?.y ?? 0,
@@ -76,7 +59,7 @@ export class RealtimeDemoApiController extends Controller(
   }
 
   @Get("top")
-  getTop(): RealtimeTopResponse {
+  getTop(): TopListPayload {
     const items = [...realtimeSeries]
       .sort((left, right) => right.y - left.y)
       .slice(0, TOP_POINTS)

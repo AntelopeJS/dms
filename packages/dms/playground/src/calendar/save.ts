@@ -16,6 +16,11 @@ export interface CalendarRefusal {
   retryable?: boolean;
 }
 
+/** A refusal the user must fix before saving again. */
+export function final(message: string, field: string): CalendarRefusal {
+  return { message, field, retryable: false };
+}
+
 /** A 400 naming what the request got wrong, in the `text` the DMS shows as it is. */
 export function badRequest(text: string): HTTPResult {
   return new HTTPResult(HTTP_BAD_REQUEST, JSON.stringify({ text }), JSON_TYPE);

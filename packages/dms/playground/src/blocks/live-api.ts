@@ -9,6 +9,7 @@ import {
   type PeriodRequest,
 } from "@antelopejs/interface-dms/period-request";
 import { PublishMessage } from "@antelopejs/interface-dms/realtime";
+import { later } from "./later";
 
 /** Published on each batch of requests the live page follows. */
 export const LIVE_DEMO_TOPIC = "blocks:live-demo";
@@ -60,12 +61,6 @@ const totals: LiveTotals = {
 };
 const feed: ActivityFeedItem[] = [];
 let sequence = 0;
-
-function later<T>(value: T): Promise<T> {
-  return new Promise((resolve) =>
-    setTimeout(() => resolve(value), DEMO_LATENCY_MS),
-  );
-}
 
 function feedEntry(): ActivityFeedItem {
   sequence += 1;
@@ -146,21 +141,24 @@ export class BlocksLiveApiController extends Controller("/api/blocks/live") {
 
   @Get("stats")
   getStats(@Period() period: PeriodRequest) {
-    return later({ items: liveStats(period) });
+    return later({ items: liveStats(period) }, DEMO_LATENCY_MS);
   }
 
   @Get("requests")
   getRequests() {
-    return later({ items: [...feed], count: feed.length });
+    return later({ items: [...feed], count: feed.length }, DEMO_LATENCY_MS);
   }
 
   @Get("health")
   getHealth() {
-    return later({
-      requests: totals.requests,
-      serverErrors: totals.serverErrors,
-      checkedAt: new Date().toISOString(),
-    });
+    return later(
+      {
+        requests: totals.requests,
+        serverErrors: totals.serverErrors,
+        checkedAt: new Date().toISOString(),
+      },
+      DEMO_LATENCY_MS,
+    );
   }
 
   @Post("burst")

@@ -8,6 +8,8 @@ import { fieldOf, itemsOf } from "../../mcp-bridge.mjs";
 
 const COMPILE_TIMEOUT_MS = 30_000;
 const POLL_MS = 500;
+const UNTIL_TIMEOUT_MS = 60_000;
+const UNTIL_POLL_MS = 250;
 
 /**
  * Writes a mockup's spec under the run's `mockups/`, which the development backend watches.
@@ -50,4 +52,34 @@ export async function compiledPages(ctx, name, count) {
     if (pages.length === count || Date.now() > deadline) return pages.length;
     await new Promise((resolve) => setTimeout(resolve, POLL_MS));
   }
+}
+
+/**
+ * Verifies the mockup compiled `count` pages and returns a signed-in admin tab.
+ *
+ * @param {Ctx} ctx
+ * @param {string} name
+ * @param {number} count
+ */
+export async function openAdminForMockup(ctx, name, count) {
+  await ctx.verify("the mockup compiles", [ctx.equal("pages", await compiledPages(ctx, name, count), count)], { critical: true });
+  const tab = await ctx.tab("admin");
+  await tab.signIn("admin");
+  return tab;
+}
+
+/**
+ * @template T
+ * @param {() => T | Promise<T>} read
+ * @param {(value: T) => boolean} accept
+ * @param {number} [timeoutMs]
+ */
+export async function until(read, accept, timeoutMs = UNTIL_TIMEOUT_MS) {
+  const deadline = Date.now() + timeoutMs;
+  let value = await read();
+  while (!accept(value) && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, UNTIL_POLL_MS));
+    value = await read();
+  }
+  return value;
 }

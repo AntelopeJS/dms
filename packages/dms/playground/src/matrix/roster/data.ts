@@ -79,7 +79,6 @@ const dayColumns = DAYS.map((day, index): [string, CellColumn<RosterRow>] => [
   }),
 ]);
 
-/** The cells of the roster, as the save route reads, checks and writes them. */
 export const rosterStore = rowsStore(roster, {
   person: readOnlyColumn((row: RosterRow) => row.person),
   ...Object.fromEntries(dayColumns),

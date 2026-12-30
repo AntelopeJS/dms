@@ -37,21 +37,41 @@ function readJson(file) {
   return JSON.parse(readFileSync(file, "utf8"));
 }
 
-function checkCoreErrorFallback() {
-  for (const locale of ["en-GB", "fr-FR"]) {
-    const messages = readJson(
-      join(LAYERS_DIR, `dms-core/i18n/locales/core-${locale}.json`),
-    );
-    assert.ok(
-      NonBlankText.safeParse(dig(messages, ["error", "500", "description"]))
-        .success,
-      `${locale}: always load error.500.description`,
-    );
-    assert.ok(
-      NonBlankText.safeParse(dig(messages, ["error", "read_only_demo"]))
-        .success,
-      `${locale}: translate error.read_only_demo`,
-    );
+/** @type {readonly [string, string, readonly string[]][]} */
+const REQUIRED_LOCALE_KEYS = [
+  ["dms-core", "core", ["error.500.description", "error.read_only_demo"]],
+  [
+    "dms-ui",
+    "ui",
+    [
+      "dms.form.error_summary.resolved",
+      "dms.live.direct",
+      "dms.live.paused",
+      "dms.live.resume",
+      "dms.live.reason_hidden",
+      "dms.live.polling",
+      "dms.live.table_held",
+      "dms.live.held_row_open",
+      "dms.live.held_searching",
+      "dms.live.held_sorted",
+      "dms.live.held_scrolled",
+    ],
+  ],
+];
+
+function checkRequiredLocaleKeys() {
+  for (const [layer, prefix, keys] of REQUIRED_LOCALE_KEYS) {
+    for (const locale of ["en-GB", "fr-FR"]) {
+      const messages = readJson(
+        join(LAYERS_DIR, `${layer}/i18n/locales/${prefix}-${locale}.json`),
+      );
+      for (const key of keys) {
+        assert.ok(
+          NonBlankText.safeParse(dig(messages, key.split("."))).success,
+          `${locale}: translate ${key}`,
+        );
+      }
+    }
   }
 }
 
@@ -60,12 +80,13 @@ function checkCoreErrorFallback() {
  * @returns {string[]} The source files under `dir`.
  */
 function collectSources(dir) {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const file = join(dir, entry.name);
-    if (entry.name === "node_modules" || entry.name.startsWith(".")) return [];
-    if (entry.isDirectory()) return collectSources(file);
-    return /\.(?:vue|ts)$/.test(entry.name) ? [file] : [];
-  });
+  return readdirSync(dir, { recursive: true, encoding: "utf8" })
+    .filter(
+      (entry) =>
+        /\.(?:vue|ts)$/.test(entry) &&
+        !/(?:^|[\\/])(?:\.|node_modules(?:$|[\\/]))/.test(entry),
+    )
+    .map((entry) => join(dir, entry));
 }
 
 const sources = collectSources(LAYERS_DIR).map((file) => ({
@@ -139,24 +160,6 @@ function checkCompareModeLabels() {
   assert.deepEqual(missing, [], "Translate every registered compare mode");
 }
 
-function checkFormErrorSummaryLabels() {
-  for (const locale of ["en-GB", "fr-FR"]) {
-    const messages = readJson(
-      join(LAYERS_DIR, `dms-ui/i18n/locales/ui-${locale}.json`),
-    );
-    const resolved = dig(messages, [
-      "dms",
-      "form",
-      "error_summary",
-      "resolved",
-    ]);
-    assert.ok(
-      NonBlankText.safeParse(resolved).success,
-      `${locale}: translate dms.form.error_summary.resolved`,
-    );
-  }
-}
-
 /**
  * @param {Record<string, unknown>} messages
  * @param {string} [prefix]
@@ -188,11 +191,6 @@ function catalogGaps(layer, catalogs) {
   return gaps;
 }
 
-/**
- * One French term for two-factor authentication: the security page once
- * read "Double authentification" in its status card and "Authentification à
- * deux facteurs" in its section title.
- */
 function checkFrenchTwoFactorTerm() {
   /** @type {string[]} */
   const mixed = [];
@@ -488,11 +486,6 @@ function topLevelDeclarations(file) {
 /** What the server's legal identifier rules declare for its filters alone. */
 const SERVER_ONLY_IDENTIFIER_RULES = new Set(["identifierFilterText"]);
 
-/**
- * The browser reads legal identifiers with the server's rules: every
- * declaration of the interface's rule file but its filters', and its
- * `CompanyNumberCountry`, has its exact copy in the Vue layer's.
- */
 function checkLegalIdentifierParity() {
   const interfaceDataTypes = resolve(
     ROOT,
@@ -521,7 +514,6 @@ function checkLegalIdentifierParity() {
   );
 }
 
-/** Every `@vitest-environment` pragma is its own comment, outside any doc block. */
 function checkVitestPragmas() {
   const misplaced = [
     ...sources,
@@ -549,11 +541,10 @@ const CHECKS = [
     () => assertDmsComponents({ layer: ROOT, sources: [join(ROOT, "../src")] }),
   ],
   ["design-system lint vocabulary", assertDesignSystemVocabulary],
-  ["core error fallback", checkCoreErrorFallback],
+  ["required locale keys", checkRequiredLocaleKeys],
   ["translated accessible names", checkAccessibleNames],
   ["layer plugin registration", checkPluginRegistration],
   ["compare mode labels", checkCompareModeLabels],
-  ["form error summary labels", checkFormErrorSummaryLabels],
   ["locale key parity", checkLocaleKeyParity],
   ["French two-factor term", checkFrenchTwoFactorTerm],
   ["async data key ownership", checkAsyncDataKeyOwners],

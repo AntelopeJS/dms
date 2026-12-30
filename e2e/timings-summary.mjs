@@ -14,8 +14,7 @@ import { readTimings } from "../packages/dms/e2e/timing.mjs";
  * @returns {number}
  */
 function quantile(values, fraction) {
-  const rank = Math.ceil(fraction * values.length) - 1;
-  return values[Math.min(values.length - 1, Math.max(0, rank))];
+  return values[Math.ceil(fraction * values.length) - 1];
 }
 
 /**

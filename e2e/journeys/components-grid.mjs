@@ -1,7 +1,7 @@
 import { rmSync } from "node:fs";
 import { join } from "node:path";
-import { compiledPages, writeDefinition, writeSpec } from "./mockups/spec.mjs";
-import { selectOnCanvas } from "./design-system/canvas.mjs";
+import { openAdminForMockup, writeDefinition, writeSpec } from "./mockups/spec.mjs";
+import { selectOnCanvas, zoomOf } from "./design-system/canvas.mjs";
 
 /**
  * @typedef {import("@antelopejs/dms/e2e").Ctx} Ctx
@@ -14,7 +14,6 @@ const PILLS = 6;
 const TILE_ZOOM = 0.35;
 const ZOOMS = [1, 0.5, 0.37, 0.3, 0.15, 0.07];
 const PREFIXES = ["kpi", "order", "customer", "loyalty", "stock", "support"];
-/** A desktop window. */
 const DESKTOP = { width: 1920, height: 1080 };
 
 const LONG = "e2e-support-sla-breaches-by-region-and-quarters-with-escalations";
@@ -33,10 +32,6 @@ const SPEC = {
   title: "Components grid",
   pages: [{ id: "home", title: "Home", tree: [0, 7, 13].map((index) => ({ type: "Composition", options: { uses: nameOf(index) } })) }],
 };
-
-/** @param {Page} page */
-const zoomOf = (page) =>
-  page.evaluate(() => parseFloat(getComputedStyle(document.querySelector("[data-dms-components-world]") ?? document.body).getPropertyValue("--dms-zoom")) || 1);
 
 /** @param {number} zoom @param {number} target */
 const isAtZoom = (zoom, target) => Math.abs(zoom - target) / target < 0.03;
@@ -101,7 +96,6 @@ const collisions = (page) =>
     return { labels: labels.length, onLabel, onCard, tiles: document.querySelectorAll("[data-dms-canvas-tile]").length, overflowing };
   });
 
-/** The project's compositions on the Design system canvas: a grid of cards, no label collision at any zoom, name tiles, reach from data. */
 export const journeys = [
   {
     id: "components-mode-lays-the-compositions-out-in-a-grid",
@@ -115,9 +109,7 @@ export const journeys = [
       for (let index = 0; index < COUNT; index += 1) writeDefinition(ctx, nameOf(index), definitionOf(index));
       writeSpec(ctx, mockup, SPEC);
       try {
-        await ctx.verify("the mockup compiles", [ctx.equal("pages", await compiledPages(ctx, mockup, 1), 1)], { critical: true });
-        const tab = await ctx.tab("admin");
-        await tab.signIn("admin");
+        const tab = await openAdminForMockup(ctx, mockup, 1);
         await tab.page.setViewportSize(DESKTOP);
         await tab.goto(`/studio/${mockup}?mode=design`);
         const card = tab.page.locator("[data-dms-project-grid] [data-dms-component-card]");

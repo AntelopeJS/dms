@@ -304,11 +304,6 @@
       "quick_actions": {
         "ping_toast": "The quick action's event reached a listener",
         "ping_description": "Payload: {payload}"
-      },
-      "setup": {
-        "mounted": "Page setup function mounted",
-        "mounted_description": "{page}: it receives your {count} permission(s) and listens to the form.",
-        "field_change": "A field changed: the page setup function heard it"
       }
     },
     "table_view": {

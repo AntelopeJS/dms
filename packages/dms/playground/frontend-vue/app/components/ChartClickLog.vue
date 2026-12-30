@@ -26,10 +26,7 @@ interface ClickEntry {
 
 defineProps<Props>();
 
-const CHART_EVENTS = [
-  "DmsComponent.Chart.SegmentClick",
-  "DmsComponent.Chart.PointClick",
-];
+const CHART_EVENTS = Object.values(CHART_EVENT_NAMES);
 const MAX_ENTRIES = 6;
 const EVENT_PREFIX = "DmsComponent.Chart.";
 

@@ -51,7 +51,6 @@ function orderOrNotFound(id: string) {
   return order;
 }
 
-/** The routes of the "Orders" grid: its rows, its save, and the order form of its drawer. */
 export class MatrixOrdersController extends Controller(ORDERS_API) {
   @Get("/")
   list(
@@ -95,8 +94,8 @@ export class MatrixOrdersController extends Controller(ORDERS_API) {
     if (!parsed.success) {
       const [issue] = parsed.error.issues;
       throw refuse(HTTP_BAD_REQUEST, {
-        field: String(issue?.path[0] ?? ""),
-        message: issue?.message ?? "This order is refused.",
+        field: String(issue.path[0] ?? ""),
+        message: issue.message,
       });
     }
     Object.assign(order, parsed.data);

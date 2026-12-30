@@ -1,6 +1,5 @@
 import { PageController, RegisterPage } from "@antelopejs/interface-dms/page";
 import { CustomComponent } from "@antelopejs/interface-dms/base/custom";
-import { DefaultLayout } from "@antelopejs/interface-dms/base/layouts";
 import { foundationsCategory } from "./category";
 
 @RegisterPage()
@@ -14,7 +13,6 @@ export class PageFoundationsLabels extends PageController(
     category: foundationsCategory,
     order: 0,
   },
-  DefaultLayout({}),
 ) {
   static content = CustomComponent("FoundationsLabels").meta({
     name: "Icons, pills & labels",
@@ -33,7 +31,6 @@ export class PageFoundationsFeedback extends PageController(
     category: foundationsCategory,
     order: 10,
   },
-  DefaultLayout({}),
 ) {
   static content = CustomComponent("FoundationsFeedback").meta({
     name: "Feedback & status",
@@ -42,18 +39,14 @@ export class PageFoundationsFeedback extends PageController(
 }
 
 @RegisterPage()
-export class PageFoundationsLists extends PageController(
-  "foundations-lists",
-  {
-    displayName: "Lists & data",
-    description:
-      "DmsListRow, DmsActivityItem, DmsKeyValueList, DmsStatGroup and DmsMasterDetail with their variants. Pick an entry of the master-detail to open its detail",
-    icon: "i-ph-list-bullets",
-    category: foundationsCategory,
-    order: 20,
-  },
-  DefaultLayout({}),
-) {
+export class PageFoundationsLists extends PageController("foundations-lists", {
+  displayName: "Lists & data",
+  description:
+    "DmsListRow, DmsActivityItem, DmsKeyValueList, DmsStatGroup and DmsMasterDetail with their variants. Pick an entry of the master-detail to open its detail",
+  icon: "i-ph-list-bullets",
+  category: foundationsCategory,
+  order: 20,
+}) {
   static content = CustomComponent("FoundationsLists").meta({
     name: "Lists & data",
     icon: "i-ph-list-bullets",
@@ -71,7 +64,6 @@ export class PageFoundationsSurfaces extends PageController(
     category: foundationsCategory,
     order: 30,
   },
-  DefaultLayout({}),
 ) {
   static content = CustomComponent("FoundationsSurfaces").meta({
     name: "Cards & controls",
@@ -90,7 +82,6 @@ export class PageFoundationsOverlays extends PageController(
     category: foundationsCategory,
     order: 40,
   },
-  DefaultLayout({}),
 ) {
   static content = CustomComponent("FoundationsOverlays").meta({
     name: "Overlays",

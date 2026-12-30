@@ -4,7 +4,7 @@ import { CustomComponent } from "@antelopejs/interface-dms/base/custom";
 import { DefaultLayout } from "@antelopejs/interface-dms/base/layouts";
 import { pageToolbar } from "@antelopejs/interface-dms/base/page-toolbar";
 import { blocksCategory } from "./category";
-import { PLAYGROUND_LIVE_KEY } from "./live";
+import { PLAYGROUND_LIVE_KEY, SEND_BURST_ACTION } from "./live";
 import { LIVE_DEMO_TOPIC } from "./live-api";
 
 const LIVE_API = "/api/blocks/live";
@@ -29,19 +29,7 @@ export class PageToolbarLive extends PageController(
     live: { maxRate: MAX_RATE_SECONDS, rememberKey: PLAYGROUND_LIVE_KEY },
   },
   DefaultLayout({
-    headerActions: [
-      {
-        id: "burst",
-        label: "Send a burst",
-        icon: "i-ph-lightning",
-        target: {
-          type: "api",
-          method: "POST",
-          url: `${LIVE_API}/burst`,
-          successMessage: "3 batches of 40 requests, 1.5 s apart",
-        },
-      },
-    ],
+    headerActions: [SEND_BURST_ACTION],
   }),
 ) {
   static toolbar = pageToolbar({

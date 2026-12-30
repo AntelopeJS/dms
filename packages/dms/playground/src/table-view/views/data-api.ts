@@ -88,9 +88,7 @@ const LOCALES_BY_RUN: Record<JobRunStatus, readonly string[]> = {
 };
 
 function localePills(status: JobRunStatus): DefaultDisplays.PillItem[] {
-  const present = Object.hasOwn(LOCALES_BY_RUN, status)
-    ? LOCALES_BY_RUN[status]
-    : [];
+  const present = ownEntry(LOCALES_BY_RUN, status) ?? [];
   return NOTIFICATION_LOCALES.map((locale) =>
     present.includes(locale)
       ? { label: locale.toUpperCase(), tone: "primary", variant: "soft" }

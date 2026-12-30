@@ -47,7 +47,6 @@ function isGenerated({ controller, callback }: RouteHandler): boolean {
   );
 }
 
-/** A request that carries no credential. */
 function anonymousRequest({ method, location }: RouteHandler): RequestContext {
   const rawRequest = new IncomingMessage(new Socket());
   rawRequest.method = method;
@@ -61,7 +60,6 @@ function anonymousRequest({ method, location }: RouteHandler): RequestContext {
   };
 }
 
-/** Whether a parameter or a property of the route's handler refuses the request with a 401. */
 async function refusesAnonymous(route: RouteHandler): Promise<boolean> {
   const controller = new route.controller();
   const providers = [...route.parameters, ...Object.values(route.properties)];

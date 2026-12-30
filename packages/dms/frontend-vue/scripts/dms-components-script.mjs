@@ -257,8 +257,6 @@ function namedString(node, ts) {
 }
 
 /**
- * Whether a `registerComponent` call passes `{ prefix: false }`.
- *
  * @param {import("typescript").CallExpression | import("typescript").NewExpression | undefined} call
  * @param {TypeScript} ts
  * @returns {boolean} Whether the call passes `{ prefix: false }`.
@@ -278,8 +276,6 @@ function unprefixed(call, ts) {
 }
 
 /**
- * The component names a script names by string, with the offset of each.
- *
  * @param {import("typescript").SourceFile} tree
  * @param {TypeScript} ts
  * @returns {ScriptString[]} The component names the script names, each with its offset.

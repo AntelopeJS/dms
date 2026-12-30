@@ -59,7 +59,6 @@ const DATASETS = new Map<string, Dataset>([
       rows: helioProjects,
       summaries: {
         capacity: sumOf("capacityKwp"),
-        budget: sumOf("budget"),
         onHold: (rows) => rows.filter((row) => row.status === "on_hold").length,
       },
     },

@@ -1,52 +1,9 @@
 <script setup lang="ts">
 import type { TableViewCardProps } from "#dms-ui/app/composables/table-view/types";
 
-interface TaskRow {
-  [field: string]: TableViewCardProps["row"][string];
-}
-
-interface KanbanColumnMeta {
-  id: string;
-  header: string;
-  accessorKey: string;
-  type: { id: string; inputComponent?: { options?: unknown } };
-}
-
-interface CustomRowAction {
-  id?: string;
-  label: string;
-  icon?: string;
-}
-
 const START_ACTION_ID = "start";
 
-interface TaskCardProps {
-  /** The row the card stands for */
-  row: TaskRow;
-  /** Its id */
-  rowId: string;
-  /** Column metadata of the table view (types, labels) */
-  columns: KanbanColumnMeta[];
-  /** The table's row actions and their per-row predicates */
-  actions: {
-    canDeleteRow: (item: TaskRow) => boolean;
-    delete: (ids: string[]) => void;
-    /** The custom row actions the row offers (their `rule` accepted) */
-    customFor: (item: TaskRow) => CustomRowAction[];
-    /** Runs a custom row action on the row */
-    custom: (action: CustomRowAction, item?: TaskRow) => void;
-  };
-  /** The row is selected */
-  selected: boolean;
-  /** Selects or unselects the row */
-  select: (value?: boolean) => void;
-  /** What a click on the row does in the grid */
-  open: () => void;
-  /** Value of the kanban column this card currently belongs to */
-  groupValue?: string;
-}
-
-const props = defineProps<TaskCardProps>();
+const props = defineProps<TableViewCardProps>();
 
 const { formatDate, formatPrice } = useRegionalFormat();
 

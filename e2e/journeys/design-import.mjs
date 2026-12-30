@@ -37,7 +37,6 @@ function primaryOnDisk(root) {
   return existsSync(file) ? fieldOf(fieldOf(JSON.parse(readFileSync(file, "utf8")), "roles"), "primary") : null;
 }
 
-/** The mockup editor's Design system tab, starting from a theme imported through its mapping screen. */
 export const journeys = [
   {
     id: "design-system-mode-imports-a-theme-then-undoes-it",

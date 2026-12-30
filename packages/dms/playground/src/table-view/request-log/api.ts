@@ -65,7 +65,6 @@ const CHOICE_MODES = {
   is_not_empty: () => true,
 } satisfies Record<string, FilterMode>;
 
-/** The modes of a `NumberType` column. */
 const NUMBER_MODES = {
   ...CHOICE_MODES,
   greater_than: (value, expected) => Number(value) > Number(expected),

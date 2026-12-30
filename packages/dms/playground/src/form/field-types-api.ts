@@ -1,7 +1,6 @@
 import {
   Controller,
   Get,
-  HTTPResult,
   JSONBody,
   Post,
   Put,
@@ -10,12 +9,10 @@ import { randomBytes } from "node:crypto";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import { formSchema } from "@antelopejs/interface-dms/base/form";
 import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
-import type { DemoBody } from "./demo-record-api";
+import { checkedOrRefused, type DemoBody } from "./demo-record-api";
 import { PageFormFieldTypes } from "./field-types/page";
 import { z } from "zod";
 
-const HTTP_BAD_REQUEST = 400;
-const JSON_TYPE = "application/json";
 const SECRET_BYTES = 16;
 
 /**
@@ -151,17 +148,10 @@ export class FormFieldTypesAPIController extends Controller(
 
   @Put("save")
   async save(@JSONBody() body: DemoBody) {
-    const parsed = await formSchema(PageFormFieldTypes.form)
-      .partial()
-      .safeParseAsync(body);
-    if (!parsed.success) {
-      throw new HTTPResult(
-        HTTP_BAD_REQUEST,
-        JSON.stringify(parsed.error.issues),
-        JSON_TYPE,
-      );
-    }
-    Object.assign(values, ValuesSchema.partial().parse(parsed.data));
+    const parsed = checkedOrRefused(
+      await formSchema(PageFormFieldTypes.form).partial().safeParseAsync(body),
+    );
+    Object.assign(values, ValuesSchema.partial().parse(parsed));
     return values;
   }
 }
