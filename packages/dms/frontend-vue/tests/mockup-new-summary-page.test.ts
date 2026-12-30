@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { nextTick, reactive } from "vue";
+import { reactive } from "vue";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   attach,
@@ -12,13 +12,16 @@ import {
   type,
 } from "./helpers/mockup-cards-runtime";
 import { fakeBuilder, URL_TYPED } from "./helpers/fake-builder";
+import {
+  pickSource,
+  settleDatabaseTimers as settle,
+} from "./helpers/mockup-new-database";
 import type { DatabaseConnection } from "../layers/dms-ui/app/entries/mockups/database/types";
 
 const SUMMARY = "[data-dms-mockup-new-summary]";
 const ROW = "data-dms-mockup-new-summary";
 const TITLE = "[data-dms-mockup-new-title]";
 const DESCRIPTION = "[data-dms-mockup-new-description]";
-const SOURCE = "[data-dms-mockup-new-database-source]";
 const URL_INPUT = "[data-dms-mockup-new-database-url]";
 const CONNECT = "[data-dms-mockup-new-database-connect-button]";
 const row = (name: string) => `[${ROW}-${name}]`;
@@ -30,25 +33,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllEnvs();
 });
-
-function pickSource(root: HTMLElement, label: string): Promise<void> {
-  const select = root.querySelector(SOURCE);
-  if (!(select instanceof HTMLSelectElement)) throw new Error("no select");
-  const index = [...select.options].findIndex(
-    (option) => option.textContent?.trim() === label,
-  );
-  if (index < 0) throw new Error(`no option ${label}`);
-  select.selectedIndex = index;
-  select.dispatchEvent(new Event("change"));
-  return nextTick();
-}
-
-async function settle(): Promise<void> {
-  for (let step = 0; step < 6; step += 1) {
-    await vi.advanceTimersByTimeAsync(1000);
-  }
-  await nextTick();
-}
 
 function routeBuilder(connections: DatabaseConnection[] = []) {
   const builder = fakeBuilder({ connections });

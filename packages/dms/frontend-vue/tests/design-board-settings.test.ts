@@ -81,7 +81,7 @@ afterEach(() => {
 });
 
 async function mountDesign(document?: DesignDocument): Promise<MountedTab> {
-  tab = await mountTab("design", document, CANVAS_BLOCKS);
+  tab = await mountTab(document, CANVAS_BLOCKS);
   return tab;
 }
 

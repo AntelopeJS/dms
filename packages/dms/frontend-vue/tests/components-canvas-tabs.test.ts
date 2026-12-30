@@ -1,10 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { nextTick, ref, shallowRef } from "vue";
-import { useComponentsCanvas } from "../layers/dms-ui/app/entries/composables/block-preview/useComponentsCanvas";
-import { buildCanvasCards } from "../layers/dms-ui/app/entries/utils/designComposition";
-import type { MockupMode } from "../layers/dms-ui/app/entries/utils/mockupModes";
-import { CANVAS_BLOCKS } from "./helpers/component-blocks";
+import { makeCanvas as createCanvas } from "./helpers/component-blocks";
 import { openComponents, settle } from "./helpers/components-focus";
 import { stubObservers } from "./helpers/fake-observers";
 import type { MountedViewer } from "./helpers/mockup-runtime";
@@ -107,17 +104,8 @@ describe("the tabs of a block card on the Design system canvas", () => {
 
 describe("the selection of a block card's tab", () => {
   function makeCanvas(component: string, tabs = shallowRef(new Map())) {
-    vi.stubGlobal("useDmsState", <T>(_key: string, init: () => T) =>
-      ref(init()),
-    );
     const key = ref<string | undefined>(component);
-    const canvas = useComponentsCanvas({
-      name: "shop",
-      mode: ref<MockupMode>("design"),
-      cards: shallowRef(buildCanvasCards(CANVAS_BLOCKS, [])),
-      tabs,
-      component: key,
-    });
+    const canvas = createCanvas({ tabs, component: key });
     return { canvas, tabs, key };
   }
 

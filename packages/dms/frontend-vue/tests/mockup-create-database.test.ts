@@ -17,6 +17,10 @@ import {
   type BuilderScript,
   type FakeBuilder,
 } from "./helpers/fake-builder";
+import {
+  pickSource,
+  settleDatabaseTimers as settle,
+} from "./helpers/mockup-new-database";
 
 const SECTION = "[data-dms-mockup-new-database]";
 const SOURCE = "[data-dms-mockup-new-database-source]";
@@ -36,14 +40,6 @@ function route(script: BuilderScript = {}) {
   });
 }
 
-/** Lets the flow's polls run: each wait of a second is a step of the fake clock. */
-async function settle(): Promise<void> {
-  for (let step = 0; step < 6; step += 1) {
-    await vi.advanceTimersByTimeAsync(1000);
-  }
-  await nextTick();
-}
-
 const builderCalls = () =>
   authFetch.mock.calls.filter(([url]) => url.startsWith("/api/builder"));
 
@@ -53,16 +49,12 @@ async function openForm(): Promise<HTMLElement> {
   return root;
 }
 
-function pickSource(root: HTMLElement, label: string): Promise<void> {
-  const select = root.querySelector(SOURCE);
-  if (!(select instanceof HTMLSelectElement)) throw new Error("no select");
-  const index = [...select.options].findIndex(
-    (option) => option.textContent?.trim() === label,
-  );
-  if (index < 0) throw new Error(`no option ${label}`);
-  select.selectedIndex = index;
-  select.dispatchEvent(new Event("change"));
-  return nextTick();
+async function submit(root: HTMLElement): Promise<void> {
+  root
+    .querySelector(FORM)
+    ?.dispatchEvent(new Event("submit", { cancelable: true }));
+  await vi.advanceTimersByTimeAsync(0);
+  await nextTick();
 }
 
 const optionLabels = (root: HTMLElement) =>
@@ -115,11 +107,7 @@ it("hides the section when the builder does not answer, and still creates (fails
 
   expect(root.querySelector(SECTION)).toBeNull();
   await type(root, "[data-dms-mockup-new-title]", "Shop");
-  root
-    .querySelector(FORM)
-    ?.dispatchEvent(new Event("submit", { cancelable: true }));
-  await vi.advanceTimersByTimeAsync(0);
-  await nextTick();
+  await submit(root);
 
   expect(startConversation).toHaveBeenCalledOnce();
   expect(navigateTo).toHaveBeenCalledOnce();
@@ -145,11 +133,7 @@ it("draws the mockup over a connection of the project with the access chosen, an
       '[data-dms-mockup-new-database-access] [data-radio="read-write"]',
     ) ?? root,
   );
-  root
-    .querySelector(FORM)
-    ?.dispatchEvent(new Event("submit", { cancelable: true }));
-  await vi.advanceTimersByTimeAsync(0);
-  await nextTick();
+  await submit(root);
 
   const create = authFetch.mock.calls.find(([url]) => url === "/api/mockup");
   expect(create?.[1]?.body).toEqual({
@@ -229,11 +213,7 @@ it("connects a new database from the form, then draws the mockup over it with th
   auditLog.checked = true;
   auditLog.dispatchEvent(new Event("change"));
   await nextTick();
-  root
-    .querySelector(FORM)
-    ?.dispatchEvent(new Event("submit", { cancelable: true }));
-  await vi.advanceTimersByTimeAsync(0);
-  await nextTick();
+  await submit(root);
 
   const create = authFetch.mock.calls.find(([url]) => url === "/api/mockup");
   expect(create?.[1]?.body).toEqual({

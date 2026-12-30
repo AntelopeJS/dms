@@ -1,18 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { holdWrites, rolesOf } from "./helpers/mockup-design-backend";
 import {
-  fakeDesign,
-  holdWrites,
-  rolesOf,
-} from "./helpers/mockup-design-backend";
-import { designModeDriver } from "./helpers/mockup-design-mode";
-import {
-  mockupState,
-  mountViewer,
-  stubMockupRuntime,
-  type MockupRuntime,
-  type MountedViewer,
-} from "./helpers/mockup-runtime";
+  designModeDriver,
+  mountOnDefaultSystem,
+} from "./helpers/mockup-design-mode";
+import type { MockupRuntime, MountedViewer } from "./helpers/mockup-runtime";
 import { UColorPicker } from "./helpers/mockup-ui-stand-ins";
 
 let runtime: MockupRuntime;
@@ -23,13 +16,10 @@ const { find, findAll, settle, openDesign, typeColor } = designModeDriver(
 );
 
 beforeEach(async () => {
-  const design = fakeDesign();
-  design.systems = [{ name: "default", platform: true, seq: 1 }];
-  runtime = stubMockupRuntime({ design });
-  viewer = await mountViewer({ UColorPicker });
-  await viewer.publish("state", mockupState());
-  await viewer.say({ type: "ready" });
-  await settle();
+  ({ runtime, viewer } = await mountOnDefaultSystem(
+    { UColorPicker },
+    { openDesign: false },
+  ));
 });
 
 afterEach(() => {

@@ -24,17 +24,14 @@ interface Product {
   locked: boolean;
 }
 
-interface Request {
-  url: string;
+interface FetchOptions {
   method?: string;
   query?: { id?: string };
   body?: Partial<Product>;
 }
 
-interface FetchOptions {
-  method?: string;
-  query?: { id?: string };
-  body?: Partial<Product>;
+interface Request extends FetchOptions {
+  url: string;
 }
 
 /** The server a mounted inline-edit table talks to, reset before each test. */

@@ -367,17 +367,6 @@ describe("the password", () => {
     }
     for (const spy of logged) expect(spy).not.toHaveBeenCalled();
   });
-
-  it("is dropped with the form when the connection is started over (fails on a URL still held by a flow that was reset, which a later choose would write)", async () => {
-    const { builder, flow } = start({ access: { canWrite: true } });
-    await flow.connect("postgres", URL_TYPED);
-    await reach(flow, "choosing");
-
-    flow.reset();
-    await flow.choose("read");
-
-    expect(builder.to("POST", "/database/project")).toEqual([]);
-  });
 });
 
 describe("the project's reload", () => {

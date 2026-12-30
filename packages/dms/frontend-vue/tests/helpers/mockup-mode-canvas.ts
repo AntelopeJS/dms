@@ -1,6 +1,7 @@
 import { vi } from "vitest";
-import type { CameraReading } from "./canvas-input";
+import { readCamera, type CameraReading } from "./canvas-input";
 import { defined } from "./defined";
+import { resizeAll, stubObservers } from "./fake-observers";
 import type { DesignDocument } from "../../layers/dms-ui/app/entries/utils/designSystem";
 import type { MockupBlockType } from "../../layers/dms-ui/app/entries/utils/mockupCatalog";
 import { fakeDesign, type FakeDesign } from "./mockup-design-backend";
@@ -31,25 +32,6 @@ export const FOCUS_COLUMN = { left: 600, top: 100, width: 224, height: 1200 };
 export const FOCUS_GAP = 300;
 
 const KPI_CARD_STAND_IN = { name: "KpiCardStandIn", render: () => null };
-
-type SizeCallback = (entries: unknown[]) => void;
-
-const sizeCallbacks: SizeCallback[] = [];
-
-class FakeResizeObserver {
-  private readonly callback: SizeCallback;
-
-  constructor(callback: SizeCallback) {
-    this.callback = callback;
-    sizeCallbacks.push(callback);
-  }
-  observe(): void {}
-  unobserve(): void {}
-  disconnect(): void {
-    const at = sizeCallbacks.indexOf(this.callback);
-    if (at >= 0) sizeCallbacks.splice(at, 1);
-  }
-}
 
 const LAYOUT = [
   "offsetWidth",
@@ -144,22 +126,17 @@ export interface MountedTab {
   unmount: () => void;
 }
 
-const CANVAS_SELECTOR: Record<CanvasTab, string> = {
-  design: "[data-dms-design-canvas]",
-};
-
+const DESIGN_CANVAS_SELECTOR = "[data-dms-design-canvas]";
 const FOCUS_STAGE = "[data-dms-focus-stage]";
-
-const CAMERA = /translate\(([\d.e-]+)px, ([\d.e-]+)px\) scale\(([\d.e-]+)\)/;
 
 /**
  * Mounts the editor on a mockup of one page with the design backend, motion
- * reduced so the camera jumps where it is sent, opens `tab`, and gives the
- * canvas its box on the screen, the browser's sizes and the board's layout;
- * `configure` sets up the fake design routes before the editor reads them.
+ * reduced so the camera jumps where it is sent, opens the Design system tab,
+ * and gives the canvas its box on the screen, the browser's sizes and the
+ * board's layout; `configure` sets up the fake design routes before the editor
+ * reads them.
  */
 export async function mountTab(
-  tab: CanvasTab,
   document?: DesignDocument,
   blocks?: MockupBlockType[],
   configure?: (design: FakeDesign) => void,
@@ -172,7 +149,6 @@ export async function mountTab(
 ): Promise<MountedTab> {
   const { compositions = [], cardLayout = false } = options;
   isCardLayout = cardLayout;
-  sizeCallbacks.length = 0;
   const design = fakeDesign(document);
   configure?.(design);
   const runtime = stubMockupRuntime({ design, ...(blocks && { blocks }) });
@@ -183,7 +159,7 @@ export async function mountTab(
         : undefined,
     );
   }
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  stubObservers();
   vi.stubGlobal("CSS", { escape: String });
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: query.includes("reduce"),
@@ -204,27 +180,22 @@ export async function mountTab(
     ...viewer.host.querySelectorAll<HTMLElement>(selector),
   ];
   async function measure(size = CANVAS_SIZE): Promise<void> {
-    for (const callback of sizeCallbacks) {
-      callback([{ contentRect: size }]);
-    }
+    resizeAll(size.width, size.height);
     await flush();
   }
   async function open(next: CanvasTab | "pages"): Promise<void> {
     find(
       `[data-dms-mockup-mode-switch] [aria-label="dms.mockup.${next === "pages" ? "view_pages" : `mode_${next}`}"]`,
     )?.click();
-    for (let round = 0; round < 5; round += 1) await flush();
+    await settle();
     await measure();
   }
-  await open(tab);
-  const canvas = defined(find(CANVAS_SELECTOR[tab]));
+  await open("design");
+  const canvas = defined(find(DESIGN_CANVAS_SELECTOR));
   canvas.getBoundingClientRect = () =>
     new DOMRect(0, 0, CANVAS_SIZE.width, CANVAS_SIZE.height);
-  const cameraOf = (selector: string): CameraReading => {
-    const style = find(`${selector} [data-dms-canvas-world]`)?.style.transform;
-    const [, x, y, zoom] = CAMERA.exec(style ?? "") ?? [];
-    return { x: Number(x), y: Number(y), zoom: Number(zoom) };
-  };
+  const cameraOf = (selector: string): CameraReading =>
+    readCamera(find(`${selector} [data-dms-canvas-world]`)?.style.transform);
   async function openFocus(id: string): Promise<void> {
     find(`[data-dms-component-card="${id}"]`)?.click();
     await settle();
@@ -241,7 +212,7 @@ export async function mountTab(
     viewer,
     design,
     canvas,
-    camera: () => cameraOf(CANVAS_SELECTOR[tab]),
+    camera: () => cameraOf(DESIGN_CANVAS_SELECTOR),
     focusCamera: () => cameraOf(FOCUS_STAGE),
     openFocus,
     find,

@@ -3,16 +3,11 @@ import {
   dropTarget,
   type MockupDropContext,
 } from "../layers/dms-ui/app/entries/utils/mockupDrop";
+import { dropBlock } from "./helpers/drop-blocks";
 
 const ROW = "/pages/0/tree/0";
-const block = (type: string, container = false) => ({
-  type,
-  componentName: type,
-  meta: { name: type },
-  config: {},
-  defaults: {},
-  container,
-});
+const block = (type: string, container = false) =>
+  dropBlock(type, { container });
 
 /** A row of a tall and a short block, centred on it as an HStack does by default. */
 const CONTEXT: MockupDropContext = {

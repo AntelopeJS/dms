@@ -23,7 +23,7 @@ import { useCanvasTool } from "../../layers/dms-ui/app/components/flow-canvas/us
 import { LINE_PX, type Box, type CanvasHarness } from "./canvas-input";
 import { defined } from "./defined";
 import { flush, stubMockupRuntime } from "./mockup-runtime";
-import { CANVAS_SIZE, mountTab, type CanvasTab } from "./mockup-mode-canvas";
+import { CANVAS_SIZE, mountTab } from "./mockup-mode-canvas";
 import { MOCKUP_UI_STUBS } from "./mockup-ui-stubs";
 import {
   mountOverviewViewer,
@@ -108,18 +108,15 @@ export async function mountOverviewCanvas(): Promise<MountedCanvas> {
   };
 }
 
-async function mountTabCanvas(
-  tab: CanvasTab,
-  name: string,
-  bounds: { min: number; max: number },
-): Promise<MountedCanvas> {
-  const mounted = await mountTab(tab);
+/** The Design system tab's canvas of the board and the cards, read through the transform of its world. */
+export async function mountDesignCanvas(): Promise<MountedCanvas> {
+  const mounted = await mountTab();
   const box = { left: 0, top: 0, ...CANVAS_SIZE };
   return {
     harness: {
-      name,
+      name: "design system",
       box,
-      bounds,
+      bounds: ZOOM_BOUNDS,
       chrome: () => chromeOf(mounted.viewer.host),
       wheel: async (init, target = mounted.canvas) => {
         const event = wheelEvent(init);
@@ -132,10 +129,6 @@ async function mountTabCanvas(
     },
   };
 }
-
-/** The Design system tab's canvas of the board and the cards, read through the transform of its world. */
-export const mountDesignCanvas = (): Promise<MountedCanvas> =>
-  mountTabCanvas("design", "design system", ZOOM_BOUNDS);
 
 /** The canvas of the page's frame in its box on the screen, and the padding around the frame. */
 const PAGE_BOX: Box = {

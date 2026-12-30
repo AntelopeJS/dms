@@ -1,15 +1,9 @@
 // @vitest-environment jsdom
 import {
-  computed,
   createApp,
   defineComponent,
   h,
   nextTick,
-  onMounted,
-  provide,
-  ref,
-  useTemplateRef,
-  watch,
   type App,
   type Component,
   type FunctionalComponent,
@@ -34,7 +28,12 @@ import {
 import { registerBlockAnchor } from "../layers/dms-ui/app/entries/composables/page/blockAnchors";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
 import { useRealDataEngine } from "./fixtures/dataEngine";
-import { FakeResizeObserver, FONT } from "./helpers/preview-frame";
+import {
+  FONT,
+  parentIsStudio,
+  parentIsWindow,
+  stubPreviewRuntime,
+} from "./helpers/preview-frame";
 
 const BLOCK_TYPES: PreviewBlockTypes = {
   Probe: { componentName: "dms-probe" },
@@ -139,35 +138,13 @@ async function mountPreview(): Promise<void> {
 
 beforeEach(() => {
   useRealDataEngine();
-  for (const [name, value] of Object.entries({
-    computed,
-    onMounted,
-    provide,
-    ref,
-    useTemplateRef,
-    watch,
-  })) {
-    vi.stubGlobal(name, value);
-  }
-  vi.stubGlobal("useI18n", () => ({
-    t: String,
-    locale: ref("en"),
-    locales: ref([]),
-    setLocale: vi.fn(),
-  }));
-  vi.stubGlobal("useTranslation", () => ({ processI18n: String }));
-  vi.stubGlobal("useDmsRoute", () => ({ query: {} }));
-  vi.stubGlobal("resolveDmsComponent", (name: string) => BLOCKS.get(name));
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  stubPreviewRuntime((name) => BLOCKS.get(name));
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
     function (this: Element) {
       return boxOf(this);
     },
   );
-  Object.defineProperty(window, "parent", {
-    value: parentWindow,
-    configurable: true,
-  });
+  parentIsStudio(parentWindow);
   parentWindow.postMessage.mockClear();
   clicked.mockClear();
   previewNavigation.value = undefined;
@@ -179,10 +156,7 @@ afterEach(() => {
   app?.unmount();
   app = undefined;
   host.remove();
-  Object.defineProperty(window, "parent", {
-    value: window,
-    configurable: true,
-  });
+  parentIsWindow();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -332,7 +306,7 @@ describe("an inspected preview reports what the editor draws over it", () => {
     ]);
   });
 
-  it("reports the block and the text a double-click lands on with its box and font, and keeps the event from the block (fails when the text is not posted)", async () => {
+  it("reports the block and the text a double-click lands on with its box and font (fails when the text is not posted)", async () => {
     await mountPreview();
     postFromParent({ type: "inspect", enabled: true });
     const [, inner] = host.querySelectorAll(".probe");

@@ -1,4 +1,4 @@
-import { ref, type Ref } from "vue";
+import { ref, shallowRef, type Ref } from "vue";
 
 /** What a stubbed `useDmsState` can hold: the JSON-like values the layer keeps. */
 export type StateValue = string | number | boolean | object | null | undefined;
@@ -11,17 +11,17 @@ export const freshDmsState = (
 
 /** A stub of `useDmsState` that keeps one ref per key in `states`. */
 export const sharedDmsState =
-  (states: Map<string, Ref<StateValue>>) =>
-  (key: string, initial: () => StateValue): Ref<StateValue> => {
+  <T = StateValue>(states: Map<string, Ref<T>>) =>
+  (key: string, initial: () => T): Ref<T> => {
     const known = states.get(key);
     if (known) return known;
-    const created = ref<StateValue>(initial());
+    const created: Ref<T> = shallowRef<T>(initial());
     states.set(key, created);
     return created;
   };
 
 /** A stub of `useDmsCookie` that keeps one ref per key in `cookies`. */
 export const sharedDmsCookie =
-  (cookies: Map<string, Ref<StateValue>>) =>
-  (key: string, options: { default: () => StateValue }): Ref<StateValue> =>
+  <T = StateValue>(cookies: Map<string, Ref<T>>) =>
+  (key: string, options: { default: () => T }): Ref<T> =>
     sharedDmsState(cookies)(key, options.default);

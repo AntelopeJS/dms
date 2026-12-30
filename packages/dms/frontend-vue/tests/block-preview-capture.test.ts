@@ -131,6 +131,15 @@ describe("the fonts a capture carries", () => {
   });
 });
 
+function tracked<T>(promise: Promise<T>) {
+  let settled = false;
+  const done = promise.then((value) => {
+    settled = true;
+    return value;
+  });
+  return { done, isDone: () => settled };
+}
+
 describe("capturing a frame", () => {
   beforeEach(() => {
     stubFetch();
@@ -155,7 +164,6 @@ describe("capturing a frame", () => {
     );
     icon.id = "i-close";
     icon.innerHTML = `<path d="M0 0L9 9"/>`;
-    document.body.append(icon);
     const frame = frameWith(`
       <p class="card">Revenue</p>
       <img src="/images/logo.png" alt="Logo">
@@ -203,20 +211,15 @@ describe("capturing a frame", () => {
 
   it("waits while a data block is loading, and draws it once it has answered (fails when the capture draws the loading state)", async () => {
     const frame = frameWith(`<div data-dms-block-state="loading">Wait</div>`);
-    let isDone = false;
-
-    const capture = capturePreviewFrame(frame, keepSvg).then((blob) => {
-      isDone = true;
-      return blob;
-    });
+    const capture = tracked(capturePreviewFrame(frame, keepSvg));
     await new Promise((resolve) => setTimeout(resolve, 400));
-    expect(isDone).toBe(false);
+    expect(capture.isDone()).toBe(false);
 
     defined(frame.querySelector("[data-dms-block-state]")).setAttribute(
       "data-dms-block-state",
       "ok",
     );
-    await capture;
+    await capture.done;
 
     expect(drawn).toHaveLength(1);
     expect(drawn[0]?.svg).toContain('data-dms-block-state="ok"');
@@ -240,17 +243,12 @@ describe("capturing a frame", () => {
     const frame = frameWith(
       `<div data-dms-preview-block><span hidden aria-busy="true"></span></div>`,
     );
-    let isDone = false;
-
-    const capture = capturePreviewFrame(frame, keepSvg).then((blob) => {
-      isDone = true;
-      return blob;
-    });
+    const capture = tracked(capturePreviewFrame(frame, keepSvg));
     await new Promise((resolve) => setTimeout(resolve, 700));
-    expect(isDone).toBe(false);
+    expect(capture.isDone()).toBe(false);
 
     defined(frame.querySelector("[aria-busy]")).replaceWith("Chart");
-    await capture;
+    await capture.done;
 
     expect(drawn).toHaveLength(1);
     expect(drawn[0]?.svg).toContain("Chart");
@@ -287,19 +285,14 @@ describe("capturing a frame with a sidebar", () => {
     const frame = frameWith(
       `<div data-dms-preview-block>Page</div><aside data-dms-persistent-sidebar aria-busy="true"></aside>`,
     );
-    let isDone = false;
-
-    const capture = capturePreviewFrame(frame, keepSvg).then((blob) => {
-      isDone = true;
-      return blob;
-    });
+    const capture = tracked(capturePreviewFrame(frame, keepSvg));
     await new Promise((resolve) => setTimeout(resolve, 700));
-    expect(isDone).toBe(false);
+    expect(capture.isDone()).toBe(false);
 
     const sidebar = defined(frame.querySelector("aside"));
     sidebar.removeAttribute("aria-busy");
     sidebar.textContent = "Live orders";
-    await capture;
+    await capture.done;
 
     expect(drawn[0]?.svg).toContain("Live orders");
   });
@@ -350,51 +343,39 @@ describe("when the blocks of a frame are drawn", () => {
       `<div data-dms-block-state="ok">KPI</div>`,
       `<div data-dms-block-state="loading">Wait</div>`,
     );
-    let isDone = false;
-
-    const drawn = whenDrawn(frame).then(() => {
-      isDone = true;
-    });
+    const drawn = tracked(whenDrawn(frame));
     await new Promise((resolve) => setTimeout(resolve, 400));
-    expect(isDone).toBe(false);
+    expect(drawn.isDone()).toBe(false);
 
     defined(
       frame.querySelector('[data-dms-block-state="loading"]'),
     ).setAttribute("data-dms-block-state", "ok");
-    await drawn;
+    await drawn.done;
 
-    expect(isDone).toBe(true);
+    expect(drawn.isDone()).toBe(true);
   });
 
   it("waits while a block of the page has drawn nothing or a skeleton shows, and resolves once they are gone (fails when a page whose blocks have not mounted is called drawn)", async () => {
     const frame = pageWith("", `<i class="animate-pulse"></i>`);
-    let isDone = false;
-
-    const drawn = whenDrawn(frame).then(() => {
-      isDone = true;
-    });
+    const drawn = tracked(whenDrawn(frame));
     await new Promise((resolve) => setTimeout(resolve, 200));
-    expect(isDone).toBe(false);
+    expect(drawn.isDone()).toBe(false);
 
     const [empty, skeleton] = frame.querySelectorAll(
       "[data-dms-preview-block]",
     );
     defined(empty).innerHTML = `<div data-dms-block-state="ok">KPI</div>`;
     defined(skeleton).innerHTML = `<div data-dms-block-state="ok">Chart</div>`;
-    await drawn;
+    await drawn.done;
 
-    expect(isDone).toBe(true);
+    expect(drawn.isDone()).toBe(true);
   });
 
   it("waits while the page has no block at all, as before its tree is resolved (fails when an empty frame is called drawn)", async () => {
     const frame = frameWith("");
-    let isDone = false;
-
-    const drawn = whenDrawn(frame).then(() => {
-      isDone = true;
-    });
+    const drawn = tracked(whenDrawn(frame));
     await new Promise((resolve) => setTimeout(resolve, 200));
-    expect(isDone).toBe(false);
+    expect(drawn.isDone()).toBe(false);
 
     const wrapper = document.createElement("div");
     wrapper.setAttribute("data-dms-preview-block", "");
@@ -403,9 +384,9 @@ describe("when the blocks of a frame are drawn", () => {
       new DOMRect(0, 0, 1440, 100),
     );
     frame.append(wrapper);
-    await drawn;
+    await drawn.done;
 
-    expect(isDone).toBe(true);
+    expect(drawn.isDone()).toBe(true);
   });
 
   it("resolves for a block that draws nothing once the grace is over, so a hidden block does not hold the page back (fails when an empty block holds it until the parent gives up)", async () => {
@@ -430,22 +411,18 @@ describe("when the blocks of a frame are drawn", () => {
         status: "loading",
       },
     });
-    let isDone = false;
-
-    const drawn = whenDrawn(frame).then(() => {
-      isDone = true;
-    });
+    const drawn = tracked(whenDrawn(frame));
     await new Promise((resolve) => setTimeout(resolve, 150));
-    expect(isDone).toBe(false);
+    expect(drawn.isDone()).toBe(false);
 
     Object.defineProperty(document, "fonts", {
       configurable: true,
       value: { ready: Promise.resolve(), status: "loaded" },
     });
     release();
-    await drawn;
+    await drawn.done;
 
-    expect(isDone).toBe(true);
+    expect(drawn.isDone()).toBe(true);
   });
 });
 

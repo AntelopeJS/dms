@@ -21,6 +21,7 @@ import {
 } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import {
   parentIsStudio,
+  parentIsWindow,
   parentWindow,
   postFromParent,
 } from "./helpers/preview-frame";
@@ -70,6 +71,11 @@ function mount(
 
 const sent = () =>
   parentWindow.postMessage.mock.calls.map(([message]) => message);
+const drawn = (scope: string) => ({
+  channel: PREVIEW_CHANNEL,
+  type: "drawn",
+  scope,
+});
 
 beforeEach(() => {
   parentWindow.postMessage.mockClear();
@@ -83,10 +89,7 @@ beforeEach(() => {
 afterEach(() => {
   app?.unmount();
   app = undefined;
-  Object.defineProperty(window, "parent", {
-    value: window,
-    configurable: true,
-  });
+  parentIsWindow();
   vi.unstubAllGlobals();
 });
 
@@ -380,11 +383,6 @@ describe("embedded block preview captures", () => {
 });
 
 describe("the render an embedded preview says it drew", () => {
-  const drawn = (scope: string) => ({
-    channel: PREVIEW_CHANNEL,
-    type: "drawn",
-    scope,
-  });
   const render = (scope?: string, renderId?: number) =>
     postFromParent({
       channel: PREVIEW_CHANNEL,
@@ -537,24 +535,12 @@ describe("the wait before a render is said to be drawn", () => {
         scope: "home",
       });
       await new Promise((resolve) => setTimeout(resolve, 400));
-      expect(sent()).not.toContainEqual({
-        channel: PREVIEW_CHANNEL,
-        type: "drawn",
-        scope: "home",
-      });
+      expect(sent()).not.toContainEqual(drawn("home"));
 
       block.setAttribute("data-dms-block-state", "ok");
-      await vi.waitFor(
-        () =>
-          expect(sent()).toContainEqual({
-            channel: PREVIEW_CHANNEL,
-            type: "drawn",
-            scope: "home",
-          }),
-        {
-          timeout: 250,
-        },
-      );
+      await vi.waitFor(() => expect(sent()).toContainEqual(drawn("home")), {
+        timeout: 250,
+      });
     } finally {
       clearInterval(tick);
       Reflect.deleteProperty(document, "fonts");

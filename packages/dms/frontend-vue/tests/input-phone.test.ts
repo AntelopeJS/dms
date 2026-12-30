@@ -1,52 +1,23 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
+import { defineComponent, h } from "vue";
 import {
-  type App,
-  computed,
-  createApp,
-  defineComponent,
-  h,
-  inject,
-  nextTick,
-  ref,
-  watch,
-} from "vue";
-import { defu } from "defu";
-import { createI18n } from "vue-i18n";
-import coreEn from "../layers/dms-core/app/entries/i18n/locales/core-en-GB.json";
-import coreFr from "../layers/dms-core/app/entries/i18n/locales/core-fr-FR.json";
-import uiEn from "../layers/dms-ui/app/entries/i18n/locales/ui-en-GB.json";
-import uiFr from "../layers/dms-ui/app/entries/i18n/locales/ui-fr-FR.json";
-import { provideControlField } from "./helpers/control-field";
+  createControlInputHarness,
+  flushControl as flush,
+} from "./helpers/control-input-harness";
 
-const i18n = createI18n({
-  legacy: false,
-  locale: "en-GB",
-  fallbackLocale: "en-GB",
-  messages: { "en-GB": defu(uiEn, coreEn), "fr-FR": defu(uiFr, coreFr) },
-});
+const {
+  i18n,
+  model,
+  reported,
+  host,
+  shown,
+  type: typeNumber,
+  blur: blurNumber,
+  mount: mountInput,
+} = createControlInputHarness("phone", "data-number");
 
-const model = ref<string | null | undefined>();
-const reported = new Map<string, string | undefined>();
-let typeNumber: (text: string) => void = () => {};
-let blurNumber: () => void = () => {};
 let pickCountry: (code: string) => void = () => {};
-let app: App | undefined;
-let host: HTMLDivElement;
-
-async function flush(): Promise<void> {
-  for (let tick = 0; tick < 4; tick++) await nextTick();
-}
-
-const UInputStub = defineComponent({
-  props: { modelValue: { type: String, default: "" } },
-  emits: ["update:modelValue", "blur"],
-  setup(props, { emit }) {
-    typeNumber = (text) => emit("update:modelValue", text);
-    blurNumber = () => emit("blur");
-    return () => h("input", { value: props.modelValue, "data-number": "" });
-  },
-});
 
 interface CountryItem {
   value: string;
@@ -87,57 +58,21 @@ async function mount(props: {
 }): Promise<void> {
   const { default: InputPhone } =
     await import("../layers/dms-ui/app/components/form/components/InputPhone.vue");
-  const Field = defineComponent({
-    setup() {
-      return () =>
-        h(InputPhone, {
-          ...props,
-          modelValue: model.value,
-          "onUpdate:modelValue": (value: string | null | undefined) => {
-            model.value = value;
-          },
-        });
-    },
+  await mountInput(InputPhone, props, (mountedApp) => {
+    mountedApp.component("USelectMenu", USelectMenuStub);
+    mountedApp.component(
+      "UIcon",
+      defineComponent({ setup: () => () => h("i") }),
+    );
   });
-  app = createApp(Field);
-  provideControlField(app, "phone", reported, "field-phone");
-  app.component("UInput", UInputStub);
-  app.component("USelectMenu", USelectMenuStub);
-  app.component("UIcon", defineComponent({ setup: () => () => h("i") }));
-  app.mount(host);
-  await flush();
 }
 
-const shown = () =>
-  host.querySelector<HTMLInputElement>("[data-number]")?.value;
 const selected = () =>
-  host.querySelector("[data-country]")?.getAttribute("data-country");
-const trigger = () => host.querySelector("[data-country]")?.textContent?.trim();
+  host().querySelector("[data-country]")?.getAttribute("data-country");
+const trigger = () =>
+  host().querySelector("[data-country]")?.textContent?.trim();
 const listed = (code: string) =>
-  host.querySelector(`[data-item="${code}"] [data-label]`)?.textContent;
-
-beforeEach(() => {
-  for (const [name, value] of Object.entries({
-    computed,
-    ref,
-    watch,
-    inject,
-  })) {
-    vi.stubGlobal(name, value);
-  }
-  vi.stubGlobal("useI18n", () => i18n.global);
-  i18n.global.locale.value = "en-GB";
-  model.value = undefined;
-  reported.clear();
-  host = document.createElement("div");
-  document.body.append(host);
-});
-
-afterEach(() => {
-  app?.unmount();
-  host.remove();
-  vi.unstubAllGlobals();
-});
+  host().querySelector(`[data-item="${code}"] [data-label]`)?.textContent;
 
 it("starts on defaultCountry and stores a national number in E.164", async () => {
   await mount({ defaultCountry: "BE" });
@@ -248,7 +183,7 @@ it("keeps what the user deleted instead of formatting it back", async () => {
 it("shows the selected country's code and calling code, and lists each country with its calling code", async () => {
   await mount({ defaultCountry: "BE" });
   expect(trigger()).toBe("BE +32");
-  expect(host.querySelector('[data-item="BE"]')?.textContent).toBe(
+  expect(host().querySelector('[data-item="BE"]')?.textContent).toBe(
     "Belgium+32",
   );
 });
@@ -256,7 +191,7 @@ it("shows the selected country's code and calling code, and lists each country w
 it("names the countries as the DMS translations do, and offers none they leave out", async () => {
   await mount({ defaultCountry: "BE" });
   expect(listed("BA")).toBe("Bosnia and Herzegovina");
-  expect(host.querySelector('[data-item="XK"]')).toBeNull();
+  expect(host().querySelector('[data-item="XK"]')).toBeNull();
 });
 
 it("speaks the user's language: French message and country names", async () => {
@@ -264,7 +199,7 @@ it("speaks the user's language: French message and country names", async () => {
   await mount({ defaultCountry: "BE" });
   expect(listed("BE")).toBe("Belgique");
   expect(listed("DE")).toBe("Allemagne");
-  expect(host.querySelector("[data-empty]")?.textContent).toBe(
+  expect(host().querySelector("[data-empty]")?.textContent).toBe(
     "Aucun pays ne correspond à « zz ».",
   );
 

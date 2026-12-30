@@ -4,10 +4,10 @@ import { afterEach, expect, it, vi } from "vitest";
 import {
   clearMockupCaptures,
   pageCapture,
-  storePageCapture,
 } from "../layers/dms-ui/app/entries/utils/mockupCaptures";
-import type { MockupBuiltRelation } from "../layers/dms-ui/app/entries/utils/mockupBuilt";
+import { copyOf } from "./helpers/built-relation";
 import { scrollAllIntoView } from "./helpers/fake-observers";
+import { storeCapture } from "./helpers/mockup-capture-store";
 import { stubObjectUrls } from "./helpers/object-urls";
 import {
   authFetch,
@@ -29,7 +29,13 @@ import {
 } from "./helpers/mockup-cards-runtime";
 
 const urls = stubObjectUrls();
-const image = (name: string) => new Blob([name], { type: "image/webp" });
+
+const statusOf = (root: HTMLElement, name: string) => ({
+  text: text(card(root, name), "[data-dms-mockup-status]"),
+  color: card(root, name)
+    .querySelector("[data-dms-mockup-status]")
+    ?.getAttribute("data-color"),
+});
 
 afterEach(() => {
   ["gone", "bike-rental"].forEach(clearMockupCaptures);
@@ -38,39 +44,22 @@ afterEach(() => {
 it("badges a draft Draft, a mockup built into only some pages with its progress, and a fully built one Built (fails on a status derived from the source instead of the row's `status`, pages a build left out counted as built, or Draft coloured like Built)", async () => {
   const root = await mountCards([built, draft, bare, partial]);
 
-  expect(text(card(root, "bike-partial"), "[data-dms-mockup-status]")).toBe(
-    "2 of 5 pages built",
-  );
-  expect(
-    card(root, "bike-partial")
-      .querySelector("[data-dms-mockup-status]")
-      ?.getAttribute("data-color"),
-  ).toBe("info");
-
-  expect(text(card(root, "staff-planning"), "[data-dms-mockup-status]")).toBe(
-    "Draft",
-  );
-  expect(
-    card(root, "staff-planning")
-      .querySelector("[data-dms-mockup-status]")
-      ?.getAttribute("data-color"),
-  ).toBe("neutral");
-  expect(text(card(root, "bike-rental"), "[data-dms-mockup-status]")).toBe(
-    "Built",
-  );
-  expect(
-    card(root, "bike-rental")
-      .querySelector("[data-dms-mockup-status]")
-      ?.getAttribute("data-color"),
-  ).toBe("success");
-  expect(text(card(root, "stations-map"), "[data-dms-mockup-status]")).toBe(
-    "Draft",
-  );
-  expect(
-    card(root, "stations-map")
-      .querySelector("[data-dms-mockup-status]")
-      ?.getAttribute("data-color"),
-  ).toBe("neutral");
+  expect(statusOf(root, "bike-partial")).toEqual({
+    text: "2 of 5 pages built",
+    color: "info",
+  });
+  expect(statusOf(root, "staff-planning")).toEqual({
+    text: "Draft",
+    color: "neutral",
+  });
+  expect(statusOf(root, "bike-rental")).toEqual({
+    text: "Built",
+    color: "success",
+  });
+  expect(statusOf(root, "stations-map")).toEqual({
+    text: "Draft",
+    color: "neutral",
+  });
 });
 
 it('writes the meta line from the parts a mockup has, pluralised (fails on printing an absent part as "from undefined", or "1 page" left unpluralised)', async () => {
@@ -247,23 +236,6 @@ it("draws no card for a row whose stored images are not the images of a light an
   ).toEqual(["bike-rental"]);
 });
 
-/** How a page stands against the built page it copies at `ref`, in sync unless `overrides` says otherwise. */
-function copyOf(
-  ref: string,
-  overrides: Partial<MockupBuiltRelation> = {},
-): MockupBuiltRelation {
-  return {
-    kind: "copy",
-    ref,
-    recorded: "v1",
-    current: "v1",
-    builtChanged: false,
-    editedLocally: false,
-    localBlocks: [],
-    ...overrides,
-  };
-}
-
 it("badges a built mockup whose built page changed since Out of sync (fails on keeping it Built)", async () => {
   const drifted = {
     ...built,
@@ -278,14 +250,10 @@ it("badges a built mockup whose built page changed since Out of sync (fails on k
   };
   const root = await mountCards([drifted]);
 
-  expect(text(card(root, "drifted"), "[data-dms-mockup-status]")).toBe(
-    "Out of sync",
-  );
-  expect(
-    card(root, "drifted")
-      .querySelector("[data-dms-mockup-status]")
-      ?.getAttribute("data-color"),
-  ).toBe("warning");
+  expect(statusOf(root, "drifted")).toEqual({
+    text: "Out of sync",
+    color: "warning",
+  });
 });
 
 it("offers Sync from build on Home copied into a draft and extended in it while its built page is unchanged, saying the mockup changed it (fails when the card offers it only on a built mockup, or once the built page changed)", async () => {
@@ -377,7 +345,7 @@ it("lists each built page once, joined to the mockup page related to it, a built
   ).toBe("The builder has no such page.");
 });
 
-it("syncs a page of a mockup from its build once confirmed, listing what it loses, and opens it (fails on skipping the confirmation, syncing another page or mockup, or staying on the list)", async () => {
+it("syncs a page of a mockup from its build once confirmed, and opens it (fails on skipping the confirmation, syncing another page or mockup, or staying on the list)", async () => {
   const synced = {
     ...built,
     name: "synced",
@@ -422,18 +390,8 @@ it("syncs a page of a mockup from its build once confirmed, listing what it lose
 });
 
 it("releases the captures of a mockup the full list no longer names once the cards mount, asking for the unfiltered list and not reading the page's rows (fails when a vanished mockup keeps its URLs, a listed one loses them, or the filtered page decides)", async () => {
-  storePageCapture("gone", {
-    page: "p1",
-    scheme: "light",
-    key: "k",
-    image: image("gone"),
-  });
-  storePageCapture("bike-rental", {
-    page: "p1",
-    scheme: "light",
-    key: "k",
-    image: image("kept"),
-  });
+  storeCapture("gone", "p1", "k", "light", "gone");
+  storeCapture("bike-rental", "p1", "k", "light", "kept");
   authFetch.mockResolvedValue({ results: [built, draft] });
 
   await mountCards([draft]);
@@ -447,12 +405,7 @@ it("releases the captures of a mockup the full list no longer names once the car
 });
 
 it("releases nothing when the list cannot be read, or is not a list (fails when a failed or malformed answer is read as an empty list)", async () => {
-  storePageCapture("gone", {
-    page: "p1",
-    scheme: "light",
-    key: "k",
-    image: image("gone"),
-  });
+  storeCapture("gone", "p1", "k", "light", "gone");
   authFetch.mockRejectedValueOnce(new Error("offline"));
 
   await mountCards([built]);

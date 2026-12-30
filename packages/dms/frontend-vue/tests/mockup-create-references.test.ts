@@ -4,15 +4,9 @@ import {
   addReferences,
   readReference,
 } from "../layers/dms-ui/app/entries/mockups/references";
+import { fileOf } from "./helpers/file-of-size";
 
 const MIB = 1024 * 1024;
-
-/** A file of the given name that reports `size` bytes, without allocating them. */
-function fileOf(name: string, size = 1): File {
-  const file = new File([], name);
-  Object.defineProperty(file, "size", { value: size });
-  return file;
-}
 
 it("takes the extensions the create API stores, in any case, and refuses the others by name (fails on an allow list that drops docx or xlsx, is case-sensitive, or lets an executable or a file with no extension through)", () => {
   const stored = [

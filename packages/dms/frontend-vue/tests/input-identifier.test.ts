@@ -1,46 +1,17 @@
 // @vitest-environment jsdom
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  expectTypeOf,
-  it,
-  vi,
-} from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 import type { FormComponents } from "@antelopejs/interface-dms/base/form-schema";
-import {
-  type App,
-  computed,
-  createApp,
-  defineComponent,
-  h,
-  inject,
-  nextTick,
-  ref,
-  watch,
-} from "vue";
-import { defu } from "defu";
 import { registerDefaults } from "./helpers/default-data-types";
-import { provideControlField } from "./helpers/control-field";
-import { createI18n } from "vue-i18n";
-import coreEn from "../layers/dms-core/app/entries/i18n/locales/core-en-GB.json";
-import coreFr from "../layers/dms-core/app/entries/i18n/locales/core-fr-FR.json";
-import uiEn from "../layers/dms-ui/app/entries/i18n/locales/ui-en-GB.json";
-import uiFr from "../layers/dms-ui/app/entries/i18n/locales/ui-fr-FR.json";
+import {
+  createControlInputHarness,
+  flushControl as flush,
+} from "./helpers/control-input-harness";
 import {
   formatIdentifier,
   type IdentifierKind,
   type IdentifierRule,
   readIdentifier,
 } from "../layers/dms-ui/app/entries/utils/legalIdentifier";
-
-const i18n = createI18n({
-  legacy: false,
-  locale: "en-GB",
-  fallbackLocale: "en-GB",
-  messages: { "en-GB": defu(uiEn, coreEn), "fr-FR": defu(uiFr, coreFr) },
-});
 
 describe("the identifier input's options", () => {
   it("need a country for a company number, and take a defaultCountry only for a VAT number (fails on one options shape for every identifier)", () => {
@@ -152,73 +123,21 @@ describe("the identifier rules the input checks with", () => {
   });
 });
 
-const model = ref<string | null | undefined>();
-const reported = new Map<string, string | undefined>();
-let typeText: (text: string) => void = () => {};
-let blurText: () => void = () => {};
-let app: App | undefined;
-let host: HTMLDivElement;
-
-async function flush(): Promise<void> {
-  for (let tick = 0; tick < 4; tick++) await nextTick();
-}
-
-const UInputStub = defineComponent({
-  props: { modelValue: { type: String, default: "" } },
-  emits: ["update:modelValue", "blur"],
-  setup(props, { emit }) {
-    typeText = (text) => emit("update:modelValue", text);
-    blurText = () => emit("blur");
-    return () => h("input", { value: props.modelValue, "data-text": "" });
-  },
-});
+const {
+  i18n,
+  model,
+  reported,
+  shown,
+  type: typeText,
+  blur: blurText,
+  mount: mountInput,
+} = createControlInputHarness("iban", "data-text");
 
 async function mount(props: IdentifierRule): Promise<void> {
   const { default: InputIdentifier } =
     await import("../layers/dms-ui/app/components/form/components/InputIdentifier.vue");
-  const Field = defineComponent({
-    setup() {
-      return () =>
-        h(InputIdentifier, {
-          ...props,
-          modelValue: model.value,
-          "onUpdate:modelValue": (value: string | null | undefined) => {
-            model.value = value;
-          },
-        });
-    },
-  });
-  app = createApp(Field);
-  provideControlField(app, "iban", reported, "field-iban");
-  app.component("UInput", UInputStub);
-  app.mount(host);
-  await flush();
+  await mountInput(InputIdentifier, props);
 }
-
-const shown = () => host.querySelector<HTMLInputElement>("[data-text]")?.value;
-
-beforeEach(() => {
-  for (const [name, value] of Object.entries({
-    computed,
-    ref,
-    watch,
-    inject,
-  })) {
-    vi.stubGlobal(name, value);
-  }
-  vi.stubGlobal("useI18n", () => i18n.global);
-  i18n.global.locale.value = "en-GB";
-  model.value = undefined;
-  reported.clear();
-  host = document.createElement("div");
-  document.body.append(host);
-});
-
-afterEach(() => {
-  app?.unmount();
-  host.remove();
-  vi.unstubAllGlobals();
-});
 
 describe("InputIdentifier", () => {
   it("stores what it reads in its canonical form and shows it grouped once the field is left (fails on a plain text input)", async () => {

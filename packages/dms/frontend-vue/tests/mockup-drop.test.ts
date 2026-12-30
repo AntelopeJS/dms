@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { MockupBlockType } from "../layers/dms-ui/app/entries/utils/mockupCatalog";
 import {
   dropEdit,
   dropTarget,
@@ -10,20 +9,9 @@ import {
 } from "../layers/dms-ui/app/entries/utils/mockupDrop";
 import { applyMockupEdit } from "../layers/dms-ui/app/entries/utils/mockupEdit";
 import type { MockupSpecDocument } from "../layers/dms-ui/app/entries/utils/mockupSpec";
+import { dropBlock as block } from "./helpers/drop-blocks";
 
-function block(
-  type: string,
-  extra: Partial<MockupBlockType> = {},
-): MockupBlockType {
-  return {
-    type,
-    componentName: type,
-    meta: { name: type },
-    config: {},
-    defaults: {},
-    ...extra,
-  };
-}
+const noNode = () => ({ node: {}, fixtures: {} });
 
 const CATALOG = new Map(
   [
@@ -162,22 +150,16 @@ describe("dropEdit", () => {
       pointer: REVENUE,
       type: "KpiCard",
     };
+    expect(dropEdit(drag, { parent: ROW, index: 2 }, "orders", noNode)).toEqual(
+      {
+        kind: "moveNode",
+        from: REVENUE,
+        parent: ROW,
+        index: 1,
+      },
+    );
     expect(
-      dropEdit(drag, { parent: ROW, index: 2 }, "orders", () => ({
-        node: {},
-        fixtures: {},
-      })),
-    ).toEqual({
-      kind: "moveNode",
-      from: REVENUE,
-      parent: ROW,
-      index: 1,
-    });
-    expect(
-      dropEdit(drag, { parent: null, index: 1 }, "orders", () => ({
-        node: {},
-        fixtures: {},
-      })),
+      dropEdit(drag, { parent: null, index: 1 }, "orders", noNode),
     ).toEqual({
       kind: "moveNode",
       from: REVENUE,
@@ -347,7 +329,7 @@ describe("layerDrop through dropEdit", () => {
       { kind: "move", pointer: REVENUE, type: "KpiCard" },
       below,
       "orders",
-      () => ({ node: {}, fixtures: {} }),
+      noNode,
     );
     expect(edit).toEqual({
       kind: "moveNode",
@@ -369,7 +351,7 @@ describe("layerDrop through dropEdit", () => {
       { kind: "move", pointer: ORDERS, type: "KpiCard" },
       end,
       "orders",
-      () => ({ node: {}, fixtures: {} }),
+      noNode,
     );
     expect(applyMockupEdit(SPEC, edit).spec).toBe(SPEC);
   });

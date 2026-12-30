@@ -7,23 +7,14 @@ import {
 import { describe, expect, it } from "vitest";
 import {
   type ContrastFinding,
-  designHealth,
-  type HealthFinding,
   resolvedColour,
 } from "../layers/dms-ui/app/entries/utils/designHealth";
 import { contrastRatio } from "../layers/dms-ui/app/entries/utils/designSystemView";
+import { colour, contrastOf } from "./helpers/design-health";
 
 const dmsDefault = dmsDefaultDesign();
 
 const AMBER = "#f59e0b";
-
-const colour = (hex: string, alpha = 1) => ({
-  colorSpace: "srgb",
-  components: [1, 3, 5].map(
-    (at) => Number.parseInt(hex.slice(at, at + 2), 16) / 255,
-  ),
-  alpha,
-});
 
 const fade = (hex: string, strength: number) => ({
   $type: "gradient",
@@ -86,26 +77,7 @@ function health(
     [...dmsDefault.sources, aurora(translucency, headerFill, strength)],
     dmsDefault,
   );
-  const findings = designHealth({
-    values: {
-      ...compiled.resolved,
-      increasedContrast: compiled.increasedContrast,
-    },
-    canvasValues: compiled.resolved,
-    ownInks: new Set(),
-    computedInks: undefined,
-    issues: [],
-    warnings: [],
-    colorModes: ["light", "dark"],
-    designProblem: undefined,
-  });
-  return {
-    compiled,
-    contrast: findings.filter(
-      (finding: HealthFinding): finding is ContrastFinding =>
-        finding.kind === "contrast",
-    ),
-  };
+  return { compiled, contrast: contrastOf(compiled) };
 }
 
 const find = (
@@ -137,7 +109,7 @@ describe("the Health panel's contrast over the canvas", () => {
     expect(between ?? Infinity).toBeLessThan(onStop ?? 0);
   });
 
-  it("reports a muted text, a role's text and the sidebar's text that break AA on a glass card or sidebar over the bright stop, naming the worst ratio and the surface colour that gives it, the header drawing no fill so that the card is the one measured (fails when only --ui-bg is measured, or the card's own colour without the canvas under it)", () => {
+  it("reports a dimmed text, a role's text and the sidebar's text that break AA on a glass card or sidebar over the bright stop, naming the worst ratio and the surface colour that gives it, the header drawing no fill so that the card is the one measured (fails when only --ui-bg is measured, or the card's own colour without the canvas under it)", () => {
     const { compiled, contrast } = health("glass", "none");
     const light = compiled.resolved.light;
     const page = resolvedColour(light, "--ui-bg");

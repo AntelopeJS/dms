@@ -149,19 +149,7 @@ export function writeJson(path: string, value: Json): void {
   write(path, JSON.stringify(value));
 }
 
-export function color(hex: string, extensions?: JsonObject): Json {
-  return {
-    ...(extensions && { $extensions: extensions }),
-    $type: "color",
-    $value: {
-      colorSpace: "srgb",
-      components: [1, 3, 5].map(
-        (index) => Number.parseInt(hex.slice(index, index + 2), 16) / 255,
-      ),
-      hex,
-    },
-  };
-}
+export { color } from "./design-color";
 
 /** Writes the design system in the project's `folder`: `design`, the default, or `design-systems/<name>`. */
 export function design(

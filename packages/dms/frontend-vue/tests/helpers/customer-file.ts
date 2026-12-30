@@ -7,6 +7,7 @@ import type { MockupState } from "../../layers/dms-ui/app/entries/utils/mockup";
 import type { JsonValue } from "../../layers/dms-core/app/types/json";
 import { textDigest } from "../../layers/dms-core/app/utils/textDigest";
 import { defined } from "./defined";
+import { FakeResizeObserver } from "./preview-frame";
 import type { FakePageCapturesOptions } from "./mockup-page-captures-backend";
 import type { FakeRequest } from "./mockup-notes-backend";
 import {
@@ -27,12 +28,6 @@ const PNG = { width: 2560, height: 1800 };
 /** Where the file draws the page open, on the customer's screen: at half its size, off the corner. */
 export const SHEET = { left: 100, top: 60, width: 640, height: 450 };
 const SHEET_SCALE = SHEET.width / 1280;
-
-class IdleResizeObserver {
-  observe(): void {}
-  unobserve(): void {}
-  disconnect(): void {}
-}
 
 const type = (field: HTMLInputElement | HTMLTextAreaElement, text: string) => {
   field.value = text;
@@ -141,7 +136,7 @@ export async function mountCustomerStudio({
     fallbackWarn: false,
   });
   vi.stubGlobal("useI18n", () => i18n.global);
-  vi.stubGlobal("ResizeObserver", IdleResizeObserver);
+  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   vi.stubGlobal("matchMedia", () => ({
     matches: true,
     addEventListener: () => undefined,
@@ -260,7 +255,7 @@ export async function openCustomerFile(
   const window = defined(frame.contentWindow);
   const files: Blob[] = [];
   const scope = window.window;
-  Object.assign(scope, { ResizeObserver: IdleResizeObserver });
+  Object.assign(scope, { ResizeObserver: FakeResizeObserver });
   Object.assign(scope.URL, {
     createObjectURL: (file: Blob) => `blob:file-${files.push(file)}`,
     revokeObjectURL: () => undefined,

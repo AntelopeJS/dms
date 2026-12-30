@@ -9,16 +9,13 @@
  */
 import {
   type App,
-  computed,
   createApp,
   defineAsyncComponent,
   defineComponent,
   h,
-  inject,
   nextTick,
   ref,
   Suspense,
-  watch,
 } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { registerDmsComponent } from "#dms/frontend-module";
@@ -131,10 +128,6 @@ function contextAttributes(element: Element | null) {
 describe("a form field's context props", () => {
   beforeEach(() => {
     seenInSetup = [];
-    vi.stubGlobal("computed", computed);
-    vi.stubGlobal("inject", inject);
-    vi.stubGlobal("ref", ref);
-    vi.stubGlobal("watch", watch);
     vi.stubGlobal("useI18n", () => ({
       t: String,
       locale: ref("en"),
@@ -143,7 +136,6 @@ describe("a form field's context props", () => {
         { code: "fr", name: "Français" },
       ]),
     }));
-    vi.stubGlobal("useTranslation", () => ({ processI18n: String }));
     vi.stubGlobal("useDataTypes", () => ({ getDataType: () => undefined }));
     vi.stubGlobal("resolveDmsComponent", () => undefined);
   });

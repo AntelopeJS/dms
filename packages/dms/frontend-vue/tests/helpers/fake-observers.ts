@@ -14,7 +14,7 @@ class FakeObserver {
   unobserve(): void {}
   /** A disconnected observer reports nothing more. */
   disconnect(): void {
-    created = created.filter((observer) => observer !== this);
+    created = created.filter((observer) => observer.callback !== this.callback);
   }
 }
 

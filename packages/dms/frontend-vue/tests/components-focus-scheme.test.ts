@@ -1,28 +1,14 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MountedViewer } from "./helpers/mockup-runtime";
-import { openComponents, settle } from "./helpers/components-focus";
+import {
+  canvasDriver,
+  openComponents,
+  settle,
+} from "./helpers/components-focus";
 
 let viewer: MountedViewer;
-const find = (selector: string) =>
-  viewer.host.querySelector<HTMLElement>(selector);
-const findAll = (selector: string) => [
-  ...viewer.host.querySelectorAll<HTMLElement>(selector),
-];
-const center = () =>
-  find("[data-dms-focus-center]")?.dataset.dmsFocusCenter ?? null;
-
-async function select(card: string): Promise<void> {
-  find(`[data-dms-component-card="${card}"]`)?.click();
-  await settle();
-}
-
-async function onCanvas(key: string): Promise<void> {
-  find("[data-dms-components-viewport]")?.dispatchEvent(
-    new KeyboardEvent("keydown", { key, bubbles: true }),
-  );
-  await settle();
-}
+const { find, findAll, center, select, onCanvas } = canvasDriver(() => viewer);
 
 beforeEach(async () => {
   ({ viewer } = await openComponents());

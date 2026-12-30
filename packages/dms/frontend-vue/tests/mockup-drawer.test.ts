@@ -9,22 +9,8 @@ import {
 } from "../layers/dms-ui/app/entries/composables/block-preview/useDrawerLayout";
 import { defined } from "./helpers/defined";
 import { UButton, UIcon } from "./helpers/mockup-runtime";
-
-/** Stands in for Nuxt UI's tooltip: its text and keys as attributes on a wrapper. */
-const UTooltip = defineComponent({
-  props: { text: String, kbds: Array<string> },
-  setup(props, { slots }) {
-    return () =>
-      h(
-        "span",
-        {
-          "data-tip": props.text,
-          "data-tip-kbds": (props.kbds ?? []).join(" "),
-        },
-        slots.default?.(),
-      );
-  },
-});
+import { MOCKUP_UI_STUBS } from "./helpers/mockup-ui-stubs";
+import { freshDmsState } from "./state-stub";
 
 const DRAWER_OF: Record<DrawerSide, (typeof DRAWERS)[keyof typeof DRAWERS]> = {
   left: DRAWERS.pagesLeft,
@@ -67,7 +53,7 @@ async function mount(side: DrawerSide): Promise<HTMLElement> {
   );
   app.component("UButton", UButton);
   app.component("UIcon", UIcon);
-  app.component("UTooltip", UTooltip);
+  app.component("UTooltip", MOCKUP_UI_STUBS.UTooltip);
   app.mount(root);
   await nextTick();
   await nextTick();
@@ -96,9 +82,7 @@ function pointer(edge: HTMLElement, type: string, clientX: number): void {
 
 beforeEach(() => {
   localStorage.clear();
-  vi.stubGlobal("useDmsState", (_key: string, init: () => string) =>
-    ref(init()),
-  );
+  vi.stubGlobal("useDmsState", freshDmsState);
   vi.stubGlobal("useDmsCookie", () => ref("other"));
   vi.stubGlobal("isDmsHydrating", () => false);
 });
@@ -319,7 +303,7 @@ describe("a drawer's fold", () => {
       expect(caretOf(root)).toBe(open);
       expect(rail(root).getAttribute("aria-expanded")).toBe("true");
       expect(rail(root).getAttribute("aria-label")).toBe("close");
-      expect(find(root, "[data-tip]").dataset.tip).toBe("close");
+      expect(find(root, "[data-tooltip]").dataset.tooltip).toBe("close");
       expect(rail(root).dataset.dmsMockupPanelClose).toBe(side);
       expect(rail(root).dataset.dmsMockupPanelOpen).toBeUndefined();
       expect(find(root, "[data-dms-drawer]").getAttribute("aria-label")).toBe(
@@ -330,13 +314,13 @@ describe("a drawer's fold", () => {
       expect(caretOf(root)).toBe(folded);
       expect(rail(root).getAttribute("aria-expanded")).toBe("false");
       expect(rail(root).getAttribute("aria-label")).toBe("open");
-      expect(find(root, "[data-tip]").dataset.tip).toBe("open");
+      expect(find(root, "[data-tooltip]").dataset.tooltip).toBe("open");
       expect(rail(root).dataset.dmsMockupPanelOpen).toBe(side);
       expect(rail(root).dataset.dmsMockupPanelClose).toBeUndefined();
     },
   );
 
-  it("folds to one button that fills the rail, names the drawer vertically and tips its shortcut (fails when only a small icon at the top of the rail opens it, the rail has no tooltip, or the button shows the arrow cursor)", async () => {
+  it("folds to one button that fills the rail, names the drawer and tips its shortcut (fails when only a small icon at the top of the rail opens it, the rail has no tooltip, or the button shows the arrow cursor)", async () => {
     const root = await mount("left");
     await click(root);
     const rail = find(root, '[data-dms-drawer-rail="left"]');
@@ -350,9 +334,9 @@ describe("a drawer's fold", () => {
     expect(
       band.querySelector("[data-dms-drawer-rail-label]")?.textContent,
     ).toBe("Edition");
-    const tip = find(rail, "[data-tip]");
-    expect(tip.dataset.tip).toBe("open");
-    expect(tip.dataset.tipKbds).toBe("[");
+    const tip = find(rail, "[data-tooltip]");
+    expect(tip.dataset.tooltip).toBe("open");
+    expect(tip.dataset.tooltipKbds).toBe('["["]');
 
     band.querySelector<HTMLElement>("[data-dms-drawer-rail-label]")?.click();
     await nextTick();

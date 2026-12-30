@@ -1,14 +1,8 @@
 // @vitest-environment jsdom
 import {
-  computed,
   createApp,
   h,
   nextTick,
-  onMounted,
-  provide,
-  ref,
-  useTemplateRef,
-  watch,
   type App,
   type Component,
   type FunctionalComponent,
@@ -22,7 +16,11 @@ import {
 } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
 import { useRealDataEngine } from "./fixtures/dataEngine";
-import { FakeResizeObserver } from "./helpers/preview-frame";
+import {
+  parentIsStudio,
+  parentIsWindow,
+  stubPreviewRuntime,
+} from "./helpers/preview-frame";
 
 const BLOCK_TYPES: PreviewBlockTypes = {
   Probe: { componentName: "dms-probe" },
@@ -99,30 +97,8 @@ async function mountPreview(): Promise<void> {
 
 beforeEach(() => {
   useRealDataEngine();
-  for (const [name, value] of Object.entries({
-    computed,
-    onMounted,
-    provide,
-    ref,
-    useTemplateRef,
-    watch,
-  })) {
-    vi.stubGlobal(name, value);
-  }
-  vi.stubGlobal("useI18n", () => ({
-    t: String,
-    locale: ref("en"),
-    locales: ref([]),
-    setLocale: vi.fn(),
-  }));
-  vi.stubGlobal("useTranslation", () => ({ processI18n: String }));
-  vi.stubGlobal("useDmsRoute", () => ({ query: {} }));
-  vi.stubGlobal("resolveDmsComponent", (name: string) => BLOCKS.get(name));
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-  Object.defineProperty(window, "parent", {
-    value: parentWindow,
-    configurable: true,
-  });
+  stubPreviewRuntime((name) => BLOCKS.get(name));
+  parentIsStudio(parentWindow);
   parentWindow.postMessage.mockClear();
   clicked.mockClear();
   host = document.createElement("div");
@@ -133,10 +109,7 @@ afterEach(() => {
   app?.unmount();
   app = undefined;
   host.remove();
-  Object.defineProperty(window, "parent", {
-    value: window,
-    configurable: true,
-  });
+  parentIsWindow();
   vi.unstubAllGlobals();
 });
 

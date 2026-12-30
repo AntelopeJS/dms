@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MockupRuntime, MountedViewer } from "./helpers/mockup-runtime";
 import {
+  canvasDriver,
   openComponents as mountComponents,
   settle,
 } from "./helpers/components-focus";
@@ -9,26 +10,8 @@ import { openSearch, pickInSearch } from "./helpers/mockup-search-pick";
 
 let viewer: MountedViewer;
 let runtime: MockupRuntime;
-const find = (selector: string) =>
-  viewer.host.querySelector<HTMLElement>(selector);
-const findAll = (selector: string) => [
-  ...viewer.host.querySelectorAll<HTMLElement>(selector),
-];
-
-async function press(
-  target: string,
-  key: string,
-  init: KeyboardEventInit = {},
-): Promise<void> {
-  find(target)?.dispatchEvent(
-    new KeyboardEvent("keydown", { key, bubbles: true, ...init }),
-  );
-  await settle();
-}
-const onCanvas = (key: string, init?: KeyboardEventInit) =>
-  press("[data-dms-components-viewport]", key, init);
-const inFocus = (key: string, init?: KeyboardEventInit) =>
-  press("[data-dms-focus-stage]", key, init);
+const { find, onCanvas, inFocus, center, column, selectedCard, select } =
+  canvasDriver(() => viewer);
 
 async function pressWhereFocused(key: string): Promise<void> {
   (document.activeElement ?? document.body).dispatchEvent(
@@ -46,21 +29,6 @@ async function useButton(selector: string): Promise<void> {
 
 async function jump(text: string): Promise<void> {
   await pickInSearch(viewer.host, await openSearch(viewer.host), text);
-}
-
-const center = () =>
-  find("[data-dms-focus-center]")?.dataset.dmsFocusCenter ?? null;
-const column = (index: number) =>
-  findAll(`[data-dms-focus-column="${index}"] [data-dms-focus-node]`).map(
-    (node) => node.dataset.dmsFocusNode,
-  );
-const selectedCard = () =>
-  find("[data-dms-component-card][data-selected]")?.dataset.dmsComponentCard ??
-  null;
-
-async function select(card: string): Promise<void> {
-  find(`[data-dms-component-card="${card}"]`)?.click();
-  await settle();
 }
 
 async function openComponents(query?: Record<string, string>) {

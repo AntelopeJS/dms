@@ -16,8 +16,6 @@ import {
   provide,
   shallowRef,
   reactive,
-  ref,
-  watch,
   type App,
   type Component,
   type InjectionKey,
@@ -36,6 +34,7 @@ import type { DrawerOptions } from "../layers/dms-ui/app/composables/containers/
 import type { formFieldInjectionKey as FormFieldKey } from "@nuxt/ui/composables/useFormField";
 import { defined } from "./helpers/defined";
 import { Passthrough as PassThrough } from "./helpers/passthrough";
+import { sharedDmsCookie } from "./state-stub";
 
 type FieldInjection =
   typeof FormFieldKey extends InjectionKey<infer Value> ? Value : never;
@@ -54,33 +53,14 @@ const SIZE_VARIABLE = "--dms-drawer-size";
 
 let app: App | undefined;
 let host: HTMLDivElement;
-type DrawerSizeCookie = Ref<ReturnType<typeof readDrawerSizePreferences>>;
 
-let cookies: Map<string, DrawerSizeCookie>;
-
-let renderedRect = { width: 600, height: 320 };
-
-function domRect(width: number, height: number): DOMRect {
-  return new DOMRect(0, 0, width, height);
-}
+let cookies: Map<string, Ref<ReturnType<typeof readDrawerSizePreferences>>>;
 
 const rendered = reactive<{
   ui?: Record<string, string>;
   handle?: boolean;
   dismissible?: boolean;
 }>({});
-
-function useDmsCookie(
-  name: string,
-  options: { default: () => DrawerSizeCookie["value"] },
-): DrawerSizeCookie {
-  let cookie = cookies.get(name);
-  if (!cookie) {
-    cookie = ref(options.default());
-    cookies.set(name, cookie);
-  }
-  return cookie;
-}
 
 const storedSizes = () =>
   readDrawerSizePreferences(cookies.get(DRAWER_SIZE_COOKIE)?.value);
@@ -135,15 +115,7 @@ async function mountDrawer(props: DrawerProps): Promise<void> {
       }),
   });
   app.component("UDrawer", DrawerStub);
-  app.component(
-    "UContainer",
-    defineComponent({
-      setup:
-        (_props, { slots }) =>
-        () =>
-          h("div", slots.default?.()),
-    }),
-  );
+  app.component("UContainer", PassThrough);
   app.component("UButton", () => h("button"));
   app.component("USkeleton", () => h("span"));
   app.mount(host);
@@ -168,23 +140,17 @@ beforeEach(() => {
   host = document.createElement("div");
   document.body.append(host);
   cookies = new Map();
-  renderedRect = { width: 600, height: 320 };
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-    () => domRect(renderedRect.width, renderedRect.height),
+    () => new DOMRect(0, 0, 600, 320),
   );
   window.innerWidth = 1600;
   window.innerHeight = 1000;
-  vi.stubGlobal("ref", ref);
-  vi.stubGlobal("computed", computed);
-  vi.stubGlobal("watch", watch);
-  vi.stubGlobal("provide", provide);
-  vi.stubGlobal("useDmsCookie", useDmsCookie);
+  vi.stubGlobal("useDmsCookie", sharedDmsCookie(cookies));
   vi.stubGlobal("useLeaveGuard", () => ({
     executeGuards: async () => true,
     clearGuards: vi.fn(),
   }));
   vi.stubGlobal("useDmsRoute", () => reactive({ path: "/" }));
-  vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
 });
 
 afterEach(() => {

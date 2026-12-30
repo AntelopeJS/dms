@@ -14,16 +14,14 @@ import {
   settle,
   useSketchHost,
 } from "./helpers/sketch-frame-host";
+import { parentIsStudio, parentIsWindow } from "./helpers/preview-frame";
 
 useSketchHost();
 
 describe("sketch links and framing", () => {
   afterEach(() => {
     previewSketchesFramed.value = true;
-    Object.defineProperty(window, "parent", {
-      value: window,
-      configurable: true,
-    });
+    parentIsWindow();
   });
 
   it("admits no script in the frame but the link relay, by its hash (fails when the relay changes and the CSP still names its old hash, or the CSP admits another script)", () => {
@@ -71,10 +69,7 @@ describe("sketch links and framing", () => {
 
   it("opens the linked page in the mockup when the frame's relay reports a click, on the row the link names, and ignores the same message from another window (fails when a sketch link reloads the window, or any window can open a page)", async () => {
     const parent = { postMessage: vi.fn() };
-    Object.defineProperty(window, "parent", {
-      value: parent,
-      configurable: true,
-    });
+    parentIsStudio(parent);
     mountSketch(PAGE_LINK_SKETCH, { id: "o-2" });
     await settle();
     const data = {

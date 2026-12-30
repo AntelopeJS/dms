@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MockupBlockType } from "../layers/dms-ui/app/entries/utils/mockupCatalog";
-import type { MockupSpecDocument } from "../layers/dms-ui/app/entries/utils/mockupSpec";
+import {
+  ORDER_DESK_RECTS as RECTS,
+  ORDER_DESK_STATE as STATE,
+  orderDeskSpec as spec,
+} from "./helpers/mockup-order-desk";
 import {
   flush,
-  mockupPage,
-  mockupState,
   mountViewer,
   stubMockupRuntime,
   written as saved,
@@ -23,35 +25,6 @@ const KPI: MockupBlockType = {
   defaults: {},
 };
 
-function spec(): MockupSpecDocument {
-  return {
-    version: 1,
-    pages: [
-      {
-        id: "orders",
-        title: "Orders",
-        tree: [
-          { id: "revenue", type: "KpiCard", options: { title: "Revenue" } },
-          { id: "orders", type: "KpiCard", options: { title: "Orders" } },
-        ],
-      },
-    ],
-  };
-}
-
-const STATE = mockupState({
-  pages: [
-    mockupPage({
-      options: {},
-      tree: [],
-      paths: { "block-0": "/pages/0/tree/0", "block-1": "/pages/0/tree/1" },
-    }),
-  ],
-});
-const RECTS = [
-  { path: "block-0", rect: { x: 0, y: 40, width: 400, height: 100 } },
-  { path: "block-1", rect: { x: 0, y: 160, width: 400, height: 100 } },
-];
 const CATALOG_ITEM = "[data-dms-mockup-block-type=KpiCard]";
 const CAPTURE = "[data-dms-mockup-place-capture]";
 

@@ -70,13 +70,11 @@ describe("the cards of the Components canvas", () => {
   it("draws no link for a made-of entry that names nothing on the canvas (fails when an unknown name becomes a dangling arrow)", () => {
     const [kpi] = COMPONENT_BLOCKS;
     const loose = buildCanvasCards(
-      kpi
-        ? [{ ...kpi, meta: { ...kpi.meta, madeOf: ["card", "Missing"] } }]
-        : [],
+      [{ ...kpi, meta: { ...kpi.meta, madeOf: ["card", "Missing"] } }],
       [],
     );
 
-    expect(loose.byId(`block:${kpi?.type}`)?.parts).toEqual(["cards"]);
+    expect(loose.byId(`block:${kpi.type}`)?.parts).toEqual(["cards"]);
     expect(loose.links).toEqual([{ part: "cards", whole: "block:Spacer" }]);
   });
 

@@ -5,10 +5,11 @@ import {
   MOCKUP_ASSISTANT_RUN_EVENT,
 } from "../../layers/dms-ui/app/utils/mockupAssistant";
 import type { MockupState } from "../../layers/dms-ui/app/entries/utils/mockup";
-import type { MockupBuiltRelation } from "../../layers/dms-ui/app/entries/utils/mockupBuilt";
 import type { MockupBlockType } from "../../layers/dms-ui/app/entries/utils/mockupCatalog";
 import { clearMockupCaptures } from "../../layers/dms-ui/app/entries/utils/mockupCaptures";
+import { copyOf } from "./built-relation";
 import { defined } from "./defined";
+import { FakeResizeObserver } from "./preview-frame";
 import {
   annotation,
   mockupPage,
@@ -73,22 +74,6 @@ const QUOTE_PATHS = {
   "block-1": "/pages/1/tree/1",
   "block-1.lines": "/pages/1/tree/1/children/0",
 };
-
-function copyOf(
-  ref: string,
-  differs: Partial<MockupBuiltRelation> = {},
-): MockupBuiltRelation {
-  return {
-    kind: "copy",
-    ref,
-    recorded: "v1",
-    current: "v1",
-    builtChanged: false,
-    editedLocally: false,
-    localBlocks: [],
-    ...differs,
-  };
-}
 
 const RELATIONS = new Map([
   [
@@ -245,12 +230,6 @@ interface MountOptions {
   run?: readonly string[];
   /** Whether the tab has an assistant that takes the requests; it does by default. */
   hasAssistant?: boolean;
-}
-
-class FakeResizeObserver {
-  observe(): void {}
-  unobserve(): void {}
-  disconnect(): void {}
 }
 
 /** The words `element` shows, a space between those of two elements. */

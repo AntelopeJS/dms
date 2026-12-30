@@ -1,20 +1,15 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
-  computed,
   defineComponent,
   h,
   nextTick,
   type App,
   type Component,
   type VNodeChild,
-  onMounted,
-  onUnmounted,
-  ref,
 } from "vue";
-import { defu } from "defu";
-import dmsAppConfig from "../layers/dms-layout/app/app.config";
 import type { DataType } from "../layers/dms-core/app/composables/data-types/useDataType";
+import { stubAppConfigFromLayers } from "./helpers/app-config-layers";
 import { mountInBrowser } from "./helpers/api-data-runtime";
 import { registerDefaults } from "./helpers/default-data-types";
 import { childOf } from "../layers/dms-ui/app/entries/composables/data-types/cellHelpers";
@@ -383,23 +378,9 @@ async function rendered(rendering: AtomRendering): Promise<HTMLElement> {
   return mounted.container;
 }
 
-function stubAppConfigFromLayers(...layers: object[]) {
-  const merged = defu(
-    {},
-    ...[...layers, dmsAppConfig].map((layer) => structuredClone(layer)),
-  );
-  vi.stubGlobal("useDmsAppConfig", () => merged);
-}
-
 beforeAll(() => {
   dataTypes = registerDefaults({
-    computed,
-    ref,
-    onMounted,
-    onUnmounted,
-    useI18n: () => ({ t: (key: string) => key, locale: { value: "en" } }),
     useDefinedFunctions: () => ({ getFunction: () => undefined }),
-    useTranslation: () => ({ processI18n: (text: string) => text }),
     useDmsApp: () => ({
       $i18n: { t: (key: string) => key, locale: { value: "en" } },
     }),

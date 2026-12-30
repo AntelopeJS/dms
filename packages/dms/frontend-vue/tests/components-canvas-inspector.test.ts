@@ -1,46 +1,16 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fakeDesign } from "./helpers/mockup-design-backend";
-import {
-  mockupState,
-  mountViewer,
-  stubMockupRuntime,
-  type MountedViewer,
-} from "./helpers/mockup-runtime";
+import { canvasDriver, mountDesignSample } from "./helpers/components-focus";
+import type { MountedViewer } from "./helpers/mockup-runtime";
 import { settle } from "./helpers/mockup-waits";
-import { USlider } from "./helpers/mockup-ui-stand-ins";
-
-const KPI_CARD_STAND_IN = { name: "KpiCardStandIn", render: () => null };
 
 let viewer: MountedViewer;
 let isMounted = false;
-const find = (selector: string) =>
-  viewer.host.querySelector<HTMLElement>(selector);
-
-async function press(key: string) {
-  find("[data-dms-components-viewport]")?.dispatchEvent(
-    new KeyboardEvent("keydown", { key, bubbles: true }),
-  );
-  await settle();
-}
-
-const selectedCard = () =>
-  find("[data-dms-component-card][data-selected]")?.dataset.dmsComponentCard ??
-  null;
+const { find, onCanvas: press, selectedCard } = canvasDriver(() => viewer);
 
 beforeEach(async () => {
-  stubMockupRuntime({ design: fakeDesign() });
-  viewer = await mountViewer({ DmsKpiCard: KPI_CARD_STAND_IN, USlider });
+  ({ viewer } = await mountDesignSample());
   isMounted = true;
-  await viewer.publish("state", mockupState());
-  await viewer.say({ type: "ready" });
-  await settle();
-  find(
-    '[data-dms-mockup-mode-switch] [aria-label="dms.mockup.mode_design"]',
-  )?.click();
-  await settle();
-  find("[data-dms-workshop-sample='button:neutral-outline:rest']")?.click();
-  await settle();
 });
 
 afterEach(() => {

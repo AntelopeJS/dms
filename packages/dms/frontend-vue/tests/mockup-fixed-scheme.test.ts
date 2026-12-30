@@ -24,6 +24,10 @@ let viewer: MountedViewer;
 const find = (selector: string) =>
   viewer.host.querySelector<HTMLButtonElement>(selector);
 const themeOf = () => rendered(viewer.posted).at(-1)?.theme;
+const page = (theme?: Mode): MockupPageState => ({
+  ...mockupPage(),
+  options: { locale: "fr", ...(theme && { theme }) },
+});
 
 async function mountWith(
   modes: readonly Mode[],
@@ -36,11 +40,7 @@ async function mountWith(
   document.documentElement.classList.toggle("dark", dashboardMode === "dark");
   await flush();
   viewer = await mountViewer();
-  const page = {
-    ...mockupPage(),
-    options: { locale: "fr", ...(pageTheme && { theme: pageTheme }) },
-  };
-  await viewer.publish("state", mockupState({ pages: [page] }));
+  await viewer.publish("state", mockupState({ pages: [page(pageTheme)] }));
   await viewer.say({ type: "ready" });
   await flushLoaded();
   await flush();
@@ -173,10 +173,6 @@ describe("a mockup whose design system supports both modes", () => {
 });
 
 describe("the capture of a page of a mockup whose design system supports one mode", () => {
-  const page = (theme?: Mode): MockupPageState => ({
-    ...mockupPage(),
-    options: { locale: "fr", ...(theme && { theme }) },
-  });
   const drawn = (fixedScheme?: Mode) => ({
     fingerprint: "design-1",
     variables: {},

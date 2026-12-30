@@ -1,19 +1,15 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fakeDesign } from "./helpers/mockup-design-backend";
-import { designModeDriver } from "./helpers/mockup-design-mode";
 import {
-  mockupState,
-  mountViewer,
-  stubMockupRuntime,
-  type MockupRuntime,
-  type MountedViewer,
-} from "./helpers/mockup-runtime";
+  designModeDriver,
+  mountOnDefaultSystem,
+} from "./helpers/mockup-design-mode";
+import type { MockupRuntime, MountedViewer } from "./helpers/mockup-runtime";
 
 let runtime: MockupRuntime;
 let viewer: MountedViewer;
 
-const { find, settle, openDesign } = designModeDriver(() => viewer.host);
+const { find, settle } = designModeDriver(() => viewer.host);
 
 async function pickRadius(choice: string): Promise<void> {
   find(`[data-dms-design-radius="${choice}"]`)?.click();
@@ -26,14 +22,7 @@ async function undo(): Promise<void> {
 }
 
 beforeEach(async () => {
-  const design = fakeDesign();
-  design.systems = [{ name: "default", platform: true, seq: 1 }];
-  runtime = stubMockupRuntime({ design });
-  viewer = await mountViewer();
-  await viewer.publish("state", mockupState());
-  await viewer.say({ type: "ready" });
-  await settle();
-  await openDesign();
+  ({ runtime, viewer } = await mountOnDefaultSystem());
 });
 
 afterEach(() => {

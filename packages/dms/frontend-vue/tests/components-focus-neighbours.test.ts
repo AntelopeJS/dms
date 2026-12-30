@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MountedViewer } from "./helpers/mockup-runtime";
 import {
+  canvasDriver,
   KPI_CARD_SAMPLE,
   LOYALTY_BANNER,
   openComponents,
@@ -10,10 +11,7 @@ import {
 import { scrollAllIntoView, stubObservers } from "./helpers/fake-observers";
 
 let viewer: MountedViewer;
-const find = (selector: string) =>
-  viewer.host.querySelector<HTMLElement>(selector);
-const center = () =>
-  find("[data-dms-focus-center]")?.dataset.dmsFocusCenter ?? null;
+const { find, center } = canvasDriver(() => viewer);
 const node = (column: number, id: string) =>
   find(`[data-dms-focus-column="${column}"] [data-dms-focus-node="${id}"]`);
 

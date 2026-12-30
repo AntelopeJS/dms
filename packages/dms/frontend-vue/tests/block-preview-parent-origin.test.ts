@@ -7,7 +7,11 @@ import {
   requestSectionEdit,
 } from "../layers/dms-ui/app/entries/composables/block-preview/previewNavigation";
 import type { PreviewOutboundMessage } from "../layers/dms-ui/app/entries/utils/blockPreview";
-import { FakeResizeObserver } from "./helpers/preview-frame";
+import {
+  FakeResizeObserver,
+  parentIsStudio,
+  parentIsWindow,
+} from "./helpers/preview-frame";
 
 const postMessage =
   vi.fn<(message: PreviewOutboundMessage, targetOrigin: string) => void>();
@@ -20,10 +24,7 @@ function framedBy({
   referrer?: string;
   ancestorOrigins?: string[];
 }): void {
-  Object.defineProperty(window, "parent", {
-    value: { postMessage },
-    configurable: true,
-  });
+  parentIsStudio({ postMessage });
   Object.defineProperty(document, "referrer", {
     value: referrer,
     configurable: true,
@@ -63,10 +64,7 @@ beforeEach(() => {
 afterEach(() => {
   app?.unmount();
   app = undefined;
-  Object.defineProperty(window, "parent", {
-    value: window,
-    configurable: true,
-  });
+  parentIsWindow();
   Reflect.deleteProperty(document, "referrer");
   Reflect.deleteProperty(window.location, "ancestorOrigins");
   vi.unstubAllGlobals();

@@ -9,7 +9,11 @@ import {
   PREVIEW_CHANNEL,
   type PreviewNode,
 } from "../layers/dms-ui/app/entries/utils/blockPreview";
-import { FakeResizeObserver } from "./helpers/preview-frame";
+import {
+  FakeResizeObserver,
+  parentIsStudio,
+  parentIsWindow,
+} from "./helpers/preview-frame";
 
 let app: App | undefined;
 let embed: BlockPreviewEmbed;
@@ -69,19 +73,13 @@ const UNMARKED = {
 
 beforeEach(() => {
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-  Object.defineProperty(window, "parent", {
-    value: { postMessage: vi.fn() },
-    configurable: true,
-  });
+  parentIsStudio({ postMessage: vi.fn() });
 });
 
 afterEach(() => {
   app?.unmount();
   app = undefined;
-  Object.defineProperty(window, "parent", {
-    value: window,
-    configurable: true,
-  });
+  parentIsWindow();
   vi.unstubAllGlobals();
 });
 

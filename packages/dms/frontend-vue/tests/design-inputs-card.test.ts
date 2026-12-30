@@ -48,8 +48,6 @@ for (const make of Object.values<unknown>(FormComponents)) {
   if (name !== undefined) FORM_COMPONENT_NAMES.add(name);
 }
 
-const REGISTERED = DECLARED_DATA_TYPE_IDS;
-
 const BUILT_ONLY_WITH_OPTIONS: ReadonlySet<string> = new Set([
   "array",
   "company_number",
@@ -59,7 +57,7 @@ const BUILT_ONLY_WITH_OPTIONS: ReadonlySet<string> = new Set([
 
 function declaredControls(): Map<string, string | undefined> {
   return new Map(
-    REGISTERED.map((id) => [
+    DECLARED_DATA_TYPE_IDS.map((id) => [
       id,
       BUILT_ONLY_WITH_OPTIONS.has(id)
         ? undefined
@@ -72,9 +70,9 @@ describe("the Inputs card's table", () => {
   it("has a row for every data type the interface registers (fails when a declared type is missing from the card)", () => {
     const drawn = new Set(ROWS.flatMap((row) => (row.type ? [row.type] : [])));
 
-    const missing = REGISTERED.filter((id) => !drawn.has(id));
+    const missing = DECLARED_DATA_TYPE_IDS.filter((id) => !drawn.has(id));
 
-    expect(REGISTERED.length).toBeGreaterThanOrEqual(29);
+    expect(DECLARED_DATA_TYPE_IDS.length).toBeGreaterThanOrEqual(29);
     expect(missing).toEqual([]);
   });
 
@@ -189,9 +187,6 @@ let resolved: string[];
 beforeEach(() => {
   resolved = [];
   vi.stubGlobal("useI18n", () => ({ t: (key: string) => key, te: () => true }));
-  vi.stubGlobal("useTranslation", () => ({
-    processI18n: (key: string) => key,
-  }));
   vi.stubGlobal("resolveDmsComponent", (name: string) => {
     resolved.push(name);
     return Control;

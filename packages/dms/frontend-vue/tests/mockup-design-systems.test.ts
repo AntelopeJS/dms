@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { defined } from "./helpers/defined";
 import type { FakeDesign } from "./helpers/mockup-design-backend";
 import { fakeDesign } from "./helpers/mockup-design-backend";
+import { designModeDriver } from "./helpers/mockup-design-mode";
 import type { FakeSystem } from "./helpers/mockup-design-systems";
 import {
   diagramReady,
@@ -19,7 +20,7 @@ import {
   type MountedViewer,
   type ViewerOptions,
 } from "./helpers/mockup-runtime";
-import { settle, until } from "./helpers/mockup-waits";
+import { until } from "./helpers/mockup-waits";
 
 const K = "dms.mockup.design_system";
 const DEFAULT: FakeSystem = { name: "default", platform: true, seq: 1 };
@@ -31,11 +32,7 @@ let runtime: MockupRuntime;
 let viewer: MountedViewer;
 let tab: MountedTab | undefined;
 
-const find = (selector: string) =>
-  viewer.host.querySelector<HTMLElement>(selector);
-const findAll = (selector: string) => [
-  ...viewer.host.querySelectorAll<HTMLElement>(selector),
-];
+const { find, findAll, settle } = designModeDriver(() => viewer.host);
 const row = (name: string) =>
   find(`${PANEL} [data-dms-design-system-row="${name}"]`);
 
@@ -92,7 +89,7 @@ describe("the design system chip on each tab", () => {
   });
 
   it("shows the name of the system the mockup reads and a ★ when it is the platform's on the Design system tab (fails when the chip stays on Pages)", async () => {
-    tab = await mountTab("design", undefined, undefined, (design) => {
+    tab = await mountTab(undefined, undefined, (design) => {
       design.systems = [DEFAULT, SUMMER];
     });
 

@@ -1,30 +1,21 @@
 // @vitest-environment jsdom
-import {
-  computed,
-  createSSRApp,
-  defineComponent,
-  h,
-  provide,
-  type Component,
-  type FunctionalComponent,
-} from "vue";
-import { renderToString } from "vue/server-renderer";
+import { defineComponent, h, type Component } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import RecursiveComponent from "../layers/dms-ui/app/components/RecursiveComponent.vue";
-import { resolveComponentChildren } from "../layers/dms-ui/app/utils/componentTree";
-import { COMPONENT_PREFIX, registerComponents } from "../layer-components";
 import {
   DMS_PAGE_SECTIONS,
   isInternalComponent,
 } from "../layers/dms-ui/app/entries/utils/pageComponents";
 import type { ComponentInfo } from "../layers/dms-core/app/types/page";
 import { useRealDataEngine } from "./fixtures/dataEngine";
+import {
+  pageRoot,
+  pageSsrApp,
+  previewIssues as issues,
+  registeredLayerComponents,
+  renderPageHtml,
+} from "./helpers/page-render";
 
-const registered = new Map<string, Component>();
-registerComponents({
-  registerComponent: (name, component) =>
-    registered.set(`${COMPONENT_PREFIX}${name}`, component),
-});
+const registered = registeredLayerComponents();
 
 const Card = defineComponent({
   setup:
@@ -49,10 +40,6 @@ const ModulePanel = defineComponent({
       h("section", { class: "module" }, slots.route?.()),
 });
 
-const UAlert: FunctionalComponent<{ title?: string }> = (props, { attrs }) =>
-  h("div", { ...attrs, role: "alert" }, props.title);
-UAlert.props = ["title"];
-
 function registry(name?: string): Component | undefined {
   if (name === "DmsCardPanel") return Card;
   if (name === "DmsLeaf") return Leaf;
@@ -61,30 +48,11 @@ function registry(name?: string): Component | undefined {
 }
 
 async function renderPage(node: ComponentInfo): Promise<HTMLElement> {
-  const [component] = resolveComponentChildren([
-    { id: "node", component: node },
-  ]);
-  const app = createSSRApp(() =>
-    h(RecursiveComponent, { component, pageId: "page", componentId: "node" }),
-  );
-  app.component("UAlert", UAlert);
-  app.component("DmsRecursiveComponent", RecursiveComponent);
-  const host = document.createElement("div");
-  host.innerHTML = await renderToString(app);
-  return host;
+  return renderPageHtml(pageSsrApp(pageRoot("node", node)));
 }
-
-const issues = (host: HTMLElement) =>
-  [...host.querySelectorAll("[data-dms-preview-issue]")].map(
-    (issue) => issue.textContent,
-  );
 
 beforeEach(() => {
   useRealDataEngine();
-  vi.stubGlobal("computed", computed);
-  vi.stubGlobal("provide", provide);
-  vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
-  vi.stubGlobal("useTranslation", () => ({ processI18n: String }));
   vi.stubGlobal("resolveDmsComponent", registry);
 });
 

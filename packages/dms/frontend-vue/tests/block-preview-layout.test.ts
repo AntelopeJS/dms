@@ -1,22 +1,15 @@
 // @vitest-environment jsdom
-import {
-  computed,
-  createApp,
-  defineComponent,
-  h,
-  nextTick,
-  onMounted,
-  provide,
-  ref,
-  useTemplateRef,
-  watch,
-  type App,
-} from "vue";
+import { createApp, defineComponent, h, nextTick, ref, type App } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PREVIEW_CHANNEL } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import type { PreviewBlockTypes } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import { useRealDataEngine } from "./fixtures/dataEngine";
-import { postFromParent } from "./helpers/preview-frame";
+import {
+  parentIsStudio,
+  parentIsWindow,
+  postFromParent,
+  stubPreviewRuntime,
+} from "./helpers/preview-frame";
 
 const BLOCK_TYPES: PreviewBlockTypes = {
   Early: { componentName: "dms-early" },
@@ -64,10 +57,6 @@ const BLOCKS = new Map([
   ["dms-late", Late],
 ]);
 
-function resolveBlock(name: string) {
-  return BLOCKS.get(name);
-}
-
 const render = () =>
   postFromParent({ channel: PREVIEW_CHANNEL, type: "render", tree: TREE });
 
@@ -111,25 +100,7 @@ async function mountInspected(): Promise<void> {
 
 beforeEach(() => {
   useRealDataEngine();
-  for (const [name, value] of Object.entries({
-    computed,
-    onMounted,
-    provide,
-    ref,
-    useTemplateRef,
-    watch,
-  })) {
-    vi.stubGlobal(name, value);
-  }
-  vi.stubGlobal("useI18n", () => ({
-    t: String,
-    locale: ref("en"),
-    locales: ref([]),
-    setLocale: vi.fn(),
-  }));
-  vi.stubGlobal("useTranslation", () => ({ processI18n: String }));
-  vi.stubGlobal("useDmsRoute", () => ({ query: {} }));
-  vi.stubGlobal("resolveDmsComponent", resolveBlock);
+  stubPreviewRuntime((name) => BLOCKS.get(name));
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
     function boxOf(this: Element) {
@@ -137,10 +108,7 @@ beforeEach(() => {
       return new DOMRect(0, 0, width, height);
     },
   );
-  Object.defineProperty(window, "parent", {
-    value: parentWindow,
-    configurable: true,
-  });
+  parentIsStudio(parentWindow);
   parentWindow.postMessage.mockClear();
   resizeCallbacks.length = 0;
   isLateDrawn.value = false;
@@ -152,10 +120,7 @@ afterEach(() => {
   app?.unmount();
   app = undefined;
   host.remove();
-  Object.defineProperty(window, "parent", {
-    value: window,
-    configurable: true,
-  });
+  parentIsWindow();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });

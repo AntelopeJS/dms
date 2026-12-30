@@ -6,6 +6,7 @@ import {
   designApplied,
   designSystemChanged,
 } from "../layers/dms-ui/app/entries/utils/designRevision";
+import { stubObservers } from "./helpers/fake-observers";
 import {
   fakeDesign,
   holdWrites,
@@ -135,16 +136,7 @@ async function mount(document = fakeDesign().document): Promise<void> {
   await openDesign();
 }
 
-beforeEach(() => {
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
-});
+beforeEach(stubObservers);
 
 afterEach(() => {
   viewer.unmount();

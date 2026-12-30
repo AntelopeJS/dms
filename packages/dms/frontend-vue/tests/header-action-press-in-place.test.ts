@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  computed,
   createApp,
   defineComponent,
   h,
@@ -20,6 +19,7 @@ import {
   type PageBlocksRefreshDetail,
 } from "../layers/dms-ui/app/utils/blockRefresh";
 import { useRowSidePanelContent } from "../layers/dms-ui/app/entries/composables/layout/rowSidePanel";
+import { HeaderButtonStub as ButtonStub } from "./helpers/header-button-stub";
 import { stubMiscActions } from "./helpers/misc-runtime";
 
 const authFetch = vi.fn(async () => ({}));
@@ -36,22 +36,6 @@ const INVITE_HEADER_ACTION = {
   color: "primary" as const,
 };
 
-const ButtonStub = defineComponent({
-  props: { label: String, disabled: Boolean, onClick: Function, to: String },
-  setup: (props) => () =>
-    h(
-      "button",
-      {
-        disabled: props.disabled,
-        "data-to": props.to,
-        onClick: () => {
-          props.onClick?.();
-        },
-      },
-      props.label,
-    ),
-});
-
 let app: App | undefined;
 let host: HTMLDivElement;
 let route: { path: string; query: Record<string, string> };
@@ -62,12 +46,6 @@ beforeEach(() => {
   routerReplace.mockClear();
   authFetch.mockClear();
   vi.stubGlobal("useAuthFetch", () => ({ $authFetch: authFetch }));
-  vi.stubGlobal("computed", computed);
-  vi.stubGlobal("useTranslation", () => ({
-    processI18n: (value: string) => value,
-    processApiMessage: (value: string) => value,
-  }));
-  vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
   route = reactive({ path: MEMBERS_PATH, query: {} });
   vi.stubGlobal("useDmsRoute", () => route);
   vi.stubGlobal("useDmsRouter", () => ({ replace: routerReplace }));

@@ -1,14 +1,8 @@
 // @vitest-environment jsdom
 import {
-  computed,
   createApp,
   h,
   nextTick,
-  onMounted,
-  provide,
-  ref,
-  useTemplateRef,
-  watch,
   type App,
   type Component,
   type FunctionalComponent,
@@ -26,7 +20,11 @@ import {
 import type { JsonValue } from "../layers/dms-core/app/types/json";
 import { useRealDataEngine } from "./fixtures/dataEngine";
 import { SpanPassthrough as Plain } from "./helpers/passthrough";
-import { FakeResizeObserver } from "./helpers/preview-frame";
+import {
+  parentIsStudio,
+  parentIsWindow,
+  stubPreviewRuntime,
+} from "./helpers/preview-frame";
 
 const BLOCK_TYPES: PreviewBlockTypes = {
   Probe: { componentName: "dms-probe" },
@@ -131,32 +129,11 @@ const ON_BUILT = { clientX: 300, clientY: 250 };
 
 beforeEach(() => {
   useRealDataEngine();
-  for (const [name, value] of Object.entries({
-    computed,
-    onMounted,
-    provide,
-    ref,
-    useTemplateRef,
-    watch,
-  })) {
-    vi.stubGlobal(name, value);
-  }
   frame = "page";
-  vi.stubGlobal("useI18n", () => ({
-    t: String,
-    locale: ref("en"),
-    locales: ref([]),
-    setLocale: vi.fn(),
-  }));
+  stubPreviewRuntime((name) => BLOCKS.get(name));
   vi.stubGlobal("useToast", () => ({ add: toastAdd }));
-  vi.stubGlobal("useTranslation", () => ({ processI18n: String }));
   vi.stubGlobal("useDmsRoute", () => ({ query: { frame } }));
-  vi.stubGlobal("resolveDmsComponent", (name: string) => BLOCKS.get(name));
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-  Object.defineProperty(window, "parent", {
-    value: parentWindow,
-    configurable: true,
-  });
+  parentIsStudio(parentWindow);
   parentWindow.postMessage.mockClear();
   toastAdd.mockClear();
   reached.mockClear();
@@ -168,10 +145,7 @@ afterEach(() => {
   app?.unmount();
   app = undefined;
   host.remove();
-  Object.defineProperty(window, "parent", {
-    value: window,
-    configurable: true,
-  });
+  parentIsWindow();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -237,10 +211,7 @@ describe("a built block in the viewer's page frame", () => {
 
 describe("the notice of a built block", () => {
   it("is a neutral toast under a fixed id when the preview has no embedding page, and a message to the editor when framed (fails when a framed preview draws the toast at the foot of its own tall frame, or an unframed one is silent)", () => {
-    Object.defineProperty(window, "parent", {
-      value: window,
-      configurable: true,
-    });
+    parentIsWindow();
     useFrozenNotice()();
     expect(toastAdd).toHaveBeenCalledTimes(1);
     expect(toastAdd.mock.calls[0]?.[0]).toMatchObject({
@@ -250,10 +221,7 @@ describe("the notice of a built block", () => {
     });
     expect(posted("frozen")).toEqual([]);
 
-    Object.defineProperty(window, "parent", {
-      value: parentWindow,
-      configurable: true,
-    });
+    parentIsStudio(parentWindow);
     useFrozenNotice()();
     expect(toastAdd).toHaveBeenCalledTimes(1);
     expect(posted("frozen")).toHaveLength(1);

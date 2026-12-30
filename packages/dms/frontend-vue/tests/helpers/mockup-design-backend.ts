@@ -22,13 +22,7 @@ import {
   importAnswer,
   importBody,
 } from "./mockup-design-import";
-export {
-  FAKE_SEED_ANCHOR,
-  fakeComponentsCss,
-  fakeComponentUi,
-  fakeValues,
-  rolesOf,
-};
+export { fakeComponentsCss, fakeComponentUi, fakeValues, rolesOf };
 import {
   type FakeSystem,
   type FakeUses,

@@ -16,7 +16,6 @@ import {
   parseSeededCaptures,
   seedPageCaptures,
   shownCapture,
-  storePageCapture,
   type PageCapture,
 } from "../layers/dms-ui/app/entries/utils/mockupCaptures";
 import {
@@ -25,11 +24,11 @@ import {
 } from "../layers/dms-ui/app/entries/mockups/manage";
 import type { PreviewTheme } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import type { MockupPageState } from "../layers/dms-ui/app/entries/utils/mockup";
+import { storeCapture } from "./helpers/mockup-capture-store";
 import { mockupPage, VIEWER_LOCALE } from "./helpers/mockup-runtime";
 import { stubObjectUrls } from "./helpers/object-urls";
 
 const urls = stubObjectUrls();
-const image = (name: string) => new Blob([name], { type: "image/webp" });
 const keyOf = (
   page: MockupPageState,
   locale = VIEWER_LOCALE,
@@ -196,12 +195,7 @@ describe("the captures the server held", () => {
   });
 
   it("keeps a capture this browser took, which a read that comes later never replaces, and takes the server's for the other pages (fails when the seed overwrites the store)", () => {
-    storePageCapture("demo", {
-      page: "home",
-      scheme: "light",
-      key: "mine",
-      image: image("mine"),
-    });
+    storeCapture("demo", "home", "mine");
 
     seedPageCaptures(
       "demo",
@@ -242,18 +236,8 @@ describe("the captures the server held", () => {
 
 describe("the captures of a mockup", () => {
   it("keeps the capture of a page by mockup and page id, a mockup's pages apart from another's (fails when two mockups share a page id's image)", () => {
-    storePageCapture("demo", {
-      page: "p1",
-      scheme: "light",
-      key: "k1",
-      image: image("demo"),
-    });
-    storePageCapture("other", {
-      page: "p1",
-      scheme: "light",
-      key: "k9",
-      image: image("other"),
-    });
+    storeCapture("demo", "p1", "k1", "light", "demo");
+    storeCapture("other", "p1", "k9", "light", "other");
 
     expect(pageCapture("demo", "p1", "light")).toEqual({
       page: "p1",
@@ -272,20 +256,10 @@ describe("the captures of a mockup", () => {
 
   it("releases the image a new capture replaces, and replaces the whole map so a reader sees the change (fails when the old URLs pile up or the map is edited in place)", () => {
     const store = mockupCaptures("demo");
-    storePageCapture("demo", {
-      page: "p1",
-      scheme: "light",
-      key: "k1",
-      image: image("first"),
-    });
+    storeCapture("demo", "p1", "k1", "light", "first");
     const before = store.value;
 
-    storePageCapture("demo", {
-      page: "p1",
-      scheme: "light",
-      key: "k2",
-      image: image("second"),
-    });
+    storeCapture("demo", "p1", "k2", "light", "second");
 
     expect(store.value).not.toBe(before);
     expect(before.get("light:p1")?.key).toBe("k1");
@@ -299,24 +273,9 @@ describe("the captures of a mockup", () => {
   });
 
   it("releases every image of a mockup when it is cleared, and no other mockup's (fails when clearing leaks the URLs or reaches another mockup)", () => {
-    storePageCapture("demo", {
-      page: "p1",
-      scheme: "light",
-      key: "k",
-      image: image("a"),
-    });
-    storePageCapture("demo", {
-      page: "p2",
-      scheme: "light",
-      key: "k",
-      image: image("b"),
-    });
-    storePageCapture("other", {
-      page: "p1",
-      scheme: "light",
-      key: "k",
-      image: image("c"),
-    });
+    storeCapture("demo", "p1", "k", "light", "a");
+    storeCapture("demo", "p2", "k", "light", "b");
+    storeCapture("other", "p1", "k", "light", "c");
 
     clearMockupCaptures("demo");
 
@@ -339,18 +298,8 @@ describe("the capture a frame shows", () => {
   ]);
 
   it("keeps a capture per scheme of a page, so a capture in one scheme replaces nothing of the other (fails when the dark capture overwrites the light one)", () => {
-    storePageCapture("demo", {
-      page: "p1",
-      scheme: "light",
-      key: "kl",
-      image: image("light"),
-    });
-    storePageCapture("demo", {
-      page: "p1",
-      scheme: "dark",
-      key: "kd",
-      image: image("dark"),
-    });
+    storeCapture("demo", "p1", "kl", "light", "light");
+    storeCapture("demo", "p1", "kd", "dark", "dark");
 
     expect(pageCapture("demo", "p1", "light")?.key).toBe("kl");
     expect(pageCapture("demo", "p1", "dark")?.key).toBe("kd");
@@ -380,18 +329,8 @@ describe("the capture a frame shows", () => {
 
 describe("the captures of a mockup that is deleted or renamed", () => {
   it("are released with the mockup, and a rename of the title alone keeps them (fails when the images of a mockup that is gone stay in memory, or a title change drops them)", async () => {
-    storePageCapture("demo", {
-      page: "p1",
-      scheme: "light",
-      key: "k",
-      image: image("a"),
-    });
-    storePageCapture("other", {
-      page: "p1",
-      scheme: "light",
-      key: "k",
-      image: image("b"),
-    });
+    storeCapture("demo", "p1", "k", "light", "a");
+    storeCapture("other", "p1", "k", "light", "b");
 
     await renameMockup(async () => ({ name: "demo" }), "demo", {
       title: "Demo",
@@ -411,24 +350,9 @@ describe("the captures of a mockup that is deleted or renamed", () => {
 
 describe("the captures of the mockups a list still names", () => {
   it("releases the captures and the upload claim of every mockup the list leaves out, and keeps those it names (fails when a vanished mockup keeps its URLs, or a listed one loses them)", () => {
-    storePageCapture("demo", {
-      page: "p1",
-      scheme: "light",
-      key: "k",
-      image: image("a"),
-    });
-    storePageCapture("demo", {
-      page: "p2",
-      scheme: "light",
-      key: "k",
-      image: image("b"),
-    });
-    storePageCapture("other", {
-      page: "p1",
-      scheme: "light",
-      key: "k",
-      image: image("c"),
-    });
+    storeCapture("demo", "p1", "k", "light", "a");
+    storeCapture("demo", "p2", "k", "light", "b");
+    storeCapture("other", "p1", "k", "light", "c");
     claimCaptureUpload("demo", "p1", "k");
 
     keepMockupCaptures(["other"]);
@@ -453,12 +377,7 @@ describe("the captures of the mockups a list still names", () => {
   it("tells whether this tab holds a capture of any mockup (fails when an empty store counts as holding, or a held one does not)", () => {
     expect(holdsMockupCaptures()).toBe(false);
 
-    storePageCapture("demo", {
-      page: "p1",
-      scheme: "light",
-      key: "k",
-      image: image("a"),
-    });
+    storeCapture("demo", "p1", "k", "light", "a");
     expect(holdsMockupCaptures()).toBe(true);
 
     clearMockupCaptures("demo");

@@ -10,6 +10,8 @@ import {
 } from "../layers/dms-ui/app/entries/utils/mockupBuilt";
 import { setRegionalPreferencesSource } from "../layers/dms-core/app/utils/regional";
 import MockupBuiltSyncStatus from "../layers/dms-ui/app/entries/components/block-preview/MockupBuiltSyncStatus";
+import { copyOf } from "./helpers/built-relation";
+import { defined } from "./helpers/defined";
 import { MOCKUP_UI_STUBS } from "./helpers/mockup-ui-stubs";
 import {
   flush,
@@ -21,20 +23,8 @@ import {
 } from "./helpers/mockup-runtime";
 
 /** A page in sync with its built page, changed field by field. */
-function relation(
-  overrides: Partial<MockupBuiltRelation> = {},
-): MockupBuiltRelation {
-  return {
-    kind: "copy",
-    ref: "/",
-    recorded: "v1",
-    current: "v1",
-    builtChanged: false,
-    editedLocally: false,
-    localBlocks: [],
-    ...overrides,
-  };
-}
+const relation = (overrides: Partial<MockupBuiltRelation> = {}) =>
+  copyOf("/", overrides);
 
 const UNREADABLE = {
   reason: "builder_off",
@@ -190,11 +180,6 @@ describe("the sync status button", () => {
     ).toMatch(/0?7:30\s?pm$/i);
   });
 });
-
-function defined<T>(value: T | null | undefined): T {
-  if (value === null || value === undefined) throw new Error("missing");
-  return value;
-}
 
 describe("the status of each page in the viewer", () => {
   let viewer: MountedViewer | undefined;

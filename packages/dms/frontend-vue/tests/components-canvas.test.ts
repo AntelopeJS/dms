@@ -5,58 +5,28 @@ import { FOCUS_KEYS } from "../layers/dms-ui/app/entries/utils/componentsFocus";
 import {
   type FakeDesign,
   fakeComponentsCss,
-  fakeDesign,
 } from "./helpers/mockup-design-backend";
-import {
-  mockupState,
-  mountViewer,
-  stubMockupRuntime,
-  type MountedViewer,
-} from "./helpers/mockup-runtime";
+import { canvasDriver, mountDesignSample } from "./helpers/components-focus";
+import type { MountedViewer } from "./helpers/mockup-runtime";
 import { settle } from "./helpers/mockup-waits";
-import { USlider } from "./helpers/mockup-ui-stand-ins";
-
-const KPI_CARD_STAND_IN = { name: "KpiCardStandIn", render: () => null };
 
 let viewer: MountedViewer;
 let isMounted = false;
 let design: FakeDesign;
-const find = (selector: string) =>
-  viewer.host.querySelector<HTMLElement>(selector);
+const { find, onCanvas: press, selectedCard } = canvasDriver(() => viewer);
 /** The undo button of the toolbar over the Design system canvas, which the other tab has its own of. */
 const UNDO = '[data-dms-mockup-mode-view="design"] [data-dms-canvas-undo]';
 
-async function press(key: string, init: KeyboardEventInit = {}) {
-  find("[data-dms-components-viewport]")?.dispatchEvent(
-    new KeyboardEvent("keydown", { key, bubbles: true, ...init }),
-  );
-  await settle();
-}
-
 const focusedCell = () =>
   find("[data-dms-canvas-mark=focus]")?.dataset.dmsCanvasMarkFor ?? null;
-const selectedCard = () =>
-  find("[data-dms-component-card][data-selected]")?.dataset.dmsComponentCard ??
-  null;
 const selectedRow = () =>
   find("[data-dms-workshop-row][aria-current]")?.dataset.dmsWorkshopRow ?? null;
 const focusedColumn = () =>
   find("[data-dms-workshop-state][data-focused]")?.textContent?.trim() ?? null;
 
 beforeEach(async () => {
-  design = fakeDesign();
-  stubMockupRuntime({ design });
-  viewer = await mountViewer({ DmsKpiCard: KPI_CARD_STAND_IN, USlider });
+  ({ viewer, design } = await mountDesignSample());
   isMounted = true;
-  await viewer.publish("state", mockupState());
-  await viewer.say({ type: "ready" });
-  await settle();
-  find(
-    '[data-dms-mockup-mode-switch] [aria-label="dms.mockup.mode_design"]',
-  )?.click();
-  await settle();
-  find("[data-dms-workshop-sample='button:neutral-outline:rest']")?.click();
-  await settle();
 });
 
 afterEach(() => {
