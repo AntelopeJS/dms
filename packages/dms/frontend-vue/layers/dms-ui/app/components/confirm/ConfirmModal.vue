@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ownValue } from "#dms-core/app/utils/own-value";
-import type { ComponentInfo } from "#dms-core/app/types/page";
 import { resolveDataComponent } from "../../build/utils/dataComponent";
 import { isObject } from "../../../../dms-core/app/utils/type-check";
 import {
@@ -15,75 +14,20 @@ import DmsFormErrorText from "../../build/components/form/FormErrorText.vue";
 import DmsModalEscHint from "../../build/components/modal/ModalEscHint.vue";
 import {
   ConfirmActionError,
-  type ConfirmBodyRender,
   type ConfirmColor,
   type ConfirmHandlerResult,
-  type ConfirmInitialFocus,
-  type ConfirmImpact,
   type ConfirmNotice,
+  type ConfirmOptions,
   type ConfirmPartialOutcome,
-  type ConfirmSecondaryAction,
   ConfirmTextError,
   type ConfirmValues,
 } from "../../composables/confirm/types";
 import { isConfirmTextMatch } from "../../build/composables/confirm/confirmTextMatch";
 import { useStudioAtoms } from "../../build/composables/layout/studioAtoms";
-import type { ConfirmDialogField } from "#dms-core/app/types/confirm-dialog";
 import {
   fieldErrorMessage,
   resolveFieldErrors,
 } from "#dms-core/app/composables/useFieldErrors";
-
-interface ConfirmModalProps {
-  title: string;
-  description?: string;
-  confirmLabel?: string;
-  cancelLabel?: string;
-  /**
-   * The button focused on open; left out, the dialog's first focusable
-   * element (its close button) as before.
-   */
-  initialFocus?: ConfirmInitialFocus;
-  color?: ConfirmColor;
-  /** Leading icon of the confirm button. */
-  confirmIcon?: string;
-  /** Acknowledge-only: no confirm button, cancel closes (resolves `false`). */
-  blocked?: boolean;
-  /** Header icon; defaults per colour, `false` gives the minimal layout. */
-  icon?: string | false;
-  /** Dependents listed above the actions ("Orders 48, Invoices 12…"). */
-  impact?: ConfirmImpact[];
-  /** Extra body content as a render function (see the `body` slot). */
-  body?: ConfirmBodyRender;
-  /**
-   * Text the user must type (exactly, trimmed): confirming with the field
-   * empty or different flags it under the field instead.
-   */
-  confirmText?: string;
-  /** Compares the typed text with `confirmText` ignoring case. */
-  confirmTextCaseInsensitive?: boolean;
-  /**
-   * Fields filled in before confirming (labels resolved); their values reach
-   * `onConfirm`, and a field error it rejects with shows under its field.
-   */
-  fields?: ConfirmDialogField[];
-  /** A component drawn in the body, bound to the fields' values. */
-  component?: ComponentInfo;
-  /**
-   * A button next to cancel and confirm that leaves the modal open: its
-   * `run` is awaited, the button loading; a rejection shows in the alert.
-   */
-  secondaryAction?: ConfirmSecondaryAction;
-  /** Checks the body fields first; `false` keeps the modal open. */
-  validate?: () => boolean | Promise<boolean>;
-  /**
-   * Awaited on confirm: the modal stays open, loading, until it settles.
-   * A rejection is shown in an error alert, the modal open for a retry;
-   * resolving `false` keeps it open (the handler reported the problem);
-   * a partial outcome turns it into an acknowledgement of what went through.
-   */
-  onConfirm?: (values: ConfirmValues) => ConfirmHandlerResult;
-}
 
 interface ConfirmModalSlots {
   /** Extra content under the impact list (a select, a note…). */
@@ -94,7 +38,7 @@ interface ConfirmModalEmits {
   (e: "close", value: boolean): void;
 }
 
-const props = withDefaults(defineProps<ConfirmModalProps>(), {
+const props = withDefaults(defineProps<ConfirmOptions>(), {
   description: "",
   color: "primary",
   icon: undefined,
@@ -241,7 +185,7 @@ function close(value: boolean) {
 }
 
 const isPartialOutcome = (
-  value: Awaited<ReturnType<NonNullable<ConfirmModalProps["onConfirm"]>>>,
+  value: Awaited<ReturnType<NonNullable<ConfirmOptions["onConfirm"]>>>,
 ): value is ConfirmPartialOutcome =>
   isObject(value) && value !== null && "partial" in value;
 

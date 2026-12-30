@@ -34,14 +34,7 @@ const DEFAULT_DELETE_KEYS: readonly string[] = ["Delete", "Backspace"];
 /** The slots Vue Flow never receives: the default one is placed by the template, `toolbar` belongs to the toolbar. */
 const UNFORWARDED_SLOTS = new Set(["default", "toolbar"]);
 
-const PANEL_POSITIONS: readonly PanelPosition[] = [
-  PanelPosition.TopLeft,
-  PanelPosition.TopCenter,
-  PanelPosition.TopRight,
-  PanelPosition.BottomLeft,
-  PanelPosition.BottomCenter,
-  PanelPosition.BottomRight,
-];
+const PANEL_POSITIONS: readonly PanelPosition[] = Object.values(PanelPosition);
 
 type GridVariant = "dots" | "lines";
 type DeleteKeyCode = string | string[] | null;
@@ -408,30 +401,14 @@ defineExpose(flow);
         :key="affordance.id"
         color="neutral"
         variant="ghost"
+        icon="i-ph-trash"
+        :ui="{ leadingIcon: 'size-3.25' }"
         class="dms-flow-canvas__delete-button"
         :style="{ left: `${affordance.x}px`, top: `${affordance.y}px` }"
         :title="$t('dms.flow_canvas.delete_node')"
         :aria-label="$t('dms.flow_canvas.delete_node')"
         @click.stop="emit('delete-nodes', [affordance.id])"
-      >
-        <svg
-          viewBox="0 0 24 24"
-          width="13"
-          height="13"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M3 6h18" />
-          <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
-          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-          <line x1="10" y1="11" x2="10" y2="17" />
-          <line x1="14" y1="11" x2="14" y2="17" />
-        </svg>
-      </UButton>
+      />
     </div>
   </div>
 </template>

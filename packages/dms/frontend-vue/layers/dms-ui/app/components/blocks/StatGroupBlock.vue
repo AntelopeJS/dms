@@ -8,7 +8,10 @@ import type {
 import DmsBlockStatus, {
   type BlockEmptyText,
 } from "../../build/components/blocks/BlockStatus.vue";
-import { useBlockItems } from "../../build/composables/blocks/useBlockItems";
+import {
+  type BlockItemsSourceProps,
+  useBlockItemsFromProps,
+} from "./blockItemsProps";
 import { useComposedText } from "../../../../dms-core/app/composables/translation/useComposedText";
 import type { DefaultComponentProps } from "../../../../dms-core/app/types/component";
 import type { BlockText } from "../../../../dms-core/app/types/composed-text";
@@ -22,7 +25,8 @@ interface StatGroupBlockItem extends Omit<
   detail?: BlockText;
 }
 
-interface StatGroupBlockProps extends DefaultComponentProps {
+interface StatGroupBlockProps
+  extends DefaultComponentProps, BlockItemsSourceProps {
   items?: StatGroupBlockItem[];
   layout?: StatGroupLayout;
   columns?: number;
@@ -30,14 +34,6 @@ interface StatGroupBlockProps extends DefaultComponentProps {
   columnsFrom?: StatGroupColumnsFrom;
   /** Accessible name of the group. */
   label?: string;
-  fetchUrl?: string;
-  fetchUrlMethod?: string;
-  /** Off, a server render leaves `fetchUrl` to the browser. */
-  fetchOnServer?: boolean;
-  /** Id of the PeriodSelector the data follows. */
-  periodScope?: string;
-  /** Topics whose events make the block read `fetchUrl` again. */
-  realtimeTopic?: string | string[];
   /** Shown when there is nothing to list. */
   empty?: BlockEmptyText;
   /**
@@ -58,17 +54,7 @@ const DEFAULT_SKELETON_COUNT = 4;
 const { processText } = useComposedText();
 
 const { items, isPending, hasError, notFound, refresh, itemAttrs } =
-  useBlockItems<StatGroupBlockItem>({
-    items: () => props.items,
-    fetchUrl: props.fetchUrl,
-    fetchUrlMethod: props.fetchUrlMethod,
-    fetchOnServer: props.fetchOnServer,
-    periodScope: props.periodScope,
-    realtimeTopic: props.realtimeTopic,
-    routeParams: () => props.routeParams,
-    watchActions: props.watchActions,
-    componentId: props.componentId,
-  });
+  useBlockItemsFromProps<StatGroupBlockItem>(props);
 
 const resolvedItems = computed<StatGroupItem[]>(() =>
   items.value.map((item) => ({

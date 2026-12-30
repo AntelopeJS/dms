@@ -10,7 +10,7 @@ import DmsBlockActions, {
   type BlockAction,
 } from "../../build/components/blocks/BlockActions.vue";
 import { useChartFetch } from "../../composables/chart/useChartFetch";
-import { readFetchNotFound } from "../../build/utils/fetchNotFound";
+import { useFetchStatus } from "../../build/composables/blocks/useFetchStatus";
 import DmsBlockInlineStatus from "../../build/components/blocks/BlockInlineStatus.vue";
 import { useWatch } from "../../../../dms-core/app/composables/watch/useWatch";
 import { useComposedText } from "../../../../dms-core/app/composables/translation/useComposedText";
@@ -72,7 +72,7 @@ const { state: watchState } = useWatch(
   props.componentId,
 );
 
-const { data, isLoading, error, refresh } = useChartFetch<MeterResponse>({
+const fetched = useChartFetch<MeterResponse>({
   fetchUrl: props.fetchUrl,
   fetchUrlMethod: props.fetchUrlMethod,
   periodScope: props.periodScope,
@@ -80,6 +80,7 @@ const { data, isLoading, error, refresh } = useChartFetch<MeterResponse>({
   routeParams: () => props.routeParams,
   watchSource: () => JSON.stringify(watchState.value),
 });
+const { data, refresh } = fetched;
 
 const translate = (text: BlockText | undefined): string | undefined =>
   text ? processText(text) : undefined;
@@ -98,15 +99,11 @@ const figures = computed(() => {
   };
 });
 
-const showSkeleton = computed(() => isLoading.value && !data.value);
-
-const hasError = computed(
-  () => !isLoading.value && !data.value && Boolean(error.value),
-);
-
-const notFound = computed(() =>
-  hasError.value ? readFetchNotFound(error.value) : null,
-);
+const {
+  isFirstLoad: showSkeleton,
+  hasError,
+  notFound,
+} = useFetchStatus(fetched);
 
 const SKELETON_TRACK_HEIGHTS = {
   xs: "h-1",

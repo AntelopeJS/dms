@@ -4,7 +4,7 @@ import type {
   ConfirmDialogColor,
   ConfirmDialogField,
   ConfirmDialogImpact,
-} from "#dms-core/app/types/confirm-dialog";
+} from "../../../../dms-core/app/types/confirm-dialog";
 
 export type ConfirmColor = ConfirmDialogColor;
 

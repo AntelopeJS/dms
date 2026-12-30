@@ -23,7 +23,7 @@ import {
 } from "../../composables/chart/useApexChart";
 import type {
   ApexClickHandler,
-  MixedSeriesDef,
+  UseApexChartInput,
 } from "../../composables/chart/useApexChart.types";
 import { useChartFetch } from "../../composables/chart/useChartFetch";
 import { useThemeRevision } from "../../composables/chart/useThemeRevision";
@@ -39,16 +39,8 @@ import {
   type ChartClickPayload,
 } from "../../composables/chart/events";
 import type {
-  ChartAnnotation,
-  ChartAutoYRange,
-  ChartCurve,
-  ChartLegendPosition,
   ChartResponse,
   ChartSeries,
-  ChartType,
-  ChartXAxis,
-  ChartXAxisFormatter,
-  ComparisonStyle,
   DonutRecord,
   NestedChartContext,
 } from "../../composables/chart/types";
@@ -59,50 +51,27 @@ import {
 import type { DefaultComponentProps } from "../../../../dms-core/app/types/component";
 import { responseSeries } from "../../build/composables/chart/groupPoints";
 
-interface Props extends DefaultComponentProps {
-  type: ChartType;
-  title?: string;
+interface Props
+  extends
+    DefaultComponentProps,
+    Omit<
+      UseApexChartInput,
+      | "chartId"
+      | "comparisonSeriesCount"
+      | "series"
+      | "donutData"
+      | "colors"
+      | "yAxisFormatter"
+      | "locale"
+      | "onDataPointClick"
+    > {
   description?: string;
   fetchUrl?: string;
   fetchUrlMethod?: string;
   periodScope?: string;
   realtimeTopic?: string | string[];
-  height?: string;
-  showGrid?: boolean;
-  showTooltip?: boolean;
-  showLegend?: boolean;
-  legendPosition?: ChartLegendPosition;
-  smooth?: boolean;
-  curve?: ChartCurve;
-  stacked?: boolean;
-  annotations?: ChartAnnotation[];
-  autoYRange?: ChartAutoYRange;
-  syncGroup?: string;
   color?: string | string[];
-  comparisonStyle?: ComparisonStyle;
   staticDataset?: ChartSeries[] | DonutRecord[];
-  rawOptions?: Array<{ key: string; value: string }>;
-  yRange?: { min: number; max: number };
-  strokeWidth?: number;
-  fillOpacity?: number;
-  barWidth?: number;
-  columnWidth?: number;
-  roundedCorners?: boolean;
-  orientation?: "horizontal" | "vertical";
-  centralLabel?: string;
-  centralSubLabel?: string;
-  arcWidth?: number;
-  hollowSize?: string;
-  showTotal?: boolean;
-  shadeIntensity?: number;
-  distributed?: boolean;
-  seriesDefs?: MixedSeriesDef[];
-  pointSize?: number;
-  showLabels?: boolean;
-  xaxisType?: "category" | "datetime" | "numeric";
-  xAxis?: ChartXAxis;
-  /** Runtime only; takes precedence over xAxis.datetimeFormat. */
-  xAxisFormatter?: ChartXAxisFormatter;
 }
 
 const DEFAULT_CHART_HEIGHT = "320px";
@@ -270,46 +239,13 @@ const yAxisFormatter = computed<((value: number) => string) | undefined>(() => {
 });
 
 const apex = useApexChart(() => ({
-  type: props.type,
-  title: props.title,
-  height: props.height,
-  showGrid: props.showGrid,
-  showTooltip: props.showTooltip,
+  ...props,
   showLegend: effectiveShowLegend.value,
-  legendPosition: props.legendPosition,
-  smooth: props.smooth,
-  curve: props.curve,
-  stacked: props.stacked,
-  annotations: props.annotations,
-  autoYRange: props.autoYRange,
-  syncGroup: props.syncGroup,
   chartId: props.componentId,
-  comparisonStyle: props.comparisonStyle,
   comparisonSeriesCount: nestedContext?.cardComparisonSeries.length ?? 0,
   series: finalSeries.value,
   donutData: finalDonutData.value,
   colors: props.color,
-  rawOptions: props.rawOptions,
-  yRange: props.yRange,
-  strokeWidth: props.strokeWidth,
-  fillOpacity: props.fillOpacity,
-  barWidth: props.barWidth,
-  columnWidth: props.columnWidth,
-  roundedCorners: props.roundedCorners,
-  orientation: props.orientation,
-  centralLabel: props.centralLabel,
-  centralSubLabel: props.centralSubLabel,
-  arcWidth: props.arcWidth,
-  hollowSize: props.hollowSize,
-  showTotal: props.showTotal,
-  shadeIntensity: props.shadeIntensity,
-  distributed: props.distributed,
-  seriesDefs: props.seriesDefs,
-  pointSize: props.pointSize,
-  showLabels: props.showLabels,
-  xaxisType: props.xaxisType,
-  xAxis: props.xAxis,
-  xAxisFormatter: props.xAxisFormatter,
   yAxisFormatter: yAxisFormatter.value,
   locale: locale.value,
   onDataPointClick: emitDataClick,

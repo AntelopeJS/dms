@@ -9,9 +9,9 @@ import { DMS_TONE_CARD, DMS_TONE_TEXT } from "../../build/utils/tone";
 import type { Tone } from "#dms-core/app/types/tone";
 
 import { useDefaultCurrency } from "#dms-core/app/composables/useDefaultCurrency";
-import { currencyCodeOf, type MoneyUnit } from "#dms-core/app/utils/money";
+import { currencyCodeOf } from "#dms-core/app/utils/money";
 import { useChartFetch } from "../../composables/chart/useChartFetch";
-import { readFetchNotFound } from "../../build/utils/fetchNotFound";
+import { useFetchStatus } from "../../build/composables/blocks/useFetchStatus";
 import DmsBlockInlineStatus from "../../build/components/blocks/BlockInlineStatus.vue";
 import {
   ABSENT_VALUE_PARTS,
@@ -21,13 +21,11 @@ import {
 import { resolveSparklineAccent } from "../../composables/chart/resolveSparklineAccent";
 import { usePeriodComparisonDisplay } from "../../build/composables/period/periodComparison";
 import type {
+  FigureCardProps,
   KpiCardResponse,
-  ValueFormat,
-  ValuePrecision,
 } from "../../composables/chart/types";
-import type { DefaultComponentProps } from "../../../../dms-core/app/types/component";
 
-interface Props extends DefaultComponentProps {
+interface Props extends FigureCardProps {
   title: string;
   /**
    * "stat" = the compact stat card (a StatGroup `cards` cell): icon well,
@@ -38,17 +36,6 @@ interface Props extends DefaultComponentProps {
   icon?: string;
   /** Tints the whole card; absent, the card is plain. */
   tone?: Tone;
-  fetchUrl?: string;
-  fetchUrlMethod?: string;
-  periodScope?: string;
-  /** Topics whose events make the card read `fetchUrl` again. */
-  realtimeTopic?: string | string[];
-  valueFormat?: ValueFormat;
-  /** ISO 4217 code of an amount; defaults to the project's currency. */
-  currencyCode?: string;
-  /** How an amount is stored with `valueFormat: "currency"`: minor units unless `"major"`. */
-  unit?: MoneyUnit;
-  valuePrecision?: ValuePrecision;
   showDelta?: boolean;
   /** "vs 1 234" next to the change, when the data carries `previousValue`. */
   showPreviousValue?: boolean;
@@ -100,7 +87,7 @@ const staticData = computed<KpiCardResponse | null>(() => {
   };
 });
 
-const { data, isLoading, error, refresh } = useChartFetch<KpiCardResponse>({
+const fetched = useChartFetch<KpiCardResponse>({
   fetchUrl: props.fetchUrl,
   fetchUrlMethod: props.fetchUrlMethod,
   routeParams: () => props.routeParams,
@@ -109,6 +96,7 @@ const { data, isLoading, error, refresh } = useChartFetch<KpiCardResponse>({
   staticData: () => staticData.value,
   watchSource: () => JSON.stringify(watchState.value),
 });
+const { data, isLoading, error, refresh } = fetched;
 
 const comparison = usePeriodComparisonDisplay(props.periodScope);
 const value = computed(() => data.value?.value);
@@ -152,17 +140,8 @@ const blockAttributes = useBlockStateAttributes("KpiCard", () =>
   }),
 );
 
-const isFirstLoad = computed(() => isLoading.value && data.value === null);
-
-const hasError = computed(
-  () => !isLoading.value && data.value === null && Boolean(error.value),
-);
-
-const notFound = computed(() =>
-  hasError.value ? readFetchNotFound(error.value) : null,
-);
-
-const isRefreshing = computed(() => isLoading.value && data.value !== null);
+const { isFirstLoad, isRefreshing, hasError, notFound } =
+  useFetchStatus(fetched);
 const showTrend = computed(() => props.showDelta && delta.value !== null);
 
 const showTrendLine = computed(

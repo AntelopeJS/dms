@@ -1,5 +1,6 @@
 import type { BlockText } from "#dms-core/app/types/composed-text";
-import type { MoneyUnit } from "#dms-core/app/utils/money";
+import type { DefaultComponentProps } from "../../../../dms-core/app/types/component";
+import type { MoneyUnit } from "../../../../dms-core/app/utils/money";
 
 /** Serializable X-axis settings, matching the DMS server contract. */
 export interface ChartXAxis {
@@ -171,6 +172,21 @@ export interface NestedChartContext {
   valueFormat?: ValueFormat;
   currencyCode?: string;
   /** How a `"currency"` value is stored: minor units unless `"major"`. */
+  unit?: MoneyUnit;
+  valuePrecision?: ValuePrecision;
+}
+
+/** Shared data-source and value-formatting props of figure cards (ChartCard, KpiCard, TopListCard). */
+export interface FigureCardProps extends DefaultComponentProps {
+  fetchUrl?: string;
+  fetchUrlMethod?: string;
+  periodScope?: string;
+  /** Topics whose events make the card read `fetchUrl` again. */
+  realtimeTopic?: string | string[];
+  valueFormat?: ValueFormat;
+  /** ISO 4217 code of an amount; defaults to the project's currency. */
+  currencyCode?: string;
+  /** How an amount is stored with `valueFormat: "currency"`: minor units unless `"major"`. */
   unit?: MoneyUnit;
   valuePrecision?: ValuePrecision;
 }

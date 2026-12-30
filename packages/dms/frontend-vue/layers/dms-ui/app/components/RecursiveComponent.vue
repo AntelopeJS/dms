@@ -181,6 +181,16 @@ function getColSpanStyle(
   };
 }
 
+function childProps(child: ResolvedComponentInfo) {
+  return {
+    component: child,
+    pageId: props.pageId,
+    componentId: childComponentId(props.componentId, child.id),
+    routeParams: props.routeParams,
+    layoutPath: childLayoutPath(props.layoutPath, child.id),
+  };
+}
+
 const columnCount = computed(() =>
   calculateColumnCount(props.component.children),
 );
@@ -222,44 +232,18 @@ provide<GridDeclaredColumns>(GRID_DECLARED_COLUMNS, {
         #[child.slot]
       >
         <div v-if="getColSpanStyle(child)" :style="getColSpanStyle(child)">
-          <DmsRecursiveComponent
-            :component="child"
-            :page-id="pageId"
-            :component-id="childComponentId(componentId, child.id)"
-            :route-params="routeParams"
-            :layout-path="childLayoutPath(layoutPath, child.id)"
-          />
+          <DmsRecursiveComponent v-bind="childProps(child)" />
         </div>
-        <DmsRecursiveComponent
-          v-else
-          :component="child"
-          :page-id="pageId"
-          :component-id="childComponentId(componentId, child.id)"
-          :route-params="routeParams"
-          :layout-path="childLayoutPath(layoutPath, child.id)"
-        />
+        <DmsRecursiveComponent v-else v-bind="childProps(child)" />
       </template>
       <template
         v-for="(child, childIndex) in children.filter((c) => !c.slot)"
         :key="`${componentId}-child-${childIndex}`"
       >
         <div v-if="getColSpanStyle(child)" :style="getColSpanStyle(child)">
-          <DmsRecursiveComponent
-            :component="child"
-            :page-id="pageId"
-            :component-id="childComponentId(componentId, child.id)"
-            :route-params="routeParams"
-            :layout-path="childLayoutPath(layoutPath, child.id)"
-          />
+          <DmsRecursiveComponent v-bind="childProps(child)" />
         </div>
-        <DmsRecursiveComponent
-          v-else
-          :component="child"
-          :page-id="pageId"
-          :component-id="childComponentId(componentId, child.id)"
-          :route-params="routeParams"
-          :layout-path="childLayoutPath(layoutPath, child.id)"
-        />
+        <DmsRecursiveComponent v-else v-bind="childProps(child)" />
       </template>
     </Component>
   </DmsPermissionVeil>

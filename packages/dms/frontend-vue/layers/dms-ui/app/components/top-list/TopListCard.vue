@@ -13,7 +13,7 @@ import { useChartFetch } from "../../composables/chart/useChartFetch";
 import { readFetchNotFound } from "../../build/utils/fetchNotFound";
 import DmsBlockInlineStatus from "../../build/components/blocks/BlockInlineStatus.vue";
 import { useDefaultCurrency } from "#dms-core/app/composables/useDefaultCurrency";
-import { currencyCodeOf, type MoneyUnit } from "#dms-core/app/utils/money";
+import { currencyCodeOf } from "#dms-core/app/utils/money";
 import { formatValue } from "../../composables/chart/formatValue";
 import { resolveSparklineAccent } from "../../composables/chart/resolveSparklineAccent";
 import { usePeriodScopePreset } from "#dms-core/app/composables/period/usePeriodScope";
@@ -23,28 +23,16 @@ import {
   resolveLinkVariables,
 } from "../../build/utils/urlVariables";
 import type {
+  FigureCardProps,
   TopListCardResponse,
   TopListItem,
   UiColor,
-  ValueFormat,
-  ValuePrecision,
 } from "../../composables/chart/types";
-import type { DefaultComponentProps } from "../../../../dms-core/app/types/component";
 import { useComposedText } from "../../../../dms-core/app/composables/translation/useComposedText";
 
-interface Props extends DefaultComponentProps {
+interface Props extends FigureCardProps {
   title: string;
   description?: string;
-  fetchUrl?: string;
-  fetchUrlMethod?: string;
-  periodScope?: string;
-  realtimeTopic?: string | string[];
-  valueFormat?: ValueFormat;
-  /** ISO 4217 code of an amount; defaults to the project's currency. */
-  currencyCode?: string;
-  /** How an amount is stored with `valueFormat: "currency"`: minor units unless `"major"`. */
-  unit?: MoneyUnit;
-  valuePrecision?: ValuePrecision;
   /** Unit after each formatted value, space included (" ms"); `$` key or literal. */
   valueSuffix?: string;
   showRank?: boolean;

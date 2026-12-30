@@ -3,7 +3,7 @@ import { computed } from "vue";
 import DmsBlockStatus from "../../build/components/blocks/BlockStatus.vue";
 import { useWatchSource } from "../../build/composables/blocks/useWatchSource";
 import { useChartFetch } from "../../composables/chart/useChartFetch";
-import { readFetchNotFound } from "../../build/utils/fetchNotFound";
+import { useFetchStatus } from "../../build/composables/blocks/useFetchStatus";
 import { PLAIN_CODE_LANGUAGE } from "../../build/utils/codeLanguages";
 import { useComposedText } from "../../../../dms-core/app/composables/translation/useComposedText";
 import type { DefaultComponentProps } from "../../../../dms-core/app/types/component";
@@ -36,12 +36,13 @@ const SKELETON_LINE_WIDTHS = ["w-2/3", "w-1/2", "w-3/4"];
 
 const { processText } = useComposedText();
 
-const { data, isLoading, error, refresh } = useChartFetch<CodeBlockResponse>({
+const fetched = useChartFetch<CodeBlockResponse>({
   fetchUrl: props.fetchUrl,
   fetchUrlMethod: props.fetchUrlMethod,
   routeParams: () => props.routeParams,
   watchSource: useWatchSource(props),
 });
+const { data, refresh } = fetched;
 
 const code = computed(() => data.value?.code ?? props.code);
 
@@ -51,26 +52,18 @@ const language = computed(
 const title = computed(() =>
   props.title ? processText(props.title) : undefined,
 );
-const showSkeleton = computed(() => isLoading.value && !data.value);
-const notFound = computed(() =>
-  isLoading.value ? null : readFetchNotFound(error.value),
-);
-
-const hasError = computed(
-  () =>
-    !isLoading.value && !data.value && Boolean(error.value) && !notFound.value,
-);
+const {
+  isFirstLoad: showSkeleton,
+  hasError,
+  notFound,
+} = useFetchStatus(fetched);
 
 const { t } = useI18n();
 </script>
 
 <template>
-  <DmsBlockStatus v-if="hasError" state="error" @retry="refresh()" />
-  <DmsBlockStatus
-    v-else-if="notFound"
-    state="not-found"
-    :not-found="notFound"
-  />
+  <DmsBlockStatus v-if="notFound" state="not-found" :not-found="notFound" />
+  <DmsBlockStatus v-else-if="hasError" state="error" @retry="refresh()" />
   <div
     v-else-if="showSkeleton"
     class="border-default border-thin grid gap-2 rounded-lg px-3.5 py-3"
