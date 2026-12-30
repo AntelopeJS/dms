@@ -76,10 +76,7 @@ const SIDEBAR_UI = {
   body: "*:shrink-0",
 };
 /** A mockup's sidebar takes its frame's height and never holds it up, so the frame shrinks with its page and a longer menu is cut at its bottom. */
-const MOCKUP_SIDEBAR_UI = {
-  ...SIDEBAR_UI,
-  root: "min-h-0 contain-size overflow-hidden",
-};
+const MOCKUP_SIDEBAR_UI = { ...SIDEBAR_UI, root: "min-h-0 contain-size" };
 
 const { t } = useI18n();
 const appConfig = useDmsAppConfig();
