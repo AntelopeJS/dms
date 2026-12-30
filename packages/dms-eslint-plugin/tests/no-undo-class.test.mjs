@@ -152,6 +152,17 @@ const size = computed(() => {
       [button("h-auto", "ghost"), button("w-auto", "ghost")],
     ),
     failsWith(
+      "a bound class that repeats the same undo class reports it once at the binding anchor",
+      "const cls = 'h-auto h-auto';",
+      '<UButton variant="ghost" :class="[cls, cls]" />',
+      [button("h-auto", "ghost")],
+    ),
+    fails(
+      "a static class that repeats the same undo class reports each occurrence at its own offset",
+      '<UButton variant="ghost" class="h-auto h-auto" />',
+      [button("h-auto", "ghost"), button("h-auto", "ghost")],
+    ),
+    failsWith(
       "an object held in a constant reports its keys",
       "const classes = { 'w-auto': true };",
       '<UButton variant="ghost" :class="classes" />',

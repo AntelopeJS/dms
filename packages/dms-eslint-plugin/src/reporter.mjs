@@ -7,6 +7,7 @@ import { isAvatar, isCodeContent } from "./exemptions.mjs";
  * @typedef {import("eslint").Rule.RuleFixer} RuleFixer
  * @typedef {import("./template-types.mjs").Spanned} Spanned
  * @typedef {{ found: Debt, start: number | undefined, length: number }} Finding
+ * @typedef {(node: Spanned, start: number | undefined, length: number, message: string) => void} Report
  */
 
 /**
@@ -37,6 +38,30 @@ function isExempt(rule, email, filename, node) {
 function writing(start, length, text) {
   if (start === undefined || text === undefined) return undefined;
   return (fixer) => fixer.replaceTextRange([start, start + length], text);
+}
+
+/**
+ * @param {RuleContext} context
+ * @returns {Report} The reporter of a debt rule without fixes, which says each place once.
+ */
+export function createReport(context) {
+  const { sourceCode } = context;
+  /** @type {Set<string>} */
+  const reported = new Set();
+  return (node, start, length, message) => {
+    const loc =
+      start === undefined
+        ? node.loc
+        : {
+            start: sourceCode.getLocFromIndex(start),
+            end: sourceCode.getLocFromIndex(start + length),
+          };
+    if (!loc) return;
+    const key = `${loc.start.line}:${loc.start.column}:${message}`;
+    if (reported.has(key)) return;
+    reported.add(key);
+    context.report({ loc, messageId: "debt", data: { message } });
+  };
 }
 
 /**

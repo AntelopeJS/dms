@@ -1,6 +1,6 @@
 import type { ColorComponent, ColorSpace, ColorValue } from "./color";
 
-type Vector = readonly [number, number, number];
+export type Vector = readonly [number, number, number];
 type Matrix = readonly [Vector, Vector, Vector];
 
 export interface Oklch {
@@ -22,11 +22,19 @@ function signed(value: number, transfer: (magnitude: number) => number) {
   return Math.sign(value) * transfer(Math.abs(value));
 }
 
-function srgbToLinear(value: number): number {
+export function srgbToLinear(value: number): number {
   return signed(value, (magnitude) =>
     magnitude <= 0.04045
       ? magnitude / 12.92
       : ((magnitude + 0.055) / 1.055) ** 2.4,
+  );
+}
+
+export function linearToSrgb(value: number): number {
+  return signed(value, (magnitude) =>
+    magnitude > 0.0031308
+      ? 1.055 * magnitude ** (1 / 2.4) - 0.055
+      : 12.92 * magnitude,
   );
 }
 
@@ -124,7 +132,7 @@ function labToXyzD65([lightness, a, b]: Vector): Vector {
   ]);
 }
 
-function polar([lightness, chroma, hue]: Vector): Vector {
+export function polar([lightness, chroma, hue]: Vector): Vector {
   const radians = (hue * Math.PI) / 180;
   return [lightness, chroma * Math.cos(radians), chroma * Math.sin(radians)];
 }
@@ -134,7 +142,7 @@ function oklabToXyz(lab: Vector): Vector {
   return multiply(LMS_TO_XYZ, [l ** 3, m ** 3, s ** 3]);
 }
 
-function hslToSrgb([hue, saturation, lightness]: Vector): Vector {
+export function hslToSrgb([hue, saturation, lightness]: Vector): Vector {
   const s = saturation / 100;
   const l = lightness / 100;
   const channel = (n: number) => {
@@ -144,7 +152,7 @@ function hslToSrgb([hue, saturation, lightness]: Vector): Vector {
   return [channel(0), channel(8), channel(4)];
 }
 
-function hwbToSrgb([hue, whiteness, blackness]: Vector): Vector {
+export function hwbToSrgb([hue, whiteness, blackness]: Vector): Vector {
   const w = whiteness / 100;
   const b = blackness / 100;
   if (w + b >= 1) return [w / (w + b), w / (w + b), w / (w + b)];
@@ -153,11 +161,16 @@ function hwbToSrgb([hue, whiteness, blackness]: Vector): Vector {
   return [r * scale + w, g * scale + w, blue * scale + w];
 }
 
-function each(vector: Vector, transfer: (value: number) => number): Vector {
+export function each(
+  vector: Vector,
+  transfer: (value: number) => number,
+): Vector {
   return [transfer(vector[0]), transfer(vector[1]), transfer(vector[2])];
 }
 
-const TO_XYZ: Readonly<Record<ColorSpace, (components: Vector) => Vector>> = {
+export const TO_XYZ: Readonly<
+  Record<ColorSpace, (components: Vector) => Vector>
+> = {
   srgb: (rgb) => multiply(SRGB_TO_XYZ, each(rgb, srgbToLinear)),
   "srgb-linear": (rgb) => multiply(SRGB_TO_XYZ, rgb),
   hsl: (hsl) => multiply(SRGB_TO_XYZ, each(hslToSrgb(hsl), srgbToLinear)),
@@ -184,16 +197,29 @@ export function numeric(component: ColorComponent): number {
 
 const ACHROMATIC = 1e-6;
 
+function xyzToOklab(xyz: Vector): Vector {
+  const [l, m, s] = multiply(XYZ_TO_LMS, xyz);
+  return multiply(LMS_TO_OKLAB, [Math.cbrt(l), Math.cbrt(m), Math.cbrt(s)]);
+}
+
+export function xyzToLinearSrgb(xyz: Vector): Vector {
+  return multiply(XYZ_TO_SRGB, xyz);
+}
+
+export function linearSrgbToOklab(linear: Vector): Vector {
+  return xyzToOklab(multiply(SRGB_TO_XYZ, linear));
+}
+
+export function oklabToLinearSrgb(lab: Vector): Vector {
+  return multiply(XYZ_TO_SRGB, oklabToXyz(lab));
+}
+
 export function toOklch({ colorSpace, components }: ColorValue): Oklch {
   const [first, second, third] = components.map(numeric);
   if (colorSpace === "oklch") return { l: first, c: second, h: third };
-  const xyz = TO_XYZ[colorSpace]([first, second, third]);
-  const [l, m, s] = multiply(XYZ_TO_LMS, xyz);
-  const [lightness, a, b] = multiply(LMS_TO_OKLAB, [
-    Math.cbrt(l),
-    Math.cbrt(m),
-    Math.cbrt(s),
-  ]);
+  const [lightness, a, b] = xyzToOklab(
+    TO_XYZ[colorSpace]([first, second, third]),
+  );
   const chroma = Math.hypot(a, b);
   const hue =
     chroma < ACHROMATIC ? 0 : ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360;
@@ -201,7 +227,7 @@ export function toOklch({ colorSpace, components }: ColorValue): Oklch {
 }
 
 function linearSrgb({ l, c, h }: Oklch): Vector {
-  return multiply(XYZ_TO_SRGB, oklabToXyz(polar([l, c, h])));
+  return oklabToLinearSrgb(polar([l, c, h]));
 }
 
 const GAMUT_TOLERANCE = 1e-6;

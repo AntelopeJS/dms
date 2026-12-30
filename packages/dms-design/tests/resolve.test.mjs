@@ -194,6 +194,80 @@ await test("an alias inside a composite must name a token of the part's type; a 
   );
 });
 
+await test("every composite part type resolves aliases and refuses targets of another type: color, dimension, duration, cubicBezier, number and strokeStyle", () => {
+  const base = {
+    ...COMPOSITES,
+    ease: { $type: "cubicBezier", $value: [0.4, 0, 0.2, 1] },
+    style: { $type: "strokeStyle", $value: "dotted" },
+    half: { $type: "number", $value: 0.5 },
+    fullTransition: {
+      $type: "transition",
+      $value: { duration: "{fast}", delay: "{fast}", timingFunction: "{ease}" },
+    },
+    styledBorder: {
+      $type: "border",
+      $value: { color: "{ink}", width: "{one}", style: "{style}" },
+    },
+    aliasedGradient: {
+      $type: "gradient",
+      $value: [
+        { color: "{ink}", position: 0 },
+        { color: srgb("#ffffff"), position: "{half}" },
+      ],
+    },
+  };
+  const resolved = resolveDesign([tokensDesign({ base })], LIGHT);
+  assert.equal(
+    resolved.get("fullTransition")?.css,
+    "150ms cubic-bezier(0.4, 0, 0.2, 1) 150ms",
+  );
+  assert.equal(resolved.get("styledBorder")?.css, "1px dotted #0b1114");
+  assert.equal(resolved.get("aliasedGradient")?.css, "#0b1114 0%, #ffffff 50%");
+  const wrong = issuesOf(() =>
+    resolveDesign(
+      [
+        tokensDesign({
+          base: {
+            ...base,
+            badDuration: {
+              $type: "transition",
+              $value: {
+                duration: "{one}",
+                delay: "{ink}",
+                timingFunction: "{fast}",
+              },
+            },
+            badBorder: {
+              $type: "border",
+              $value: { color: "{ink}", width: "{fast}", style: "{one}" },
+            },
+            badGradient: {
+              $type: "gradient",
+              $value: [
+                { color: "{one}", position: 0 },
+                { color: srgb("#ffffff"), position: "{ink}" },
+              ],
+            },
+          },
+        }),
+      ],
+      LIGHT,
+    ),
+  );
+  assert.deepEqual(
+    sorted(wrong.map(({ path, message }) => `${path}: ${message}`)),
+    [
+      "badBorder: {fast} is a duration token where a dimension is expected",
+      "badBorder: {one} is a dimension token where a strokeStyle is expected",
+      "badDuration: {fast} is a duration token where a cubicBezier is expected",
+      "badDuration: {ink} is a color token where a duration is expected",
+      "badDuration: {one} is a dimension token where a duration is expected",
+      "badGradient: {ink} is a color token where a number is expected",
+      "badGradient: {one} is a dimension token where a color is expected",
+    ],
+  );
+});
+
 await test("a path that is a token in one source and a group in another is an error; a resolver that keeps both fails it", () => {
   const issues = issuesOf(() =>
     resolveDesign(

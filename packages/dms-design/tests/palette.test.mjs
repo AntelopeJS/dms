@@ -222,3 +222,12 @@ await test("a colour reads back as #rrggbb whatever its space; a hex of another 
   assert.equal(hexColor(color("#E11D48")), "#e11d48");
   assert.match(hexColor(color("oklch(0.62 0.21 259.8)")), /^#[\da-f]{6}$/u);
 });
+
+await test("nearest step breaks exact ties toward the lighter step and falls back to step 50 on a NaN lightness", () => {
+  assert.equal(generatePalette(color("oklch(0.65 0.1 200)")).anchor, "400");
+  assert.equal(
+    generatePalette({ colorSpace: "oklch", components: [Number.NaN, 0, 0] })
+      .anchor,
+    "50",
+  );
+});

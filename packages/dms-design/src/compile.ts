@@ -16,7 +16,6 @@ import {
   type AxisCondition,
   DEFAULT_INPUT,
   type DesignInput,
-  ROLES,
   type Role,
 } from "./axes";
 import { variableName } from "./css-values";
@@ -256,14 +255,10 @@ function variablesDeclaredIn(
 function uiColors(
   sources: readonly DesignSource[],
 ): Partial<Record<Role, string>> {
-  const colors: Partial<Record<Role, string>> = {};
-  for (const role of ROLES) {
-    for (const source of sources) {
-      const palette = source.envelope.roles?.[role];
-      if (palette !== undefined) colors[role] = palette;
-    }
-  }
-  return colors;
+  return sources.reduce<Partial<Record<Role, string>>>(
+    (colors, source) => ({ ...colors, ...source.envelope.roles }),
+    {},
+  );
 }
 
 const TAILWIND_NAMESPACES = [

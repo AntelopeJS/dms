@@ -43,15 +43,10 @@ function rounded(value: number, digits: number): number {
 }
 
 function nearestStep(lightness: number): number {
-  let nearest = 0;
-  for (const [index, target] of STEP_LIGHTNESS.entries()) {
-    if (
-      Math.abs(target - lightness) <
-      Math.abs(STEP_LIGHTNESS[nearest] - lightness)
-    )
-      nearest = index;
-  }
-  return nearest;
+  const distances = STEP_LIGHTNESS.map((target) =>
+    Math.abs(target - lightness),
+  );
+  return Math.max(0, distances.indexOf(Math.min(...distances)));
 }
 
 function curveLightness(seed: number, anchor: number, index: number): number {

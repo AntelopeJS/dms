@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { importTailwind } from "../dist/index.js";
 import { cssAt, placedFrom } from "./helpers/designs.mjs";
 
 await test("the last declaration of a variable wins, a reference or a value; an import that links the references after the values gives #111111 for both and fails it", () => {
@@ -100,4 +101,48 @@ await test("a value of :root wins over the one of @theme wherever each stands, a
       "1px",
       css,
     );
+});
+
+await test("under the shadcn vocabulary, variables outside the table stay unmapped without suffix matching or guessing, and their @theme inline bindings stay leftovers", () => {
+  const proposal = importTailwind(`
+    @theme inline {
+      --color-chart-1: var(--chart-1);
+      --color-sidebar-border: var(--sidebar-border);
+      --color-sidebar-primary: var(--sidebar-primary);
+    }
+    :root {
+      --primary: oklch(0.205 0 0);
+      --primary-foreground: oklch(0.985 0 0);
+      --muted-foreground: oklch(0.556 0 0);
+      --popover: oklch(1 0 0);
+      --destructive: oklch(0.577 0.245 27.325);
+      --chart-1: oklch(0.87 0 0);
+      --sidebar-border: oklch(0.922 0 0);
+      --sidebar-primary: oklch(0.205 0 0);
+      --sidebar-foreground: oklch(0.145 0 0);
+      --sidebar-accent: oklch(0.97 0 0);
+    }
+  `);
+  assert.equal(proposal.vocabulary, "shadcn");
+  assert.deepEqual(Object.keys(proposal.roles).sort(), ["error", "primary"]);
+  for (const id of [
+    "--chart-1",
+    "--sidebar-border",
+    "--sidebar-primary",
+    "--sidebar-foreground",
+    "--sidebar-accent",
+  ]) {
+    const row = proposal.rows.find((entry) => entry.id === id);
+    assert.ok(row !== undefined, id);
+    assert.equal(row.target, undefined, id);
+    assert.equal(row.confidence, 0, id);
+  }
+  assert.deepEqual(
+    proposal.leftovers.map(({ source, kind }) => [source, kind]),
+    [
+      ["--color-chart-1", "binding"],
+      ["--color-sidebar-border", "binding"],
+      ["--color-sidebar-primary", "binding"],
+    ],
+  );
 });

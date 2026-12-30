@@ -1,6 +1,6 @@
 /**
- * @typedef {{ property: string, value: string, start: number, block: number }} Declaration
- * One CSS property and value pair, with the offset of the value in the file and the number of its rule block: 0 outside any rule, as in a style attribute.
+ * @typedef {{ property: string, value: string, start: number, block: number, prelude: string }} Declaration
+ * One CSS property and value pair, with the offset of the value in the file, the number of its rule block (0 outside any rule, as in a style attribute) and its enclosing rule's prelude.
  * @typedef {{ text: string, start: number, block: number }} ApplyToken
  * One class of an `@apply` line, with its offset in the file and the number of its rule block.
  */
@@ -141,6 +141,7 @@ export function parseStyleText(text, base, { scss = false } = {}) {
         start:
           offset + colon + 1 + (written.length - written.trimStart().length),
         block,
+        prelude: rules.at(-1)?.prelude ?? "",
       });
   };
 

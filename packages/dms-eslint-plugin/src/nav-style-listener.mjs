@@ -12,6 +12,7 @@ import {
   sidebarBackgroundMessage,
 } from "./nav-style.mjs";
 import { blankComments } from "./declarations.mjs";
+import { createReport } from "./reporter.mjs";
 import { styleBlocksOf } from "./style-blocks.mjs";
 import { elementStyleWrites, keyName } from "./style-expressions.mjs";
 import { classTokens } from "./undo-listener.mjs";
@@ -21,12 +22,12 @@ import { writtenText } from "./written-text.mjs";
  * @typedef {import("eslint").Rule.RuleContext} RuleContext
  * @typedef {import("eslint").Rule.RuleListener} RuleListener
  * @typedef {import("./nav-place.mjs").Place} Place
+ * @typedef {import("./reporter.mjs").Report} Report
  * @typedef {import("./template-types.mjs").Spanned} Spanned
  * @typedef {import("./template-types.mjs").TemplateAttribute} TemplateAttribute
  * @typedef {import("./template-types.mjs").TemplateDirective} TemplateDirective
  * @typedef {import("./template-types.mjs").TemplateElement} TemplateElement
  * @typedef {import("./template-types.mjs").TemplateServices} TemplateServices
- * @typedef {(node: Spanned, start: number | undefined, length: number, message: string) => void} Report
  */
 
 const TOKEN = /\S+/g;
@@ -36,66 +37,17 @@ const SCOPE_STYLESHEET =
   /(?:^|[\\/])layers[\\/]dms-layout[\\/]app[\\/]assets[\\/]css[\\/]main\.css$/;
 
 /**
- * @param {string} text A stylesheet's text.
- * @param {number} offset
- * @returns {string} The selector of the rule that holds `offset`.
- */
-function enclosingSelector(text, offset) {
-  const before = text.slice(0, offset).replace(/\/\*[\s\S]*?\*\//g, "");
-  let depth = 0;
-  for (let index = before.length - 1; index >= 0; index--) {
-    if (before[index] === "}") depth++;
-    else if (before[index] === "{" && depth-- === 0) {
-      const head = before.slice(0, index);
-      const cut = Math.max(
-        head.lastIndexOf("{"),
-        head.lastIndexOf("}"),
-        head.lastIndexOf(";"),
-      );
-      return head.slice(cut + 1).trim();
-    }
-  }
-  return "";
-}
-
-/**
- * @param {RuleContext} context
- * @returns {Report} The reporter of the rule, which says each place once.
- */
-function createReport(context) {
-  const { sourceCode } = context;
-  /** @type {Set<string>} */
-  const reported = new Set();
-  return (node, start, length, message) => {
-    const loc =
-      start === undefined
-        ? node.loc
-        : {
-            start: sourceCode.getLocFromIndex(start),
-            end: sourceCode.getLocFromIndex(start + length),
-          };
-    if (!loc) return;
-    const key = `${loc.start.line}:${loc.start.column}:${message}`;
-    if (reported.has(key)) return;
-    reported.add(key);
-    context.report({ loc, messageId: "debt", data: { message } });
-  };
-}
-
-/**
  * @param {RuleContext} context
  * @returns {RuleListener} The visitor that reports each protected variable a stylesheet declares outside the rule of the `dms-sidebar` scope.
  */
 function stylesheetListener(context) {
   const report = createReport(context);
-  const { text } = context.sourceCode;
   const ownsScope = SCOPE_STYLESHEET.test(context.filename);
   return {
     Declaration(/** @type {unknown} */ node) {
       if (!isDeclarationNode(node) || !isProtectedVariable(node.property))
         return;
-      if (ownsScope && SCOPE_SELECTOR.test(enclosingSelector(text, node.start)))
-        return;
+      if (ownsScope && SCOPE_SELECTOR.test(node.prelude)) return;
       report(node, undefined, 0, declaredVariableMessage(node.property));
     },
   };

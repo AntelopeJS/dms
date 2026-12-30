@@ -1,5 +1,5 @@
 import dms from "../src/index.mjs";
-import { typescript, vue } from "./helpers.mjs";
+import { css, typescript, vue } from "./helpers.mjs";
 import {
   active,
   background,
@@ -103,6 +103,43 @@ vue.run("a comment of a style block declares nothing", rule, {
           endColumn: 39,
         },
       ],
+    },
+  ],
+});
+
+const LAYOUT_MAIN =
+  "packages/dms/frontend-vue/layers/dms-layout/app/assets/css/main.css";
+
+css.run("enclosing selector of the layout stylesheet", rule, {
+  valid: [
+    {
+      name: "a comma selector list that names .dms-sidebar passes",
+      filename: LAYOUT_MAIN,
+      code: ".other, .dms-sidebar { --dms-sidebar-bg: red; }\n",
+    },
+    {
+      name: "a .dms-sidebar rule with comments around its selector passes",
+      filename: LAYOUT_MAIN,
+      code: "/* scope */ .dms-sidebar /* own */ { --dms-sidebar-bg: red; }\n",
+    },
+    {
+      name: "a declaration in .dms-sidebar after a nested rule passes",
+      filename: LAYOUT_MAIN,
+      code: ".dms-sidebar {\n  .inner { color: red; }\n  --dms-sidebar-bg: red;\n}\n",
+    },
+  ],
+  invalid: [
+    {
+      name: "a declaration inside a nested rule under .dms-sidebar fails",
+      filename: LAYOUT_MAIN,
+      code: ".dms-sidebar {\n  .inner { --dms-sidebar-bg: red; }\n}\n",
+      errors: [{ message: declared("--dms-sidebar-bg") }],
+    },
+    {
+      name: "a top-level declaration outside any rule fails",
+      filename: LAYOUT_MAIN,
+      code: "--dms-sidebar-bg: red;\n",
+      errors: [{ message: declared("--dms-sidebar-bg") }],
     },
   ],
 });

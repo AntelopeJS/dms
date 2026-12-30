@@ -154,6 +154,30 @@ await test("a gradient is interpolated in the space it names and in premultiplie
     middle("linear-gradient(in oklab, #ff0000, #00ff00)"),
     "#d0a800",
   );
+  assert.equal(
+    middle("linear-gradient(in srgb-linear, #1d4ed8, #facc15)"),
+    "#b99e9f",
+  );
+  assert.equal(
+    middle("linear-gradient(in oklab, #1d4ed8, #facc15)"),
+    "#8999a5",
+  );
+  assert.equal(
+    middle("linear-gradient(in oklch, #1d4ed8, #facc15)"),
+    "#00ba97",
+  );
+  assert.equal(
+    middle("linear-gradient(in oklab, #111827, #f9fafb)"),
+    "#7a808a",
+  );
+  assert.equal(
+    middle("linear-gradient(in oklab, rgba(225, 29, 72, 0.5), #0f172a)"),
+    "#7d5c69",
+  );
+  assert.equal(
+    middle("linear-gradient(in oklch, #808080, #2563eb)"),
+    "#5677b8",
+  );
   for (const space of ["lab", "display-p3", "hsl", "xyz"]) {
     assert.equal(
       fillSurfaces(

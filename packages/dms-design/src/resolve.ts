@@ -23,6 +23,7 @@ import {
   STROKE_STYLES,
   type StrokeStyle,
   type TokenType,
+  type TokenValues,
   type TypedValue,
 } from "./token-values";
 
@@ -53,8 +54,17 @@ type RawPart =
   | CubicBezierValue
   | RawShadowLayer;
 
+type PartType = "color" | "dimension" | "duration" | "cubicBezier" | "number";
+
 function isReference(value: string | number | RawPart): value is string {
   return typeof value === "string";
+}
+
+function isTyped<T extends TokenType>(
+  value: TypedValue | undefined,
+  type: T,
+): value is TypedValue & { readonly type: T; readonly value: TokenValues[T] } {
+  return value?.type === type;
 }
 
 class AliasResolver {
@@ -135,49 +145,14 @@ class AliasResolver {
     return target;
   }
 
-  private color(
+  private part<T extends PartType>(
     source: SourceToken,
-    raw: string | ColorValue,
-  ): ColorValue | undefined {
+    raw: string | TokenValues[T],
+    expected: T,
+  ): TokenValues[T] | undefined {
     if (!isReference(raw)) return raw;
-    const target = this.target(source, raw.slice(1, -1), "color");
-    return target?.type === "color" ? target.value : undefined;
-  }
-
-  private dimension(
-    source: SourceToken,
-    raw: string | DimensionValue,
-  ): DimensionValue | undefined {
-    if (!isReference(raw)) return raw;
-    const target = this.target(source, raw.slice(1, -1), "dimension");
-    return target?.type === "dimension" ? target.value : undefined;
-  }
-
-  private duration(
-    source: SourceToken,
-    raw: string | DurationValue,
-  ): DurationValue | undefined {
-    if (!isReference(raw)) return raw;
-    const target = this.target(source, raw.slice(1, -1), "duration");
-    return target?.type === "duration" ? target.value : undefined;
-  }
-
-  private cubicBezier(
-    source: SourceToken,
-    raw: string | CubicBezierValue,
-  ): CubicBezierValue | undefined {
-    if (!isReference(raw)) return raw;
-    const target = this.target(source, raw.slice(1, -1), "cubicBezier");
-    return target?.type === "cubicBezier" ? target.value : undefined;
-  }
-
-  private position(
-    source: SourceToken,
-    raw: string | number,
-  ): number | undefined {
-    if (!isReference(raw)) return raw;
-    const target = this.target(source, raw.slice(1, -1), "number");
-    return target?.type === "number" ? target.value : undefined;
+    const target = this.target(source, raw.slice(1, -1), expected);
+    return isTyped(target, expected) ? target.value : undefined;
   }
 
   private strokeStyle(
@@ -193,11 +168,11 @@ class AliasResolver {
     source: SourceToken,
     raw: RawShadowLayer,
   ): ShadowLayer | undefined {
-    const color = this.color(source, raw.color);
-    const offsetX = this.dimension(source, raw.offsetX);
-    const offsetY = this.dimension(source, raw.offsetY);
-    const blur = this.dimension(source, raw.blur);
-    const spread = this.dimension(source, raw.spread);
+    const color = this.part(source, raw.color, "color");
+    const offsetX = this.part(source, raw.offsetX, "dimension");
+    const offsetY = this.part(source, raw.offsetY, "dimension");
+    const blur = this.part(source, raw.blur, "dimension");
+    const spread = this.part(source, raw.spread, "dimension");
     if (color === undefined || offsetX === undefined || offsetY === undefined)
       return undefined;
     if (blur === undefined || spread === undefined) return undefined;
@@ -238,8 +213,8 @@ class AliasResolver {
     source: SourceToken,
     raw: RawValues["border"],
   ): TypedValue | undefined {
-    const color = this.color(source, raw.color);
-    const width = this.dimension(source, raw.width);
+    const color = this.part(source, raw.color, "color");
+    const width = this.part(source, raw.width, "dimension");
     const style = this.strokeStyle(source, raw.style);
     if (color === undefined || width === undefined || style === undefined)
       return undefined;
@@ -254,8 +229,8 @@ class AliasResolver {
     source: SourceToken,
     raw: RawGradientStop,
   ): GradientStop | undefined {
-    const color = this.color(source, raw.color);
-    const position = this.position(source, raw.position);
+    const color = this.part(source, raw.color, "color");
+    const position = this.part(source, raw.position, "number");
     if (color === undefined || position === undefined) return undefined;
     return { color, position };
   }
@@ -292,9 +267,9 @@ class AliasResolver {
     source: SourceToken,
     raw: RawValues["transition"],
   ): TypedValue | undefined {
-    const duration = this.duration(source, raw.duration);
-    const delay = this.duration(source, raw.delay);
-    const timingFunction = this.cubicBezier(source, raw.timingFunction);
+    const duration = this.part(source, raw.duration, "duration");
+    const delay = this.part(source, raw.delay, "duration");
+    const timingFunction = this.part(source, raw.timingFunction, "cubicBezier");
     if (
       duration === undefined ||
       delay === undefined ||
