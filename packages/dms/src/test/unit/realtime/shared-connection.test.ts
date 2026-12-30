@@ -60,8 +60,6 @@ interface SessionGreeting {
 
 const BROADCAST_SETTLE_MS = 400;
 
-const createFakeStream = (): RecordedSseStream => recordedSseStream();
-
 const parseFrames = (stream: RecordedSseStream): Frame[] =>
   stream.frames
     .filter((frame) => frame.startsWith("event: "))
@@ -83,7 +81,7 @@ const openSession = (
 ): Promise<SessionGreeting> =>
   controller.openSession.call(
     undefined,
-    createFakeStream().ctx,
+    recordedSseStream().ctx,
     connectionId,
     user,
   );
@@ -100,7 +98,7 @@ const sessionFramesOf = (
 
 function registerSessionLifecycleCases(): void {
   it("hosts a session per tab, each one's frames enveloped with its id", async () => {
-    const stream = createFakeStream();
+    const stream = recordedSseStream();
     const connectionId = await openConnection(stream);
     const first = await openSession(connectionId);
     const second = await openSession(connectionId);
@@ -128,7 +126,7 @@ function registerSessionLifecycleCases(): void {
   });
 
   it("ends one tab's session and leaves the other and the stream open", async () => {
-    const stream = createFakeStream();
+    const stream = recordedSseStream();
     const connectionId = await openConnection(stream);
     const first = await openSession(connectionId);
     const second = await openSession(connectionId);
@@ -147,7 +145,7 @@ function registerSessionLifecycleCases(): void {
   });
 
   it("closes one session alone, telling its tab on the shared stream", async () => {
-    const stream = createFakeStream();
+    const stream = recordedSseStream();
     const connectionId = await openConnection(stream);
     const first = await openSession(connectionId);
     const second = await openSession(connectionId);
@@ -169,7 +167,7 @@ function registerSessionLifecycleCases(): void {
   });
 
   it("refuses to end a session for another user", async () => {
-    const connectionId = await openConnection(createFakeStream());
+    const connectionId = await openConnection(recordedSseStream());
     const greeting = await openSession(connectionId);
 
     const ack = await controller.closeSession.call(
@@ -184,8 +182,8 @@ function registerSessionLifecycleCases(): void {
   });
 
   it("refuses to end a session through another connection", async () => {
-    const connectionId = await openConnection(createFakeStream());
-    const otherConnectionId = await openConnection(createFakeStream());
+    const connectionId = await openConnection(recordedSseStream());
+    const otherConnectionId = await openConnection(recordedSseStream());
     const greeting = await openSession(connectionId);
 
     const ack = await controller.closeSession.call(
@@ -202,7 +200,7 @@ function registerSessionLifecycleCases(): void {
 
 function registerConnectionCases(): void {
   it("ends every session on it when the browser drops the stream", async () => {
-    const stream = createFakeStream();
+    const stream = recordedSseStream();
     const connectionId = await openConnection(stream);
     const sessions = [
       await openSession(connectionId),
@@ -224,7 +222,7 @@ function registerConnectionCases(): void {
   });
 
   it("refuses another user a session on the connection", async () => {
-    const connectionId = await openConnection(createFakeStream());
+    const connectionId = await openConnection(recordedSseStream());
     let status: number | undefined;
     try {
       await openSession(connectionId, OTHER_USER);
@@ -237,7 +235,7 @@ function registerConnectionCases(): void {
 
   it("carries the dev reload signal once per connection, as its sessions say", async () => {
     initDevReload(true);
-    const stream = createFakeStream();
+    const stream = recordedSseStream();
     const connectionId = await openConnection(stream);
     const greetings = [
       await openSession(connectionId),

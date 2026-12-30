@@ -40,10 +40,6 @@ async function openSessionFingerprints(userId: string): Promise<string[]> {
  * signed in from it — or from its country — before, warns its owner. Awaited before the new session
  * is written, so that session never counts as proof the device was known;
  * never throws, so a sign-in cannot fail on it.
- *
- * @param user The account signing in
- * @param userAgent Requesting user agent
- * @param origin Requesting address and country
  */
 export async function recordSignIn(
   user: User,

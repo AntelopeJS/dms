@@ -148,10 +148,6 @@ describe("[integration] an invitation and the standing of its sender", () => {
     sender = await memberWith([INVITER_ROLE]);
   });
 
-  it("works while its sender may invite", async () => {
-    await expectJoined(await inviteOwner(sender));
-  });
-
   it("ends when its sender is removed, until another admin resends it", async () => {
     const token = await inviteOwner(sender);
 

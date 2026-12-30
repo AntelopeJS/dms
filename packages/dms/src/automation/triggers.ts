@@ -12,8 +12,6 @@ import {
 import { fieldHint, nodeText, titledProperties } from "./i18n";
 import { isFunction } from "@antelopejs/interface-dms/utils/internal/type-check";
 
-const TENANT_ID_PROPERTY: JsonSchema = { type: "string" };
-const AT_PROPERTY: JsonSchema = { type: "string" };
 const STRING: JsonSchema = { type: "string" };
 const BOOLEAN: JsonSchema = { type: "boolean" };
 const STRINGS: JsonSchema = { type: "array", items: { type: "string" } };
@@ -110,13 +108,13 @@ function createEventTrigger<E extends AutomationEventName>(
   const configProperties: Record<string, JsonSchema> = {};
   Object.assign(configProperties, spec.configProperties);
   const outputProperties: Record<string, JsonSchema> = {};
-  if (spec.tenantScoped ?? true) outputProperties.tenantId = TENANT_ID_PROPERTY;
+  if (spec.tenantScoped ?? true) outputProperties.tenantId = STRING;
   Object.assign(outputProperties, spec.outputProperties);
   if (spec.automationWrites) {
     Object.assign(configProperties, automationWritesConfigProperty());
     Object.assign(outputProperties, AUTOMATION_ORIGIN_OUTPUTS);
   }
-  outputProperties.at = AT_PROPERTY;
+  outputProperties.at = STRING;
   return {
     id: spec.event,
     name: nodeText(`triggers.${spec.texts}`, "name"),

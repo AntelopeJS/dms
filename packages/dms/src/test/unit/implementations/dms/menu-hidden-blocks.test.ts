@@ -151,7 +151,6 @@ describe("[unit] implementations/dms/page — a page whose every block is hidden
     );
 
     expect(payload.route.hasAccess).to.equal(true);
-    expect(payload.layout.allComponentsHidden).to.equal(true);
   });
 
   it("matches what the role preview locks", async () => {

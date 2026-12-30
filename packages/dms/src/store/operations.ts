@@ -28,7 +28,7 @@ import {
 import { ownValue } from "../utils/own-value";
 import { INTERFACE_PACKAGE, latestRelease } from "./registry";
 import {
-  describeRuntimeModule,
+  describeModule,
   findWorkingCopy,
   isLive,
   listRuntimeModules,
@@ -182,17 +182,12 @@ async function installDependencies(
   context: OperationContext,
   release: PackageRelease,
 ): Promise<void> {
-  const label = `${context.catalogEntry.package}@${release.version}`;
-  const picked = await pickDependencies(context, release, label);
+  const picked = await pickDependencies(context, release);
   if (picked.size === 0) return;
   setStep("dependencies");
   for (const [interfacePackage, choice] of picked) {
     await installDependency(context, interfacePackage, choice);
   }
-}
-
-function declarationFor(context: OperationContext, range: string) {
-  return packageDeclaration(context.catalogEntry.package, range);
 }
 
 /**
@@ -204,21 +199,17 @@ async function runInstall(context: OperationContext): Promise<void> {
   await installDependencies(context, release);
   const range = caretRange(release);
   await load(context, range);
-  await save(context, declarationFor(context, range));
+  await save(context, packageDeclaration(context.catalogEntry.package, range));
 }
 
 async function runUpdate(context: OperationContext): Promise<void> {
   const declaration = requireDeclaration(context);
   const release = await resolveTargetRelease(context);
-  await pickDependencies(
-    context,
-    release,
-    `${context.catalogEntry.package}@${release.version}`,
-  );
+  await pickDependencies(context, release);
   const range = caretRange(release);
   await unload(context);
   if (!declaration.disabled) await load(context, range);
-  await save(context, declarationFor(context, range));
+  await save(context, packageDeclaration(context.catalogEntry.package, range));
 }
 
 async function runEnable(context: OperationContext): Promise<void> {
@@ -241,7 +232,7 @@ async function runUninstall(context: OperationContext): Promise<void> {
 /** Brings the runtime in line with antelope.config.ts for one module. */
 async function runApply(context: OperationContext): Promise<void> {
   const declaration = requireDeclaration(context);
-  const live = isLive(await describeRuntimeModule(context.key));
+  const live = isLive(await describeModule(context.key));
   if (!declaration.disabled && !live) {
     await load(context, declaration.range);
   }
@@ -295,7 +286,7 @@ async function rollback(context: OperationContext): Promise<void> {
 async function rollbackModule(context: OperationContext): Promise<void> {
   if (context.loadStarted) await takeDown(context);
   if (!context.previous) return;
-  if (isLive(await describeRuntimeModule(context.key))) return;
+  if (isLive(await describeModule(context.key))) return;
   await LoadModule(context.key, context.previous, true);
   removedLayers.delete(context.id);
 }

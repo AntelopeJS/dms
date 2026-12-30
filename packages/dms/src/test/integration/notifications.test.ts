@@ -238,12 +238,11 @@ describe("Notification idempotency (MongoDB adapter), dismissals and reused keys
     assert.equal(await model.get(row._id), undefined);
     assert.deepEqual(await model.getAll(), []);
     assert.deepEqual(await model.getBy("userId", USER), []);
-    assert.deepEqual(await model.getByUserId(USER, 1, 0), []);
+    assert.deepEqual(await model.getByUserId(USER, 1), []);
     assert.deepEqual(
       await model.getFeedPage(USER, { readState: "unread" }, 1, 0),
       [],
     );
-    assert.deepEqual(await model.getBySubject("test", "budget"), []);
     assert.equal(await model.countUnread(USER), 0);
     const receipt = await model.table.get(row._id).run();
     await model.markAsRead(row._id);

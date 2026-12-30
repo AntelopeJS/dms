@@ -8,6 +8,7 @@ import {
   MENU_CHANGED_EVENT_TYPE,
 } from "../../../realtime";
 import { fireAndForget } from "@antelopejs/interface-dms/utils/fire-and-forget";
+import { isObject } from "@antelopejs/interface-dms/utils/internal/type-check";
 
 export let previewStructureVersion = 0;
 
@@ -63,25 +64,6 @@ export function notifyMenuAccessChanged(
 
 export const MODULE_CONTEXT_GONE = "ERR_MODULE_CONTEXT_INVALIDATED";
 
-type ModuleContextGone = { code: typeof MODULE_CONTEXT_GONE };
-
-export function isModuleContextGone(
-  error: unknown,
-): error is ModuleContextGone {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    error.code === MODULE_CONTEXT_GONE
-  );
-}
-
-export function ignoreModuleContextGone(
-  error: unknown,
-): asserts error is ModuleContextGone {
-  if (!isModuleContextGone(error)) throw error;
-}
-
 export const MENU_NOTIFICATION_WINDOW_MS = 250;
 
 /** When each topic was last told, oldest first, kept while its window lasts. */
@@ -103,7 +85,16 @@ export function schedulePublishMenuChanged(target: string): void {
   const publish = (): void => {
     recordMenuPublish(target);
     fireAndForget(
-      publishMenuChanged(target).catch(ignoreModuleContextGone),
+      publishMenuChanged(target).catch((error: unknown) => {
+        if (
+          !isObject(error) ||
+          error === null ||
+          !("code" in error) ||
+          error.code !== MODULE_CONTEXT_GONE
+        ) {
+          throw error;
+        }
+      }),
       "menu change notification",
     );
   };

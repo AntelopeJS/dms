@@ -8,7 +8,6 @@ const TAR_BLOCK_SIZE = 512;
 const TAR_NAME_LENGTH = 100;
 const TAR_SIZE_OFFSET = 124;
 const TAR_SIZE_LENGTH = 12;
-const TAR_TYPE_OFFSET = 156;
 const TAR_PREFIX_OFFSET = 345;
 const TAR_PREFIX_LENGTH = 155;
 const OCTAL = 8;
@@ -22,7 +21,6 @@ const PACK_PARENT = path.join("node_modules", ".cache", "dms");
 interface TarHeader {
   name: string;
   size: number;
-  type: string;
 }
 
 function readString(block: Buffer, offset: number, length: number): string {
@@ -49,7 +47,6 @@ function readHeader(block: Buffer): TarHeader | undefined {
   return {
     name: prefix ? `${prefix}/${name}` : name,
     size: readSize(block),
-    type: readString(block, TAR_TYPE_OFFSET, 1),
   };
 }
 
@@ -101,15 +98,15 @@ async function packRelease(
 }
 
 /**
- * Reads files from the published archive of `packageName@version`, fetched
- * with the project's npm configuration. A file the archive lacks is left out.
+ * Reads one file from the published archive of `packageName@version`, fetched
+ * with the project's npm configuration. Undefined when the archive lacks it.
  */
-export async function readPublishedFiles(
+export async function readPublishedFile(
   packageName: string,
   version: string,
   projectPath: string,
-  filePaths: readonly string[],
-): Promise<Map<string, string>> {
+  filePath: string,
+): Promise<string | undefined> {
   const parent = path.join(projectPath, PACK_PARENT);
   await mkdir(parent, { recursive: true });
   const destination = await mkdtemp(path.join(parent, TEMP_PREFIX));
@@ -119,12 +116,7 @@ export async function readPublishedFiles(
       projectPath,
       destination,
     );
-    const files = new Map<string, string>();
-    for (const filePath of filePaths) {
-      const content = readTarFile(archive, filePath);
-      if (content) files.set(filePath, content.toString("utf-8"));
-    }
-    return files;
+    return readTarFile(archive, filePath)?.toString("utf-8");
   } finally {
     await rm(destination, { recursive: true, force: true });
   }

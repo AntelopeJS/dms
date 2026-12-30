@@ -5,8 +5,6 @@ import type {
 } from "@antelopejs/interface-dms/auth/internal/user-agent";
 import { UAParser } from "ua-parser-js";
 
-export type { ParsedUserAgent } from "@antelopejs/interface-dms/auth/internal/user-agent";
-
 const DEVICE_TYPES = {
   mobile: "mobile",
   tablet: "tablet",

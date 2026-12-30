@@ -26,11 +26,6 @@ import {
 } from "@antelopejs/interface-dms/base/tenant-export-archive";
 import { runExportJob } from "./export-jobs-run";
 
-export type {
-  BuildTenantExportArchiveOptions,
-  StartTenantExportJobOptions,
-} from "@antelopejs/interface-dms/base/tenant-export-archive";
-
 const ABORTED_MESSAGE = "Tenant export aborted";
 const MANIFEST_ENTRY = "manifest.json";
 const MODULES_DIRECTORY = "modules";
@@ -391,12 +386,6 @@ export function startTenantExportJob(
     extension: TENANT_EXPORT_EXTENSION,
     contentType: TENANT_EXPORT_CONTENT_TYPE,
     retainUntilExpiry: true,
-    generate: ({ tenantId, localPath, signal, reportProgress }) =>
-      buildTenantExportArchive({
-        tenantId,
-        localPath,
-        signal,
-        reportProgress,
-      }),
+    generate: buildTenantExportArchive,
   });
 }

@@ -5,11 +5,6 @@ export class SystemStateModel extends BasicDataModel(
   SystemState,
   systemStateTableName,
 ) {
-  /**
-   * Get the system state row
-   *
-   * @returns The system state row
-   */
   getConfig(): Promise<SystemState | undefined> {
     return this.table
       .nth(0)

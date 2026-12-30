@@ -82,7 +82,7 @@ export async function loadedManifest(
   return PackageManifestSchema.parse(parsed);
 }
 
-async function describeModule(
+export async function describeModule(
   moduleId: string,
 ): Promise<RuntimeModule | undefined> {
   try {
@@ -217,10 +217,4 @@ export async function pinnedDefinition(
     exportPriority,
     disabledExports,
   };
-}
-
-export async function describeRuntimeModule(
-  moduleId: string,
-): Promise<RuntimeModule | undefined> {
-  return describeModule(moduleId);
 }

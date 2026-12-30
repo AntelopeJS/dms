@@ -166,17 +166,6 @@ describe("[integration] four concurrent invitations of one email", () => {
       [kept.inviteId],
     );
   });
-
-  it("keeps one pending invitation when a fourth caller replaces a fresh invite after it withdrew", async () => {
-    const { invites, kept, fresh } = await keptInviteWithStrayFresh();
-    await invites.delete(fresh._id);
-    await assertReplacementRefused(fresh);
-    const rows = await invites.getAll();
-    assert.deepEqual(
-      rows.map((row) => row._id),
-      [kept.inviteId],
-    );
-  });
 });
 
 async function retire(

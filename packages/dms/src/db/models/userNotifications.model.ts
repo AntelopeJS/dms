@@ -110,20 +110,15 @@ export class UserNotificationsModel extends BasicDataModel(
     );
   }
 
-  /** Lists a user's feed, newest first; `unreadOnly` narrows it to unread rows. */
+  /** Lists a user's feed, newest first. */
   async getByUserId(
     userId: string,
     limit?: number,
-    offset?: number,
-    unreadOnly = false,
   ): Promise<UserNotification[]> {
-    const feed = unreadOnly
-      ? this.unreadFeed(userId)
-      : this.visibleFeed(userId);
-    let query = feed.orderBy("createdAt", "desc");
+    let query = this.visibleFeed(userId).orderBy("createdAt", "desc");
 
-    if (limit !== undefined && offset !== undefined) {
-      query = query.slice(offset, offset + limit);
+    if (limit !== undefined) {
+      query = query.slice(0, limit);
     }
 
     const results = await query.run();
@@ -191,18 +186,6 @@ export class UserNotificationsModel extends BasicDataModel(
         ]),
     );
     return { messageKeys, subjects: [...subjects.values()] };
-  }
-
-  async getBySubject(
-    categoryId: string,
-    subjectId: string,
-  ): Promise<UserNotification[]> {
-    const results = await this.table
-      .filter((row) => row.key("categoryId").eq(categoryId))
-      .filter((row) => row.key("isDismissed").ne(true))
-      .filter((row) => row.key("subjectId").eq(subjectId))
-      .run();
-    return results.flatMap(visibleInstance);
   }
 
   /**
@@ -322,10 +305,6 @@ export class UserNotificationsModel extends BasicDataModel(
     return copies;
   }
 
-  async markSharedGroupAsRead(groupId: string): Promise<void> {
-    await this.setSharedGroupReadState(groupId, true);
-  }
-
   private async setSharedGroupReadState(
     groupId: string,
     isRead: boolean,
@@ -408,7 +387,7 @@ export class UserNotificationsModel extends BasicDataModel(
     await runInBatches(
       uniqueGroupIds,
       SHARED_GROUP_UPDATE_BATCH_SIZE,
-      (groupId) => this.markSharedGroupAsRead(groupId),
+      (groupId) => this.setSharedGroupReadState(groupId, true),
     );
 
     return { batchId, ids: notifications.map((n) => n._id) };

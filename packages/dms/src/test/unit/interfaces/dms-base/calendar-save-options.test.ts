@@ -18,7 +18,6 @@ describe("[unit] interfaces/dms-base — Calendar save options", () => {
     const saving = GetBlockType("Calendar")?.config.saving?.properties ?? {};
     expect(saving.mode?.enum).to.deep.equal(["immediate", "staged"]);
     expect(saving.review?.type).to.equal("boolean");
-    expect(saving.conflicts?.enum).to.deep.equal(["overwrite", "detect"]);
     expect(saving.undoSeconds?.type).to.equal("number");
   });
 

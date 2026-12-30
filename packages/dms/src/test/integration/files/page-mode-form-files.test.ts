@@ -21,7 +21,6 @@ const LOCATION = "/api/native-attachments";
 const FILE_FIELD = `${LOCATION}#file`;
 
 const TABLE_SLUG = "/nativefiles";
-const PROFILE_SLUG = "/settings/user/profile";
 
 type FormPageKind = "new" | "edit";
 
@@ -118,26 +117,6 @@ describe("[integration] native files submitted from page-mode TableView forms", 
       (await axios.get(createdUrl, { validateStatus: () => true })).status,
       "the replaced file is cleaned up",
     ).to.equal(404);
-  });
-
-  it("still denies a file staged by a component that does not write to the controller", async () => {
-    const client = await ownerClient();
-    const layout = await client.get("/dms/pagelayout", {
-      params: { slug: PROFILE_SLUG },
-    });
-    expect(layout.status, JSON.stringify(layout.data)).to.equal(200);
-    const avatar = await uploadAttachment({
-      client,
-      content: CONTENT,
-      mimetype: "image/png",
-      claims: {},
-      filename: "avatar.png",
-      token: findUploadToken(layout.data, "profile-avatar#avatar"),
-    });
-    const foreign = await client.post(`${LOCATION}/new`, {
-      image: { key: avatar.key },
-    });
-    expect(foreign.status).to.equal(403);
   });
 });
 

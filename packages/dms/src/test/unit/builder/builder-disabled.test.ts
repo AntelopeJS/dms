@@ -1,8 +1,12 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { Operations } from "@antelopejs/interface-dms-builder";
 import { expect } from "chai";
-import { BUILDER_DISABLED_MESSAGE, startBuilder } from "../../../builder";
-import { getBuilderConfig, setBuilderConfig } from "../../../config";
+import { startBuilder } from "../../../builder";
+import {
+  BUILDER_DISABLED_MESSAGE,
+  getBuilderConfig,
+  setBuilderConfig,
+} from "../../../config";
 
 const FAIL_FAST_MS = 1_000;
 const STILL_WAITING = "still waiting for a provider";

@@ -47,14 +47,6 @@ export interface OAuthCallbackInput {
  * that signs in to an account that predates it is bound once a code from that
  * account came back, unless the invitation was emailed to its address; the
  * owner gets a security notification, like for the other credential changes.
- *
- * @param userModel Users model
- * @param sessionModel Sessions model
- * @param providerId Provider handling the callback
- * @param body Callback payload relayed by the browser-facing layer
- * @param userAgent Requesting user agent
- * @param origin Requesting address and country
- * @returns Session, two-factor challenge, or tenant assignment handover
  */
 export async function oauthCallback({
   userModel,

@@ -55,7 +55,6 @@ export async function listCatalogDeclarations(
       package: source.package,
       range: source.version ?? "",
       disabled: declaration.disabled === true,
-      config: declaration.config,
     });
   }
   return result;

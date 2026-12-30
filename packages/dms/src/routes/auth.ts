@@ -9,7 +9,7 @@ import {
 } from "@antelopejs/interface-api";
 import { assertValidation } from "@antelopejs/interface-api-util";
 import { Model } from "@antelopejs/interface-database-decorators";
-import { AuthRawUser } from "@antelopejs/interface-dms/auth";
+import { AuthRawUser, sanitizeUser } from "@antelopejs/interface-dms/auth";
 import {
   SessionModel,
   type User,
@@ -17,7 +17,11 @@ import {
 } from "@antelopejs/interface-dms/auth/db";
 import { getRequestTenantId } from "@antelopejs/interface-dms/request-tenant";
 import { getAuthConfig } from "../config";
-import { type ClientOrigin, resolveClientOrigin } from "../utils";
+import {
+  type ClientOrigin,
+  resolveClientOrigin,
+  resolveRequestClientIp,
+} from "../utils";
 import { authSchema, firstIssueMessage } from "../validation";
 import * as authRoutes from "./auth/index";
 import type { OAuthAuthorizeUrl } from "./auth/oauth";
@@ -49,7 +53,7 @@ export class AuthController extends Controller("/api/auth") {
   declare requestContext: RequestContext;
 
   private get clientIp(): string {
-    return authRoutes.resolveRequestClientIp(
+    return resolveRequestClientIp(
       {
         socketAddress: this.requestContext.rawRequest.socket.remoteAddress,
         forwardedFor: this.forwardedFor,
@@ -181,7 +185,7 @@ export class AuthController extends Controller("/api/auth") {
 
   @Get("/me")
   me(@AuthRawUser() user: User): Promise<Partial<User>> {
-    return authRoutes.me(user);
+    return sanitizeUser(user);
   }
 
   /**
@@ -191,7 +195,7 @@ export class AuthController extends Controller("/api/auth") {
   @Get("/member")
   async member(@AuthRawUser() user: User): Promise<Partial<User>> {
     await assertBelongsToTenant(user, getRequestTenantId(this.requestContext));
-    return authRoutes.me(user);
+    return sanitizeUser(user);
   }
 
   @Post("/logout")

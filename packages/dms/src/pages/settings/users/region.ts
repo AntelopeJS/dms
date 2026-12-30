@@ -8,10 +8,9 @@ import {
   PageController,
   RegisterPage,
 } from "@antelopejs/interface-dms/page";
-import { type UserChanges, writeUser } from "../../../utils";
+import { writeUser } from "../../../utils";
 import { validateFields } from "../../../validation";
 import {
-  applyRegionalPreferences,
   readRegionalPreferences,
   regionFormSchema,
   type RegionFormValues,
@@ -57,9 +56,7 @@ export class RegionSettingsController extends PageController("region", {
     @Model(UserModel) userModel: UserModel,
   ): Promise<RegionFormValues> {
     const input = validateFields(body, regionFormSchema);
-    const changes: UserChanges = {};
-    applyRegionalPreferences(changes, input);
-    await writeUser(userModel, this.user, changes);
+    await writeUser(userModel, this.user, input);
     return toRegionFormValues(readRegionalPreferences(this.user));
   }
 }

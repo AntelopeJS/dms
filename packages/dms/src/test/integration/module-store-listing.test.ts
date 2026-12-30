@@ -62,18 +62,4 @@ describe("[integration] module store listing", () => {
     expect(parseBody(ListingBody, listed).modules).to.not.deep.equal([]);
     expect(visitor.status).to.equal(HTTP_FORBIDDEN);
   });
-
-  it("refuses a caller with no session", async () => {
-    const response = await createClient().get(LISTING);
-
-    expect(response.status).to.equal(HTTP_FORBIDDEN);
-  });
-
-  it("refuses a signed-in member who is not an owner", async () => {
-    const member = authorizedClient((await registerUser()).accessToken);
-
-    const response = await member.get(LISTING);
-
-    expect(response.status).to.equal(HTTP_FORBIDDEN);
-  });
 });

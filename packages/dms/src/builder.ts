@@ -7,8 +7,6 @@ import { BUILDER_DISABLED_MESSAGE, isBuilderEnabled } from "./config";
 
 type BuilderInterface = typeof import("@antelopejs/interface-dms-builder");
 
-export { BUILDER_DISABLED_MESSAGE };
-
 function refuseBuilderCall(): Promise<never> {
   return Promise.reject(new Error(BUILDER_DISABLED_MESSAGE));
 }

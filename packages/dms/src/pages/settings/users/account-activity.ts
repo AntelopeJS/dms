@@ -246,10 +246,6 @@ function inviteToEvent({ invite, workspace }: ActivityInviteSource): Draft {
  * the bare row timestamp; the welcome alert over the account creation date.
  * Backup codes made by turning two-factor on read as the switch only.
  */
-const DUPLICATES: Partial<Record<AccountActivityType, AccountActivityType[]>> =
-  {
-    sign_in: ["session_started"],
-  };
 const ROW_SHADOWED_BY: Partial<
   Record<AccountActivityType, AccountActivityType[]>
 > = {
@@ -278,7 +274,8 @@ export function dedupeActivity(
     (event) =>
       !records.some(
         (record) =>
-          DUPLICATES[event.type]?.includes(record.type) &&
+          event.type === "sign_in" &&
+          record.type === "session_started" &&
           within(event, record),
       ),
   );
@@ -294,12 +291,11 @@ export function dedupeActivity(
 }
 
 /**
- * The latest events of the user's account, newest first, at most `limit`.
- * Events without a valid date are left out.
+ * The latest events of the user's account, newest first, at most
+ * {@link ACCOUNT_ACTIVITY_LIMIT}. Events without a valid date are left out.
  */
 export function buildAccountActivity(
   sources: AccountActivitySources,
-  limit: number = ACCOUNT_ACTIVITY_LIMIT,
 ): AccountActivityEvent[] {
   const notifications = sources.notifications
     .filter((notification) => notification.userId === sources.user._id)
@@ -324,52 +320,9 @@ export function buildAccountActivity(
   return merged
     .filter((event) => Number.isFinite(event.date.getTime()))
     .sort((a, b) => b.date.getTime() - a.date.getTime())
-    .slice(0, Math.max(0, limit))
+    .slice(0, ACCOUNT_ACTIVITY_LIMIT)
     .map((event, index) => ({
       id: `${event.type}-${event.date.getTime()}-${index}`,
-      ...stripEmpty(event),
+      ...event,
     }));
-}
-
-type OptionalDraftKey = Exclude<keyof Draft, "type" | "date">;
-
-const OPTIONAL_DRAFT_KEYS: Record<OptionalDraftKey, true> = {
-  browser: true,
-  os: true,
-  deviceType: true,
-  device: true,
-  ip: true,
-  location: true,
-  current: true,
-  method: true,
-  provider: true,
-  email: true,
-  workspace: true,
-  actor: true,
-  owner: true,
-};
-
-function isOptionalDraftKey(key: string): key is OptionalDraftKey {
-  return Object.hasOwn(OPTIONAL_DRAFT_KEYS, key);
-}
-
-function copyDefined<K extends OptionalDraftKey>(
-  target: Pick<Draft, K>,
-  source: Pick<Draft, K>,
-  key: K,
-): void {
-  const value = source[key];
-  if (value !== undefined) target[key] = value;
-}
-
-/**
- * The event's type and date, then each optional field it holds a value for,
- * in the event's own order: the fields it leaves undefined are left out.
- */
-function stripEmpty(event: Draft): Draft {
-  const stripped: Draft = { type: event.type, date: event.date };
-  for (const key of Object.keys(event)) {
-    if (isOptionalDraftKey(key)) copyDefined(stripped, event, key);
-  }
-  return stripped;
 }

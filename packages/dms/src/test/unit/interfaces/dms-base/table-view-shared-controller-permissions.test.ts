@@ -32,13 +32,6 @@ class SharedAPI extends DataController(
   Controller("/api/shared-controller-rows"),
 ) {}
 
-/** A table view as a page leaves it once mounted: its actions stamped. */
-function stampedBuilder(
-  actions: Record<string, string | undefined>,
-): StampedTableViewBuilder {
-  return new StampedTableViewBuilder(actions);
-}
-
 function metaWith(...builders: StampedTableViewBuilder[]): TableViewMeta {
   class SomeController {}
   const meta = GetMetadata(SomeController, TableViewMeta);
@@ -56,8 +49,8 @@ describe("[unit] interfaces/dms-base/table-view — controllers shared by severa
 
   it("guards an action with the permission of each mounted table view", () => {
     const meta = metaWith(
-      stampedBuilder({ list: "pages.a.table.list" }),
-      stampedBuilder({ list: "pages.b.table.list" }),
+      new StampedTableViewBuilder({ list: "pages.a.table.list" }),
+      new StampedTableViewBuilder({ list: "pages.b.table.list" }),
     );
     expect(meta.actionPermissionIds("list")).to.deep.equal([
       "pages.a.table.list",
@@ -67,9 +60,9 @@ describe("[unit] interfaces/dms-base/table-view — controllers shared by severa
 
   it("ignores a table view no page mounted (unstamped) and repeats no id", () => {
     const meta = metaWith(
-      stampedBuilder({ list: undefined }),
-      stampedBuilder({ list: "pages.a.table.list" }),
-      stampedBuilder({ list: "pages.a.table.list" }),
+      new StampedTableViewBuilder({ list: undefined }),
+      new StampedTableViewBuilder({ list: "pages.a.table.list" }),
+      new StampedTableViewBuilder({ list: "pages.a.table.list" }),
     );
     expect(meta.actionPermissionIds("list")).to.deep.equal([
       "pages.a.table.list",
@@ -78,12 +71,15 @@ describe("[unit] interfaces/dms-base/table-view — controllers shared by severa
   });
 
   it("guards a write with the writing table view's permission alone", () => {
-    const reader = stampedBuilder({
+    const reader = new StampedTableViewBuilder({
       list: "pages.b.table.list",
       add: "pages.b.table.add",
     });
     const meta = metaWith(
-      stampedBuilder({ list: "pages.a.table.list", add: "pages.a.table.add" }),
+      new StampedTableViewBuilder({
+        list: "pages.a.table.list",
+        add: "pages.a.table.add",
+      }),
     );
     meta.addComponentBuilder(reader, "read");
     expect(meta.actionPermissionIds("add")).to.deep.equal([
@@ -98,7 +94,7 @@ describe("[unit] interfaces/dms-base/table-view — controllers shared by severa
   it("keeps the write routes of a controller no table view writes through behind the read-only ones' ids", () => {
     const meta = metaWith();
     meta.addComponentBuilder(
-      stampedBuilder({ delete: "pages.b.table.delete" }),
+      new StampedTableViewBuilder({ delete: "pages.b.table.delete" }),
       "read",
     );
     expect(meta.actionPermissionIds("delete")).to.deep.equal([
@@ -107,7 +103,7 @@ describe("[unit] interfaces/dms-base/table-view — controllers shared by severa
   });
 
   it("counts a builder assigned twice once", () => {
-    const builder = stampedBuilder({ list: "pages.a.table.list" });
+    const builder = new StampedTableViewBuilder({ list: "pages.a.table.list" });
     const meta = metaWith(builder, builder);
     expect(meta.componentBuilders).to.have.length(1);
   });

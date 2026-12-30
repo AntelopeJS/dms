@@ -66,7 +66,12 @@ describe("[unit] user notifications — inbox filters, counts and undo", () => {
     );
     await model.markAsRead(ids[0]);
 
-    const unread = await model.getByUserId(USER_ID, 10, 0, true);
+    const unread = await model.getFeedPage(
+      USER_ID,
+      { readState: "unread" },
+      10,
+      0,
+    );
     expect(unread.map((row) => row._id)).to.have.members(ids.slice(1));
     expect(await model.countFeed(USER_ID)).to.deep.equal({
       all: NOTIFICATION_COUNT,

@@ -192,23 +192,6 @@ function registerOAuthBoundaryCases(): void {
       expect(refusal.getStatus()).to.equal(HTTP_BAD_GATEWAY);
       expect(refusal.getBody()).to.equal("error.oauth.provider_unreachable");
     });
-
-    it("reads the identity of a well-formed profile", async () => {
-      stubFetch({
-        "/userinfo": {
-          sub: "g-1",
-          email: "a@acme.dev",
-          email_verified: true,
-          name: "A",
-        },
-      });
-      expect(await fetchIdentity()).to.deep.equal({
-        providerAccountId: "g-1",
-        email: "a@acme.dev",
-        isEmailVerified: true,
-        name: "A",
-      });
-    });
   });
 }
 

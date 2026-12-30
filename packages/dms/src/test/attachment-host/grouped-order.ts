@@ -86,8 +86,6 @@ export class GroupedOrdersPage extends RootPageController("grouped-orders", {
 }) {
   static content = TableView(GroupedOrderController, {
     realtime: false,
-    defaultDisplay: "grouped",
-    grouped: { groupByField: "status", order: "items", count: true },
     rowActions: { add: true },
   });
 }

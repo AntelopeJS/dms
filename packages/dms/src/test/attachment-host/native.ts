@@ -171,11 +171,6 @@ export class NativeFileEditFormPage extends RootPageController(
 export class NativeAttachmentFormController extends Controller(
   `${LOCATION}/form`,
 ) {
-  @Get("/")
-  async get(@AuthTenantMember() _user: User) {
-    return form.serialize();
-  }
-
   @Get("/relation")
   async relation(@AuthTenantMember() _user: User) {
     return new DefaultDataTypes.RelationType({

@@ -82,7 +82,6 @@ export class AgentTasksDataAPI extends DataController(
 
 const FlagBodySchema = z.object({
   reason: z.string(),
-  note: z.string().optional(),
 });
 
 /** One call a custom row action's route received. */

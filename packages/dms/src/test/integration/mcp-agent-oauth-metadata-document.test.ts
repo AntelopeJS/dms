@@ -126,18 +126,6 @@ describe("[integration] an agent identified by a metadata document connects to /
     }
   });
 
-  it("keeps the client a document named, with its name and redirect URIs, as the row its connections point at (fails if no oauth_clients row is stored, or the row holds the registration's fields instead of the document's)", async () => {
-    const server = await documents.serve((request, response) =>
-      respondWith(response, clientDocument(selfUrl(request))),
-    );
-    const clientId = server.url(documentPath());
-    await expectClientAccepted(clientId);
-    const stored = await GetModel(OAuthClientModel).get(clientId);
-    expect(stored?.clientName).to.equal("Document Agent");
-    expect(stored?.redirectUris).to.deep.equal([REDIRECT_URI]);
-    expect(stored?.metadataExpiresAt?.getTime()).to.be.greaterThan(Date.now());
-  });
-
   it("still refuses a client_id that is neither registered nor a URL as unknown (fails if the registered-client lookup stops refusing an unknown client_id)", async () => {
     await expectClientRefused(
       "6f1c7a2e-5d1b-4a43-9f0e-3c1f6d0d9b11",

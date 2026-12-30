@@ -1,10 +1,4 @@
-/**
- * Runs asynchronous work with bounded concurrency.
- *
- * @param items Values to process.
- * @param batchSize Maximum number of concurrent workers.
- * @param worker Work performed for each value.
- */
+/** Runs asynchronous work with bounded concurrency. */
 export async function runInBatches<T>(
   items: T[],
   batchSize: number,

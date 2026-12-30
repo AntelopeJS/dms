@@ -31,9 +31,3 @@ export function isSubjectLocked(subject: NotificationSubjectInfo): boolean {
     LOCKING_CATEGORY_PERMISSIONS.has(subject.category.togglePermission)
   );
 }
-
-export function findSubjectByPreferenceKey(
-  key: string,
-): NotificationSubjectInfo | undefined {
-  return subjectRegistry.get(key);
-}

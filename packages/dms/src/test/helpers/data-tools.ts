@@ -354,7 +354,6 @@ export const DOSSIERS_PAGE = "data-tools-test-dossiers";
 /** The table view whose relation column resolves each dossier with the vault's `code`. */
 export const FILINGS_PAGE = "data-tools-test-filings";
 export const VAULT_ROUTE = "/api/data-tools-test/vault";
-export const STRONGBOX_ROUTE = "/api/data-tools-test/strongbox";
 export const DOSSIERS_ROUTE = "/api/data-tools-test/dossiers";
 export const FILINGS_ROUTE = "/api/data-tools-test/filings";
 

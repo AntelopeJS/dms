@@ -3,7 +3,6 @@ import { GetModel } from "@antelopejs/interface-database-decorators";
 import {
   AI_ACT_PERMISSION_ID,
   AI_READ_PERMISSION_ID,
-  type AiConfig,
   type MemberAiCredential,
   type MemberAiState,
 } from "@antelopejs/interface-dms/ai";
@@ -22,9 +21,7 @@ const ASSISTANT_PACKAGE = "@antelopejs/dms-assistant";
 const ManifestSchema = z.looseObject({ name: z.string() });
 const assistantModules = new Map<string, Promise<boolean>>();
 
-export function GetAiConfig(): AiConfig {
-  return aiConfig();
-}
+export { aiConfig as GetAiConfig } from "../../config";
 
 async function permissionsOf(
   userId: string,

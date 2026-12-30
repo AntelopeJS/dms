@@ -13,13 +13,10 @@ import type { RequestAccessContext, AccessFlag } from "./types";
 import { moduleRegistry } from "./state";
 import { isString } from "@antelopejs/interface-dms/utils/internal/type-check";
 
-export async function buildModuleAccessMap(
-  context: RequestAccessContext,
-): Promise<Record<string, ModuleInfo & AccessFlag>> {
+export function buildModuleAccessMap(context: RequestAccessContext) {
   const result: Record<string, ModuleInfo & AccessFlag> = {};
+  const hasAccess = context.gated.isOwner;
   for (const [moduleId, info] of Object.entries(moduleRegistry)) {
-    const hasAccess = await computeModuleAccess(moduleId, context);
-
     const presented = presentModuleInfo(info);
     result[moduleId] = hasAccess
       ? { ...presented, hasAccess }
@@ -125,13 +122,6 @@ export async function runModuleReadoutHook(
     );
     return [];
   }
-}
-
-export async function computeModuleAccess(
-  _moduleId: string,
-  context: RequestAccessContext,
-): Promise<boolean> {
-  return context.gated.isOwner;
 }
 
 export function resolveModuleLandingSlug(info: ModuleInfo): string {

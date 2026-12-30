@@ -27,7 +27,6 @@ export interface StoreDeclaration {
   /** The version range the entry asks for. */
   range: string;
   disabled: boolean;
-  config?: unknown;
 }
 
 /** The latest release of a package, as the npm registry describes it. */

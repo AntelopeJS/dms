@@ -1,4 +1,4 @@
-import { type LookupAddress, type LookupOptions, Resolver } from "node:dns";
+import { type LookupAddress, Resolver } from "node:dns";
 import { get } from "node:https";
 import { isIP, type LookupFunction } from "node:net";
 import { isLoopbackAddress, isPublicAddress } from "./public-address";
@@ -25,7 +25,6 @@ export interface FetchedDocument {
 /** Answers every address of a host name to `done`. */
 export type Resolve = (
   hostname: string,
-  options: LookupOptions,
   done: (error: Error | null, addresses: LookupAddress[]) => void,
 ) => void;
 
@@ -70,7 +69,7 @@ function mayConnectTo(address: string): boolean {
  */
 const resolveWith =
   (resolver: Resolver): Resolve =>
-  (hostname, _options, done) => {
+  (hostname, done) => {
     const found: LookupAddress[] = [];
     let waiting = 2;
     const keep =
@@ -92,7 +91,7 @@ const resolveWith =
 const vettedLookup =
   (resolve: Resolve): LookupFunction =>
   (hostname, options, callback) => {
-    resolve(hostname, options, (error, addresses) => {
+    resolve(hostname, (error, addresses) => {
       if (error) {
         callback(error, []);
         return;

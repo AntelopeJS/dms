@@ -22,16 +22,7 @@ export type LoginOutcome =
   | TwoFactorRequiredResponse
   | TenantAssignmentRequiredResponse;
 
-/**
- * Open a session for an already authenticated user and mint its token pair.
- *
- * @param sessionModel Sessions model
- * @param tenantId Tenant the session is scoped to
- * @param user Authenticated user
- * @param userAgent Requesting user agent
- * @param origin Requesting address and country
- * @returns Bearer token payload
- */
+/** Open a session for an already authenticated user and mint its token pair. */
 export async function issueAuthResponse(
   sessionModel: SessionModel,
   tenantId: string,
@@ -70,13 +61,6 @@ export async function issueAuthResponse(
  * tenant, or a tenant assignment handover when the user belongs to no
  * workspace yet. The handover ends in a session too, so no caller reaches this
  * before the second factor of an account that has one.
- *
- * @param sessionModel Sessions model
- * @param tenantId Tenant the session is scoped to, if the user has one
- * @param user Authenticated user
- * @param userAgent Requesting user agent
- * @param origin Requesting address and country
- * @returns Session, or tenant assignment handover
  */
 export async function completeSignIn(
   sessionModel: SessionModel,
@@ -107,12 +91,6 @@ export async function completeSignIn(
  *
  * Shared by every entry point that authenticates an existing account, so all
  * of them enforce the same second factor and workspace prerequisites.
- *
- * @param sessionModel Sessions model
- * @param user Authenticated user
- * @param userAgent Requesting user agent
- * @param origin Requesting address and country
- * @returns Session, two-factor challenge, or tenant assignment handover
  */
 export async function resolveLoginOutcome(
   sessionModel: SessionModel,

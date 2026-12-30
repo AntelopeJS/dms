@@ -33,8 +33,6 @@ const SECRETS = [
 ];
 
 const at = (iso: string) => new Date(iso);
-/** A cap below the events the merge test builds, so it drops the oldest. */
-const SHORT_LIMIT = 6;
 
 function user(overrides: Partial<User> = {}): User {
   return plainPasswordUserFixture({
@@ -183,7 +181,7 @@ function registerNotificationMappingCases(): void {
 }
 
 function registerMergeCases(): void {
-  it("merges every source newest first and caps the list", () => {
+  it("merges every source newest first", () => {
     const events = buildAccountActivity(
       sources({
         user: user({
@@ -224,7 +222,6 @@ function registerMergeCases(): void {
         ],
         currentSessionId: "s1",
       }),
-      SHORT_LIMIT,
     );
     expect(events.map((event) => event.type)).to.deep.equal([
       "session_started",
@@ -233,8 +230,9 @@ function registerMergeCases(): void {
       "two_factor_enabled",
       "password_changed",
       "backup_codes_generated",
+      "workspace_joined",
+      "account_created",
     ]);
-    expect(events).to.have.length(SHORT_LIMIT);
     expect(events[0]).to.deep.include({
       current: true,
       browser: "Chrome 150.0",
@@ -291,7 +289,6 @@ function registerOwnEventCases(): void {
           }),
         ],
       }),
-      20,
     );
     expect(events.map((event) => event.type)).to.deep.equal([
       "session_started",

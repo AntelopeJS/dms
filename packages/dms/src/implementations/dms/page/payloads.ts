@@ -29,8 +29,6 @@ import {
   buildModuleAccessMap,
 } from "./module-catalog";
 import type {
-  SharedPagePayloadArguments,
-  PagePayload,
   PageResponsePayloadArguments,
   PageResponsePayload,
   HomepageStandIn,
@@ -230,16 +228,8 @@ export function resolveServedPageSlug(path: string): string | undefined {
   return resolveRegisteredPageSlug(path) ?? resolveModuleAddressSlug(path);
 }
 
-export function buildPagePayload(
-  ...arguments_: SharedPagePayloadArguments
-): Promise<PagePayload>;
-
-export function buildPagePayload(
-  ...arguments_: PageResponsePayloadArguments
-): Promise<PageResponsePayload>;
-
 export async function buildPagePayload(
-  ...arguments_: SharedPagePayloadArguments | PageResponsePayloadArguments
+  ...arguments_: PageResponsePayloadArguments
 ): Promise<PageResponsePayload> {
   const [
     slug,
@@ -247,7 +237,7 @@ export async function buildPagePayload(
     memberModel,
     roleModel,
     tenantId,
-    includeShared = true,
+    includeShared,
     requestContext,
   ] = arguments_;
   const normalizedSlug = normalizePageSlug(slug);
@@ -365,26 +355,6 @@ export async function resolvePageNavBadges(
   return resolveMenuNavBadges(requestContext, user, entries);
 }
 
-/**
- * {@link resolvePageNavBadges} for a caller: what a page visit carries next
- * to its layout.
- */
-export async function buildNavBadges(
-  user: User | undefined,
-  memberModel: TenantMemberModel,
-  roleModel: RoleModel,
-  tenantId: string,
-  requestContext: RequestContext | undefined,
-): Promise<ResolvedNavBadges> {
-  const context = await buildAccessContext(
-    user,
-    memberModel,
-    roleModel,
-    tenantId,
-  );
-  return resolvePageNavBadges(user, context, requestContext);
-}
-
 export async function buildSiteLayoutFor(
   user: User | undefined,
   tenantId: string,
@@ -412,7 +382,7 @@ export async function buildSiteLayoutFor(
     quickActions: await getQuickActionsForUser((target) =>
       resolveQuickActionTarget(target, accessContext),
     ),
-    modules: await buildModuleAccessMap(accessContext),
+    modules: buildModuleAccessMap(accessContext),
     isOwner: accessContext.gated.isOwner,
   };
   return user ? layout : publicSiteLayoutOnly(layout);

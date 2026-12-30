@@ -55,13 +55,12 @@ import {
   runModuleStatusHook,
   runModuleReadoutHook,
   presentModuleInfo,
-  computeModuleAccess,
   resolveModuleLandingSlug,
 } from "./module-catalog";
 
 export const OMIT_SHARED_PAGE_QUERY_VALUE = "false";
 
-export class DMSController extends Controller("/dms") {
+class DMSController extends Controller("/dms") {
   @Parameter(BOOTSTRAP_HEADER, "header")
   declare bootstrapHeader: string | undefined;
 
@@ -151,7 +150,7 @@ export class DMSController extends Controller("/dms") {
         return {
           ...presentModuleInfo(info),
 
-          hasAccess: await computeModuleAccess(info.id, accessContext),
+          hasAccess: accessContext.gated.isOwner,
           landingSlug: resolveModuleLandingSlug(info),
           status,
           readout,
@@ -219,4 +218,8 @@ export class DMSController extends Controller("/dms") {
       withSharedAccessChecks(serve),
     );
   }
+}
+
+export function registerDMSController() {
+  return DMSController;
 }

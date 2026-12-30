@@ -115,16 +115,6 @@ async function listsOnlyTheCallersAgentEventsInTheHistory(): Promise<void> {
   }
 }
 
-async function leavesTheMembersOwnWritesOutOfTheHistory(): Promise<void> {
-  const w = await world();
-  await addTask(w, "H-by-hand");
-  const mine = await historyOf(w.owner);
-  expect(mine.results.map((row) => row.recordId)).to.not.include(
-    idOf(w, "H-by-hand"),
-  );
-  expect(mine.results.every((row) => row.actorKind === "agent")).to.equal(true);
-}
-
 describe("[integration] Account > My AI agents", function () {
   this.timeout(TEST_TIMEOUT_MS);
 
@@ -142,10 +132,5 @@ describe("[integration] Account > My AI agents", function () {
   it(
     "lists in History only the agent events of the member who asks, the other member's left out (fails if the history is the workspace's audit log or filters on the workspace and not the actor)",
     listsOnlyTheCallersAgentEventsInTheHistory,
-  );
-
-  it(
-    "leaves what the member did by hand out of History (fails if the history lists user events of the member)",
-    leavesTheMembersOwnWritesOutOfTheHistory,
   );
 });

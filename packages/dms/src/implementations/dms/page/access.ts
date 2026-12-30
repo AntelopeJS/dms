@@ -2,8 +2,6 @@ import {
   pagesBySlug,
   resolvePagePermissionId,
   WILDCARD_PERMISSION,
-  isPlatformPage as isPlatformPageHelper,
-  userCanAccessPage as userCanAccessPageHelper,
 } from "../../../utils";
 import type { RequestContext } from "@antelopejs/interface-api";
 import { assert } from "@antelopejs/interface-api-util";
@@ -31,30 +29,6 @@ import type {
 
 const HTTP_UNAUTHORIZED = 401;
 const ERROR_UNAUTHENTICATED = "$dms.refusals.auth.authentication_required";
-
-/**
- * Whether `fullId` is a platform page: a module's, owner-only, listing the
- * data of every tenant.
- */
-export function isPlatformPage(fullId: string): boolean {
-  return isPlatformPageHelper(fullId);
-}
-
-export async function userCanAccessPage(
-  user: User | undefined,
-  fullId: string,
-  memberModel: TenantMemberModel,
-  roleModel: RoleModel,
-  tenantId: string,
-): Promise<boolean> {
-  return userCanAccessPageHelper(
-    user,
-    fullId,
-    memberModel,
-    roleModel,
-    tenantId,
-  );
-}
 
 export function redactPresentation<T extends NavigationEntry>(entry: T): T {
   return {

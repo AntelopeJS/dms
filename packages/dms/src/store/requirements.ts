@@ -19,7 +19,7 @@ import {
 } from "./interfaces";
 import { latestRelease } from "./registry";
 import {
-  describeRuntimeModule,
+  describeModule,
   isLive,
   listRuntimeModules,
   loadStoreModule,
@@ -87,7 +87,6 @@ export async function runningModules(): Promise<RuntimeModule[]> {
 export async function pickDependencies(
   context: RequirementContext,
   release: PackageRelease,
-  label: string,
 ): Promise<Map<string, StoreDependencyChoice>> {
   const implemented = await implementedInterfaces(await runningModules());
   const missing = await findMissingInterfaces(
@@ -107,7 +106,7 @@ export async function pickDependencies(
   }
   if (unpicked.length > 0) {
     throw new Error(
-      `${label} needs ${unpicked.join(", ")}, which no running module implements`,
+      `${context.catalogEntry.package}@${release.version} needs ${unpicked.join(", ")}, which no running module implements`,
     );
   }
   return picked;
@@ -163,7 +162,7 @@ async function assertImplements(
   key: string,
   interfacePackage: string,
 ): Promise<void> {
-  const module = await describeRuntimeModule(key);
+  const module = await describeModule(key);
   const implemented = module ? await implementedBy(module) : [];
   if (!implemented.includes(interfacePackage)) {
     throw new Error(`${key} does not implement ${interfacePackage}`);
@@ -179,7 +178,7 @@ async function assertImplements(
 export async function assertNoDependents(
   context: RequirementContext,
 ): Promise<void> {
-  const module = await describeRuntimeModule(context.key);
+  const module = await describeModule(context.key);
   if (!module || !isLive(module)) return;
   const dependents = await findDependents(
     module,

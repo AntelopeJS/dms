@@ -173,12 +173,11 @@ export function setSessionPage(
   sessionId: string,
   pageId: string | undefined,
   isPlatformPage = false,
-): boolean {
+): void {
   const state = sessions.get(sessionId);
-  if (!state) return false;
+  if (!state) return;
   state.info.pageId = pageId;
   state.info.isOnPlatformPage = pageId !== undefined && isPlatformPage;
-  return true;
 }
 
 export function getSessionSubscriptions(

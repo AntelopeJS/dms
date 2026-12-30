@@ -3,17 +3,24 @@ import type { UserInvite } from "@antelopejs/interface-dms/db";
 import { loadInviteForAction } from "@antelopejs/interface-dms/invite-resolution";
 import {
   inviteeDisplayName,
+  type InviteEmailDelivery,
   reissueUserInvite,
 } from "@antelopejs/interface-dms/invites";
 import { deliverTenantInviteEmail } from "@antelopejs/interface-dms/internal/invites";
 import { inMembershipEditTurn } from "@antelopejs/interface-dms/internal/member-add-turn";
 import { getClientBaseUrl } from "../../../config";
 import { buildAdminInviteSignupLink } from "../../../utils";
-import {
-  type InviteEmailOutcome,
-  inviteEmailOutcome,
-} from "./invite-email-outcome";
 import { takeInviteEmail, TOO_MANY_INVITE_EMAILS } from "./invite-email-limit";
+
+/**
+ * How an invitation's email went, as an invite route answers it. `warning` is
+ * an i18n key the frontend shows in place of the success message, so the
+ * inviter learns the email did not leave; the reason stays in the server log.
+ */
+export interface InviteEmailOutcome {
+  emailDelivery: InviteEmailDelivery;
+  warning?: string;
+}
 
 const HTTP_NOT_FOUND = 404;
 const HTTP_GONE = 410;
@@ -114,7 +121,9 @@ export async function resendPendingInvite(
     language: invite.language,
     inviterName: inviter?.name,
   });
-  return inviteEmailOutcome(emailDelivery, INVITE_RESEND_EMAIL_FAILED_WARNING);
+  return emailDelivery === "sent"
+    ? { emailDelivery }
+    : { emailDelivery, warning: INVITE_RESEND_EMAIL_FAILED_WARNING };
 }
 
 /**

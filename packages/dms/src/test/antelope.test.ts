@@ -219,7 +219,6 @@ export default defineConfig({
       const mongoUrl = mongod.getUri();
       await acknowledgeWritesOnApply(mongoUrl);
       process.env.TEST_MONGO_URL = mongoUrl;
-      process.env.TEST_JWT_SECRET = JWT_SECRET;
       process.env.TEST_BOOTSTRAP_SECRET = BOOTSTRAP_SECRET;
 
       return {

@@ -33,7 +33,7 @@ export interface DocumentServers {
 }
 
 /** Resolves `localhost`, the one name the documents of the specs are served under. */
-const resolveLocalhost: Resolve = (hostname, _options, done) => {
+const resolveLocalhost: Resolve = (hostname, done) => {
   if (hostname === "localhost")
     done(null, [{ address: "127.0.0.1", family: 4 }]);
   else done(new Error(`${hostname} is not a name of the specs`), []);

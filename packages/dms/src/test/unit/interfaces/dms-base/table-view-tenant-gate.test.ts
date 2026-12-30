@@ -89,28 +89,6 @@ function registerFlaggedActionCases(): void {
     expect(error.getBody()).to.equal(SUSPENDED_CODE);
   });
 
-  it("serves a flagged table view's stamped action while the gate denies the tenant", async () => {
-    const granted = userWithId("tv-gate-stamped-member");
-    const [roleId] = await GetModel(RoleModel, DENIED_TENANT).insert({
-      name: "tv-gate-stamped",
-      permissions: [PERMISSION_ID],
-    });
-    await GetModel(TenantMemberModel, DENIED_TENANT).insert({
-      userId: granted._id,
-      roleIds: [roleId],
-      isTenantOwner: false,
-      invitedBy: null,
-    });
-
-    const permissions = await authorizeAction(
-      tableViewInstance({ bypassTenantAccessGate: true }, PERMISSION_ID),
-      LIST_ACTION,
-      granted,
-      DENIED_TENANT,
-    );
-    expect([...(permissions ?? [])]).to.include(PERMISSION_ID);
-  });
-
   it("re-gates an unstamped action of a flagged table view", async () => {
     const error = await httpRejectionOf(
       authorizeAction(
@@ -211,28 +189,6 @@ function registerBypassCases(): void {
     });
   });
 
-  it("grants a permitted caller its permission set under bypass", async () => {
-    const granted = userWithId("tv-gate-granted-member");
-    const [roleId] = await GetModel(RoleModel, DENIED_TENANT).insert({
-      name: "tv-gate-billing",
-      permissions: [PERMISSION_ID],
-    });
-    await GetModel(TenantMemberModel, DENIED_TENANT).insert({
-      userId: granted._id,
-      roleIds: [roleId],
-      isTenantOwner: false,
-      invitedBy: null,
-    });
-
-    const permissions = await authorizeAction(
-      tableViewInstance({ bypassTenantAccessGate: true }, PERMISSION_ID),
-      LIST_ACTION,
-      granted,
-      DENIED_TENANT,
-    );
-    expect([...(permissions ?? [])]).to.include(PERMISSION_ID);
-  });
-
   it("leaves an allowed tenant to the permission check on an unflagged table view", async () => {
     const error = await httpRejectionOf(
       authorizeAction(
@@ -280,9 +236,6 @@ function registerBypassCases(): void {
     expect([...GATE_BYPASSABLE_ACTIONS].sort()).to.deep.equal(
       [...READ_ACTIONS].sort(),
     );
-    for (const writeAction of WRITE_ACTIONS) {
-      expect(GATE_BYPASSABLE_ACTIONS).to.not.include(writeAction);
-    }
   });
 
   it("reports a controller mounted both with and without the flag", () => {

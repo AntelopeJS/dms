@@ -7,11 +7,10 @@ import type {
 } from "./account-activity";
 import { isString } from "@antelopejs/interface-dms/utils/internal/type-check";
 
-/** Settings pages the activity rows and "View all" lead to. */
+/** Settings pages the activity rows lead to. */
 export const ACTIVITY_PAGE_IDS = {
   security: "settings.user.security",
   profile: "settings.user.profile",
-  notifications: "settings.user.notifications",
   members: "settings.workspace.members",
   invites: "settings.workspace.invites",
 } as const;

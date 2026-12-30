@@ -19,8 +19,6 @@ function getTenantSchema(): NonNullable<ReturnType<typeof Schema.get>> {
  * Records `tenantId` as an instance of the tenant schema, so the database
  * adapter lists it among the schema's instances. Idempotent: registering a
  * tenant twice leaves its instance and its data untouched.
- *
- * @param tenantId Tenant whose instance to register
  */
 export async function registerTenantInstance(tenantId: string): Promise<void> {
   await getTenantSchema().createInstance(tenantId).run();

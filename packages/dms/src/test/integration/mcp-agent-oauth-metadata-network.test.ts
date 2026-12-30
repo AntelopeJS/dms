@@ -56,7 +56,7 @@ describe("[integration] the address a client metadata document is fetched from",
   it("refuses a name when any address it resolves to is outside the policy, though the first one passes (fails if only the first address is checked, which the socket may skip for the next)", async () => {
     const server = await documents.serve(validDocument);
     documents.configure({
-      resolve: (_hostname, _options, done) =>
+      resolve: (_hostname, done) =>
         done(null, [
           { address: "127.0.0.1", family: 4 },
           { address: "10.0.0.5", family: 4 },
@@ -141,7 +141,7 @@ describe("[integration] the name lookups of client metadata documents", function
     const stalled: Array<() => void> = [];
     documents.configure({
       timeoutMs: SLOW_MS,
-      resolve: (hostname, _options, done) => {
+      resolve: (hostname, done) => {
         const answer = () => done(null, [{ address: "127.0.0.1", family: 4 }]);
         if (hostname === "localhost") answer();
         else stalled.push(answer);
@@ -318,7 +318,7 @@ describe("[integration] the authorizations, per client address", function () {
     }
   });
 
-  it("are counted per address, so one address past its budget leaves another served and its registered clients uncounted (fails if a URL client_id is not counted, the budget is shared, or a registered client_id is counted)", async () => {
+  it("are counted per address, so one address past its budget leaves another served and registered clients on their own budget (fails if a URL client_id is not counted, the budget is shared, or registered clients share it)", async () => {
     const previous = getAuthConfig().trustedProxies;
     getAuthConfig().trustedProxies = 1;
     try {

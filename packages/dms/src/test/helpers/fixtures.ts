@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import { SystemStateModel } from "../../db";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import { UserInviteModel } from "@antelopejs/interface-dms/db/models";
 import { hashInviteToken } from "@antelopejs/interface-dms/db/internal/invite-token";
@@ -69,32 +68,6 @@ export async function updateUserByEmail(
   }
 
   await model.update(Object.assign(user, update));
-}
-
-export interface GeneralSettingsSeed {
-  has_onboarded?: boolean;
-}
-
-/**
- * Set the singleton system-state row (replaces the legacy general_settings
- * store). Only `has_onboarded` survives in the current schema.
- */
-export async function seedGeneralSettings(
-  overrides: GeneralSettingsSeed = {},
-): Promise<void> {
-  const model = GetModel(SystemStateModel);
-  const current = await model.getConfig();
-  await model.updateConfig(
-    Object.assign({}, current, {
-      has_onboarded: overrides.has_onboarded ?? false,
-      updatedAt: new Date(),
-    }),
-  );
-}
-
-export async function getGeneralSettings() {
-  const config = await GetModel(SystemStateModel).getConfig();
-  return config ?? null;
 }
 
 export async function listUserInvitesByEmail(
