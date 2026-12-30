@@ -1,12 +1,5 @@
-import type { LinkProps, NavigationMenuItem } from "@nuxt/ui";
+import type { NavigationMenuItem } from "@nuxt/ui";
 import { buildLinkWithQuery } from "#dms-core/app/utils/routePath";
-
-export interface TreeItem extends LinkProps {
-  id: string;
-  title: string;
-  icon?: string;
-  children?: TreeItem[];
-}
 
 /** The menu groups of the first-level entries declared with `placement`, unset for the scrolling menu. */
 export function convertSiteLayoutTreeToTreeItems(
@@ -17,7 +10,29 @@ export function convertSiteLayoutTreeToTreeItems(
     return [];
   }
 
-  return convertToTreeItems(siteLayoutTree, placement);
+  const groups: NavigationMenuItem[][] = [];
+
+  for (const nodeId of siteLayoutTree.childrenOrders) {
+    const item = siteLayoutTree.children[nodeId];
+    if (!item || isExcludedFromRoot(item) || item.placement !== placement) {
+      continue;
+    }
+
+    const children = convertChildrenToItems(item);
+
+    if (item.hasAccess === false) {
+      groups.push(...children.map((child) => [child]));
+    } else if (item.type === "label") {
+      if (children.length === 0) {
+        continue;
+      }
+      groups.push(buildLabelGroup(item, children));
+    } else {
+      groups.push([buildNavigationItem(item, children)]);
+    }
+  }
+
+  return groups;
 }
 
 const EXCLUDED_TOP_LEVEL_IDS = new Set(["settings", "modules"]);
@@ -75,35 +90,6 @@ function buildLabelGroup(
     },
     ...children,
   ];
-}
-
-function convertToTreeItems(
-  node: SiteLayoutTree,
-  placement: SiteLayoutTree["placement"],
-): NavigationMenuItem[][] {
-  const groups: NavigationMenuItem[][] = [];
-
-  for (const nodeId of node.childrenOrders) {
-    const item = node.children[nodeId];
-    if (!item || isExcludedFromRoot(item) || item.placement !== placement) {
-      continue;
-    }
-
-    const children = convertChildrenToItems(item);
-
-    if (item.hasAccess === false) {
-      groups.push(...children.map((child) => [child]));
-    } else if (item.type === "label") {
-      if (children.length === 0) {
-        continue;
-      }
-      groups.push(buildLabelGroup(item, children));
-    } else {
-      groups.push([buildNavigationItem(item, children)]);
-    }
-  }
-
-  return groups;
 }
 
 function convertChildrenToItems(node: SiteLayoutTree): NavigationMenuItem[] {

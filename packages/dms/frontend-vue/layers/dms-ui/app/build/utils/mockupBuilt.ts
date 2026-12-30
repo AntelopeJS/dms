@@ -1,5 +1,5 @@
 import { isString } from "../../../../dms-core/app/utils/type-check";
-import { isOptionalString, isRecord } from "./recordGuards";
+import { isOptionalList, isOptionalString, isRecord } from "./recordGuards";
 
 /** Why the built page of a mockup page cannot be read now: the builder is off, has no such page, or cannot read its file. */
 export type MockupBuiltUnreadableReason =
@@ -74,14 +74,6 @@ const PAGE_DETAILS: readonly string[] = [
   "icon",
   "description",
 ] satisfies MockupPageDetail[];
-
-/** Whether `value` is absent or a list whose every entry is `isEntry`. */
-function isOptionalList(
-  value: Parameters<typeof isRecord>[0],
-  isEntry: (entry: Parameters<typeof isRecord>[0]) => boolean,
-): boolean {
-  return value === undefined || (Array.isArray(value) && value.every(isEntry));
-}
 
 function isRemovedBlock(value: Parameters<typeof isRecord>[0]): boolean {
   return (

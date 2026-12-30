@@ -7,6 +7,7 @@ import type { PreviewSketch } from "./blockPreview";
 import { isMockupTenants, type MockupTenant } from "./mockupTenants";
 import {
   isOptionalFooterPlacement,
+  isOptionalList,
   isOptionalString,
   isRecord,
 } from "./recordGuards";
@@ -297,13 +298,6 @@ export interface PreviewNavigation {
 
 function isSidebarWidget(value: unknown): value is PreviewSidebarWidget {
   return isRecord(value) && isString(value.id) && isPreviewSketch(value);
-}
-
-function isOptionalList(
-  value: Parameters<typeof isRecord>[0],
-  isItem: (item: Parameters<typeof isRecord>[0]) => boolean,
-): boolean {
-  return value === undefined || (Array.isArray(value) && value.every(isItem));
 }
 
 function isTopBarAction(value: unknown): value is PreviewTopBarAction {

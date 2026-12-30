@@ -18,7 +18,6 @@ import {
   focusOf,
   isolatedTables,
   layOutTables,
-  positionOf,
   relationEdges,
   RELATION_EDGE_TYPE,
   TABLE_NODE_TYPE,
@@ -90,7 +89,7 @@ const nodes = computed(() =>
   shown.value.map((candidate): Node => ({
     id: candidate.name,
     type: TABLE_NODE_TYPE,
-    position: positionOf(positions.value, candidate.name) ?? { x: 0, y: 0 },
+    position: positions.value.get(candidate.name) ?? { x: 0, y: 0 },
     data: { table: candidate },
   })),
 );

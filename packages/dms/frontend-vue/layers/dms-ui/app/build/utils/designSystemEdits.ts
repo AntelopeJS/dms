@@ -1,7 +1,7 @@
 import type { AtomSettingKey, ComponentAtomName } from "@antelopejs/dms-design";
 import { type ColorChange, colorPatch } from "./designColorEdits";
 import { sidebarPatch, type SidebarScheme } from "./designStyle";
-import { atPath, isObject, tokensAt } from "./designTokenTree";
+import { atPath, isObject, merged, tokensAt } from "./designTokenTree";
 import {
   type DesignDocument,
   type DesignJson,
@@ -417,36 +417,28 @@ export function isEmptyPatch(patch: DesignPatch): boolean {
   return Object.values(patch).every((value) => value === undefined);
 }
 
-function mergedJson(
-  under: DesignJson | undefined,
-  over: DesignJson | undefined,
-): DesignJson | undefined {
-  if (over === undefined) return under;
-  if (!isObject(under) || !isObject(over)) return over;
-  const merged: DesignJsonObject = { ...under };
-  for (const [key, value] of Object.entries(over)) {
-    const inner = mergedJson(under[key], value);
-    if (inner !== undefined) merged[key] = inner;
-  }
-  return merged;
-}
+const mergeObjects = (
+  under: DesignJsonObject | undefined,
+  over: DesignJsonObject | undefined,
+): DesignJsonObject | undefined =>
+  under && over ? merged(under, over) : (over ?? under);
 
 /** `under` with `over` merged on top, key by key: what applying both merge patches in turn does. */
 export function mergedPatch(
   under: DesignPatch,
   over: DesignPatch,
 ): DesignPatch {
-  const theme = mergedJson(under.theme, over.theme);
+  const theme = mergeObjects(under.theme, over.theme);
   const tokens = Object.fromEntries(
     TOKEN_FILES.flatMap((file) => {
-      const merged = mergedJson(under.tokens?.[file], over.tokens?.[file]);
-      return isObject(merged) ? [[file, merged]] : [];
+      const value = mergeObjects(under.tokens?.[file], over.tokens?.[file]);
+      return value ? [[file, value]] : [];
     }),
   );
   return {
     ...under,
     ...over,
-    theme: isObject(theme) ? theme : undefined,
+    theme,
     tokens: Object.keys(tokens).length > 0 ? tokens : undefined,
   };
 }

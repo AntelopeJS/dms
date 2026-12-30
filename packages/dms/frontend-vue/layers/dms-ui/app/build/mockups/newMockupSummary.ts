@@ -1,5 +1,7 @@
 import { escapeRegExp } from "../composables/form/formEntryContext";
 import { isMockupName } from "../utils/mockupCard";
+import { connectionId } from "./database/connectUrl";
+import { extensionOf } from "./references";
 
 /** The longest folder name the backend makes from a title, before a number is added. */
 export const MAX_FOLDER_STEM_LENGTH = 48;
@@ -80,18 +82,6 @@ export interface NewMockupSummary {
   tip: SummaryTip | undefined;
 }
 
-function withoutAccents(text: string): string {
-  return text.normalize("NFD").replace(/\p{Diacritic}/gu, "");
-}
-
-function slugOf(text: string): string {
-  return text
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, MAX_FOLDER_STEM_LENGTH)
-    .replace(/-+$/, "");
-}
-
 /**
  * The folder name the backend gives `title`: its accents dropped, lower case,
  * a run of other characters made one dash and cut at
@@ -101,19 +91,16 @@ function slugOf(text: string): string {
  */
 export function folderNameOf(title: string): string {
   const stem =
-    slugOf(withoutAccents(title).toLowerCase()) || FALLBACK_FOLDER_STEM;
+    connectionId(title).slice(0, MAX_FOLDER_STEM_LENGTH).replace(/-+$/, "") ||
+    FALLBACK_FOLDER_STEM;
   return isMockupName(stem) ? stem : `${stem}-2`;
-}
-
-function extensionOf(name: string): string {
-  return name.slice(name.lastIndexOf(".") + 1).toLowerCase();
 }
 
 /** The files counted by what they are, from the extension of each name. */
 export function countFiles(files: readonly { name: string }[]): FileCounts {
   const counts: FileCounts = { images: 0, pdfs: 0, others: 0 };
   for (const { name } of files) {
-    const extension = name.includes(".") ? extensionOf(name) : "";
+    const extension = extensionOf(name);
     if (IMAGE_EXTENSIONS.includes(extension)) counts.images += 1;
     else if (extension === PDF_EXTENSION) counts.pdfs += 1;
     else counts.others += 1;

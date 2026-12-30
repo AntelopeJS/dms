@@ -7,7 +7,7 @@ import type {
   PreviewStorePage,
 } from "./blockPreviewNavigation";
 import type { MockupModule, MockupPageState } from "./mockup";
-import { placeModule, providesTenancy } from "./mockupModules";
+import { providesTenancy } from "./mockupModules";
 import { type MockupSettings, settingsMenuWith } from "./mockupSettings";
 import { buildSettingsGroups } from "./settingsGroups";
 
@@ -21,7 +21,12 @@ export type ModulePage = Pick<
 export function moduleOfPage(
   page: Pick<ModulePage, "place">,
 ): string | undefined {
-  return placeModule(page.place);
+  const { place } = page;
+  if (place.kind === "module") return place.module;
+  if (place.kind !== "extension") return undefined;
+  return place.menu === "app" || place.menu === "settings"
+    ? undefined
+    : place.menu.module;
 }
 
 /** Whether the app's own sections list the page: a page of the app, or one that extends a page of the app. */
@@ -51,14 +56,6 @@ function listedPages(
   return pages.filter(
     (page) => page.menu !== false && moduleOfPage(page) === module.id,
   );
-}
-
-/** The pages `module` adds or extends, in the spec's order, each a sidebar entry; the sidebar leaves out a page with `menu: false`. */
-export function modulePages(
-  module: Pick<MockupModule, "id">,
-  pages: readonly ModulePage[],
-): PreviewNavigationItem[] {
-  return listedPages(module, pages).map(itemOf);
 }
 
 /**
@@ -114,21 +111,14 @@ export function activeModule(
   const id = page && moduleOfPage(page);
   const module = modules.find((entry) => entry.id === id);
   if (!module) return undefined;
+  const sections = moduleSections(module, pages);
   return {
     id: module.id,
     title: module.title,
     icon: module.icon,
-    items: modulePages(module, pages),
-    ...sectionsOf(module, pages),
+    items: listedPages(module, pages).map(itemOf),
+    ...(sections && { sections }),
   };
-}
-
-function sectionsOf(
-  module: MockupModule,
-  pages: readonly ModulePage[],
-): { sections: PreviewNavigationSection[] } | undefined {
-  const sections = moduleSections(module, pages);
-  return sections && { sections };
 }
 
 /** A sidebar widget as far as its module is concerned: the registered id and the module it is scoped to. */

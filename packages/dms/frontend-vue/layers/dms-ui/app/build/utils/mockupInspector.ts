@@ -1,6 +1,5 @@
 import type { MockupBlockType, MockupOptionSchema } from "./mockupCatalog";
 
-/** The tabs of a block's inspector. */
 export type MockupInspectorTab = "content" | "style";
 
 /** The controls the inspector draws an option with: visual ones only. */
@@ -117,13 +116,8 @@ export function inOrder(
 ): MockupInspectorField[] {
   const rank = (field: MockupInspectorField) =>
     field.option.ui?.order ?? Number.POSITIVE_INFINITY;
-  return fields
-    .map((field, index) => ({ field, index }))
-    .sort((left, right) => {
-      const byOrder = rank(left.field) - rank(right.field);
-      return Number.isNaN(byOrder) || byOrder === 0
-        ? left.index - right.index
-        : byOrder;
-    })
-    .map(({ field }) => field);
+  return [...fields].sort((left, right) => {
+    const byOrder = rank(left) - rank(right);
+    return Number.isNaN(byOrder) ? 0 : byOrder;
+  });
 }

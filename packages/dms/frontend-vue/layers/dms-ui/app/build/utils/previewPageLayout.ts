@@ -1,12 +1,12 @@
 import {
   isBoolean,
   isNumber,
-  isObject,
   isString,
 } from "../../../../dms-core/app/utils/type-check";
 import type { PreviewSketch } from "./blockPreview";
 import { isPreviewSketch } from "./blockPreviewNavigation";
 import type { MockupSpecPage } from "./mockupSpec";
+import { isRecord } from "./recordGuards";
 
 /**
  * The layouts a mockup page is drawn in, named after their factories:
@@ -104,12 +104,6 @@ export interface PreviewFrame {
   custom?: PreviewCustomRegions;
 }
 
-function isRecord(
-  value: Parameters<typeof isObject>[0],
-): value is Record<string, unknown> {
-  return isObject(value) && value !== null && !Array.isArray(value);
-}
-
 function isLayoutType(value: unknown): value is PreviewPageLayoutType {
   return LAYOUT_TYPES.has(value);
 }
@@ -118,15 +112,13 @@ function isOptionalBoolean(value: Parameters<typeof isBoolean>[0]): boolean {
   return value === undefined || isBoolean(value);
 }
 
-function isLayoutOptions(value: unknown): value is PreviewPageLayoutOptions {
+function isLayoutOptions(value: unknown): boolean {
   return (
     isRecord(value) &&
-    Object.keys(value).every((key) => LAYOUT_OPTION_KEYS.includes(key)) &&
-    isOptionalBoolean(value.fullWidth) &&
-    isOptionalBoolean(value.hideHeader) &&
-    isOptionalBoolean(value.fillHeight) &&
-    isOptionalBoolean(value.hideBrand) &&
-    isOptionalBoolean(value.hideFooter)
+    Object.entries(value).every(
+      ([key, option]) =>
+        LAYOUT_OPTION_KEYS.includes(key) && isOptionalBoolean(option),
+    )
   );
 }
 
@@ -183,10 +175,7 @@ export function pageLayoutType(
   layout: PageLayoutField | undefined,
 ): PreviewPageLayoutType | undefined {
   if (layout === undefined) return "default";
-  const name =
-    isObject(layout) && layout !== null && !Array.isArray(layout)
-      ? layout.type
-      : layout;
+  const name = isRecord(layout) ? layout.type : layout;
   return PREVIEW_PAGE_LAYOUTS.find((type) => type === name);
 }
 
@@ -199,14 +188,11 @@ export function isOptionalPreviewPageLayout(
 
 /** Whether `value` is absent, or an object of strings, as a render's `params` and `query` are. */
 export function isOptionalStringRecord(
-  value: Parameters<typeof isObject>[0],
+  value: Parameters<typeof isRecord>[0],
 ): boolean {
   return (
     value === undefined ||
-    (isObject(value) &&
-      value !== null &&
-      !Array.isArray(value) &&
-      Object.values(value).every(isString))
+    (isRecord(value) && Object.values(value).every(isString))
   );
 }
 

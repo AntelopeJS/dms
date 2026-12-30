@@ -1,27 +1,18 @@
 import type { AssistantActions } from "../composables/block-preview/useAssistantActions";
-import { buildMockupPrompt, type Translate } from "./createPrompt";
 import {
-  createMockup,
-  type MockupAccess,
-  type MockupFetch,
-  type MockupReference,
-} from "./manage";
+  buildMockupPrompt,
+  type MockupPromptDatabase,
+  type Translate,
+} from "./createPrompt";
+import { createMockup, type MockupFetch, type MockupReference } from "./manage";
 import { readReference } from "./references";
-
-/** The database the form drew a new mockup over: a connection, its access, and the screens ticked for it. */
-export interface MockupDatabaseChoice {
-  connection: string;
-  access: MockupAccess;
-  /** The relations ticked as screens; empty for a connection that already existed. */
-  screens: string[];
-}
 
 /** What the page collected. The database is only asked of, and sent to, an assistant. */
 export interface MockupDraft {
   title: string;
   description: string;
   files: readonly File[];
-  database?: MockupDatabaseChoice;
+  database?: MockupPromptDatabase;
 }
 
 /** What {@link submitMockup} works with. */

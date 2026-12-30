@@ -41,7 +41,6 @@ const isOnRowControl: RowClickGuard = (event) => {
 };
 
 const endsTextSelection: RowClickGuard = () => {
-  if (typeof window === "undefined") return false;
   const selection = window.getSelection();
   return !!selection && !selection.isCollapsed && selection.toString() !== "";
 };

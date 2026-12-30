@@ -3,9 +3,9 @@ import { Color, type ColorValue } from "../../../../dms-core/app/types/color";
 import {
   isBoolean,
   isNumber,
-  isObject,
   isString,
 } from "../../../../dms-core/app/utils/type-check";
+import { isOptionalString, isRecord } from "./recordGuards";
 
 type ButtonVariantValue = `${ButtonVariant}`;
 
@@ -72,16 +72,6 @@ export interface PreviewHeader {
   actions?: PreviewHeaderAction[];
 }
 
-function isRecord(
-  value: Parameters<typeof isObject>[0],
-): value is Record<string, unknown> {
-  return isObject(value) && value !== null && !Array.isArray(value);
-}
-
-function isOptionalString(value: Parameters<typeof isString>[0]): boolean {
-  return value === undefined || isString(value);
-}
-
 function isOptionalBoolean(value: Parameters<typeof isBoolean>[0]): boolean {
   return value === undefined || isBoolean(value);
 }
@@ -129,7 +119,8 @@ function isHeaderConfirm(value: unknown): value is PreviewHeaderConfirm {
   );
 }
 
-function isHeaderAction(value: unknown): value is PreviewHeaderAction {
+/** Whether `value` is a header action button a page header may carry. */
+export function isHeaderAction(value: unknown): value is PreviewHeaderAction {
   return (
     isRecord(value) &&
     isString(value.label) &&

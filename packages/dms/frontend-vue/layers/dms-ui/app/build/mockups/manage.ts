@@ -10,13 +10,12 @@ import {
   keepMockupCaptures,
 } from "../utils/mockupCaptures";
 
-/** What dms-database may do with the connection a mockup is drawn over. */
-export type MockupAccess = "read" | "read-write";
+import type { ConnectionAccess } from "./database/types";
 
 /** The dms-database connection a new mockup is drawn over, by its id. */
 export interface MockupConnection {
   id: string;
-  access: MockupAccess;
+  access: ConnectionAccess;
 }
 
 /** A file attached to a new mockup: its name, and its content as base64 without a `data:` prefix. */

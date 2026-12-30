@@ -1,4 +1,5 @@
 import type { PreviewBlockRect, PreviewRect } from "./blockPreviewMessages";
+import { containsPoint } from "./blockPreviewRects";
 import {
   acceptsChild,
   type MockupBlockType,
@@ -54,15 +55,6 @@ interface Box {
 const LINE_THICKNESS = 3;
 const LINE_INSET = 8;
 
-function contains(rect: PreviewRect, point: Point): boolean {
-  return (
-    point.x >= rect.x &&
-    point.x <= rect.x + rect.width &&
-    point.y >= rect.y &&
-    point.y <= rect.y + rect.height
-  );
-}
-
 function overlapsVertically(left: PreviewRect, right: PreviewRect): boolean {
   return left.y < right.y + right.height && right.y < left.y + left.height;
 }
@@ -115,36 +107,21 @@ function isBefore(box: Box, point: Point, isRow: boolean): boolean {
   return isBeside && rect.x + rect.width / 2 < point.x;
 }
 
-function lineBefore(box: Box, isRow: boolean): PreviewRect {
+function dropLine(
+  box: Box,
+  isRow: boolean,
+  side: "before" | "after",
+): PreviewRect {
   const { rect } = box;
   return isRow
     ? {
-        x: rect.x - LINE_THICKNESS,
-        y: rect.y,
+        ...rect,
+        x: side === "before" ? rect.x - LINE_THICKNESS : rect.x + rect.width,
         width: LINE_THICKNESS,
-        height: rect.height,
       }
     : {
-        x: rect.x,
-        y: rect.y - LINE_THICKNESS,
-        width: rect.width,
-        height: LINE_THICKNESS,
-      };
-}
-
-function lineAfter(box: Box, isRow: boolean): PreviewRect {
-  const { rect } = box;
-  return isRow
-    ? {
-        x: rect.x + rect.width,
-        y: rect.y,
-        width: LINE_THICKNESS,
-        height: rect.height,
-      }
-    : {
-        x: rect.x,
-        y: rect.y + rect.height,
-        width: rect.width,
+        ...rect,
+        y: side === "before" ? rect.y - LINE_THICKNESS : rect.y + rect.height,
         height: LINE_THICKNESS,
       };
 }
@@ -178,9 +155,15 @@ function placeAmong(
   const before = children.filter((box) => isBefore(box, point, isRow));
   const last = before.at(-1);
   const next = children.find((box) => !before.includes(box));
-  if (next) return { parent, index: next.index, line: lineBefore(next, isRow) };
+  if (next) {
+    return { parent, index: next.index, line: dropLine(next, isRow, "before") };
+  }
   if (last) {
-    return { parent, index: last.index + 1, line: lineAfter(last, isRow) };
+    return {
+      parent,
+      index: last.index + 1,
+      line: dropLine(last, isRow, "after"),
+    };
   }
   return { parent, index: 0, line: insideLine(parentRect) };
 }
@@ -198,7 +181,7 @@ export function dropTarget(
 ): MockupDropTarget {
   const boxes = boxesOf(context, drag);
   const under = boxes
-    .filter((box) => contains(box.rect, point))
+    .filter((box) => containsPoint(box.rect, point))
     .sort((left, right) => right.pointer.length - left.pointer.length);
   for (const box of under) {
     if (takes(context, box.pointer, drag.type)) {

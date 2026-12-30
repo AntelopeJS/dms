@@ -13,7 +13,6 @@ const RUN_GROUPS = ["failed", "inProgress", "waiting", "built"] as const;
 type RunGroup = (typeof RUN_GROUPS)[number];
 export type BuildGroup = (typeof PLAN_GROUPS)[number] | RunGroup;
 
-/** A page of the list. */
 export interface BuildListPage {
   id: string;
   title: string;

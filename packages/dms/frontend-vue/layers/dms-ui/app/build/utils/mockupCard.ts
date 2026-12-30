@@ -40,7 +40,6 @@ export function stageOf(mockup: MockupSummary): MockupStage {
     : { kind: "built" };
 }
 
-/** The badge a stage is drawn with. */
 export function badgeOf(stage: MockupStage): MockupStageBadge {
   switch (stage.kind) {
     case "draft":

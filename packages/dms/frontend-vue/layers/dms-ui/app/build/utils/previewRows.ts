@@ -1,7 +1,7 @@
 import type { JsonValue } from "../../../../dms-core/app/types/json";
 import { isNumber, isString } from "../../../../dms-core/app/utils/type-check";
 import { resolveNowTokens } from "../composables/table/utils/formatFilterValue";
-import { isJsonObject, type JsonObject } from "./json";
+import { isJsonObject, isJsonValue, type JsonObject } from "./json";
 
 /** The query key prefix of a column filter: `filter_<field>=<mode>:<value>`. */
 const FILTER_PREFIX = "filter_";
@@ -49,14 +49,6 @@ export interface RowsQuery {
 /** A value a group order lists. */
 type GroupValue = string | number | boolean;
 
-function isGroupValue(value: unknown): value is GroupValue {
-  return (
-    typeof value === "string" ||
-    typeof value === "number" ||
-    typeof value === "boolean"
-  );
-}
-
 /** One page of rows, as `TableView.fromSource` reads it. */
 export interface RowsPage {
   results: JsonObject[];
@@ -66,9 +58,7 @@ export interface RowsPage {
 /** Whether a cell passes a filter's value. */
 type Test = (cell: JsonValue | undefined, value: string) => boolean;
 
-function isScalar(
-  cell: JsonValue | undefined,
-): cell is string | number | boolean {
+function isScalar(cell: JsonValue | undefined): cell is GroupValue {
   return (
     typeof cell === "string" ||
     typeof cell === "number" ||
@@ -262,10 +252,11 @@ function readGroupOrder(raw: string | null): GroupValue[] | undefined {
   if (raw === null) return undefined;
   try {
     const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) &&
+    return isJsonValue(parsed) &&
+      Array.isArray(parsed) &&
       parsed.length >= 1 &&
       parsed.length <= MAX_GROUP_ORDER_VALUES &&
-      parsed.every(isGroupValue)
+      parsed.every(isScalar)
       ? parsed
       : undefined;
   } catch {

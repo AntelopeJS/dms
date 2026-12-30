@@ -11,11 +11,8 @@ const SOCKET_DIRECTORY = /^\//;
 const IPV6 = /^[0-9a-f.]*:[0-9a-f.]*:[0-9a-f:.]*$/i;
 const BRACKETED_IPV6 = /^\[[0-9a-f:.]+\]$/i;
 const HOST_NAME = /^[\w.~-]+$/;
-const PORT = /^\d{1,5}$/;
 /** What a URL holds between its scheme and its path: the user, the password and the hosts. */
 const AUTHORITY = /^[^:]+:\/\/([^/?#]*)/;
-/** The characters a database name cannot hold: the driver reads the name with `decodeURI`, which keeps them encoded. */
-const UNWRITABLE_DATABASE = /[?#]/;
 
 /** URL parameters, in the order written: one may be repeated, as `readPreferenceTags` is. */
 type UrlOptions = readonly (readonly [name: string, value: string])[];
@@ -40,9 +37,7 @@ export type UrlProblem =
   | { kind: "no-database" }
   | { kind: "no-name" }
   | { kind: "missing"; field: "host" | "user" }
-  | { kind: "host" }
-  | { kind: "port" }
-  | { kind: "database" };
+  | { kind: "host" };
 
 /** A URL that passed the checks: the engine, the fields it holds, and the connection id its database names. */
 export interface ConnectTarget {
@@ -123,10 +118,6 @@ function problemOf(fields: ConnectionFields): UrlProblem | undefined {
   );
   if (host === "") return { kind: "missing", field: "host" };
   if (!isWritten) return { kind: "host" };
-  if (fields.port.trim() && !PORT.test(fields.port.trim())) {
-    return { kind: "port" };
-  }
-  if (UNWRITABLE_DATABASE.test(fields.database)) return { kind: "database" };
   if (fields.user === "") return { kind: "missing", field: "user" };
   return undefined;
 }

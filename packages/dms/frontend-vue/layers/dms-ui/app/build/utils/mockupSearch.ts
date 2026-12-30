@@ -379,8 +379,6 @@ function recentEntries(
 export interface MockupSearchGroup {
   id: MockupSearchGroupId;
   entries: readonly MockupSearchEntry[];
-  /** The rows already answer the term, so the search's own filter keeps all of them: it would drop rows whose text is another's. */
-  answersTerm: boolean;
 }
 
 /**
@@ -399,24 +397,16 @@ export function mockupSearchGroups(
   const groups: MockupSearchGroup[] =
     term.trim() === ""
       ? [
-          {
-            id: "recent",
-            entries: recentEntries(recents, entries),
-            answersTerm: false,
-          },
-          { id: "pages", entries: of("pages"), answersTerm: false },
+          { id: "recent", entries: recentEntries(recents, entries) },
+          { id: "pages", entries: of("pages") },
         ]
       : [
-          { id: "pages", entries: of("pages"), answersTerm: false },
-          { id: "blocks", entries: of("blocks"), answersTerm: false },
-          { id: "components", entries: of("components"), answersTerm: false },
-          {
-            id: "usedIn",
-            entries: mockupUsedIn(term, entries),
-            answersTerm: true,
-          },
-          { id: "tables", entries: of("tables"), answersTerm: false },
-          { id: "comments", entries: of("comments"), answersTerm: false },
+          { id: "pages", entries: of("pages") },
+          { id: "blocks", entries: of("blocks") },
+          { id: "components", entries: of("components") },
+          { id: "usedIn", entries: mockupUsedIn(term, entries) },
+          { id: "tables", entries: of("tables") },
+          { id: "comments", entries: of("comments") },
         ];
   return groups.filter((group) => group.entries.length > 0);
 }

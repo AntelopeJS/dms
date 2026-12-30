@@ -21,6 +21,14 @@ export function isOptionalString(
   return value === undefined || isString(value);
 }
 
+/** Whether `value` is absent or a list whose every entry satisfies `isItem`. */
+export function isOptionalList(
+  value: Parameters<typeof isObject>[0],
+  isItem: (item: Parameters<typeof isObject>[0]) => boolean,
+): boolean {
+  return value === undefined || (Array.isArray(value) && value.every(isItem));
+}
+
 /** Plain data value: primitives, lists, and string-keyed records. */
 export type PlainValue =
   | string

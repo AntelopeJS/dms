@@ -1,4 +1,5 @@
 import type { PreviewBlockRect, PreviewRect } from "./blockPreviewMessages";
+import { containsPoint } from "./blockPreviewRects";
 import { layoutPathFor, specPointerFor, type MockupPageState } from "./mockup";
 import type {
   MockupAnnotation,
@@ -81,15 +82,6 @@ function pageRect(canvas: PinCanvas): PreviewRect {
   return { ...frameRect(canvas), height: pageHeight };
 }
 
-function contains(rect: PreviewRect, point: FramePoint): boolean {
-  return (
-    point.x >= rect.x &&
-    point.x <= rect.x + rect.width &&
-    point.y >= rect.y &&
-    point.y <= rect.y + rect.height
-  );
-}
-
 function depthOf(layoutPath: string): number {
   return layoutPath.split(LAYOUT_SEPARATOR).length;
 }
@@ -131,7 +123,7 @@ export function pinDropAt(point: FramePoint, canvas: PinCanvas): PinDrop {
   const under = canvas.blocks
     .flatMap(({ path, rect }) => {
       const pointer = specPointerFor(canvas.page, path);
-      return pointer !== undefined && contains(rect, point)
+      return pointer !== undefined && containsPoint(rect, point)
         ? [{ pointer, rect, depth: depthOf(path) }]
         : [];
     })
@@ -165,5 +157,5 @@ export function pinDropAt(point: FramePoint, canvas: PinCanvas): PinDrop {
 
 /** Whether `point` is on the page drawn on `canvas`. */
 export function isOnCanvas(point: FramePoint, canvas: PinCanvas): boolean {
-  return contains(frameRect(canvas), point);
+  return containsPoint(frameRect(canvas), point);
 }

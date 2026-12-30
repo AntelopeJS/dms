@@ -13,7 +13,7 @@ export function isObject(
 }
 
 /** Merges `extra` into `into`, group by group, as two merge patches of one write. */
-function merged(
+export function merged(
   into: DesignJsonObject,
   extra: DesignJsonObject,
 ): DesignJsonObject {

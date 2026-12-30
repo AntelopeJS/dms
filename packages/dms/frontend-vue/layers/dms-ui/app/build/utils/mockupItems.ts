@@ -94,11 +94,8 @@ export function withItemField(
   if (!Array.isArray(list) || !itemAt(node, address)) return undefined;
   return list.map((entry, index) => {
     if (index !== address.index || !isObjectValue(entry)) return entry;
-    const fields = Object.entries(entry).filter(([name]) => name !== key);
-    const at = Object.keys(entry).indexOf(key);
-    if (value !== undefined) {
-      fields.splice(at === -1 ? fields.length : at, 0, [key, value]);
-    }
-    return Object.fromEntries(fields);
+    if (value !== undefined) return { ...entry, [key]: value };
+    const { [key]: _removed, ...kept } = entry;
+    return kept;
   });
 }

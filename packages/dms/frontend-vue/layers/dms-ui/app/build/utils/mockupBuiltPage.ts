@@ -1,5 +1,5 @@
 import type { JsonValue } from "../../../../dms-core/app/types/json";
-import { isBoolean, isString } from "../../../../dms-core/app/utils/type-check";
+import { isBoolean } from "../../../../dms-core/app/utils/type-check";
 import type { PreviewRect } from "./blockPreviewMessages";
 import { PREVIEW_ROOT_ID_PREFIX } from "./blockPreview";
 import type { MockupPageState } from "./mockup";
@@ -10,11 +10,7 @@ import {
   liveNodeOf,
   type MockupRegisteredPage,
 } from "./mockupSettings";
-import {
-  isHeaderColor,
-  isHeaderVariant,
-  type PreviewHeaderAction,
-} from "./previewHeader";
+import { isHeaderAction, type PreviewHeaderAction } from "./previewHeader";
 import type { PreviewPageLayoutType } from "./previewPageLayout";
 import { isOptionalString, isRecord } from "./recordGuards";
 
@@ -56,16 +52,6 @@ export function sourceOfBuiltPage(id: string): string | undefined {
   return id.startsWith(BUILT_PAGE_PREFIX)
     ? id.slice(BUILT_PAGE_PREFIX.length)
     : undefined;
-}
-
-function isHeaderAction(value: unknown): value is PreviewHeaderAction {
-  return (
-    isRecord(value) &&
-    isString(value.label) &&
-    isOptionalString(value.icon) &&
-    (value.color === undefined || isHeaderColor(value.color)) &&
-    (value.variant === undefined || isHeaderVariant(value.variant))
-  );
 }
 
 function isServedPage(

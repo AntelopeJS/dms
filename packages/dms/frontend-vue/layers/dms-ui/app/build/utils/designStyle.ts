@@ -122,7 +122,6 @@ export function sidebarPatch(
 
 /** The widths the Borders control offers, in px; 1 px is the DMS default. */
 export const BORDER_WIDTHS = [1, 2, 3] as const;
-export type BorderWidth = (typeof BORDER_WIDTHS)[number];
 
 export const BORDER_WIDTH_PATH = "border-width.thin";
 

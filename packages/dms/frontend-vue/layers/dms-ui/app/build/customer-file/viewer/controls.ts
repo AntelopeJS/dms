@@ -1,4 +1,4 @@
-import { h, type VNodeChild } from "vue";
+import { h } from "vue";
 import { icon, type IconName } from "./icons";
 
 type ButtonLook = "main" | "outline" | "quiet";
@@ -24,7 +24,7 @@ interface ButtonOptions {
  * dashboard's scripts, so it draws them itself, from the design tokens the
  * Studio's own are drawn from.
  */
-export function button(options: ButtonOptions, ...content: VNodeChild[]) {
+export function button(options: ButtonOptions) {
   const { label, look = "quiet", isIconOnly = false } = options;
   return h(
     "button",
@@ -45,11 +45,7 @@ export function button(options: ButtonOptions, ...content: VNodeChild[]) {
         ? (event: MouseEvent) => event.preventDefault()
         : undefined,
     },
-    [
-      options.icon && icon(options.icon),
-      !isIconOnly && h("span", label),
-      ...content,
-    ],
+    [options.icon && icon(options.icon), !isIconOnly && h("span", label)],
   );
 }
 

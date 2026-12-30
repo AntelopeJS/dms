@@ -31,14 +31,10 @@ export function urlProblemText(
       return t("dms.mockup.new_database_url_no_name");
     case "host":
       return t("dms.mockup.new_database_url_host");
-    case "port":
-      return t("dms.mockup.new_database_url_port");
-    case "database":
-      return t("dms.mockup.new_database_url_database");
   }
 }
 
-/** Why connecting stopped, in a sentence, and the command that fixes it when there is one. */
+/** Why connecting stopped, in a sentence. */
 export function connectFailureText(
   t: Translate,
   failure: ConnectFailure,

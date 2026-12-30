@@ -4,9 +4,9 @@ import {
   type CanvasView,
   type ViewportPoint,
   type ViewportSize,
-  type WorldPoint,
 } from "../../components/flow-canvas/canvasCamera";
 import type { PreviewRect } from "./blockPreviewMessages";
+import { containsPoint } from "./blockPreviewRects";
 import { roomOf, type CanvasCover, type ViewportRoom } from "./canvasRoom";
 import { MOCKUP_WIDTHS } from "./mockup";
 import type { OverviewArrow } from "./mockupOverviewArrows";
@@ -362,15 +362,6 @@ export function revealCamera(
   };
 }
 
-function contains(rect: PreviewRect, point: WorldPoint): boolean {
-  return (
-    point.x >= rect.x &&
-    point.x <= rect.x + rect.width &&
-    point.y >= rect.y &&
-    point.y <= rect.y + rect.height
-  );
-}
-
 /** The page under a viewport point, and the point of its frame there; undefined between frames. */
 export function pageAt(
   frames: readonly OverviewFrame[],
@@ -378,7 +369,7 @@ export function pageAt(
   at: ViewportPoint,
 ): PagePoint | undefined {
   const world = toWorld(camera, at);
-  const frame = frames.find(({ rect }) => contains(rect, world));
+  const frame = frames.find(({ rect }) => containsPoint(rect, world));
   if (!frame) return undefined;
   return {
     page: frame.id,

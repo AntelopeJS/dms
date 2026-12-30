@@ -1,4 +1,4 @@
-import { isString } from "#dms-core/app/utils/type-check";
+import { readAsDataUrl } from "../composables/block-preview/previewCaptureAssets";
 import type { MockupReference } from "./manage";
 
 const BYTES_PER_MIB = 1024 * 1024;
@@ -36,7 +36,8 @@ export interface ReferenceCheck {
   problems: ReferenceProblem[];
 }
 
-function extensionOf(name: string): string {
+/** The lower-case extension of `name` without its dot, or empty when `name` has none. */
+export function extensionOf(name: string): string {
   const dot = name.lastIndexOf(".");
   return dot < 0 ? "" : name.slice(dot + 1).toLowerCase();
 }
@@ -78,21 +79,9 @@ export function addReferences(
 }
 
 /** Reads `file` as the base64 the create API takes: its content, with no `data:` prefix. */
-export function readReference(file: File): Promise<MockupReference> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const { result } = reader;
-      if (!isString(result)) {
-        reject(new Error(`${file.name} could not be read`));
-        return;
-      }
-      resolve({ name: file.name, data: result.slice(result.indexOf(",") + 1) });
-    };
-    reader.onerror = () =>
-      reject(reader.error ?? new Error(`${file.name} could not be read`));
-    reader.readAsDataURL(file);
-  });
+export async function readReference(file: File): Promise<MockupReference> {
+  const dataUrl = await readAsDataUrl(file);
+  return { name: file.name, data: dataUrl.slice(dataUrl.indexOf(",") + 1) };
 }
 
 const BYTES_PER_KIB = 1024;
