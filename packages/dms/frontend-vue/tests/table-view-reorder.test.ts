@@ -22,7 +22,7 @@ afterEach(() => {
 const ranked = (positions: number[]) =>
   positions.map((position, index) => ({ _id: `r${index}`, position }));
 
-const reorderOf = (api: Api, narrowed = false) => {
+const reorderOf = (api: Api, narrowed = false, canEdit = true) => {
   const data = ref<TableViewListResponse<
     ReturnType<typeof ranked>[number]
   > | null>({ results: ranked([5, 5, 5]), total: 9, offset: 3, limit: 3 });
@@ -35,7 +35,7 @@ const reorderOf = (api: Api, narrowed = false) => {
     location: "/api/features",
     listQuery: () => ({ filter_project: "is:p" }),
     api,
-    canEdit: computed(() => true),
+    canEdit: computed(() => canEdit),
     isNarrowed: computed(() => narrowed),
     isOrderedDisplay: computed(() => true),
     refresh,
@@ -120,19 +120,7 @@ describe("rows ordered by hand", () => {
   });
 
   it("draws no handle for a caller who may not edit, whose tooltip would say to clear the filters", () => {
-    const { reorderState } = useTableReorder({
-      reorder: { field: "position" },
-      data: ref(null),
-      rowIdKey: "_id",
-      location: "/api/features",
-      listQuery: () => ({ filter_project: "is:p" }),
-      api: fetchClientMock(),
-      canEdit: computed(() => false),
-      isNarrowed: computed(() => false),
-      isOrderedDisplay: computed(() => true),
-      refresh: vi.fn(),
-      onError: vi.fn(),
-    });
+    const { reorderState } = reorderOf(fetchClientMock(), false, false);
     expect(reorderState.value).toBe(undefined);
   });
 });

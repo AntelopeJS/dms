@@ -377,13 +377,6 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
   }
   vi.stubGlobal("useDmsUserSession", () => ({ loggedIn: ref(true) }));
   vi.stubGlobal("isDmsHydrating", () => false);
-  vi.stubGlobal("useDrawer", () => ({
-    open: () => {
-      throw new Error(
-        "This runtime opens no drawer: stub useDrawer in the test",
-      );
-    },
-  }));
   return {
     authFetch,
     design,

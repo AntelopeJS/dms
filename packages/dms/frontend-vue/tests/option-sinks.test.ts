@@ -152,13 +152,16 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("a component page data names inside a block", () => {
-  const detailBand = (component: ComponentInfo) =>
-    serverRenderedHost(ExpandedRowDetail, {
-      config: { component },
-      rowProps: { row: {} },
-    });
+const detailBand = (component: ComponentInfo) =>
+  serverRenderedHost(ExpandedRowDetail, {
+    config: { component },
+    rowProps: { row: {} },
+  });
 
+const drawn = (options: ComponentInfo["options"]) =>
+  detailBand({ componentName: "OptionSinksCard", options });
+
+describe("a component page data names inside a block", () => {
   it("draws a registered component with its options (fails when every named component is refused)", async () => {
     const host = await detailBand({
       componentName: "OptionSinksCard",
@@ -205,10 +208,7 @@ describe("a submit URL or a prototype key page data hands a nested component", (
       ...SUBMIT_URL_KEYS.map((key) => ({ [key]: SCRIPT_URLS[0] })),
       ownPrototypeKey(),
     ]) {
-      const host = await serverRenderedHost(ExpandedRowDetail, {
-        config: { component: { componentName: "OptionSinksCard", options } },
-        rowProps: { row: {} },
-      });
+      const host = await drawn(options);
       expect(host.querySelector(".card")).toBeNull();
       expect(executable(host)).toBeNull();
       expect(issueOf(host)).toBe("dms.block_preview.unsafe_option");
@@ -262,11 +262,6 @@ describe("an option bound onto a part of a component", () => {
   });
 
   it("draws an issue in place of a component given an unsafe part, in an item of a list too", async () => {
-    const drawn = (options: ComponentInfo["options"]) =>
-      serverRenderedHost(ExpandedRowDetail, {
-        config: { component: { componentName: "OptionSinksCard", options } },
-        rowProps: { row: {} },
-      });
     for (const part of UNSAFE_PARTS)
       for (const options of [part, { items: [{ label: "A", ...part }] }]) {
         const host = await drawn(options);

@@ -33,7 +33,6 @@ const icons = () =>
   );
 
 beforeEach(() => {
-  vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
   host = document.createElement("div");
   document.body.append(host);
 });

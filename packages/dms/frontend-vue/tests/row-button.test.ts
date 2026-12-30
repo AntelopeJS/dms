@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp, defineComponent, h, type App } from "vue";
 import RowButton from "../layers/dms-ui/app/components/row-button/RowButton.vue";
 import { defined } from "./helpers/defined";
@@ -23,10 +23,6 @@ function mount(props: RowButtonMount) {
   app.mount(host);
   return defined(host.querySelector("button"));
 }
-
-beforeEach(() => {
-  vi.stubGlobal("useDmsAppConfig", () => ({}));
-});
 
 afterEach(() => {
   app?.unmount();

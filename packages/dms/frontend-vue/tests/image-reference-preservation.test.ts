@@ -325,15 +325,6 @@ it("refreshes an expiring image preview and retries a transient failure", async 
   });
 });
 
-function pasteImage(container: HTMLElement, name: string) {
-  const file = new File(["bytes"], name, { type: "image/png" });
-  const paste = new Event("paste", { bubbles: true });
-  Object.defineProperty(paste, "clipboardData", {
-    value: { items: [{ type: file.type, getAsFile: () => file }] },
-  });
-  defined(container.firstElementChild).dispatchEvent(paste);
-}
-
 describe("a single image being replaced", () => {
   const stored = { key: "files/stored.png", alt: "Stored" };
   let model = ref<ImageProps["modelValue"]>(stored);
@@ -371,9 +362,9 @@ describe("a single image being replaced", () => {
 
   it("keeps the field as it is when an upload replaced since lands", async () => {
     const container = await openSingle();
-    pasteImage(container, "first.png");
+    paste(container, "first.png");
     await settle();
-    pasteImage(container, "second.png");
+    paste(container, "second.png");
     await settle();
     defined(uploads.get("first.png"))();
     await settle();
@@ -385,7 +376,7 @@ describe("a single image being replaced", () => {
 
   it("keeps the replacement uploading when the record is read again", async () => {
     const container = await openSingle();
-    pasteImage(container, "first.png");
+    paste(container, "first.png");
     await settle();
     model.value = { ...stored };
     await settle();

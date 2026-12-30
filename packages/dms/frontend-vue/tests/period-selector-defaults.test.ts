@@ -8,11 +8,11 @@
  *
  * @packageDocumentation
  */
-import { computed, createApp, h, nextTick, ref, type App } from "vue";
+import { createApp, h, nextTick, ref, type App } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { router as inertiaRouter } from "@inertiajs/vue3";
 import type { PeriodSelectorProps } from "@antelopejs/interface-dms/base/period-selector";
 import PeriodSelector from "../layers/dms-ui/app/components/period/PeriodSelector.vue";
+import { stubPeriodSelectorGlobals } from "./helpers/period-selector-runtime";
 
 const NOW = new Date(2026, 9, 18, 13, 57);
 const t = (key: string) => key;
@@ -67,18 +67,8 @@ const rangeLabel = () =>
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(NOW);
-  vi.spyOn(inertiaRouter, "replace").mockImplementation(() => {});
-  vi.stubGlobal("computed", computed);
-  vi.stubGlobal("useDmsUserSession", () => ({ user: ref({ weekStart: 1 }) }));
+  stubPeriodSelectorGlobals();
   vi.stubGlobal("useI18n", () => ({ t, locale: ref("en-GB") }));
-  vi.stubGlobal("useComponentEvent", () => ({}));
-  vi.stubGlobal("useWatch", () => ({}));
-  vi.stubGlobal("useDmsRoute", () => ({ query: {} }));
-  vi.stubGlobal("isDmsHydrating", () => false);
-  vi.stubGlobal("usePreferences", () => ({
-    getPreference: <T>(_key: string, fallback?: T) => fallback,
-    setPreference: () => undefined,
-  }));
   host = document.createElement("div");
   document.body.append(host);
 });

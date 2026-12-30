@@ -24,14 +24,11 @@ interface Product {
   locked: boolean;
 }
 
-interface FetchOptions {
+interface Request {
+  url: string;
   method?: string;
   query?: { id?: string };
   body?: Partial<Product>;
-}
-
-interface Request extends FetchOptions {
-  url: string;
 }
 
 /** The server a mounted inline-edit table talks to, reset before each test. */
@@ -149,34 +146,36 @@ export function useInlineEditTable(): void {
       product("p3", { price: 80, locked: true }),
     ];
     localStorage.clear();
-    await tableViewRuntime(async (url: string, options?: FetchOptions) => {
-      backend.requests.push({
-        url,
-        method: options?.method,
-        query: options?.query,
-        body: options?.body,
-      });
-      const row = backend.rows.find(
-        (entry) => entry._id === options?.query?.id,
-      );
-      if (url.endsWith("/list"))
-        return answerOrHold(
-          {
-            results: backend.rows.map((entry) => ({ ...entry })),
-            total: backend.rows.length,
-            offset: 0,
-            limit: 10,
-          },
-          backend.heldLists,
+    await tableViewRuntime(
+      async (url: string, options?: Omit<Request, "url">) => {
+        backend.requests.push({
+          url,
+          method: options?.method,
+          query: options?.query,
+          body: options?.body,
+        });
+        const row = backend.rows.find(
+          (entry) => entry._id === options?.query?.id,
         );
-      if (url.endsWith("/get"))
-        return answerOrHold({ ...row }, backend.heldReads);
-      if (url.endsWith("/edit")) {
-        if (backend.refusal) throw backend.refusal;
-        Object.assign(defined(row), options?.body);
-      }
-      return {};
-    });
+        if (url.endsWith("/list"))
+          return answerOrHold(
+            {
+              results: backend.rows.map((entry) => ({ ...entry })),
+              total: backend.rows.length,
+              offset: 0,
+              limit: 10,
+            },
+            backend.heldLists,
+          );
+        if (url.endsWith("/get"))
+          return answerOrHold({ ...row }, backend.heldReads);
+        if (url.endsWith("/edit")) {
+          if (backend.refusal) throw backend.refusal;
+          Object.assign(defined(row), options?.body);
+        }
+        return {};
+      },
+    );
     vi.stubGlobal(
       "resolveDmsComponent",
       (name: string) =>

@@ -17,3 +17,18 @@ export function stubDesktop(isDesktop: boolean | (() => boolean) = true): void {
     removeEventListener: () => {},
   }));
 }
+
+/** A media query that matches, or not, for good. */
+export class FixedMediaQuery extends EventTarget implements MediaQueryList {
+  onchange = null;
+
+  constructor(
+    readonly media: string,
+    readonly matches: boolean,
+  ) {
+    super();
+  }
+
+  addListener = () => undefined;
+  removeListener = () => undefined;
+}

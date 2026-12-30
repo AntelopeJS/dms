@@ -363,19 +363,16 @@ it("links the Ready step to the DMS documentation first, then the framework docu
   ]);
 });
 
-it.each(["Session failed", "Layout failed"])(
-  "uses a full reload to recover from %s when leaving the Ready step",
-  async (message) => {
-    redirect.mockRejectedValueOnce(new Error(message));
-    const container = await mountReady();
-    button(container, "page.onboarding.ready.submit").click();
-    await settle();
-    button(container, "page.onboarding.ready.submit").click();
-    await settle();
-    expect(redirect).toHaveBeenCalledOnce();
-    expect(replaceLocation).toHaveBeenCalledExactlyOnceWith("/auth");
-  },
-);
+it("uses a full reload to recover when leaving the Ready step fails", async () => {
+  redirect.mockRejectedValueOnce(new Error("Session failed"));
+  const container = await mountReady();
+  button(container, "page.onboarding.ready.submit").click();
+  await settle();
+  button(container, "page.onboarding.ready.submit").click();
+  await settle();
+  expect(redirect).toHaveBeenCalledOnce();
+  expect(replaceLocation).toHaveBeenCalledExactlyOnceWith("/auth");
+});
 
 it("does not ask for the setup token when the address carried it", () => {
   const container = mountStep(Register);

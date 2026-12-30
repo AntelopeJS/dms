@@ -9,26 +9,20 @@
  * @packageDocumentation
  */
 import { createApp, defineComponent, h, ref } from "vue";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   PHONE_VIEWPORT_QUERY,
   useMobileDisplay,
 } from "../layers/dms-ui/app/entries/composables/table-view/useMobileDisplay";
 import type { TableViewViewStateConfig } from "../layers/dms-ui/app/composables/table-view/types";
+import { FixedMediaQuery } from "./helpers/desktop-media";
 
 const OFFERED = new Set(["table", "cards"]);
 const mounted: Array<{ unmount: () => void }> = [];
 
 function setViewport(isPhone: boolean) {
-  window.matchMedia = vi.fn((query: string): MediaQueryList =>
-    Object.assign(new EventTarget(), {
-      matches: isPhone && query === PHONE_VIEWPORT_QUERY,
-      media: query,
-      onchange: null,
-      addListener: () => {},
-      removeListener: () => {},
-    }),
-  );
+  window.matchMedia = (query: string) =>
+    new FixedMediaQuery(query, isPhone && query === PHONE_VIEWPORT_QUERY);
 }
 
 function mountTable(

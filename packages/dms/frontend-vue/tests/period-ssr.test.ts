@@ -16,12 +16,10 @@ import {
   setReaderTimeZoneSource,
 } from "../layers/dms-core/app/utils/regional";
 import { defined } from "./helpers/defined";
+import { useRealDataEngine } from "./fixtures/dataEngine";
 
 const engine = await import("#dms/frontend-module");
-vi.stubGlobal("useDmsAsyncData", engine.useDmsAsyncData);
-vi.stubGlobal("useDmsFetch", engine.useDmsFetch);
-vi.stubGlobal("useDmsState", engine.useDmsState);
-vi.stubGlobal("useDmsCookie", engine.useDmsCookie);
+useRealDataEngine();
 
 const requests: string[] = [];
 vi.stubGlobal("useAuthFetch", () => ({
@@ -34,9 +32,6 @@ vi.stubGlobal("useAuthFetch", () => ({
   },
 }));
 
-const { useApiData } =
-  await import("../layers/dms-core/app/composables/auth/useApiData");
-vi.stubGlobal("useApiData", useApiData);
 const { usePeriod } =
   await import("../layers/dms-core/app/composables/period/usePeriod");
 const { registerPeriodScope } =

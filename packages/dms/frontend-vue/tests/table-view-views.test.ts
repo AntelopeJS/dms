@@ -5,6 +5,7 @@ import { PHONE_VIEWPORT_QUERY } from "../layers/dms-ui/app/entries/composables/t
 import { pinnedStatus, DEFAULTS } from "./helpers/table-view-views-fixtures";
 import { createTableViewViewsFixture } from "./helpers/table-view-views-harness";
 import { defined } from "./helpers/defined";
+import { FixedMediaQuery } from "./helpers/desktop-media";
 
 describe("useTableViews", () => {
   const fixture = createTableViewViewsFixture();
@@ -13,21 +14,6 @@ describe("useTableViews", () => {
   registerViewClosingTests(fixture);
   registerMobileAndDeclaredViewTests(fixture);
 });
-
-/** A media query that matches, or not, for good. */
-class FixedMediaQuery extends EventTarget implements MediaQueryList {
-  onchange = null;
-
-  constructor(
-    readonly media: string,
-    readonly matches: boolean,
-  ) {
-    super();
-  }
-
-  addListener = () => undefined;
-  removeListener = () => undefined;
-}
 
 function registerViewArrivalTests(
   fixture: ReturnType<typeof createTableViewViewsFixture>,

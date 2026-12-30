@@ -1,7 +1,7 @@
 import { createSSRApp, defineComponent, h, ref } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { chartRuntime } from "./helpers/charts-runtime";
+import { chartRuntime, registerCardSlots } from "./helpers/charts-runtime";
 import ChartCard from "../layers/dms-ui/app/components/chart/ChartCard.vue";
 import Chart from "../layers/dms-ui/app/components/chart/ChartBlock.vue";
 import KeyValueListBlock from "../layers/dms-ui/app/components/blocks/KeyValueListBlock.vue";
@@ -9,7 +9,6 @@ import KpiCard from "../layers/dms-ui/app/components/kpi/KpiCard.vue";
 import TopListCard from "../layers/dms-ui/app/components/top-list/TopListCard.vue";
 import type { MoneyUnit } from "../layers/dms-core/app/utils/money";
 import type { ValuePrecision } from "../layers/dms-ui/app/composables/chart/types";
-import { Passthrough as Slot } from "./helpers/passthrough";
 
 const MINOR_AMOUNT = 123456;
 const MAJOR_AMOUNT = 1234.56;
@@ -38,19 +37,6 @@ const PlotProbe = defineComponent(
       ]),
   { props: { options: { type: Object, required: true } } },
 );
-const Row = defineComponent({
-  props: { formattedValue: { type: null } },
-  setup: (props) => () => h("span", props.formattedValue),
-});
-const SLOT_COMPONENTS = [
-  "DmsCardPanel",
-  "DmsClientOnly",
-  "UIcon",
-  "USkeleton",
-  "DmsTrendBadge",
-  "DmsSparklineChart",
-  "UBadge",
-];
 
 interface CardAmount {
   unit?: MoneyUnit;
@@ -83,9 +69,8 @@ async function renderCards(
         h(TopListCard, props),
       ]),
   });
-  for (const name of SLOT_COMPONENTS) app.component(name, Slot);
+  registerCardSlots(app);
   app.component("DmsApexChartHost", PlotProbe);
-  app.component("DmsTopListRow", Row);
   await chartRuntime(app, {
     value: amount,
     previousValue: amount,
@@ -115,7 +100,7 @@ async function renderKeyValueList(
         })),
       }),
   });
-  for (const name of SLOT_COMPONENTS) app.component(name, Slot);
+  registerCardSlots(app);
   await chartRuntime(app, null);
   return (await renderToString(app))
     .replaceAll(/<!--.*?-->/gs, "")

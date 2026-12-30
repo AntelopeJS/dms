@@ -213,6 +213,7 @@ export {
   PANEL_COMPONENT,
   type Row,
   type OpenedDrawer,
+  installRuntime,
   mountedApp,
   opened,
   drawerAction,

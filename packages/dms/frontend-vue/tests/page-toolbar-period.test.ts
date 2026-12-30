@@ -10,9 +10,8 @@
  *
  * @packageDocumentation
  */
-import { computed, createApp, h, nextTick, ref, type App } from "vue";
+import { createApp, h, nextTick, ref, type App } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { router as inertiaRouter } from "@inertiajs/vue3";
 import {
   pageToolbar,
   type PageToolbarOptions,
@@ -27,6 +26,7 @@ import PeriodSelector from "../layers/dms-ui/app/components/period/PeriodSelecto
 import DmsSegmentedControl from "../layers/dms-ui/app/components/segmented/SegmentedControl.vue";
 import coreEnGB from "../layers/dms-core/app/entries/i18n/locales/core-en-GB.json";
 import coreFrFR from "../layers/dms-core/app/entries/i18n/locales/core-fr-FR.json";
+import { stubPeriodSelectorGlobals } from "./helpers/period-selector-runtime";
 
 let app: App | undefined;
 let host: HTMLDivElement;
@@ -105,18 +105,8 @@ const rangeLabel = () =>
 const NOW = new Date(2026, 9, 18, 13, 57);
 
 beforeEach(() => {
-  vi.spyOn(inertiaRouter, "replace").mockImplementation(() => {});
-  vi.stubGlobal("computed", computed);
-  vi.stubGlobal("useDmsUserSession", () => ({ user: ref({ weekStart: 1 }) }));
+  stubPeriodSelectorGlobals();
   vi.stubGlobal("useI18n", () => ({ t, locale: ref("en-GB") }));
-  vi.stubGlobal("useComponentEvent", () => ({}));
-  vi.stubGlobal("useWatch", () => ({}));
-  vi.stubGlobal("useDmsRoute", () => ({ query: {} }));
-  vi.stubGlobal("isDmsHydrating", () => false);
-  vi.stubGlobal("usePreferences", () => ({
-    getPreference: <T>(_key: string, fallback?: T) => fallback,
-    setPreference: () => undefined,
-  }));
   messages = shortPresetMessages(coreEnGB.dms.period.short_presets);
   host = document.createElement("div");
   document.body.append(host);
@@ -177,9 +167,8 @@ describe("its comparison", () => {
       "dms.period.comparisons.previous-period",
     );
     expect(comparisonMenu()?.getAttribute("data-menu")).toBe("3");
-    const trigger = comparisonMenu()?.querySelector("button");
-    expect(trigger?.className).toContain("h-7");
-    expect(trigger?.getAttribute("data-size")).toBe("sm");
+    expect(menuTrigger()?.className).toContain("h-7");
+    expect(menuTrigger()?.getAttribute("data-size")).toBe("sm");
   });
 
   it("keeps the page's own choice of comparison", async () => {

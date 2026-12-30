@@ -10,7 +10,6 @@
  */
 import { CalendarDate } from "@internationalized/date";
 import {
-  computed,
   createApp,
   defineComponent,
   h,
@@ -20,10 +19,10 @@ import {
   type SetupContext,
 } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { router as inertiaRouter } from "@inertiajs/vue3";
 import type { PeriodPreset } from "@antelopejs/interface-dms/base/period-selector";
 import PeriodSelector from "../layers/dms-ui/app/components/period/PeriodSelector.vue";
 import { defined } from "./helpers/defined";
+import { stubPeriodSelectorGlobals } from "./helpers/period-selector-runtime";
 
 const NOW = new Date(2026, 10, 18, 13, 57);
 
@@ -129,20 +128,10 @@ const nov = (day: number, year = 2026) => new CalendarDate(year, 11, day);
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(NOW);
-  vi.spyOn(inertiaRouter, "replace").mockImplementation(() => {});
-  vi.stubGlobal("computed", computed);
-  vi.stubGlobal("useDmsUserSession", () => ({ user: ref({ weekStart: 1 }) }));
+  stubPeriodSelectorGlobals();
   vi.stubGlobal("useI18n", () => ({
     t: (key: string, fallback?: string) => fallback ?? key,
     locale: ref("en-GB"),
-  }));
-  vi.stubGlobal("useComponentEvent", () => ({}));
-  vi.stubGlobal("useWatch", () => ({}));
-  vi.stubGlobal("useDmsRoute", () => ({ query: {} }));
-  vi.stubGlobal("isDmsHydrating", () => false);
-  vi.stubGlobal("usePreferences", () => ({
-    getPreference: <T>(_key: string, fallback?: T) => fallback,
-    setPreference: () => undefined,
   }));
   fields = [];
   host = document.createElement("div");

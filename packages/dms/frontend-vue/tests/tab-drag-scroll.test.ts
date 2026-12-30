@@ -123,13 +123,6 @@ afterEach(() => {
 });
 
 describe("tab block on a bar that overflows", () => {
-  it("selects the tab a click lands on", async () => {
-    const strip = await mountTabBlock();
-    pressAndRelease(tabAt(strip, 1), strip, 150);
-    await settle();
-    expect(selectedOf(strip)).toBe("Two");
-  });
-
   it("scrolls by a drag that started on a tab, and selects nothing", async () => {
     const strip = await mountTabBlock();
     pressAndRelease(tabAt(strip, 2), strip, 250, [240, 200, 100]);

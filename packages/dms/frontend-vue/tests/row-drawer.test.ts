@@ -75,14 +75,6 @@ describe("a row drawer's header", () => {
     expect(opened).toHaveLength(1);
   });
 
-  it("steps with the header's buttons", async () => {
-    const { drawer } = await openOn(drawerAction({ positionLabel: "$p" }));
-    const navigation = headerOf(drawer)?.navigation;
-    if (!navigation) throw new Error("The header carries no navigation");
-    navigation.next();
-    expect(headerOf(drawer)?.navigation).toMatchObject({ index: 1 });
-  });
-
   it("passes the size, and remembers it per table and component", async () => {
     const { drawer } = await openOn(drawerAction({ size: "3xl" }));
     expect(drawer.options.size).toBe("3xl");

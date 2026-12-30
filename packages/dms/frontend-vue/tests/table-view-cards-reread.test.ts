@@ -1,62 +1,18 @@
 // @vitest-environment jsdom
 import "./helpers/table-runtime";
-import { computed, createApp, h, reactive, ref, type App } from "vue";
+import { computed, createApp, h, ref, type App } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import CardsDisplay from "../layers/dms-ui/app/entries/components/table-view/CardsDisplay";
 import type { TableViewDisplayContext } from "../layers/dms-ui/app/composables/table-view/types/display";
+import { displayContext } from "./fixtures/displayContext";
 
 interface ReadState {
   loading: boolean;
   firstPageLoading: boolean;
 }
 
-function createContext(state: ReadState) {
-  return reactive<TableViewDisplayContext>({
-    items: [],
-    columns: [],
-    ...state,
-    rowIdKey: "_id",
-    labelKey: "name",
-    options: {},
-    location: "/tasks",
-    query: {},
-    presenceByRow: {},
-    refresh: () => {},
-    pagination: {
-      pageIndex: 0,
-      pageSize: 10,
-      total: 0,
-      setPage: () => {},
-      setPageSize: () => {},
-      mode: "pages",
-      hasMore: false,
-      loadMore: () => {},
-    },
-    selection: {
-      ids: [],
-      isSelected: () => false,
-      toggle: () => {},
-      toggleAll: () => {},
-      clear: () => {},
-    },
-    actions: {
-      canAdd: false,
-      canEdit: false,
-      canDelete: false,
-      canDetails: false,
-      canEditRow: () => false,
-      canDeleteRow: () => false,
-      add: () => {},
-      edit: () => {},
-      delete: () => {},
-      duplicate: () => {},
-      details: () => {},
-      open: () => {},
-      custom: () => {},
-      customFor: () => [],
-    },
-  });
-}
+const createContext = (state: ReadState) =>
+  displayContext({ ...state, labelKey: "name" });
 
 describe("the cards display of an empty list", () => {
   let app: App | undefined;

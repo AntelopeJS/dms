@@ -24,13 +24,10 @@ import {
   browserTimeZone,
   setReaderTimeZoneSource,
 } from "../layers/dms-core/app/utils/regional";
+import { useRealDataEngine } from "./fixtures/dataEngine";
+import { engine, hydrate as hydratePage } from "./helpers/api-data-runtime";
 
-const engine = await import("#dms/frontend-module");
-vi.stubGlobal("useDmsAsyncData", engine.useDmsAsyncData);
-vi.stubGlobal("useDmsFetch", engine.useDmsFetch);
-vi.stubGlobal("useDmsState", engine.useDmsState);
-vi.stubGlobal("isDmsHydrating", engine.isDmsHydrating);
-vi.stubGlobal("useDmsCookie", engine.useDmsCookie);
+useRealDataEngine();
 
 const requests: string[] = [];
 vi.stubGlobal("useAuthFetch", () => ({
@@ -42,9 +39,6 @@ vi.stubGlobal("useAuthFetch", () => ({
   },
 }));
 
-const { useApiData } =
-  await import("../layers/dms-core/app/composables/auth/useApiData");
-vi.stubGlobal("useApiData", useApiData);
 const { usePeriod } =
   await import("../layers/dms-core/app/composables/period/usePeriod");
 const { registerPeriodScope } =
@@ -123,17 +117,11 @@ async function serverRender() {
 
 async function hydrate(
   html: string,
-  payload: Parameters<typeof engine.restoreDmsPayload>[1],
+  payload: Parameters<typeof hydratePage>[2],
 ) {
-  const browser = engine.createDmsFrontendRuntime(undefined, {});
-  engine.restoreDmsPayload(browser, structuredClone(payload));
-  const container = document.createElement("div");
-  container.innerHTML = html;
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   const error = vi.spyOn(console, "error").mockImplementation(() => {});
-  const app = createSSRApp(Page);
-  engine.provideDmsFrontendRuntime(app, browser);
-  app.mount(container);
+  const { app, container } = hydratePage(Page, html, payload);
   mounted.push(app);
   await nextTick();
   await new Promise((done) => setTimeout(done, 300));

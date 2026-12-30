@@ -35,7 +35,8 @@ import {
 } from "../../layers/dms-ui/app/entries/utils/blockPreview";
 import { useRealDataEngine } from "../fixtures/dataEngine";
 import { stubDmsState } from "./dms-state-stub";
-import { FakeResizeObserver } from "./preview-frame";
+import { stubObservers } from "./fake-observers";
+import { UButton } from "./mockup-ui-stubs";
 
 export const FILL_KEY = "fill-height";
 const sidebarState = new Map<string, Ref<unknown>>();
@@ -79,9 +80,6 @@ const Probe: FunctionalComponent = () =>
 const UIcon: FunctionalComponent<{ name?: string }> = (props) =>
   h("i", { "data-icon": props.name });
 UIcon.props = ["name"];
-
-const UButton: FunctionalComponent = (_, { attrs, slots }) =>
-  h("button", { ...attrs, type: "button" }, slots.default?.());
 
 const UDashboardGroup = defineComponent({
   render() {
@@ -130,7 +128,7 @@ function stubRuntime(): void {
         ? Probe
         : undefined,
   );
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  stubObservers();
   stubDmsState(sidebarState);
   vi.stubGlobal("PAGE_FILL_HEIGHT_CLASSES", {
     region: "region",
@@ -168,7 +166,6 @@ function postRender(state: Omit<PreviewRenderMessage, "channel" | "type">) {
 
 export async function mountPreview(
   pageLayout?: PreviewPageLayout,
-  tree = [{ type: "Probe" }, { type: "Probe" }],
 ): Promise<void> {
   const { default: BlockPreview } =
     await import("../../layers/dms-ui/app/components/block-preview/BlockPreview.vue");
@@ -179,7 +176,7 @@ export async function mountPreview(
   install(app);
   app.mount(host);
   postRender({
-    tree,
+    tree: [{ type: "Probe" }, { type: "Probe" }],
     header: HEADER,
     navigation: NAVIGATION,
     ...(pageLayout && { pageLayout }),
