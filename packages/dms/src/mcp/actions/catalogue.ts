@@ -1,7 +1,7 @@
 import type { RowActionRule } from "@antelopejs/interface-dms/base/types/row-action";
+import { TABLE_VIEW_COMPONENT_NAME } from "@antelopejs/interface-dms/component-options/internal/page-layout";
 import { z } from "zod";
 import { type JsonObject, JsonObjectSchema } from "../json";
-import { TABLE_VIEW_COMPONENT_NAME } from "../data/constants";
 import type { ExcludedFields } from "../data/exclusions";
 import type { PageLayoutSchema } from "../data/layouts";
 import { DESTRUCTIVE_TONE, PAGE_TOKEN, ROW_TOKEN } from "./constants";

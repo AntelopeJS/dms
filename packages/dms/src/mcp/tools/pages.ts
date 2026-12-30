@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { DEFAULT_CLIENT_BASE_URL, getClientBaseUrl } from "../../config";
 import { pagesBySlug } from "../../utils";
 import { sendToLeaderTabs } from "../../realtime";
 import { defineTool, textResult } from "../tool";
+import { dashboardOrigin } from "./page-verify";
 
 const DMS_MODULE_ID = "dms";
 const SUGGESTION_LIMIT = 20;
@@ -10,7 +10,7 @@ const PARAM_PREFIX = ":";
 
 /** A route as `/a/b`: no query, no hash, one leading slash, no trailing one. */
 export function normalizeRoute(path: string): string {
-  const pathOnly = path.split(/[?#]/, 1)[0] ?? path;
+  const [pathOnly] = path.split(/[?#]/, 1);
   return `/${pathOnly.replace(/^\/+|(?<!\/)\/+$/g, "")}`;
 }
 
@@ -100,10 +100,7 @@ const navigateToPage = defineTool({
         }),
       );
     }
-    const origin = (getClientBaseUrl() ?? DEFAULT_CLIENT_BASE_URL).replace(
-      /\/+$/,
-      "",
-    );
+    const origin = dashboardOrigin();
     const target = `${route}${routeSuffix(path)}`;
     const url = `${origin}${target}`;
     const tabs = sendToLeaderTabs({

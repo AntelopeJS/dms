@@ -6,13 +6,13 @@ import {
   convertSection,
   defaultMockupsDir,
   isJsonObject,
+  parseSpecObject,
   projectRootOf,
   readSpecText,
   type SpecWriteResult,
   specValueAt,
   withSpecLock,
 } from "../../mockup";
-import { type JsonObject, JsonObjectSchema } from "../json";
 import { defineTool, jsonResult, textResult } from "../tool";
 import {
   mockupArgument,
@@ -35,14 +35,6 @@ function refusalText(refusal: ConvertRefusal, path: string, name: string) {
       return `a reusable component already has the name "${name}" (design/components/${name}.json): give another name, or place that one with { "type": "Composition", "options": { "uses": "${name}" } }.`;
     case "components_link_out":
       return "design/components leads out of the design directory through a link, so nothing was written.";
-  }
-}
-
-function parseSpecObject(text: string): JsonObject | undefined {
-  try {
-    return JsonObjectSchema.parse(JSON.parse(text));
-  } catch {
-    return undefined;
   }
 }
 

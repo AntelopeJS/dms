@@ -1,5 +1,6 @@
+import { TABLE_VIEW_COMPONENT_NAME } from "@antelopejs/interface-dms/component-options/internal/page-layout";
 import { expect } from "chai";
-import { servedTables, TABLE_VIEW_COMPONENT_NAME } from "../../../mcp/data";
+import { servedTables } from "../../../mcp/data";
 
 const COMPARE_MODES = ["eq", "contains"];
 

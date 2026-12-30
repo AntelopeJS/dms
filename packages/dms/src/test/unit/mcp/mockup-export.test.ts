@@ -102,9 +102,19 @@ function plan(
   return planned.plan;
 }
 
-function refusal(options: ExportOptions): PlanRefusal | undefined {
-  const parsed = spec();
-  const planned = planExport(parsed, [], options, NOW, modulesOf(parsed));
+function refusal(
+  options: ExportOptions,
+  raw?: JsonObject,
+  context = saasContext(),
+): PlanRefusal | undefined {
+  const parsed = spec(raw);
+  const planned = planExport(
+    parsed,
+    [],
+    options,
+    NOW,
+    modulesOf(parsed, context),
+  );
   return planned.ok ? undefined : planned.refusal;
 }
 
@@ -125,14 +135,14 @@ describe("[unit] mockup_export_pdf plan", () => {
       ["Fleet", "custom"],
     ]);
     const vehicle = planScreens(printed)[3];
-    expect(vehicle?.number).to.equal("2.2");
-    expect(vehicle?.path).to.deep.equal(["Fleet", "Vehicles", "Vehicle"]);
+    expect(vehicle.number).to.equal("2.2");
+    expect(vehicle.path).to.deep.equal(["Fleet", "Vehicles", "Vehicle"]);
   });
 
   it("lists each block type once with its count (fails when nested blocks or repeats are dropped)", () => {
     const [orders, dashboard] = planScreens(plan(ALL));
-    expect(orders?.blocks).to.deep.equal(["TableView", "KpiCard ×2"]);
-    expect(dashboard?.blocks).to.deep.equal(["Sketch"]);
+    expect(orders.blocks).to.deep.equal(["TableView", "KpiCard ×2"]);
+    expect(dashboard.blocks).to.deep.equal(["Sketch"]);
   });
 
   it("keeps only the pages asked, in print order whatever order they are asked in (fails when pages is ignored or reorders)", () => {
@@ -225,7 +235,7 @@ describe("[unit] mockup_export_pdf plan in menu order", () => {
       "p1",
       "p1d",
     ]);
-    expect(screens[3]?.path).to.deep.equal(["Beta", "P1", "P1 detail"]);
+    expect(screens[3].path).to.deep.equal(["Beta", "P1", "P1 detail"]);
   });
 
   it("prints a sub-page a module holds once, with the pages under it, in that module (fails when it prints under its parent too, or they print with the app's)", () => {
@@ -267,7 +277,7 @@ describe("[unit] mockup_export_pdf plan in SaaS mode", () => {
       id: "acme",
       name: "Acme Logistics",
     });
-    expect(planScreens(printed)[0]?.mode).to.include(
+    expect(planScreens(printed)[0].mode).to.include(
       "SaaS mode: Acme Logistics",
     );
   });
@@ -278,7 +288,7 @@ describe("[unit] mockup_export_pdf plan in SaaS mode", () => {
       id: "acme",
       name: "Acme Logistics",
     });
-    expect(planScreens(printed)[0]?.mode).to.include(
+    expect(planScreens(printed)[0].mode).to.include(
       "SaaS mode: Acme Logistics",
     );
     const single = plan(
@@ -288,7 +298,7 @@ describe("[unit] mockup_export_pdf plan in SaaS mode", () => {
       moduleContext(),
     );
     expect(single.tenant).to.equal(undefined);
-    expect(planScreens(single)[0]?.mode).to.not.include(
+    expect(planScreens(single)[0].mode).to.not.include(
       "SaaS mode: Acme Logistics",
     );
   });
@@ -300,17 +310,13 @@ describe("[unit] mockup_export_pdf plan in SaaS mode", () => {
       known: ["acme"],
     });
     for (const modules of [[], ["mailing"]]) {
-      const parsed = spec({ ...SPEC, modules, pages: [] });
-      const planned = planExport(
-        parsed,
-        [],
-        { ...ALL, saasTenant: "acme" },
-        NOW,
-        modulesOf(parsed, moduleContext()),
-      );
-      expect(planned.ok ? undefined : planned.refusal).to.deep.equal({
-        kind: "no_saas",
-      });
+      expect(
+        refusal(
+          { ...ALL, saasTenant: "acme" },
+          { ...SPEC, modules, pages: [] },
+          moduleContext(),
+        ),
+      ).to.deep.equal({ kind: "no_saas" });
     }
   });
 });
@@ -389,16 +395,7 @@ describe("[unit] mockup_export_pdf plan of extended pages", () => {
   });
 
   it("refuses the id of a page merged into another, which the viewer does not draw (fails when it prints a screen of the lead's frame twice)", () => {
-    const parsed = spec(extended);
-    const planned = planExport(
-      parsed,
-      [],
-      { ...ALL, pages: ["seat-banner"] },
-      NOW,
-      modulesOf(parsed),
-    );
-
-    expect(planned.ok ? undefined : planned.refusal).to.include({
+    expect(refusal({ ...ALL, pages: ["seat-banner"] }, extended)).to.include({
       kind: "unknown_pages",
     });
   });

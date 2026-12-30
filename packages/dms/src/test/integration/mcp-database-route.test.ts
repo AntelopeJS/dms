@@ -1,16 +1,10 @@
 import path from "node:path";
-import {
-  GetResponsibleModule,
-  type InterfaceConnection,
-} from "@antelopejs/interface-core";
-import { internal } from "@antelopejs/interface-core/internal";
 import { expect } from "chai";
 import { z } from "zod";
+import { useCatalogConnections } from "../helpers/catalog-connections";
 import { createClient } from "../helpers/http";
 import { readBridgeConfig } from "../helpers/mcp";
 
-const CATALOG_INTERFACE = "@antelopejs/interface-database-catalog";
-const OWN_MODULE = GetResponsibleModule() ?? "";
 const HELPERS = path.join(__dirname, "..", "unit");
 const SELECTED_PROVIDER = path.join(
   HELPERS,
@@ -32,13 +26,6 @@ const CallAnswerSchema = z.object({
   }),
 });
 
-let kept: InterfaceConnection[] | undefined;
-
-function declare(declared: InterfaceConnection[]): void {
-  internal.interfaceConnections[OWN_MODULE] ??= {};
-  internal.interfaceConnections[OWN_MODULE][CATALOG_INTERFACE] = declared;
-}
-
 describe("[integration] database MCP tools over the route, which run in the module serving HTTP with the builder off and still read both of the DMS's own connections", () => {
   const client = createClient();
 
@@ -57,21 +44,10 @@ describe("[integration] database MCP tools over the route, which run in the modu
     return { text: result.content[0].text, isError: result.isError === true };
   }
 
-  beforeEach(() => {
-    kept = internal.interfaceConnections[OWN_MODULE]?.[CATALOG_INTERFACE];
-    declare([
-      { id: "shop", path: SELECTED_PROVIDER, selected: true },
-      { id: "warehouse", path: SECOND_PROVIDER, selected: false },
-    ]);
-  });
-
-  afterEach(() => {
-    if (kept === undefined) {
-      delete internal.interfaceConnections[OWN_MODULE]?.[CATALOG_INTERFACE];
-    } else {
-      declare(kept);
-    }
-  });
+  useCatalogConnections([
+    { id: "shop", path: SELECTED_PROVIDER, selected: true },
+    { id: "warehouse", path: SECOND_PROVIDER, selected: false },
+  ]);
 
   it("lists every connection the DMS declares", async () => {
     const { text, isError } = await call("database_connections", {});

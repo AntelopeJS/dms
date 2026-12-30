@@ -353,9 +353,7 @@ const refresh = defineTool({
   effect: "read",
   input: z.object({ pageRef: z.string().optional() }),
   async run({ pageRef }) {
-    await RefreshSourceIndex(
-      pageRef === undefined ? undefined : { page: pageRef },
-    );
+    await RefreshSourceIndex({ page: pageRef });
     return textResult(JSON.stringify({ ok: true }));
   },
 });

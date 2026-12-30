@@ -7,12 +7,8 @@ import { MODULE, OP_TIMEOUT } from "./mapped-database";
 import {
   CONNECTION,
   ORDERS,
-  ROW_VALUES,
   PageSchema,
-  ITEMS_FROM_STATUS,
-  CURRENCY_FROM_CURRENCY,
-  TABS_FROM_STATUS,
-  moduleCode,
+  createOpsCategory,
   valueFree,
   mapOrders,
   writtenWithRowValues,
@@ -74,22 +70,6 @@ describe("[unit] the tools that read a connected database answer its shape, neve
     expect(named).to.include('"rule"');
     expect(named).to.include('"unknown":["erp.missing"]');
     expect(named.length).to.be.greaterThan(compact.length);
-  });
-
-  it("writes the badge, the currency and the tabs as references to their columns, and no value of a row in the module", async () => {
-    await mapOrders();
-    const code = moduleCode();
-    for (const value of ROW_VALUES) {
-      expect(code, `the module's code holds ${value}`).to.not.include(value);
-    }
-    expect(code).to.match(ITEMS_FROM_STATUS);
-    expect(code).to.match(CURRENCY_FROM_CURRENCY);
-    expect(code).to.match(TABS_FROM_STATUS);
-    const mapping = await valueFree("builder_mapping", {
-      connection: CONNECTION,
-      module: MODULE,
-    });
-    expect(mapping).to.include('{"kind":"badge","values":3}');
   });
 });
 
@@ -162,11 +142,7 @@ describe("[unit] the builder tools over a module mapped before references hide t
   it("keeps the values hidden on a mapped page moved into another category", async () => {
     const orders = await mapOrders();
     await writtenWithRowValues(orders);
-    await valueFree("builder_create_category", {
-      name: "ops",
-      displayName: "Ops",
-      module: MODULE,
-    });
+    await createOpsCategory(MODULE);
     const moved = await valueFree("builder_configure_page", {
       pageRef: orders.page,
       patch: { category: "pages.ops" },

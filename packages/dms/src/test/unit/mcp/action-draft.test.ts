@@ -1,3 +1,4 @@
+import { TABLE_VIEW_COMPONENT_NAME } from "@antelopejs/interface-dms/component-options/internal/page-layout";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { expect } from "chai";
 import { catalogueOf, draft, previewOf, readRows } from "../../../mcp/actions";
@@ -5,7 +6,6 @@ import {
   DataRefusal,
   type MemberAnswer,
   type MemberClient,
-  TABLE_VIEW_COMPONENT_NAME,
 } from "../../../mcp/data";
 
 type JsonObject = { [key: string]: JsonValue };

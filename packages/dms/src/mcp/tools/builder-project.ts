@@ -89,15 +89,13 @@ const configureProject = defineTool({
     if (raised !== undefined) return refusalResult("invalid_config", raised);
     const planned = await ConfigureProject(steps, { dryRun: true });
     if (!planned.ok) return opResult(planned);
-    const plannedChanges = planned.changes.map(({ path, kind, diff }) => ({
-      path,
-      kind,
-      diff,
-    }));
     return repeatConfirmation.run(
       sessionId,
       "builder_configure_project",
-      { steps, plannedChanges },
+      {
+        steps,
+        plannedChanges: planned.changes.map((change) => ({ ...change })),
+      },
       async () => opResult(await ConfigureProject(steps)),
     );
   },
@@ -132,15 +130,14 @@ const setConnectionAccess = defineTool({
         (data) => data,
       );
     if (dryRun.changes.length === 0) return write();
-    const plannedChanges = dryRun.changes.map(({ path, kind, diff }) => ({
-      path,
-      kind,
-      diff,
-    }));
     return repeatConfirmation.run(
       sessionId,
       "builder_set_connection_access",
-      { connection, access, plannedChanges },
+      {
+        connection,
+        access,
+        plannedChanges: dryRun.changes.map((change) => ({ ...change })),
+      },
       write,
     );
   },

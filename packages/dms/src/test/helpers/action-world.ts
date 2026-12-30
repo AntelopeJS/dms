@@ -20,6 +20,7 @@ import {
   clientOf,
   freshTenantId,
   mcpPost,
+  memberTokenOf,
   newMember,
   type Person,
   SALES_A,
@@ -176,6 +177,73 @@ export async function pagePath(token: string, pageId: string): Promise<string> {
   const page = pages.pages.find((p) => p.path.includes(pageId));
   expect(page, `page ${pageId} not served`).to.not.equal(undefined);
   return page?.path ?? "";
+}
+
+const DescribedColumnSchema = z.looseObject({
+  field: z.string(),
+  sortable: z.boolean().optional(),
+  filterModes: z.array(z.string()).optional(),
+  redacted: z.literal(true).optional(),
+});
+const DescribedTablesSchema = z.object({
+  tables: z.array(
+    z.object({
+      id: z.string(),
+      searchable: z.boolean().optional(),
+      columns: z.array(DescribedColumnSchema),
+    }),
+  ),
+});
+const RedactedRefusalSchema = z.object({
+  error: z.object({ error: z.string() }),
+});
+
+/** A described data table with the token used to read it. */
+export interface DescribedTable {
+  token: string;
+  page: string;
+  table: string;
+  columns: z.infer<typeof DescribedColumnSchema>[];
+  searchable: boolean;
+}
+
+/** Finds `pageName` for `person` and describes its first table. */
+export async function tableOf(
+  person: Person,
+  pageName: string,
+): Promise<DescribedTable> {
+  const token = await memberTokenOf(person);
+  const page = await pagePath(token, pageName);
+  const described = await callTool(token, "data_describe_page", { page });
+  expect(described.isError, described.text).to.equal(false);
+  const [table] = DescribedTablesSchema.parse(described.body).tables;
+  return {
+    token,
+    page,
+    table: table?.id ?? "",
+    columns: table?.columns ?? [],
+    searchable: table?.searchable ?? true,
+  };
+}
+
+/** Calls `data_read_rows` on `table` with optional filter, sort, or search args. */
+export function readTableRows(
+  table: DescribedTable,
+  args: { [key: string]: string | object[] } = {},
+): Promise<ToolAnswer> {
+  return callTool(table.token, "data_read_rows", {
+    page: table.page,
+    table: table.table,
+    ...args,
+  });
+}
+
+/** Asserts that a data-tool answer failed with error `"redacted"`. */
+export function expectRefusedAsRedacted(answer: ToolAnswer): void {
+  expect(answer.isError, answer.text).to.equal(true);
+  expect(RedactedRefusalSchema.parse(answer.body).error.error).to.equal(
+    "redacted",
+  );
 }
 
 export async function actionsOf(token: string, pageId: string) {

@@ -300,8 +300,7 @@ async function verifyPage(
     }
     errors.viewport = "interactions";
     const [first] = request.viewports;
-    if (first)
-      await page.setViewportSize({ width: first.width, height: first.height });
+    await page.setViewportSize({ width: first.width, height: first.height });
     const { interactions, tabs } = await checkInteractions(
       page,
       url,
@@ -312,9 +311,9 @@ async function verifyPage(
       tabs.flatMap((probe) => probe.blocks.map((block) => block.path)),
     );
     const rendered = viewports.map((render) => withTabBlocks(render, revealed));
-    if (first) data.push(...tabData(tabs, data, first.name, layout.blocks));
+    data.push(...tabData(tabs, data, first.name, layout.blocks));
     const mockup =
-      request.mockup && first && rendered[0]
+      request.mockup && rendered[0]
         ? await compareWithMockup(
             await run.sessions.contextFor(
               ownerAccount(run.workspace),

@@ -1,9 +1,7 @@
+import { TABLE_VIEW_COMPONENT_NAME } from "@antelopejs/interface-dms/component-options/internal/page-layout";
 import { expect } from "chai";
 import { catalogueOf, listedAction } from "../../../mcp/actions";
-import {
-  type ExcludedFields,
-  TABLE_VIEW_COMPONENT_NAME,
-} from "../../../mcp/data";
+import type { ExcludedFields } from "../../../mcp/data";
 import type { JsonObject } from "../../../mcp/json";
 
 const PAGE = "/customers";
@@ -60,7 +58,7 @@ describe("[unit] the actions an agent may propose", () => {
 
   it("reads a target's tokens written with spaces (fails when it calls the action once for all rows, or offers one that needs the page's URL)", () => {
     const [ship] = customOf("/api/orders/{{ row._id }}/ship");
-    expect(ship?.custom?.perRow).to.equal(true);
+    expect(ship.custom?.perRow).to.equal(true);
     expect(customOf("/api/orders/{{ params.id }}/ship")).to.deep.equal([]);
   });
 
@@ -87,16 +85,13 @@ describe("[unit] dashboard actions leave out the fields hidden from AI", () => {
   it("hides a column its code marks ai: false, listed or not, and those its workspace hides (fails if only listed columns count)", () => {
     const excluded = new Map([[LOCATION, new Set(["address"])]]);
     const [add] = actionsOf({}, excluded);
-    expect([...(add?.table.hidden ?? [])].sort()).to.deep.equal([
-      "address",
-      "email",
-    ]);
+    expect([...add.table.hidden].sort()).to.deep.equal(["address", "email"]);
   });
 
   it("offers neither a hidden field nor a requirement of one in an add's input (fails if the form's schema is handed out as it is)", () => {
     const [add] = actionsOf({});
     expect(add).to.not.equal(undefined);
-    const input = add === undefined ? {} : listedAction(add).input;
+    const { input } = listedAction(add);
     expect(input).to.deep.include({
       properties: {
         values: {

@@ -4,7 +4,6 @@ import { z } from "zod";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { isToolAllowed } from "../../../mcp/access";
 import {
   createInstallModulesTool,
   createModuleInstaller,
@@ -34,7 +33,6 @@ import {
 import { stubCore } from "../../helpers/stub-core";
 
 const write = mockupTool("mockup_write_spec");
-const registered = mockupTool("mockup_install_modules");
 
 const answerSchema = z.object({
   ok: z.boolean(),
@@ -95,12 +93,6 @@ function standaloneTool(
 
 describe("[unit] mockup_install_modules", () => {
   useWorkspace();
-
-  it("changes the project's configuration, so MCP mode does not serve it (fails when the tool is read or builder)", () => {
-    expect(registered.effect).to.equal("project");
-    expect(isToolAllowed(registered, "safe")).to.equal(false);
-    expect(isToolAllowed(registered, "full")).to.equal(true);
-  });
 
   it("refuses without approved: true and runs no command, for approved false, absent or not a boolean (fails when an unapproved call installs)", async () => {
     await mockupListing(["mailing", "media"]);

@@ -40,13 +40,10 @@ function annotationsPath(): string {
 }
 
 /** Pins a note on page `page` as a whole, and answers it as created. */
-async function pinOnPage(
-  page: string,
-  text = "page note",
-): Promise<MockupAnnotation> {
+async function pinOnPage(page: string): Promise<MockupAnnotation> {
   const created = await createAnnotation(
     MOCKUP,
-    { page, text, offset: LOWER_LEFT },
+    { page, text: "page note", offset: LOWER_LEFT },
     defaultMockupsDir(),
   );
   if (created.kind !== "created") {

@@ -3,6 +3,7 @@ import { pageRoutePath } from "@antelopejs/interface-dms/page";
 import { expect } from "chai";
 import { z } from "zod";
 import { restoreAiConfig, setAiConfig } from "../helpers/action-tools";
+import { pagePath } from "../helpers/action-world";
 import {
   addCustomers,
   addSales,
@@ -38,9 +39,6 @@ const TWO_DAYS = {
   compareTo: "2026-02-12T00:00:00Z",
 };
 
-const PagesAnswer = z.object({
-  pages: z.array(z.object({ path: z.string() })),
-});
 const Block = z.object({
   id: z.string(),
   title: z.string().optional(),
@@ -63,11 +61,8 @@ const HiddenRoutes = z.object({
   results: z.array(z.object({ tables: z.array(z.string()) })),
 });
 
-async function pageOf(token: string): Promise<string> {
-  const { pages } = PagesAnswer.parse(
-    (await callTool(token, "data_list_pages")).body,
-  );
-  return pages.find(({ path }) => path.includes(FIGURES_PAGE))?.path ?? "";
+function pageOf(token: string): Promise<string> {
+  return pagePath(token, FIGURES_PAGE);
 }
 
 async function blocksOf(token: string) {

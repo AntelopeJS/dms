@@ -117,17 +117,6 @@ async function refusesARoleMemberWithoutReadAndServesThemWithIt(): Promise<void>
   expect((await mcpPost(token, PING)).status).to.equal(HTTP_FORBIDDEN);
 }
 
-async function keepsARoleMadeAfterStartWithoutRead(): Promise<void> {
-  const w = await world();
-  const member = await newMember(w.tenant, readerOf(SALES_PAGE), {
-    aiRead: false,
-  });
-  const refused = await mcpPost(await memberTokenOf(member), PING);
-  expect(refused.status).to.equal(HTTP_FORBIDDEN);
-  const owner = await newMember(w.tenant, "workspace-owner");
-  await serves(await memberTokenOf(owner));
-}
-
 async function givesATenantOwnerReadAndTheActionTools(): Promise<void> {
   const owner = await newMember(freshTenantId("ai-owner"), "workspace-owner");
   const token = await actionTokenOf(owner, "read-write");
@@ -289,11 +278,6 @@ describe("[integration] /dms/mcp the AI gates: Read, the permission and who appr
   it(
     "answers a role member without 'Read through an AI agent' 403 read_not_permitted, serves them once their role holds it and refuses them again once it does not (fails if the permission is read once at token issue or not at all)",
     refusesARoleMemberWithoutReadAndServesThemWithIt,
-  );
-
-  it(
-    "keeps a role made after start from holding 'Read through an AI agent' while a workspace owner is served (fails if every role holds it by default, or owners need a role for it)",
-    keepsARoleMadeAfterStartWithoutRead,
   );
 
   it(

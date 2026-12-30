@@ -1,52 +1,13 @@
 import type { JsonValue } from "@antelopejs/interface-dms/json";
-import { ImplementInterface } from "@antelopejs/interface-core";
-import * as Builder from "@antelopejs/interface-dms-builder";
 import { expect } from "chai";
-import { z } from "zod";
-import * as implementation from "../../../implementations/dms-builder";
 import { answerMcpMessage } from "../../../mcp/protocol";
 import { MCP_TOOLS } from "../../../mcp/tools";
 import {
-  createDesignFixture,
-  designFileNames,
-  destroyDesignFixture,
-  OP_TIMEOUT,
-} from "../builder/helpers/design-harness";
-
-const ToolAnswerSchema = z.object({
-  result: z.object({
-    content: z.array(z.object({ text: z.string() })),
-    isError: z.boolean().optional(),
-  }),
-});
-
-const UpdatedAnswerSchema = z.object({
-  ok: z.literal(true),
-  data: z.object({
-    changed: z.object({
-      light: z.record(z.string(), z.string().nullable()),
-      dark: z.record(z.string(), z.string().nullable()),
-    }),
-  }),
-});
-
-async function callTool(
-  name: string,
-  args: JsonValue,
-): Promise<{ text: string; isError: boolean }> {
-  const reply = await answerMcpMessage(
-    { access: "safe", tools: MCP_TOOLS },
-    {
-      jsonrpc: "2.0",
-      id: 1,
-      method: "tools/call",
-      params: { name, arguments: args },
-    },
-    "design-tools-gradients",
-  );
-  const { content, isError } = ToolAnswerSchema.parse(reply).result;
-  return { text: content[0]?.text ?? "", isError: isError === true };
-}
+  callTool,
+  UpdatedAnswerSchema,
+  useDesignFixture,
+} from "../../helpers/design-tools";
+import { designFileNames, OP_TIMEOUT } from "../builder/helpers/design-harness";
 
 const gradientToken = (stops: JsonValue): JsonValue => ({
   base: {
@@ -71,18 +32,7 @@ const VIOLET_TO_CLEAR: JsonValue = [
 
 describe("[unit] the design tools on the canvas backdrop", function () {
   this.timeout(OP_TIMEOUT);
-
-  before(() => {
-    ImplementInterface(Builder, implementation);
-  });
-
-  beforeEach(() => {
-    createDesignFixture();
-  });
-
-  afterEach(() => {
-    destroyDesignFixture();
-  });
+  useDesignFixture();
 
   it("design_update writes the backdrop and a gradient token that pins its stops, and the compiled layer follows both (fails when a gradient token is refused, or the backdrop is stored but compiles to nothing)", async () => {
     const written = await callTool("design_update", {
@@ -125,18 +75,7 @@ describe("[unit] the design tools on the canvas backdrop", function () {
 
 describe("[unit] the design tools on the primary button fill", function () {
   this.timeout(OP_TIMEOUT);
-
-  before(() => {
-    ImplementInterface(Builder, implementation);
-  });
-
-  beforeEach(() => {
-    createDesignFixture();
-  });
-
-  afterEach(() => {
-    destroyDesignFixture();
-  });
+  useDesignFixture();
 
   it("design_update writes primaryFill and the accent gradient token, and the compiled image, glow and ink follow them (fails when the choice is stored but compiles to nothing, or the gradient token is refused)", async () => {
     const written = await callTool("design_update", {

@@ -2,6 +2,7 @@ import { GetModel } from "@antelopejs/interface-database-decorators";
 import { RoleModel, TenantMemberModel } from "@antelopejs/interface-dms/db";
 import { expect } from "chai";
 import { z } from "zod";
+import { pagePath } from "../helpers/action-world";
 import { resetDatabase } from "../helpers/db";
 import {
   addSales,
@@ -45,9 +46,6 @@ const HTTP_NOT_FOUND = 404;
 const WRITE = "mcp.act";
 const LIST = { jsonrpc: "2.0" as const, id: 1, method: "tools/list" };
 
-const PagesSchema = z.object({
-  pages: z.array(z.object({ path: z.string() })),
-});
 const TablesSchema = z.object({
   tables: z.array(z.object({ id: z.string() })),
 });
@@ -83,10 +81,7 @@ async function codeFor(person: Person, clientId: string, challenge: string) {
 
 /** The labels of the sales the token's agent reads, through the data tools. */
 async function salesSeenBy(token: string): Promise<string[]> {
-  const pages = PagesSchema.parse(
-    (await callTool(token, "data_list_pages")).body,
-  ).pages;
-  const page = pages.find(({ path }) => path.includes(SALES_PAGE))?.path ?? "";
+  const page = await pagePath(token, SALES_PAGE);
   const described = await callTool(token, "data_describe_page", { page });
   const [table] = TablesSchema.parse(described.body).tables;
   const session = `cross-${token.slice(-6)}`;

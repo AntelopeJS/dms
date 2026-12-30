@@ -181,7 +181,6 @@ describe("[formal] every tool that writes blocks refuses options aimed outside t
     expect(isError, text).to.equal(false);
     expect(text).to.include('"reason":"custom-component"');
     expect(text).to.include('"written":[]');
-    project.restore();
   });
 
   for (const writer of BLOCK_WRITERS) {

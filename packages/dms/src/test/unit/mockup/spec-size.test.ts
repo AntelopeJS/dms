@@ -374,7 +374,7 @@ describe("[unit] a project file swapped for a pipe after it was checked", () => 
   > {
     const path = join(root, "swapped.json");
     await writeFile(path, "{}");
-    const { open, readFile } = fsPromises;
+    const { open } = fsPromises;
     let isSwapped = false;
     const swap = (target: string) => {
       if (isSwapped || !target.endsWith("swapped.json")) return;
@@ -382,22 +382,12 @@ describe("[unit] a project file swapped for a pipe after it was checked", () => 
       execFileSync("rm", [path]);
       execFileSync("mkfifo", [path]);
     };
-    Object.defineProperties(fsPromises, {
-      open: {
-        configurable: true,
-        writable: true,
-        value: (target: string, flags: number) => {
-          swap(target);
-          return open(target, flags);
-        },
-      },
-      readFile: {
-        configurable: true,
-        writable: true,
-        value: (target: string, encoding: BufferEncoding) => {
-          swap(target);
-          return readFile(target, encoding);
-        },
+    Object.defineProperty(fsPromises, "open", {
+      configurable: true,
+      writable: true,
+      value: (target: string, flags: number) => {
+        swap(target);
+        return open(target, flags);
       },
     });
     try {
@@ -411,10 +401,7 @@ describe("[unit] a project file swapped for a pipe after it was checked", () => 
         ),
       ]);
     } finally {
-      Object.defineProperties(fsPromises, {
-        open: { value: open },
-        readFile: { value: readFile },
-      });
+      Object.defineProperty(fsPromises, "open", { value: open });
       releaseReader(path);
       await rm(path, { force: true });
     }

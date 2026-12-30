@@ -5,8 +5,6 @@ import type { JsonValue } from "@antelopejs/interface-dms/json";
 import Ajv2020 from "ajv/dist/2020";
 import { expect } from "chai";
 import { z } from "zod";
-import { answerMcpMessage } from "../../../mcp/protocol";
-import { MCP_TOOLS } from "../../../mcp/tools";
 import {
   compileSpec,
   type JsonObject,
@@ -16,6 +14,7 @@ import {
   parseSpec,
 } from "../../../mockup";
 import { readDefinition } from "../../../utils/named-compositions";
+import { callTool } from "../../helpers/design-tools";
 import type { BlockDraft } from "../../helpers/live-page";
 import { planEdited } from "../../helpers/mockup-apply";
 import { MOCKUP_SPEC_SCHEMA } from "../../helpers/mockup-spec-schema";
@@ -183,27 +182,7 @@ const SPEC = {
   ],
 };
 
-const CallAnswerSchema = z.object({
-  result: z.object({
-    content: z.array(z.object({ text: z.string() })).min(1),
-    isError: z.boolean().optional(),
-  }),
-});
-
-async function link(args: JsonValue) {
-  const reply = await answerMcpMessage(
-    { access: "safe", tools: MCP_TOOLS },
-    {
-      jsonrpc: "2.0",
-      id: 1,
-      method: "tools/call",
-      params: { name: TOOL, arguments: args },
-    },
-    "test-session",
-  );
-  const { content, isError } = CallAnswerSchema.parse(reply).result;
-  return { text: content[0].text, isError: isError === true };
-}
+const link = (args: JsonValue) => callTool(TOOL, args);
 
 describe("[unit] mockup_link_component, in Safe mode", () => {
   let root = "";

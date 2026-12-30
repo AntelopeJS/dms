@@ -5,15 +5,10 @@ import {
   type ExportWork,
   type PrintedExport,
 } from "../../../mcp/mockup-export";
-import { type MockupName, parseMockupName } from "../../../mockup";
+import { mockupNameSchema } from "../../../mockup";
 
-function mockupName(raw: string): MockupName {
-  const name = parseMockupName(raw);
-  if (name === undefined) throw new Error(`${raw} is not a mockup name`);
-  return name;
-}
-
-const FLEET = mockupName("fleet-crm");
+const FLEET = mockupNameSchema.parse("fleet-crm");
+const OTHER = mockupNameSchema.parse("other");
 const PRINTED: PrintedExport = {
   screens: ["orders", "vehicles"],
   undrawn: ["vehicles"],
@@ -58,12 +53,7 @@ describe("mockup export jobs", () => {
       total: 2,
     });
     export_.finish();
-    const done = {
-      status: "done",
-      screens: ["orders", "vehicles"],
-      undrawn: ["vehicles"],
-      schema: true,
-    };
+    const done = { status: "done", ...PRINTED };
     expect(await started.finished).to.deep.equal(done);
     expect(jobs.status(FLEET, started.id)).to.deep.equal(done);
   });
@@ -87,9 +77,7 @@ describe("mockup export jobs", () => {
     const first = controlledWork();
     const started = jobs.start(FLEET, 2, first.work);
     expect(jobs.start(FLEET, 2, controlledWork().work)).to.equal(undefined);
-    expect(
-      jobs.start(mockupName("other"), 1, controlledWork().work),
-    ).to.not.equal(undefined);
+    expect(jobs.start(OTHER, 1, controlledWork().work)).to.not.equal(undefined);
     first.finish();
     await started?.finished;
     const next = jobs.start(FLEET, 2, controlledWork().work);
@@ -107,7 +95,7 @@ describe("mockup export jobs", () => {
     if (started === undefined) throw new Error("the job did not start");
     export_.finish();
     await started.finished;
-    expect(jobs.status(mockupName("other"), started.id)).to.equal(undefined);
+    expect(jobs.status(OTHER, started.id)).to.equal(undefined);
   });
 
   it("keeps the pictures of a done job for the viewer, by the job's own id and mockup, and leaves them out of its view (fails when a status answer carries every PNG, or a replaced job's id opens the next one's pictures)", async () => {
@@ -127,9 +115,7 @@ describe("mockup export jobs", () => {
     });
     expect(jobs.shot(FLEET, started.id, "orders")).to.equal(orders);
     expect(jobs.shot(FLEET, started.id, "vehicles")).to.equal(undefined);
-    expect(jobs.shot(mockupName("other"), started.id, "orders")).to.equal(
-      undefined,
-    );
+    expect(jobs.shot(OTHER, started.id, "orders")).to.equal(undefined);
     const next = controlledWork({ printed: PRINTED });
     const second = jobs.start(FLEET, 2, next.work);
     next.finish();

@@ -2,6 +2,7 @@ import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import { expect } from "chai";
 import { z } from "zod";
 import { AUDITED_NOTES_LOCATION } from "../attachment-host/audited-notes";
+import { pagePath } from "../helpers/action-world";
 import { registerUser } from "../helpers/auth";
 import { resetDatabase } from "../helpers/db";
 import {
@@ -19,9 +20,6 @@ const SHOES = { en: "Shoes", fr: "Chaussures" };
 const HATS = { en: "Hats", fr: "Chapeaux" };
 const TITLES = [SHOES, SHOES, HATS];
 
-const PagesAnswer = z.object({
-  pages: z.array(z.object({ path: z.string() })),
-});
 const TitleColumn = z.looseObject({
   field: z.literal("title"),
   localized: z.literal(true).optional(),
@@ -70,16 +68,10 @@ async function seed(): Promise<Notes> {
     expect(created.status, JSON.stringify(created.data)).to.equal(HTTP_OK);
   }
   const token = await memberTokenOf(owner);
-  const pages = PagesAnswer.parse(
-    (await callTool(token, "data_list_pages")).body,
-  );
-  const page = pages.pages.find((p) => p.path.includes(NOTES_PAGE))?.path;
-  expect(page, "the notes page is not readable").to.be.a("string");
-  const described = await callTool(token, "data_describe_page", {
-    page: page ?? "",
-  });
+  const page = await pagePath(token, NOTES_PAGE);
+  const described = await callTool(token, "data_describe_page", { page });
   const [table] = TablesAnswer.parse(described.body).tables;
-  return { token, page: page ?? "", table: table?.id ?? "" };
+  return { token, page, table: table?.id ?? "" };
 }
 
 function notes(): Promise<Notes> {

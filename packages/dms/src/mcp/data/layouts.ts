@@ -1,3 +1,4 @@
+import { TABLE_VIEW_COMPONENT_NAME } from "@antelopejs/interface-dms/component-options/internal/page-layout";
 import { z } from "zod";
 import {
   blockTables,
@@ -8,12 +9,7 @@ import {
   periodSelectorOf,
   type ServedBlock,
 } from "./blocks";
-import {
-  QUERY_MARK,
-  ROUTE_PARAM_MARK,
-  ROW_ID_FIELD,
-  TABLE_VIEW_COMPONENT_NAME,
-} from "./constants";
+import { QUERY_MARK, ROUTE_PARAM_MARK, ROW_ID_FIELD } from "./constants";
 
 const SitePageSchema = z.object({
   displayName: z.string().optional().catch(undefined),

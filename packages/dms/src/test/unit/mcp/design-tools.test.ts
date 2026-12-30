@@ -1,42 +1,26 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
-import { ImplementInterface } from "@antelopejs/interface-core";
-import * as Builder from "@antelopejs/interface-dms-builder";
 import { expect } from "chai";
-import { z } from "zod";
-import * as implementation from "../../../implementations/dms-builder";
 import {
   createDesignSystem,
   designSystemNameSchema,
 } from "../../../implementations/dms-builder/engine";
 import { DEFAULT_DESIGN_SYSTEM } from "../../../implementations/dms-builder/engine/design-systems";
 import { listDesignVersions } from "../../../mockup";
-import { callTool, DesignAnswerSchema } from "../../helpers/design-tools";
+import {
+  callTool,
+  DesignAnswerSchema,
+  UpdatedAnswerSchema,
+  useDesignFixture,
+} from "../../helpers/design-tools";
 import { fixtureRoot } from "../../helpers/design-versions";
 import { expectOk } from "../builder/harness";
-import {
-  createDesignFixture,
-  designFileNames,
-  destroyDesignFixture,
-  OP_TIMEOUT,
-} from "../builder/helpers/design-harness";
+import { designFileNames, OP_TIMEOUT } from "../builder/helpers/design-harness";
 import {
   createMockup,
   projectPath,
 } from "../builder/helpers/design-systems-harness";
-
-const UpdatedAnswerSchema = z.object({
-  ok: z.literal(true),
-  data: z.object({
-    version: z.string(),
-    colors: z.record(z.string(), z.string()),
-    changed: z.object({
-      light: z.record(z.string(), z.string().nullable()),
-      dark: z.record(z.string(), z.string().nullable()),
-    }),
-  }),
-});
 
 const KIOSK = designSystemNameSchema.parse("kiosk");
 
@@ -44,18 +28,7 @@ const REM_HALF = { $type: "dimension", $value: { value: 0.5, unit: "rem" } };
 
 describe("[unit] the design tools through the MCP server under safe access", function () {
   this.timeout(OP_TIMEOUT);
-
-  before(() => {
-    ImplementInterface(Builder, implementation);
-  });
-
-  beforeEach(() => {
-    createDesignFixture();
-  });
-
-  afterEach(() => {
-    destroyDesignFixture();
-  });
+  useDesignFixture();
 
   it("design_get reads a project without design/ as the DMS default, and answers the values it is asked for alone, at either contrast", async () => {
     const bare = await callTool("design_get", {});
@@ -155,18 +128,7 @@ describe("[unit] the design tools through the MCP server under safe access", fun
 
 describe("[unit] the design tools on the sidebar and nav choices", function () {
   this.timeout(OP_TIMEOUT);
-
-  before(() => {
-    ImplementInterface(Builder, implementation);
-  });
-
-  beforeEach(() => {
-    createDesignFixture();
-  });
-
-  afterEach(() => {
-    destroyDesignFixture();
-  });
+  useDesignFixture();
 
   it("design_update writes the active item's style and the sidebar's layout, and the compiled values follow them (fails when a choice is stored but compiles to nothing)", async () => {
     const written = await callTool("design_update", {
@@ -204,18 +166,7 @@ describe("[unit] the design tools on the sidebar and nav choices", function () {
 
 describe("[unit] the design tools on the icon well and surface choices", function () {
   this.timeout(OP_TIMEOUT);
-
-  before(() => {
-    ImplementInterface(Builder, implementation);
-  });
-
-  beforeEach(() => {
-    createDesignFixture();
-  });
-
-  afterEach(() => {
-    destroyDesignFixture();
-  });
+  useDesignFixture();
 
   it("design_update writes the icon wells' corners, the border and the two shadows, and the compiled values follow them (fails when a choice is stored but compiles to nothing)", async () => {
     const written = await callTool("design_update", {
@@ -295,19 +246,9 @@ describe("[unit] the design tools on the icon well and surface choices", functio
 
 describe("[unit] the design tools on a mockup's design system", function () {
   this.timeout(OP_TIMEOUT);
-
-  before(() => {
-    ImplementInterface(Builder, implementation);
-  });
-
-  beforeEach(() => {
-    createDesignFixture();
+  useDesignFixture(() => {
     expectOk(createDesignSystem(KIOSK), "createDesignSystem");
     createMockup("shop", KIOSK);
-  });
-
-  afterEach(() => {
-    destroyDesignFixture();
   });
 
   it("design_update with a mockup writes the system that mockup uses and design_get with it reads that system; a tool that drops the mockup writes the platform's system and fails it", async () => {
@@ -365,18 +306,7 @@ describe("[unit] the design tools on a mockup's design system", function () {
 
 describe("[unit] the versions design_update keeps of the design system", function () {
   this.timeout(OP_TIMEOUT);
-
-  before(() => {
-    ImplementInterface(Builder, implementation);
-  });
-
-  beforeEach(() => {
-    createDesignFixture();
-  });
-
-  afterEach(() => {
-    destroyDesignFixture();
-  });
+  useDesignFixture();
 
   it("records an update of design/ as a version by ai with the action as its summary, after the state it replaced", async () => {
     await callTool("design_update", {
@@ -429,18 +359,7 @@ describe("[unit] the versions design_update keeps of the design system", functio
 
 describe("[unit] the design tools on the chart choices", function () {
   this.timeout(OP_TIMEOUT);
-
-  before(() => {
-    ImplementInterface(Builder, implementation);
-  });
-
-  beforeEach(() => {
-    createDesignFixture();
-  });
-
-  afterEach(() => {
-    destroyDesignFixture();
-  });
+  useDesignFixture();
 
   it("design_update writes the chart's choices, and the compiled values follow them (fails when a choice is stored but compiles to nothing)", async () => {
     const written = await callTool("design_update", {

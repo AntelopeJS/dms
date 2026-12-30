@@ -10,15 +10,12 @@ import {
   AUDITED_NOTES_PAGE_TITLE,
   AUDITED_NOTES_TABLE,
 } from "../attachment-host/audited-notes";
-import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import { ERASED_AUDIT_ACTOR_ID } from "../../db/models";
 import {
-  generateMemberAccessToken,
-  issueMemberToken,
-  verifyMemberToken,
-} from "../../implementations/dms-auth";
-import { claimsOf } from "../helpers/data-tools";
-import { auditEventsOf, waitForAuditEvents } from "../helpers/audit-events";
+  agentClientOf,
+  auditEventsOf,
+  waitForAuditEvents,
+} from "../helpers/audit-events";
 import { authorizedClient, registerUser } from "../helpers/auth";
 import { erasuresEnded } from "../helpers/db";
 
@@ -187,16 +184,13 @@ describe("[integration] an agent's edit of a @Localized field", () => {
   before(async () => {
     const registered = await registerUser({ owner: true, name: "Owner" });
     owner = authorizedClient(registered.accessToken);
-    const issued = await issueMemberToken({
-      userId: registered.userId,
-      tenantId: DEFAULT_TENANT_ID,
-      scope: "read-write",
-      ttlMs: 60_000,
-      sessionId: claimsOf(registered.accessToken).sessionId,
-      client: "audit-test-client",
-    });
-    const principal = await verifyMemberToken(issued.token);
-    agent = authorizedClient(generateMemberAccessToken(principal).token);
+    agent = (
+      await agentClientOf(
+        registered.userId,
+        registered.accessToken,
+        "audit-test-client",
+      )
+    ).client;
   });
 
   async function agentNote(): Promise<string> {
