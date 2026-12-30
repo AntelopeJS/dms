@@ -1,13 +1,7 @@
 import { JSDOM } from "jsdom";
 import type { BrowserContext, Locator, Page } from "../../mcp/page-verify";
 
-const DOM_GLOBALS = [
-  "document",
-  "Element",
-  "getComputedStyle",
-  "HTMLAnchorElement",
-  "Node",
-] as const;
+const DOM_GLOBALS = ["document", "Element", "getComputedStyle"] as const;
 
 /** A page of the dashboard as a test writes it: its markup, and the script a load runs on it. */
 export interface DomPageSource {
@@ -66,7 +60,6 @@ function locatorOf(page: Page, find: () => Element[]): Locator {
       element.setAttribute("value", value);
       element.dispatchEvent(eventOf(element, "input"));
     },
-    inputValue: async () => one().getAttribute("value") ?? "",
     getAttribute: async (name) => one().getAttribute(name),
     innerText: async () => one().textContent ?? "",
     isVisible: async () => find().some(isShown),
@@ -102,7 +95,7 @@ function clickOf(element: Element): Event {
 }
 
 /** Runs `read` with the globals a function sent to the browser finds there. */
-function inWindow<R>(dom: JSDOM, read: () => R): R {
+export function inWindow<R>(dom: JSDOM, read: () => R): R {
   const names = [...DOM_GLOBALS, "window"] as const;
   const before = names.map(
     (name) =>

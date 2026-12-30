@@ -1,8 +1,16 @@
 import type { StoredAuditEvent } from "@antelopejs/interface-dms/audit-trail";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
+import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { MongoClient } from "mongodb";
 import { AuditEventModel } from "../../db/models";
+import {
+  generateMemberAccessToken,
+  issueMemberToken,
+  verifyMemberToken,
+} from "../../implementations/dms-auth";
+import { authorizedClient } from "./auth";
+import { claimsOf } from "./data-tools";
 
 const WAIT_MS = 5000;
 const POLL_MS = 25;
@@ -137,5 +145,26 @@ export async function refuseAuditWrites(): Promise<() => Promise<void>> {
   return async () => {
     await setValidator({});
     await client.close();
+  };
+}
+
+/** Issues a read-write member token for `userId` and returns an authorized client with its member access token. */
+export async function agentClientOf(
+  userId: string,
+  accessToken: string,
+  client: string,
+): Promise<{ client: AxiosInstance; tokenId: string | undefined }> {
+  const issued = await issueMemberToken({
+    userId,
+    tenantId: DEFAULT_TENANT_ID,
+    scope: "read-write",
+    ttlMs: 60_000,
+    sessionId: claimsOf(accessToken).sessionId,
+    client,
+  });
+  const principal = await verifyMemberToken(issued.token);
+  return {
+    client: authorizedClient(generateMemberAccessToken(principal).token),
+    tokenId: issued.id,
   };
 }

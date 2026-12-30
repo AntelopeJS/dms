@@ -2,11 +2,11 @@ import { z } from "zod";
 import {
   defaultMockupsDir,
   mockupBuildReader,
+  parseSpecObject,
   readSpecText,
   withExtensionBaselines,
   withSpecLock,
 } from "../../mockup";
-import { type JsonObject, JsonObjectSchema } from "../json";
 import { defineTool, textResult } from "../tool";
 import { applyPatch, patchOperationSchema } from "./json-patch";
 import {
@@ -38,14 +38,6 @@ const operationInput = z.object({
     .optional()
     .describe("The JSON value an add, replace or test takes."),
 });
-
-function parseSpecObject(text: string): JsonObject | undefined {
-  try {
-    return JsonObjectSchema.parse(JSON.parse(text));
-  } catch {
-    return undefined;
-  }
-}
 
 /** `mockup_patch_spec`: edits a mockup's spec with RFC 6902 operations. */
 export const mockupPatchSpecTool = defineTool({

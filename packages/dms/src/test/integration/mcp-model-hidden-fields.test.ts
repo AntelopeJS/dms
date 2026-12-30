@@ -7,8 +7,12 @@ import {
 } from "../helpers/action-tools";
 import {
   actionsOf,
+  type DescribedTable,
+  expectRefusedAsRedacted,
   propose,
+  readTableRows as read,
   refusalCode,
+  tableOf,
   TEST_TIMEOUT_MS,
   CHAT_CLIENT,
 } from "../helpers/action-world";
@@ -23,11 +27,9 @@ import {
   FILINGS_PAGE,
   FILINGS_ROUTE,
   freshTenantId,
-  memberTokenOf,
   newMember,
   type Person,
   STRONGBOX_PAGE,
-  type ToolAnswer,
   VAULT_PAGE,
   VAULT_ROUTE,
   type VaultRow,
@@ -44,18 +46,7 @@ const TABLE_VIEWS = [
   { page: STRONGBOX_PAGE, dataset: "strongbox" },
 ];
 
-const PagesAnswer = z.object({
-  pages: z.array(z.object({ path: z.string() })),
-});
-const Column = z.object({
-  field: z.string(),
-  redacted: z.literal(true).optional(),
-});
-const TablesAnswer = z.object({
-  tables: z.array(z.object({ id: z.string(), columns: z.array(Column) })),
-});
 const RowsAnswer = z.object({ rows: z.array(z.looseObject({})) });
-const Refusal = z.object({ error: z.object({ error: z.string() }) });
 const ValuesInput = z.object({
   properties: z.object({
     values: z.object({ properties: z.record(z.string(), z.unknown()) }),
@@ -64,48 +55,11 @@ const ValuesInput = z.object({
 const RowIds = z.object({ results: z.array(z.object({ _id: z.string() })) });
 const Listed = z.array(z.looseObject({ id: z.string(), input: z.unknown() }));
 
-interface Table {
-  token: string;
-  page: string;
-  table: string;
-  columns: z.infer<typeof Column>[];
-}
-
-async function tableOf(person: Person, pageName: string): Promise<Table> {
-  const token = await memberTokenOf(person);
-  const pages = PagesAnswer.parse(
-    (await callTool(token, "data_list_pages")).body,
-  );
-  const page = pages.pages.find((p) => p.path.includes(pageName))?.path ?? "";
-  const described = await callTool(token, "data_describe_page", { page });
-  expect(described.isError, described.text).to.equal(false);
-  const [table] = TablesAnswer.parse(described.body).tables;
-  return {
-    token,
-    page,
-    table: table?.id ?? "",
-    columns: table?.columns ?? [],
-  };
-}
-
-function read(table: Table, args: { [key: string]: string | object[] } = {}) {
-  return callTool(table.token, "data_read_rows", {
-    page: table.page,
-    table: table.table,
-    ...args,
-  });
-}
-
-function expectRefusedAsRedacted(answer: ToolAnswer): void {
-  expect(answer.isError, answer.text).to.equal(true);
-  expect(Refusal.parse(answer.body).error.error).to.equal("redacted");
-}
-
 function expectNoCode(text: string): void {
   for (const code of CODES) expect(text).to.not.include(code);
 }
 
-function redactedFields(table: Table): string[] {
+function redactedFields(table: DescribedTable): string[] {
   return table.columns
     .filter((column) => column.redacted === true)
     .map((column) => column.field);

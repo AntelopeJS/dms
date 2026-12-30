@@ -17,6 +17,7 @@ import { answerMcpMessage } from "../../../mcp/protocol";
 import { MCP_TOOLS } from "../../../mcp/tools";
 import { sketchFingerprint } from "../../../mockup";
 import { recordProjectPath } from "../../../config";
+import { callTool } from "../../helpers/design-tools";
 import { itOnPosix } from "../../helpers/posix";
 
 const TOOL = "mockup_convert_to_component";
@@ -49,13 +50,6 @@ const SPEC = {
   ],
 };
 
-const CallAnswerSchema = z.object({
-  result: z.object({
-    content: z.array(z.object({ text: z.string() })).min(1),
-    isError: z.boolean().optional(),
-  }),
-});
-
 const ConvertedSchema = z.object({
   ok: z.boolean(),
   errors: z.array(z.object({ path: z.string(), message: z.string() })),
@@ -64,20 +58,7 @@ const ConvertedSchema = z.object({
   node: z.record(z.string(), z.unknown()).optional(),
 });
 
-async function convert(args: JsonValue) {
-  const reply = await answerMcpMessage(
-    { access: "safe", tools: MCP_TOOLS },
-    {
-      jsonrpc: "2.0",
-      id: 1,
-      method: "tools/call",
-      params: { name: TOOL, arguments: args },
-    },
-    "test-session",
-  );
-  const { content, isError } = CallAnswerSchema.parse(reply).result;
-  return { text: content[0].text, isError: isError === true };
-}
+const convert = (args: JsonValue) => callTool(TOOL, args);
 
 /** A project folder with the mockup `MOCKUP`, the project folder of each test. */
 function useProject() {

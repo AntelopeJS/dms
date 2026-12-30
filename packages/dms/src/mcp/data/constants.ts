@@ -1,5 +1,4 @@
 export const SITE_LAYOUT_PATH = "/dms/sitelayout";
-export const TABLE_VIEW_COMPONENT_NAME = "dms-table-view";
 export const PERIOD_SELECTOR_COMPONENT_NAME = "dms-period-selector";
 export const TABLE_LIST_SUFFIX = "/list";
 export const ROW_ID_FIELD = "_id";

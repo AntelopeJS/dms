@@ -81,7 +81,6 @@ function findsPages(): void {
     const added = ["sales/orders/:id", "sales/orders/new"];
     try {
       for (const fullSlug of added) {
-        delete pagesBySlug[ORDER_SLUG];
         pagesBySlug[fullSlug] = { ...orderPage(), fullSlug, fullId: fullSlug };
       }
       expect(resolvePage("/sales/orders/new")?.info.fullSlug).to.equal(

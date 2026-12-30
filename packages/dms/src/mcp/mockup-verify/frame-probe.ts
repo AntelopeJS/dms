@@ -1,12 +1,12 @@
 import { z } from "zod";
-import { type Evaluates, probePage } from "../page-verify/page-probe";
+import {
+  type Evaluates,
+  type PageProbe,
+  probePage,
+} from "../page-verify/page-probe";
 import type { Frame } from "../page-verify/playwright";
 
 const FrameObservationSchema = z.object({
-  /** The data blocks that are not `ok`, by layout path. */
-  states: z.array(
-    z.object({ path: z.string(), type: z.string(), state: z.string() }),
-  ),
   /** The notices the preview draws in place of a block, by layout path and issue key. */
   issues: z.array(z.object({ path: z.string(), key: z.string() })),
   /** The sketches the preview draws; `frameHeight` is null when it drew no frame for one. */
@@ -52,13 +52,6 @@ export function observeFrame(): FrameObservation {
     }
     return false;
   };
-  const states = [...document.querySelectorAll("[data-dms-block-state]")]
-    .map((element) => ({
-      path: element.getAttribute("data-dms-block") ?? "",
-      type: element.getAttribute("data-dms-block-type") ?? "",
-      state: element.getAttribute("data-dms-block-state") ?? "",
-    }))
-    .filter(({ state }) => state !== "ok");
   const issues = [...document.querySelectorAll("[data-dms-preview-issue]")].map(
     (element) => ({
       path: pathOf(element),
@@ -102,7 +95,6 @@ export function observeFrame(): FrameObservation {
     if (!isClipped(element)) note(pathOf(element) || "page", overflowPx);
   }
   return {
-    states,
     issues,
     sketches,
     overflow: [...widest].map(([path, overflowPx]) => ({ path, overflowPx })),
@@ -111,6 +103,8 @@ export function observeFrame(): FrameObservation {
 
 /** What the preview frame shows, and the component each of its blocks draws, by layout path. */
 export interface FrameFacts extends FrameObservation {
+  /** The data blocks that are not `ok`, by layout path. */
+  states: PageProbe["dataBlocks"];
   components: Readonly<Record<string, string>>;
 }
 
@@ -122,6 +116,7 @@ export async function readFrame(frame: Evaluates): Promise<FrameFacts> {
   );
   return {
     ...observed,
+    states: probe.dataBlocks.filter(({ state }) => state !== "ok"),
     components: Object.fromEntries(
       probe.blocks.flatMap(({ path, componentName }) =>
         componentName === undefined ? [] : [[path, componentName]],

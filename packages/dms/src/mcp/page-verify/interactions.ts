@@ -18,6 +18,7 @@ const MAX_SORTS = 2;
 const MAX_FILTERS = 2;
 const FILTER_PROBE = "zzpageverify";
 const HTTP_ERROR_STATUS = 400;
+const FIRST_ROW = `${CONTENT} tbody tr`;
 
 /**
  * Counts the requests the page sends while `act` runs and shortly after: a
@@ -57,7 +58,7 @@ async function checkLinks(page: Page, origin: string): Promise<Interaction[]> {
   const current = page.url().split("#")[0];
   const seen = new Set<string>();
   const targets = links.filter((link) => {
-    const href = link.href.split("#")[0] ?? "";
+    const [href] = link.href.split("#");
     if (!href.startsWith(origin) || href === current || seen.has(href))
       return false;
     seen.add(href);
@@ -117,17 +118,9 @@ async function checkTabs(
   return results;
 }
 
-async function firstRowText(page: Page): Promise<string> {
-  return page
-    .locator(`${CONTENT} tbody tr`)
-    .first()
-    .innerText({ timeout: 1_000 })
-    .catch(() => "");
-}
-
 async function sortOnce(page: Page, header: Locator): Promise<boolean> {
   const before = await header.getAttribute("aria-sort");
-  const rowBefore = await firstRowText(page);
+  const rowBefore = await contentText(page, FIRST_ROW);
   const requests = await requestsDuring(page, async () => {
     await header.locator("button").first().click({ timeout: CLICK_TIMEOUT_MS });
     const item = page.getByRole("menuitem").first();
@@ -135,7 +128,9 @@ async function sortOnce(page: Page, header: Locator): Promise<boolean> {
   });
   const after = await header.getAttribute("aria-sort");
   return (
-    before !== after || requests > 0 || rowBefore !== (await firstRowText(page))
+    before !== after ||
+    requests > 0 ||
+    rowBefore !== (await contentText(page, FIRST_ROW))
   );
 }
 

@@ -15,7 +15,7 @@ import {
   observedEventsOf,
   recordObservedWrite,
 } from "../../../../implementations/dms/audit-observer";
-import { captureErrors } from "../../../helpers/logging";
+import { captureErrors, untilLogged } from "../../../helpers/logging";
 
 const SOURCE: AuditSource = {
   tenantId: "source-tenant",
@@ -24,8 +24,6 @@ const SOURCE: AuditSource = {
 };
 const AT = new Date("2026-01-02T03:04:05.000Z");
 const FAILURE_LOG = /the audit trail could not/;
-const LOG_WAIT_MS = 2000;
-const POLL_MS = 10;
 const SETTLE_WAIT_MS = 50;
 
 function write(overrides: Partial<WriteEvent> = {}): WriteEvent {
@@ -38,14 +36,6 @@ function write(overrides: Partial<WriteEvent> = {}): WriteEvent {
     fields: ["title"],
     ...overrides,
   };
-}
-
-async function untilLogged(messages: string[]): Promise<void> {
-  const deadline = Date.now() + LOG_WAIT_MS;
-  while (!messages.some((message) => FAILURE_LOG.test(message))) {
-    if (Date.now() > deadline) break;
-    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
-  }
 }
 
 describe("[unit] observedEventsOf", () => {
@@ -240,7 +230,7 @@ describe("[unit] recordObservedWrite", () => {
       expect(() =>
         runWithRequestPrincipal(principal, () => recordObservedWrite(write())),
       ).to.not.throw();
-      await untilLogged(logged.messages);
+      await untilLogged(logged.messages, FAILURE_LOG);
       expect(
         logged.messages.some((message) => FAILURE_LOG.test(message)),
       ).to.equal(true);

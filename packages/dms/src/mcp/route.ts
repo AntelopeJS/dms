@@ -12,7 +12,6 @@ import {
   ReadBody,
   type RequestContext,
 } from "@antelopejs/interface-api";
-import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { z } from "zod";
 import { memberMcpServed } from "../config";
 import { narrowedAccess } from "./access";
@@ -40,7 +39,7 @@ import {
   MEMBER_CALLS_PER_SECOND,
 } from "./data";
 import { acceptsEventStream, streamedAnswer } from "./event-stream";
-import { JsonObjectSchema, JsonValueSchema } from "./json";
+import { JsonObjectSchema, parseJsonValue } from "./json";
 import type { McpMember } from "./member";
 import { receivingOrigin } from "./origin";
 import { answerMcpMessage, type McpSession } from "./protocol";
@@ -179,7 +178,7 @@ async function memberOf(
 function callKeyOf(member: McpMember): string {
   const { binding } = member;
   if (binding.kind === "connection") return binding.connectionId;
-  return [String(member.user._id), member.tenantId].join(MEMBER_KEY_SEPARATOR);
+  return [member.user._id, member.tenantId].join(MEMBER_KEY_SEPARATOR);
 }
 
 /**
@@ -253,14 +252,6 @@ async function sessionOf(
   };
 }
 
-function parseMessage(body: Buffer): JsonValue | undefined {
-  try {
-    return JsonValueSchema.parse(JSON.parse(body.toString("utf8")));
-  } catch {
-    return undefined;
-  }
-}
-
 const PARSE_ERROR = {
   jsonrpc: "2.0",
   id: null,
@@ -303,7 +294,9 @@ export class McpController extends Controller(CONTROLLER_LOCATION) {
       requestedAccess,
     );
     if (IsHTTPResult(session)) return session;
-    const message = parseMessage(await ReadBody(ctx, MAX_BODY_BYTES));
+    const message = parseJsonValue(
+      (await ReadBody(ctx, MAX_BODY_BYTES)).toString("utf8"),
+    );
     if (message === undefined) {
       return new HTTPResult(HTTP_BAD_REQUEST, PARSE_ERROR);
     }

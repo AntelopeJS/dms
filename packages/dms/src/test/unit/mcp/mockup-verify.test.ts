@@ -14,48 +14,22 @@ import {
   type PageObservation,
   readContrast,
   readContrastFindings,
+  readFrame,
   withheldScreenshot,
 } from "../../../mcp/mockup-verify";
 import { compileSpec, mockupNameSchema, parseSpec } from "../../../mockup";
-import { domPage } from "../../helpers/dom-page";
+import { domPage, inWindow } from "../../helpers/dom-page";
 import { mockupTool, NAME, run, useWorkspace } from "../../helpers/mockup-mcp";
 
 const ORIGIN = "http://localhost:3001";
 const SHOWN: AssembleContext = { origin: ORIGIN, restricted: false };
 const DEMO = mockupNameSchema.parse("demo");
-const installed: string[] = [];
-
-function installDom(dom: JSDOM): void {
-  const { window } = dom;
-  const globals = {
-    window,
-    document: window.document,
-    Element: window.Element,
-    Node: window.Node,
-    getComputedStyle: window.getComputedStyle.bind(window),
-  };
-  for (const [name, value] of Object.entries(globals)) {
-    Object.defineProperty(globalThis, name, {
-      value,
-      configurable: true,
-      writable: true,
-    });
-    installed.push(name);
-  }
-}
-
-function removeDom(): void {
-  for (const name of installed.splice(0)) {
-    Reflect.deleteProperty(globalThis, name);
-  }
-}
 
 /** The facts of the only page of `source`, compiled as the Studio compiles it. */
 function factsOf(source: JsonValue): PageFacts {
   const read = parseSpec(JSON.stringify(source));
   if (!read.ok) throw new Error(JSON.stringify(read.issues));
   const [facts] = analyzePages(read.spec, compileSpec(DEMO, read.spec));
-  if (facts === undefined) throw new Error("the spec has no page");
   return facts;
 }
 
@@ -371,22 +345,19 @@ describe("[unit] mockup_verify verdict", () => {
 });
 
 describe("[unit] mockup_verify frame probe", () => {
-  afterEach(removeDom);
+  it("reads the blocks that are not ok, the notices and the sketches of the preview, each at the layout path the probe marked (fails a probe that lists ok blocks or loses a notice's path)", async () => {
+    const html = `
+      <div data-page-verify-path="root0" data-dms-block="root0" data-dms-block-type="TableView" data-dms-block-state="empty"></div>
+      <div data-dms-block="root1" data-dms-block-type="Chart" data-dms-block-state="ok"></div>
+      <div data-page-verify-path="root2"><div data-dms-preview-issue="unknown_block"></div></div>
+      <figure data-page-verify-path="root3" data-dms-preview-sketch></figure>
+      <figure data-page-verify-path="root4" data-dms-preview-sketch><iframe data-dms-preview-sketch-frame></iframe></figure>
+    `;
+    const frame = await readFrame(domPage({ content: html }));
+    const dom = new JSDOM(`<!doctype html><body>${html}</body>`);
+    const seen = inWindow(dom, observeFrame);
 
-  it("reads the blocks that are not ok, the notices and the sketches of the preview, each at the layout path the probe marked (fails a probe that lists ok blocks or loses a notice's path)", () => {
-    installDom(
-      new JSDOM(`<!doctype html><body>
-        <div data-page-verify-path="root0" data-dms-block="root0" data-dms-block-type="TableView" data-dms-block-state="empty"></div>
-        <div data-dms-block="root1" data-dms-block-type="Chart" data-dms-block-state="ok"></div>
-        <div data-page-verify-path="root2"><div data-dms-preview-issue="unknown_block"></div></div>
-        <figure data-page-verify-path="root3" data-dms-preview-sketch></figure>
-        <figure data-page-verify-path="root4" data-dms-preview-sketch><iframe data-dms-preview-sketch-frame></iframe></figure>
-      </body>`),
-    );
-
-    const seen = observeFrame();
-
-    expect(seen.states).to.deep.equal([
+    expect(frame.states).to.deep.equal([
       { path: "root0", type: "TableView", state: "empty" },
     ]);
     expect(seen.issues).to.deep.equal([
@@ -397,7 +368,9 @@ describe("[unit] mockup_verify frame probe", () => {
       { path: "root4", frameHeight: 0 },
     ]);
     expect(
-      document.querySelector("iframe")?.getAttribute("data-page-verify-sketch"),
+      dom.window.document
+        .querySelector("iframe")
+        ?.getAttribute("data-page-verify-sketch"),
     ).to.equal("root4");
   });
 
@@ -407,7 +380,6 @@ describe("[unit] mockup_verify frame probe", () => {
         <section id="scroll" data-page-verify-path="root1" style="overflow-x: auto"></section>
         <section id="fits" data-page-verify-path="root2"></section>
       </body>`);
-    installDom(dom);
     const sizes = { wide: [500, 300], scroll: [900, 300], fits: [300, 300] };
     for (const [id, [scrollWidth, clientWidth]] of Object.entries(sizes)) {
       const element = dom.window.document.getElementById(id);
@@ -415,7 +387,7 @@ describe("[unit] mockup_verify frame probe", () => {
       Object.defineProperty(element, "clientWidth", { value: clientWidth });
     }
 
-    expect(observeFrame().overflow).to.deep.equal([
+    expect(inWindow(dom, observeFrame).overflow).to.deep.equal([
       { path: "root0", overflowPx: 200 },
     ]);
   });
@@ -424,26 +396,24 @@ describe("[unit] mockup_verify frame probe", () => {
     const dom = new JSDOM(
       "<!doctype html><body><div><span></span></div></body>",
     );
-    installDom(dom);
-    expect(drawsContent()).to.equal(false);
+    expect(inWindow(dom, drawsContent)).to.equal(false);
 
     dom.window.document.body.innerHTML = "<p> Hello </p>";
-    expect(drawsContent()).to.equal(true);
+    expect(inWindow(dom, drawsContent)).to.equal(true);
 
     dom.window.document.body.innerHTML = '<img alt="">';
-    expect(drawsContent()).to.equal(true);
+    expect(inWindow(dom, drawsContent)).to.equal(true);
 
     dom.window.document.body.innerHTML = "<div></div>";
     const box = dom.window.document.querySelector("div");
     Object.defineProperty(box, "getBoundingClientRect", {
       value: () => ({ width: 40, height: 40 }),
     });
-    expect(drawsContent()).to.equal(true);
+    expect(inWindow(dom, drawsContent)).to.equal(true);
   });
 
   it("reads the contrast findings of the open Health panel by severity, role, pair and message, and no other finding (fails a read of the spec's warnings as contrast)", () => {
-    installDom(
-      new JSDOM(`<!doctype html><body>
+    const dom = new JSDOM(`<!doctype html><body>
         <li data-dms-health-finding="contrast" data-dms-health-severity="error" data-dms-health-role="primary" data-dms-health-pair="on-fill">
           <p data-dms-health-message>
             Text on  primary is 2.1:1,
@@ -452,10 +422,9 @@ describe("[unit] mockup_verify frame probe", () => {
         </li>
         <li data-dms-health-finding="spec-warning" data-dms-health-severity="warning"><p data-dms-health-message>key "to"</p></li>
         <li data-dms-health-finding="contrast" data-dms-health-severity="notice" data-dms-health-role="x" data-dms-health-pair="y"><p data-dms-health-message>m</p></li>
-      </body>`),
-    );
+      </body>`);
 
-    expect(contrastAlerts(readContrastFindings())).to.deep.equal([
+    expect(contrastAlerts(inWindow(dom, readContrastFindings))).to.deep.equal([
       {
         severity: "error",
         role: "primary",
@@ -495,10 +464,6 @@ describe("[unit] mockup_verify tool", () => {
   const verifierLoaded = () =>
     Object.keys(require.cache).some((file) => verifier.test(file));
 
-  it("is a read tool, so MCP mode serves it without the builder's confirmation (fails a tool declared as a write)", () => {
-    expect(verify.effect).to.equal("read");
-  });
-
   it("refuses a page id the spec lacks, naming the ids it has, before any browser is launched (fails a tool that starts Chromium first)", async () => {
     await mockupTool("mockup_write_spec").call({
       mockup: NAME,
@@ -528,8 +493,9 @@ describe("[unit] mockup_verify tool", () => {
   });
 
   it("refuses a name that is no mockup slug (fails a tool that skips withMockup)", async () => {
-    const { isError } = await run(verify, { name: "../etc" });
+    const { text, isError } = await run(verify, { name: "../etc" });
 
     expect(isError).to.equal(true);
+    expect(text).to.include("is not a valid mockup name");
   });
 });

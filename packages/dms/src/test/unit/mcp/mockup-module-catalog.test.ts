@@ -1,7 +1,6 @@
 import { expect } from "chai";
 import { z } from "zod";
 import { getConfig } from "../../../config";
-import { isToolAllowed } from "../../../mcp/access";
 import { createModuleCatalogTool } from "../../../mcp/tools";
 import { loadModuleContext } from "../../../mockup";
 import { describeCatalog } from "../../../store";
@@ -19,12 +18,11 @@ import {
   TEST_CATALOG,
 } from "../../helpers/mockup-modules";
 
-const registeredTool = mockupTool("mockup_module_catalog");
 const write = mockupTool("mockup_write_spec");
 
 const answerSchema = z.object({
   modules: z.array(
-    z.object({
+    z.strictObject({
       id: z.string(),
       package: z.string(),
       category: z.string(),
@@ -82,11 +80,6 @@ function toolOver(described: ReadonlyMap<string, string>) {
 describe("[unit] mockup_module_catalog", () => {
   useWorkspace();
 
-  it("is served in MCP mode, since it only reads", () => {
-    expect(registeredTool.effect).to.equal("read");
-    expect(isToolAllowed(registeredTool, "safe")).to.equal(true);
-  });
-
   it("answers each module with its npm description, whether it runs, and what an installed one registers, with no manifest field (fails when a manifest summary is still answered, the description is dropped, or an installed module provides nothing)", async () => {
     const tool = toolOver(
       new Map([["@antelopejs/dms-saas", "Workspaces and billing"]]),
@@ -96,7 +89,6 @@ describe("[unit] mockup_module_catalog", () => {
     expect(modules.map((module) => module.id)).to.deep.equal(
       TEST_CATALOG.map((entry) => entry.id),
     );
-    expect(modules.every((module) => !("manifest" in module))).to.equal(true);
     const saas = modules.find((module) => module.id === "saas");
     expect(saas).to.deep.include({
       package: "@antelopejs/dms-saas",

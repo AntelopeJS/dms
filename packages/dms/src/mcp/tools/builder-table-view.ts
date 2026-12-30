@@ -180,15 +180,6 @@ export const builderTableViewTool = defineTool({
   }),
   async run({ pageRef, block, ...settings }) {
     if (containsExprSentinel.parse(settings)) return exprRefusal();
-    const set = Object.fromEntries(
-      Object.entries(settings).filter(([, value]) => value !== undefined),
-    );
-    return opResult(
-      await ConfigureTableView(
-        pageRef,
-        set,
-        block === undefined ? undefined : { block },
-      ),
-    );
+    return opResult(await ConfigureTableView(pageRef, settings, { block }));
   },
 });

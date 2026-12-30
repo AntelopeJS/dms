@@ -12,15 +12,11 @@ import {
   AUDITED_CONTACTS_TABLE,
   AUDITED_LOCKED_NAME,
 } from "../attachment-host/audited";
-import {
-  generateMemberAccessToken,
-  issueMemberToken,
-  verifyMemberToken,
-} from "../../implementations/dms-auth";
 import { claimsOf } from "../helpers/data-tools";
 import { forge } from "../helpers/forged-tokens";
 import { authorizedClient, registerUser } from "../helpers/auth";
 import {
+  agentClientOf,
   auditEventsOf,
   refuseAuditWrites,
   waitForAuditEvents,
@@ -63,19 +59,21 @@ async function createContact(
   return Created.parse(response.data)._id;
 }
 
+async function editContact(
+  client: AxiosInstance,
+  id: string,
+  body: Record<string, string>,
+): Promise<void> {
+  const response = await client.put(
+    `${AUDITED_CONTACTS_LOCATION}/edit?id=${id}`,
+    body,
+  );
+  expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
+}
+
 describe("[integration] record audit trail", () => {
   let owner: AxiosInstance;
   let ownerId: string;
-
-  const create = (body: Record<string, string>) => createContact(owner, body);
-
-  async function edit(id: string, body: Record<string, string>) {
-    const response = await owner.put(
-      `${AUDITED_CONTACTS_LOCATION}/edit?id=${id}`,
-      body,
-    );
-    expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
-  }
 
   before(async () => {
     await resetDatabase();
@@ -85,7 +83,7 @@ describe("[integration] record audit trail", () => {
   });
 
   it("records a creation with its fields, the member and the dashboard", async () => {
-    const id = await create({
+    const id = await createContact(owner, {
       name: "Ada",
       email: "ada@example.test",
       apiKey: "s3cr3t",
@@ -105,10 +103,16 @@ describe("[integration] record audit trail", () => {
   });
 
   it("records an edit of two fields, with values only for the opted-in one", async () => {
-    const id = await create({ name: "Grace", email: "grace@example.test" });
+    const id = await createContact(owner, {
+      name: "Grace",
+      email: "grace@example.test",
+    });
     await waitForEvents(id, 1);
 
-    await edit(id, { name: "Grace H.", email: "gh@example.test" });
+    await editContact(owner, id, {
+      name: "Grace H.",
+      email: "gh@example.test",
+    });
 
     const [, event] = await waitForEvents(id, 2);
     expect(event.action).to.equal("update");
@@ -118,10 +122,10 @@ describe("[integration] record audit trail", () => {
   });
 
   it("records nothing for an edit that changes no field", async () => {
-    const id = await create({ name: "Same" });
+    const id = await createContact(owner, { name: "Same" });
     await waitForEvents(id, 1);
 
-    await edit(id, { name: "Same" });
+    await editContact(owner, id, { name: "Same" });
 
     await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
     expect((await eventsOf(id)).map((event) => event.action)).to.deep.equal([
@@ -130,10 +134,10 @@ describe("[integration] record audit trail", () => {
   });
 
   it("names a changed secret field without ever recording its value", async () => {
-    const id = await create({ name: "Linus", apiKey: "first" });
+    const id = await createContact(owner, { name: "Linus", apiKey: "first" });
     await waitForEvents(id, 1);
 
-    await edit(id, { apiKey: "second" });
+    await editContact(owner, id, { apiKey: "second" });
 
     const [created, updated] = await waitForEvents(id, 2);
     expect(updated.changedFields).to.deep.equal(["apiKey"]);
@@ -143,8 +147,8 @@ describe("[integration] record audit trail", () => {
   });
 
   it("records one event per row of a bulk archive, then a restore and a delete", async () => {
-    const first = await create({ name: "One" });
-    const second = await create({ name: "Two" });
+    const first = await createContact(owner, { name: "One" });
+    const second = await createContact(owner, { name: "Two" });
     await waitForEvents(first, 1);
     await waitForEvents(second, 1);
 
@@ -179,24 +183,14 @@ describe("[integration] record audit trail", () => {
 describe("[integration] audit trail around refused and failed writes", () => {
   let owner: AxiosInstance;
 
-  const create = (body: Record<string, string>) => createContact(owner, body);
-
-  async function edit(id: string, body: Record<string, string>) {
-    const response = await owner.put(
-      `${AUDITED_CONTACTS_LOCATION}/edit?id=${id}`,
-      body,
-    );
-    expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
-  }
-
   before(async () => {
     const registered = await registerUser({ owner: true, name: "Owner" });
     owner = authorizedClient(registered.accessToken);
   });
 
   it("records only the rows the row rules let a bulk archive or delete write", async () => {
-    const locked = await create({ name: AUDITED_LOCKED_NAME });
-    const free = await create({ name: "Free" });
+    const locked = await createContact(owner, { name: AUDITED_LOCKED_NAME });
+    const free = await createContact(owner, { name: "Free" });
     await waitForEvents(locked, 1);
     await waitForEvents(free, 1);
 
@@ -227,11 +221,11 @@ describe("[integration] audit trail around refused and failed writes", () => {
   });
 
   it("keeps the member's write when the audit trail cannot store its event", async () => {
-    const id = await create({ name: "Kept" });
+    const id = await createContact(owner, { name: "Kept" });
     await waitForEvents(id, 1);
     const allowAuditWrites = await refuseAuditWrites();
     try {
-      await edit(id, { name: "Kept anyway" });
+      await editContact(owner, id, { name: "Kept anyway" });
       const row = await owner.get(`${AUDITED_CONTACTS_LOCATION}/get?id=${id}`);
       expect(row.data).to.have.property("name", "Kept anyway");
     } finally {
@@ -334,17 +328,11 @@ describe("[integration] an agent's writes through a member token", () => {
     ownerToken = registered.accessToken;
     owner = authorizedClient(ownerToken);
     ownerId = registered.userId;
-    const issued = await issueMemberToken({
-      userId: ownerId,
-      tenantId: DEFAULT_TENANT_ID,
-      scope: "read-write",
-      ttlMs: 60_000,
-      sessionId: claimsOf(ownerToken).sessionId,
-      client: CLIENT,
-    });
-    memberTokenId = issued.id;
-    const principal = await verifyMemberToken(issued.token);
-    agent = authorizedClient(generateMemberAccessToken(principal).token);
+    ({ client: agent, tokenId: memberTokenId } = await agentClientOf(
+      ownerId,
+      ownerToken,
+      CLIENT,
+    ));
   });
 
   it("records a write made with the data tools' token as the member's agent", async () => {

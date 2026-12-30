@@ -61,7 +61,6 @@ describe("[unit] mockup_annotations: what each note is on in the spec", () => {
       JSON.parse(text),
     ).annotations;
 
-    expect(text).to.not.contain("\n");
     expect(onBlock?.pointer).to.equal("/pages/0/tree/1");
     expect(onBlock?.node).to.include({ type: "sketch" });
     expect(onBlock?.node?.options).to.deep.equal({

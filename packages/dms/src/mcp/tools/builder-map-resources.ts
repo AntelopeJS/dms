@@ -2,7 +2,6 @@ import {
   type CellDisplay,
   type ColumnDisplay,
   MapResources,
-  type MapResourcesInput,
   type MapResourcesResult,
   type MappedResource,
   type OpResult,
@@ -213,12 +212,6 @@ function resourceInput(resource: SentResource): MappedResource {
   };
 }
 
-function withReadBadges(
-  sent: z.infer<typeof MAP_RESOURCES_INPUT>,
-): MapResourcesInput {
-  return { ...sent, resources: sent.resources.map(resourceInput) };
-}
-
 export const mapResources = defineTool({
   name: "builder_map_resources",
   title: "Map resources",
@@ -228,7 +221,7 @@ export const mapResources = defineTool({
   input: MAP_RESOURCES_INPUT,
   async run(sent, sessionId) {
     if (containsExprSentinel.parse(sent)) return exprRefusal();
-    const input = withReadBadges(sent);
+    const input = { ...sent, resources: sent.resources.map(resourceInput) };
     const preview = await PreviewMapResources(input);
     if (!preview.ok) return opResult(preview);
     const { pagesToRemove } = preview.data;

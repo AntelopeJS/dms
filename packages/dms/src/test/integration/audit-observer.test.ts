@@ -12,11 +12,6 @@ import { expect } from "chai";
 import { z } from "zod";
 import { INVITE_USER_ACTION_ID } from "../../automation";
 import {
-  generateMemberAccessToken,
-  issueMemberToken,
-  verifyMemberToken,
-} from "../../implementations/dms-auth";
-import {
   AUDITED_CONTACTS_LOCATION,
   AUDITED_CONTACTS_TABLE,
 } from "../attachment-host/audited";
@@ -27,6 +22,7 @@ import {
   OBSERVED_NOTES_TABLE,
 } from "../attachment-host/observed-notes";
 import {
+  agentClientOf,
   auditEventsOf,
   auditEventsOfTable,
   refuseAuditWrites,
@@ -34,18 +30,15 @@ import {
   waitForTableAuditEvents,
 } from "../helpers/audit-events";
 import { authorizedClient, registerUser } from "../helpers/auth";
-import { claimsOf } from "../helpers/data-tools";
 import { resetDatabase } from "../helpers/db";
 import { createClient } from "../helpers/http";
 import { requestContextFixture } from "../helpers/request-context";
-import { captureErrors } from "../helpers/logging";
+import { captureErrors, untilLogged } from "../helpers/logging";
 import { runAction } from "../helpers/automation-nodes";
 import { seedMemberTenants, TENANT } from "../helpers/member-action-fixtures";
 
 const HTTP_OK = 200;
 const SETTLE_MS = 300;
-const LOG_WAIT_MS = 5000;
-const POLL_MS = 25;
 const FAILURE_LOG = /\[dms\] the audit trail could not/;
 
 const Created = z.object({ id: z.string() });
@@ -57,14 +50,6 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
 const eventsOf = (id: string) => auditEventsOf(OBSERVED_NOTES_TABLE, id);
 const waitForEvents = (id: string, count: number) =>
   waitForAuditEvents(OBSERVED_NOTES_TABLE, id, count);
-
-async function untilLogged(messages: string[]): Promise<void> {
-  const deadline = Date.now() + LOG_WAIT_MS;
-  while (!messages.some((message) => FAILURE_LOG.test(message))) {
-    if (Date.now() > deadline) return;
-    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
-  }
-}
 
 interface Owner {
   client: AxiosInstance;
@@ -180,16 +165,11 @@ describe("[integration] a member's writes outside a table view reach the audit t
 
   it("names the agent when the route is called with a member access token", async () => {
     const CLIENT = "audit-observer-client";
-    const issued = await issueMemberToken({
-      userId: owner.id,
-      tenantId: DEFAULT_TENANT_ID,
-      scope: "read-write",
-      ttlMs: 60_000,
-      sessionId: claimsOf(owner.token).sessionId,
-      client: CLIENT,
-    });
-    const principal = await verifyMemberToken(issued.token);
-    const agent = authorizedClient(generateMemberAccessToken(principal).token);
+    const { client: agent, tokenId } = await agentClientOf(
+      owner.id,
+      owner.token,
+      CLIENT,
+    );
 
     const id = await createNote(agent, "By the agent");
 
@@ -202,7 +182,7 @@ describe("[integration] a member's writes outside a table view reach the audit t
     expect(event.origin).to.deep.equal({
       surface: "mcp",
       client: CLIENT,
-      tokenId: issued.id,
+      tokenId,
     });
   });
 });
@@ -305,7 +285,11 @@ describe("[integration] a write nobody made on a member's behalf", () => {
   it("records a write inside a dms-automation step as the procedure, with its run, though no wrapper ran", async () => {
     const response = await createClient().post(
       `${OBSERVED_NOTES_ROUTE}/automation-step`,
-      { procedureId: "nightly-digest", runId: "nightly-digest-run-1" },
+      {
+        procedureId: "nightly-digest",
+        procedureName: "Nightly Digest",
+        runId: "nightly-digest-run-1",
+      },
     );
     expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
     const { id } = Created.parse(response.data);
@@ -323,7 +307,7 @@ describe("[integration] a write nobody made on a member's behalf", () => {
     ).to.deep.equal({
       kind: "system",
       id: "nightly-digest",
-      name: "nightly-digest",
+      name: "Nightly Digest",
     });
     expect(event.origin, "an origin that drops the run").to.deep.equal({
       surface: "automation",
@@ -348,7 +332,7 @@ describe("[integration] a write nobody made on a member's behalf", () => {
       expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
       const row = await owner.client.get(`${OBSERVED_NOTES_ROUTE}/${id}`);
       expect(Note.parse(row.data).title).to.equal("Kept anyway");
-      await untilLogged(logged.messages);
+      await untilLogged(logged.messages, FAILURE_LOG);
       expect(
         logged.messages.some((message) => FAILURE_LOG.test(message)),
         `an observer that swallows its failures in silence: ${JSON.stringify(logged.messages)}`,
@@ -370,9 +354,7 @@ describe("[integration] a table view's write is recorded once, by the table view
   }
 
   before(async () => {
-    await resetDatabase();
-    const registered = await registerUser({ owner: true, name: "Owner" });
-    owner = authorizedClient(registered.accessToken);
+    owner = (await registerOwner()).client;
   });
 
   it("leaves exactly one event for a create, the table view's own", async () => {

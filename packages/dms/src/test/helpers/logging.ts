@@ -40,3 +40,19 @@ export function captureWarnings(): CapturedMessages {
 export function captureErrors(): CapturedMessages {
   return capture("Error");
 }
+
+const DEFAULT_LOG_WAIT_MS = 5000;
+const DEFAULT_LOG_POLL_MS = 25;
+
+/** Waits until one of `messages` matches `pattern`, or `waitMs` elapses. */
+export async function untilLogged(
+  messages: readonly string[],
+  pattern: RegExp,
+  waitMs = DEFAULT_LOG_WAIT_MS,
+): Promise<void> {
+  const deadline = Date.now() + waitMs;
+  while (!messages.some((message) => pattern.test(message))) {
+    if (Date.now() > deadline) return;
+    await new Promise((resolve) => setTimeout(resolve, DEFAULT_LOG_POLL_MS));
+  }
+}

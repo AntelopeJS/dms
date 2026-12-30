@@ -7,7 +7,6 @@ import {
   ReadBody,
   type RequestContext,
 } from "@antelopejs/interface-api";
-import type { JsonValue } from "@antelopejs/interface-dms/json";
 import {
   answerTokenRequest,
   AUTHORIZATION_SERVER_METADATA_PATH,
@@ -31,7 +30,7 @@ import {
 import { getAuthConfig } from "../../config";
 import { clientNetwork, resolveRequestClientIp } from "../../utils";
 import { CallLimiter } from "../data";
-import { JsonValueSchema } from "../json";
+import { parseJsonValue } from "../json";
 
 const HTTP_OK = 200;
 const HTTP_TOO_MANY_REQUESTS = 429;
@@ -70,14 +69,6 @@ const registeredAuthorizations = new CallLimiter({
 const OAUTH_CALL_LIMIT = { burst: 60, perSecond: 1, maxKeys: 10_000 };
 /** Token and revocation calls one address may make: 60 at once, then 1 a second. */
 const tokenCalls = new CallLimiter(OAUTH_CALL_LIMIT);
-
-function jsonOf(text: string): JsonValue | undefined {
-  try {
-    return JsonValueSchema.parse(JSON.parse(text));
-  } catch {
-    return undefined;
-  }
-}
 
 function wellKnownPath(path: string): string {
   return path.slice(WELL_KNOWN.length + 1);
@@ -150,7 +141,7 @@ export class OAuthController extends Controller(OAUTH_ROUTE_PREFIX) {
     const throttled = throttledBy(registrations, ctx);
     if (throttled) return throttled;
     const body = await ReadBody(ctx, MAX_REGISTRATION_BYTES);
-    return registerClient(jsonOf(body.toString("utf8")));
+    return registerClient(parseJsonValue(body.toString("utf8")));
   }
 
   /**

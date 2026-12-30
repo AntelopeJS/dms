@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  ancestorsOf,
   type AnnotationInSpec,
   hasTenancy,
   leadOf,
@@ -8,6 +9,7 @@ import {
   type MockupNode,
   type MockupSpec,
   type MockupSpecPage,
+  pageGraph,
   placePages,
 } from "../../mockup";
 
@@ -151,24 +153,6 @@ function blockList(pages: readonly MockupSpecPage[]): string[] {
   );
 }
 
-/** The outermost parent of `page`, itself for a top page. */
-function rootPage(
-  page: MockupSpecPage,
-  byId: ReadonlyMap<string, MockupSpecPage>,
-): MockupSpecPage {
-  let root = page;
-  const seen = new Set([page.id]);
-  for (
-    let parent = page.parent ? byId.get(page.parent) : undefined;
-    parent && !seen.has(parent.id);
-    parent = parent.parent ? byId.get(parent.parent) : undefined
-  ) {
-    seen.add(parent.id);
-    root = parent;
-  }
-  return root;
-}
-
 /** The title of the spec category `page` sits in, none when it names no known one. */
 function categoryTitle(
   spec: MockupSpec,
@@ -190,24 +174,6 @@ function sectionTitle(
   return categoryTitle(spec, root) ?? group.title;
 }
 
-/** The titles of `page`'s parents, outermost first. */
-function parentTitles(
-  page: MockupSpecPage,
-  byId: ReadonlyMap<string, MockupSpecPage>,
-): string[] {
-  const titles: string[] = [];
-  const seen = new Set<string>();
-  for (
-    let parent = page.parent && byId.get(page.parent);
-    parent && !seen.has(parent.id);
-    parent = parent.parent ? byId.get(parent.parent) : undefined
-  ) {
-    seen.add(parent.id);
-    titles.unshift(parent.title);
-  }
-  return titles;
-}
-
 interface DraftGroup {
   title: string;
   kind: GroupKind;
@@ -216,8 +182,13 @@ interface DraftGroup {
 
 /** Each page of `pages` keyed by id to the id of its outermost parent among them, itself for a top page. */
 function rootsOf(pages: readonly MockupSpecPage[]): Map<string, string> {
-  const byId = new Map(pages.map((page) => [page.id, page]));
-  return new Map(pages.map((page) => [page.id, rootPage(page, byId).id]));
+  const graph = pageGraph(pages);
+  return new Map(
+    pages.map((page) => [
+      page.id,
+      ancestorsOf(page.id, graph).at(-1) ?? page.id,
+    ]),
+  );
 }
 
 /**
@@ -408,6 +379,7 @@ export function planExport(
   if (unknown) return { ok: false, refusal: unknown };
   const asked = options.pages && new Set(options.pages);
   const byId = new Map(spec.pages.map((page) => [page.id, page]));
+  const graph = pageGraph(spec.pages);
   const contributors = new Map(
     screened.map((entry) => [entry.page.id, entry.contributors]),
   );
@@ -424,40 +396,43 @@ export function planExport(
       number: index + 1,
       title: draft.title,
       kind: draft.kind,
-      screens: draft.pages.map((page, at) => ({
-        number: `${index + 1}.${at + 1}`,
-        pageId: page.id,
-        title: page.title,
-        path: [
-          sectionTitle(
-            spec,
-            rootPage(page, byId),
-            draft,
-            settings.has(page.id),
-          ),
-          ...parentTitles(page, byId),
-          page.title,
-        ],
-        mode: [
-          {
-            app: "App page",
-            custom: "Custom module",
-            catalog: "Catalog module",
-          }[draft.kind],
-          page.custom === true ? "custom page" : "fixtures",
-          ...(tenant.tenant ? [`SaaS mode: ${tenant.tenant.name}`] : []),
-        ],
-        blocks: blockList(contributors.get(page.id) ?? [page]),
-        notes: options.annotations
-          ? notes.flatMap((note, at) =>
-              (contributors.get(page.id) ?? [page]).some(
-                (own) => own.id === note.page,
-              ) && note.status === "open"
-                ? [{ number: at + 1, text: note.text }]
-                : [],
-            )
-          : [],
-      })),
+      screens: draft.pages.map((page, at) => {
+        const ancestors = ancestorsOf(page.id, graph);
+        const root = byId.get(ancestors.at(-1) ?? page.id) ?? page;
+        const parents = [...ancestors].reverse().flatMap((id) => {
+          const found = byId.get(id);
+          return found ? [found.title] : [];
+        });
+        return {
+          number: `${index + 1}.${at + 1}`,
+          pageId: page.id,
+          title: page.title,
+          path: [
+            sectionTitle(spec, root, draft, settings.has(page.id)),
+            ...parents,
+            page.title,
+          ],
+          mode: [
+            {
+              app: "App page",
+              custom: "Custom module",
+              catalog: "Catalog module",
+            }[draft.kind],
+            page.custom === true ? "custom page" : "fixtures",
+            ...(tenant.tenant ? [`SaaS mode: ${tenant.tenant.name}`] : []),
+          ],
+          blocks: blockList(contributors.get(page.id) ?? [page]),
+          notes: options.annotations
+            ? notes.flatMap((note, at) =>
+                (contributors.get(page.id) ?? [page]).some(
+                  (own) => own.id === note.page,
+                ) && note.status === "open"
+                  ? [{ number: at + 1, text: note.text }]
+                  : [],
+              )
+            : [],
+        };
+      }),
     }));
   if (groups.length === 0) return { ok: false, refusal: { kind: "no_pages" } };
   const schema = schemaOf(spec);

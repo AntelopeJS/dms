@@ -1,9 +1,8 @@
-import { errorClassOf } from "../page-verify/redact-report";
+import { errorClassOf, OTHER_ORIGIN } from "../page-verify/redact-report";
 import type { PageFacts } from "./analysis";
 import type { FrameFacts } from "./frame-probe";
 
 const MAX_CONSOLE_TEXT = 300;
-const OTHER_ORIGIN = "other origin";
 const HIDDEN_PATH = "/…";
 const CONSOLE_WARNING = "console warning";
 const INVALID_SKETCH = "invalid_sketch";

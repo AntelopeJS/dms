@@ -70,10 +70,13 @@ export async function firstVisible(
   return undefined;
 }
 
-/** The text the page content shows, to tell whether an action changed it. */
-export async function contentText(page: Page): Promise<string> {
+/** The text `selector` shows (the page content by default), to tell whether an action changed it. */
+export async function contentText(
+  page: Page,
+  selector = CONTENT,
+): Promise<string> {
   return page
-    .locator(CONTENT)
+    .locator(selector)
     .first()
     .innerText({ timeout: 1_000 })
     .catch(() => "");

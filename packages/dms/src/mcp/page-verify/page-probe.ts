@@ -19,7 +19,6 @@ interface VueVNode {
         options?: {
           issue?: { key?: string };
           builtBy?: { component?: string };
-          sketch?: { html?: string };
         };
       };
     };
@@ -61,8 +60,6 @@ const ProbedBlockSchema = z.object({
   issue: z.string().optional(),
   /** The custom component a mockup block is built by on the real page (`options.builtBy`). */
   builtBy: z.string().optional().catch(undefined),
-  /** The markup of a sketch the preview draws in place of a block. */
-  sketchHtml: z.string().optional(),
   rect: RectSchema.nullable(),
 });
 
@@ -132,7 +129,6 @@ function probeInPage(): PageProbe {
       component?.options?.issue?.key ??
       (component?.component ? undefined : "unknown_component"),
     builtBy: component?.options?.builtBy?.component,
-    sketchHtml: component?.options?.sketch?.html,
     rect: toPage(element),
   });
   const visit = (vnode: VueVNode | null | undefined): void => {

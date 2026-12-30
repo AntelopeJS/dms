@@ -7,8 +7,7 @@ import {
   MapResources,
   PreviewMapResources,
 } from "../../../implementations/dms-builder";
-import { answerMcpMessage } from "../../../mcp/protocol";
-import { MCP_TOOLS } from "../../../mcp/tools";
+import { callTool } from "../../helpers/design-tools";
 import { expectOk, setConnectionAccess } from "./harness";
 import {
   COUNTRIES_API,
@@ -18,13 +17,6 @@ import {
   useErpFixture,
 } from "./helpers/connection-access";
 import { MODULE, OP_TIMEOUT } from "./mapped-database";
-
-const ToolAnswerSchema = z.object({
-  result: z.object({
-    content: z.array(z.object({ text: z.string() })),
-    isError: z.boolean().optional(),
-  }),
-});
 
 const RefusalSchema = z.object({
   ok: z.literal(false),
@@ -87,9 +79,16 @@ describe("[unit] mapping a relation follows its connection's access", function (
     setConnectionAccess({ erp: "read" });
     const planned = expectOk(
       await PreviewMapResources(countries(true, false)),
+      "stats-only preview",
+    );
+    expectOk(
+      await MapResources({
+        ...countries(true, false),
+        approvedPageRemovals: planned.pagesToRemove,
+      }),
       "stats-only mapping",
     );
-    expect(planned.pagesToRemove).to.have.length(1);
+    expect(erp.moduleFile(COUNTRIES_API)).to.not.include("TableViewRoutes.");
   });
 });
 
@@ -101,32 +100,16 @@ describe("[unit] builder_map_resources through the MCP server follows the access
     ImplementInterface(Builder, implementation);
   });
 
-  async function callTool(name: string, args: ReturnType<typeof countries>) {
-    const reply = await answerMcpMessage(
-      { access: "safe", tools: MCP_TOOLS },
-      {
-        jsonrpc: "2.0",
-        id: 1,
-        method: "tools/call",
-        params: { name, arguments: args },
-      },
-      "test-session",
-    );
-    return ToolAnswerSchema.parse(reply).result;
-  }
-
   it("answers the refusal on a read connection, and maps once it is read-write", async () => {
     setConnectionAccess({ erp: "read" });
     const refused = await callTool("builder_map_resources", countries(true));
     expect(refused.isError).to.equal(true);
-    const { error } = RefusalSchema.parse(
-      JSON.parse(refused.content[0]?.text ?? "null"),
-    );
+    const { error } = RefusalSchema.parse(JSON.parse(refused.text));
     expect(error.code).to.equal("invalid_config");
     expect(error.issues[0]?.message).to.include(READ_ONLY);
 
     setConnectionAccess({ erp: "read-write" });
     const mapped = await callTool("builder_map_resources", countries(true));
-    expect(mapped.isError, mapped.content[0]?.text).to.equal(undefined);
+    expect(mapped.isError, mapped.text).to.equal(false);
   });
 });

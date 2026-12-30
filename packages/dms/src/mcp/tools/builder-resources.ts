@@ -224,14 +224,7 @@ const deleteResource = defineTool({
       "builder_delete_resource",
       args,
       async () =>
-        opResult(
-          await DeleteResource(
-            args.ref,
-            args.keepData === undefined
-              ? undefined
-              : { keepData: args.keepData },
-          ),
-        ),
+        opResult(await DeleteResource(args.ref, { keepData: args.keepData })),
     ),
 });
 

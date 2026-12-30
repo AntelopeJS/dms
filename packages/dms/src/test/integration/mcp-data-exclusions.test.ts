@@ -1,5 +1,11 @@
 import { expect } from "chai";
 import { z } from "zod";
+import {
+  type DescribedTable,
+  expectRefusedAsRedacted,
+  readTableRows as read,
+  tableOf,
+} from "../helpers/action-world";
 import { resetDatabase } from "../helpers/db";
 import {
   addCustomers,
@@ -13,12 +19,10 @@ import {
   hideFromAi,
   LEDGER_PAGE,
   LEDGER_ROUTE,
-  memberTokenOf,
   newMember,
   type Person,
   SALES_PAGE,
   SALES_ROUTE,
-  type ToolAnswer,
 } from "../helpers/data-tools";
 
 const HTTP_OK = 200;
@@ -38,75 +42,17 @@ function customersOf(tenant: string): CustomerRow[] {
   }));
 }
 
-const PagesAnswer = z.object({
-  pages: z.array(z.object({ path: z.string() })),
-});
-const Column = z.object({
-  field: z.string(),
-  sortable: z.boolean(),
-  filterModes: z.array(z.string()),
-  redacted: z.literal(true).optional(),
-});
-const TablesAnswer = z.object({
-  tables: z.array(
-    z.object({
-      id: z.string(),
-      searchable: z.boolean(),
-      columns: z.array(Column),
-    }),
-  ),
-});
 const RowsAnswer = z.object({ rows: z.array(z.looseObject({})) });
-const Refusal = z.object({ error: z.object({ error: z.string() }) });
 const LoadAnswer = z.object({
   columns: z.array(z.object({ field: z.string() })),
 });
 const Revoked = z.object({ revoked: z.array(z.string()).optional() });
 
-interface Table {
-  token: string;
-  page: string;
-  table: string;
-  columns: z.infer<typeof Column>[];
-  searchable: boolean;
-}
-
-async function tableOf(person: Person, pageName: string): Promise<Table> {
-  const token = await memberTokenOf(person);
-  const pages = PagesAnswer.parse(
-    (await callTool(token, "data_list_pages")).body,
-  );
-  const page = pages.pages.find((p) => p.path.includes(pageName))?.path ?? "";
-  const described = await callTool(token, "data_describe_page", { page });
-  expect(described.isError, described.text).to.equal(false);
-  const [table] = TablesAnswer.parse(described.body).tables;
-  return {
-    token,
-    page,
-    table: table?.id ?? "",
-    columns: table?.columns ?? [],
-    searchable: table?.searchable ?? true,
-  };
-}
-
-function read(table: Table, args: { [key: string]: string | object[] } = {}) {
-  return callTool(table.token, "data_read_rows", {
-    page: table.page,
-    table: table.table,
-    ...args,
-  });
-}
-
-function expectRefusedAsRedacted(answer: ToolAnswer): void {
-  expect(answer.isError, answer.text).to.equal(true);
-  expect(Refusal.parse(answer.body).error.error).to.equal("redacted");
-}
-
 function expectNone(text: string, values: readonly string[]): void {
   for (const value of values) expect(text).to.not.include(value);
 }
 
-function columnOf(table: Table, field: string) {
+function columnOf(table: DescribedTable, field: string) {
   return table.columns.find((column) => column.field === field);
 }
 

@@ -1,9 +1,16 @@
+import { ImplementInterface } from "@antelopejs/interface-core";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
+import * as Builder from "@antelopejs/interface-dms-builder";
 import { z } from "zod";
+import * as implementation from "../../implementations/dms-builder";
 import type { McpAccess } from "../../mcp/access";
 import { answerMcpMessage } from "../../mcp/protocol";
 import type { McpTool } from "../../mcp/tool";
 import { MCP_TOOLS } from "../../mcp/tools";
+import {
+  createDesignFixture,
+  destroyDesignFixture,
+} from "../unit/builder/helpers/design-harness";
 
 const ToolAnswerSchema = z.object({
   result: z.object({
@@ -33,6 +40,34 @@ export const DesignAnswerSchema = z.object({
     version: z.string(),
   }),
 });
+
+export const UpdatedAnswerSchema = z.object({
+  ok: z.literal(true),
+  data: z.object({
+    version: z.string(),
+    colors: z.record(z.string(), z.string()),
+    changed: z.object({
+      light: z.record(z.string(), z.string().nullable()),
+      dark: z.record(z.string(), z.string().nullable()),
+    }),
+  }),
+});
+
+/** Wires the builder interface and a fresh design fixture around each test in a suite. */
+export function useDesignFixture(setup?: () => void): void {
+  before(() => {
+    ImplementInterface(Builder, implementation);
+  });
+
+  beforeEach(() => {
+    createDesignFixture();
+    setup?.();
+  });
+
+  afterEach(() => {
+    destroyDesignFixture();
+  });
+}
 
 export async function callTool(
   name: string,

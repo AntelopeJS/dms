@@ -60,38 +60,36 @@ function missingFailure(block: MockupBlockComparison): string {
     : `mockup: block ${block.mockupPath} is built by the custom component ${block.builtBy}, which the page does not draw: the link is broken (place the component on the page, or link the Composition to the one that builds it)`;
 }
 
-function unique(lines: string[]): string[] {
-  return [...new Set(lines)];
-}
-
 /** One line per failed check of a page, in the order the report lists the checks. */
 export function listFailures(
   report: Omit<PageReport, "ok" | "failures">,
 ): string[] {
   const mockup = report.render.mockup;
-  return unique([
-    ...report.render.viewports.flatMap(renderFailures),
-    ...(mockup?.unavailable ? [`mockup: ${mockup.unavailable}`] : []),
-    ...(mockup?.blocks ?? [])
-      .filter((block) => block.status === "missing")
-      .map(missingFailure),
-    ...dataFailures(report.data),
-    ...report.errors.console.map((error) => `console: ${error.text}`),
-    ...report.errors.failedRequests.map(
-      (request) =>
-        `request: ${request.method} ${request.url} answered ${request.status}`,
-    ),
-    ...report.interactions
-      .filter((interaction) => !interaction.ok)
-      .map(
-        (interaction) =>
-          `${interaction.kind}: ${interaction.target}: ${interaction.detail}`,
+  return [
+    ...new Set([
+      ...report.render.viewports.flatMap(renderFailures),
+      ...(mockup?.unavailable ? [`mockup: ${mockup.unavailable}`] : []),
+      ...(mockup?.blocks ?? [])
+        .filter((block) => block.status === "missing")
+        .map(missingFailure),
+      ...dataFailures(report.data),
+      ...report.errors.console.map((error) => `console: ${error.text}`),
+      ...report.errors.failedRequests.map(
+        (request) =>
+          `request: ${request.method} ${request.url} answered ${request.status}`,
       ),
-    ...report.permissions
-      .filter((access) => !access.ok)
-      .map(
-        (access) =>
-          `permissions: role ${access.role} should be ${access.expected} but the page ${access.observed}`,
-      ),
-  ]);
+      ...report.interactions
+        .filter((interaction) => !interaction.ok)
+        .map(
+          (interaction) =>
+            `${interaction.kind}: ${interaction.target}: ${interaction.detail}`,
+        ),
+      ...report.permissions
+        .filter((access) => !access.ok)
+        .map(
+          (access) =>
+            `permissions: role ${access.role} should be ${access.expected} but the page ${access.observed}`,
+        ),
+    ]),
+  ];
 }

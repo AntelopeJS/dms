@@ -31,16 +31,6 @@ export function withEscalationNote(description: string): string {
   return `${description}\n\n${BUILDER_ESCALATION_NOTE}`;
 }
 
-/**
- * Whether a file may hold the badge items, tabs and currencies a mapping read from rows: it lies
- * in a module mapped from a connected database, or imports from one.
- */
-export async function mappedFileTest(): Promise<(file: string) => boolean> {
-  const { holdsMappedCode } =
-    await import("../../implementations/dms-builder/engine");
-  return holdsMappedCode;
-}
-
 /** Structures as the AI reads them, with the row literals a mapping wrote hidden. */
 export async function shownStructures(): Promise<
   Pick<
@@ -55,9 +45,10 @@ async function shownChanges(
   changes: FileChange[],
 ): Promise<(FileChange | RedactedChange)[]> {
   if (changes.every(({ diff }) => diff === "")) return changes;
-  const isMapped = await mappedFileTest();
+  const { holdsMappedCode } =
+    await import("../../implementations/dms-builder/engine");
   return changes.map((change) =>
-    isMapped(change.path) ? redactChange(change) : change,
+    holdsMappedCode(change.path) ? redactChange(change) : change,
   );
 }
 

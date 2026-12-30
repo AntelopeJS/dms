@@ -8,9 +8,13 @@ import {
 } from "../helpers/action-tools";
 import {
   actionId,
+  type DescribedTable,
+  expectRefusedAsRedacted,
   propose,
   proposed,
+  readTableRows as read,
   refusalCode,
+  tableOf,
   CHAT_CLIENT,
 } from "../helpers/action-world";
 import { resetDatabase } from "../helpers/db";
@@ -19,7 +23,6 @@ import {
   clientOf,
   freshTenantId,
   hideFromAi,
-  memberTokenOf,
   newMember,
   type Person,
   type ToolAnswer,
@@ -32,9 +35,6 @@ const EVERY_LANGUAGE = { "x-content-language": "*" };
 const TITLE = { en: "zq-hidden-title", fr: "zq-titre-cache" };
 const TITLE_TEXTS = Object.values(TITLE);
 
-const PagesAnswer = z.object({
-  pages: z.array(z.object({ path: z.string() })),
-});
 const Column = z.looseObject({ field: z.string() });
 const TablesAnswer = z.object({
   tables: z.array(z.object({ id: z.string(), columns: z.array(Column) })),
@@ -44,12 +44,9 @@ const LoadAnswer = z.looseObject({
   columns: z.array(z.object({ field: z.string() })),
 });
 const Created = z.looseObject({ _id: z.string() });
-const Refusal = z.object({ error: z.object({ error: z.string() }) });
 
 let owner: Person;
-let token: string;
-let page: string;
-let table: string;
+let notes: DescribedTable;
 let noteId: string;
 
 async function seed(): Promise<void> {
@@ -65,22 +62,11 @@ async function seed(): Promise<void> {
   expect(await hideFromAi(owner, AUDITED_NOTES_LOCATION, ["title"])).to.equal(
     HTTP_OK,
   );
-  token = await memberTokenOf(owner);
-  const pages = PagesAnswer.parse(
-    (await callTool(token, "data_list_pages")).body,
-  );
-  page = pages.pages.find((p) => p.path.includes(NOTES_PAGE))?.path ?? "";
-  const described = await callTool(token, "data_describe_page", { page });
-  table = TablesAnswer.parse(described.body).tables[0]?.id ?? "";
+  notes = await tableOf(owner, NOTES_PAGE);
 }
 
 function expectNoTitle(answer: ToolAnswer): void {
   for (const text of TITLE_TEXTS) expect(answer.text).to.not.include(text);
-}
-
-function expectRefusedAsRedacted(answer: ToolAnswer): void {
-  expect(answer.isError, answer.text).to.equal(true);
-  expect(Refusal.parse(answer.body).error.error).to.equal("redacted");
 }
 
 describe("[integration] /dms/mcp never answers a @Localized field hidden from AI, in any language", function () {
@@ -93,7 +79,9 @@ describe("[integration] /dms/mcp never answers a @Localized field hidden from AI
   });
 
   it("describes it as redacted, not localized, and leaves every language of it out of rows, loads and computations (fails if the localized read answers the hidden field's texts)", async () => {
-    const described = await callTool(token, "data_describe_page", { page });
+    const described = await callTool(notes.token, "data_describe_page", {
+      page: notes.page,
+    });
     const title = TablesAnswer.parse(described.body).tables[0]?.columns.find(
       (column) => column.field === "title",
     );
@@ -103,20 +91,20 @@ describe("[integration] /dms/mcp never answers a @Localized field hidden from AI
       filterModes: [],
     });
     expect(title).to.not.have.property("localized");
-    const rows = await callTool(token, "data_read_rows", { page, table });
+    const rows = await read(notes);
     expect(rows.isError, rows.text).to.equal(false);
     const [row] = RowsAnswer.parse(rows.body).rows;
     expect(row).to.not.have.property("title");
-    const loaded = await callTool(token, "data_load", {
+    const loaded = await callTool(notes.token, "data_load", {
       name: "notes",
-      page,
-      table,
+      page: notes.page,
+      table: notes.table,
     });
     expect(loaded.isError, loaded.text).to.equal(false);
     expect(
       LoadAnswer.parse(loaded.body).columns.map((c) => c.field),
     ).to.not.include("title");
-    const computed = await callTool(token, "data_compute", {
+    const computed = await callTool(notes.token, "data_compute", {
       code: "return notes.map((note) => note.title);",
     });
     expect(computed.isError, computed.text).to.equal(false);
@@ -127,18 +115,8 @@ describe("[integration] /dms/mcp never answers a @Localized field hidden from AI
 
   it("refuses a filter and a sort on it as redacted, not as localized (fails if the localized refusal names the hidden field's texts)", async () => {
     const filter = { field: "title", mode: "contains", value: "zq" };
-    const filtered = await callTool(token, "data_read_rows", {
-      page,
-      table,
-      filters: [filter],
-    });
-    expectRefusedAsRedacted(filtered);
-    const sorted = await callTool(token, "data_read_rows", {
-      page,
-      table,
-      sortField: "title",
-    });
-    expectRefusedAsRedacted(sorted);
+    expectRefusedAsRedacted(await read(notes, { filters: [filter] }));
+    expectRefusedAsRedacted(await read(notes, { sortField: "title" }));
   });
 
   it("refuses an agent action that writes any language of it, and previews another edit without it (fails if the action writes or answers the hidden field by language)", async () => {

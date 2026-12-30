@@ -75,7 +75,6 @@ export interface Locator {
   count(): Promise<number>;
   click(options?: { timeout: number }): Promise<void>;
   fill(value: string): Promise<void>;
-  inputValue(): Promise<string>;
   getAttribute(name: string): Promise<string | null>;
   innerText(options?: { timeout: number }): Promise<string>;
   isVisible(): Promise<boolean>;

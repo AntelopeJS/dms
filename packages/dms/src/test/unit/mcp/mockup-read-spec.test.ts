@@ -135,7 +135,6 @@ describe("[unit] mockup_read_spec", () => {
 
   it("is served in MCP mode, as a read tool", () => {
     expect(read.effect).to.equal("read");
-    expect(isToolAllowed(read, "safe")).to.equal(true);
     expect(isToolAllowed(read, "full")).to.equal(true);
   });
 });

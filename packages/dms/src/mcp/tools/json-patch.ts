@@ -62,9 +62,8 @@ function indexIn(array: JsonValue[], token: string, past: boolean): number {
 
 function memberOf(container: Container, token: string): JsonValue {
   if (Array.isArray(container)) {
-    const item = container.at(indexIn(container, token, false));
-    if (item === undefined) throw new Error(`no member "${token}"`);
-    return item;
+    const items: JsonValue[] = container;
+    return items[indexIn(items, token, false)];
   }
   if (!Object.hasOwn(container, token)) throw new Error(`no member "${token}"`);
   return container[token];
