@@ -59,53 +59,45 @@ function openStream(heartbeatMs: number): OpenStream {
  * comment every {@link SSE_HEARTBEAT_MS} while the tool waits, then the
  * result, and ends.
  */
-export async function streamedAnswer(
+export function streamedAnswer(
   answer: (channel: McpChannel) => Promise<JsonValue | undefined>,
   options: StreamOptions,
 ): Promise<HTTPResult> {
-  let stream: OpenStream | undefined;
-  let onOpen: ((result: HTTPResult) => void) | undefined;
-  const streamOpened = new Promise<HTTPResult>((resolve) => {
-    onOpen = resolve;
+  return new Promise((resolve, reject) => {
+    let stream: OpenStream | undefined;
+    const opened = (): OpenStream => {
+      if (stream === undefined) {
+        stream = openStream(options.heartbeatMs ?? SSE_HEARTBEAT_MS);
+        resolve(stream.result);
+      }
+      return stream;
+    };
+    const channel: McpChannel = {
+      ...options,
+      send(message) {
+        opened().write(eventOf(message));
+      },
+      open() {
+        if (stream === undefined) opened().write(OPENED);
+      },
+    };
+    answer(channel).then(
+      (value) => {
+        if (stream !== undefined) {
+          if (value !== undefined) stream.write(eventOf(value));
+          stream.end();
+          return;
+        }
+        resolve(
+          value === undefined
+            ? new HTTPResult(HTTP_ACCEPTED)
+            : new HTTPResult(HTTP_OK, value),
+        );
+      },
+      (error: unknown) => {
+        if (stream !== undefined) stream.end();
+        else reject(error);
+      },
+    );
   });
-  const opened = (): OpenStream => {
-    if (stream === undefined) {
-      stream = openStream(options.heartbeatMs ?? SSE_HEARTBEAT_MS);
-      onOpen?.(stream.result);
-    }
-    return stream;
-  };
-  const channel: McpChannel = {
-    ...options,
-    send(message) {
-      opened().write(eventOf(message));
-    },
-    open() {
-      if (stream === undefined) opened().write(OPENED);
-    },
-  };
-  const answering = answer(channel);
-  const first = await Promise.race([
-    answering.then((value) => ({ value })),
-    streamOpened.then((result) => ({ result })),
-  ]);
-  if ("result" in first) {
-    void answering
-      .then(
-        (value) => {
-          if (value !== undefined) stream?.write(eventOf(value));
-        },
-        () => undefined,
-      )
-      .finally(() => stream?.end());
-    return first.result;
-  }
-  if (stream !== undefined) {
-    if (first.value !== undefined) stream.write(eventOf(first.value));
-    stream.end();
-    return stream.result;
-  }
-  return first.value === undefined
-    ? new HTTPResult(HTTP_ACCEPTED)
-    : new HTTPResult(HTTP_OK, first.value);
 }

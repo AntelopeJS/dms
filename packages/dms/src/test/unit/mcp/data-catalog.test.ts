@@ -1,4 +1,6 @@
 import { expect } from "chai";
+import { z } from "zod";
+import { isToolAllowed } from "../../../mcp/access";
 import {
   createDatasetPool,
   createSessionDatasets,
@@ -10,6 +12,8 @@ import {
   readRows,
   type RowsQuery,
 } from "../../../mcp/data";
+import { answerMcpMessage } from "../../../mcp/protocol";
+import { MCP_TOOLS } from "../../../mcp/tools";
 
 const ROW_COUNT = 1050;
 const ALL_ROWS = Array.from({ length: ROW_COUNT }, (_, i) => ({
@@ -141,5 +145,34 @@ describe("[unit] data_load stops reading once its rows pass the bytes a session 
     const { answer, requests } = await load(1_000_000);
     expect(requests).to.equal(Math.ceil(ROW_COUNT / DATA_PAGE_SIZE));
     expect(answer).to.include({ rowCount: ROW_COUNT, isPartial: false });
+  });
+});
+
+describe("[unit] data tools are gated to member sessions by the MCP protocol", () => {
+  const ErrorAnswerSchema = z.object({
+    error: z.object({ code: z.number(), message: z.string() }),
+  });
+
+  it("refuses every data tool on a local session without a member", async () => {
+    const dataTools = MCP_TOOLS.filter((tool) => tool.effect === "data");
+    expect(dataTools.length).to.be.greaterThan(0);
+
+    for (const tool of dataTools) {
+      expect(isToolAllowed(tool, "safe")).to.equal(false);
+      expect(isToolAllowed(tool, "full")).to.equal(false);
+
+      const answer = await answerMcpMessage(
+        { tools: MCP_TOOLS, access: "full" },
+        {
+          jsonrpc: "2.0",
+          id: 1,
+          method: "tools/call",
+          params: { name: tool.name, arguments: {} },
+        },
+        "local-session",
+      );
+      const parsed = ErrorAnswerSchema.parse(answer);
+      expect(parsed.error.message).to.include(tool.name);
+    }
   });
 });

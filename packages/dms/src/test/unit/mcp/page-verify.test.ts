@@ -99,6 +99,19 @@ function findsPages(): void {
     expect(resolvePage("sales.order")?.info.fullSlug).to.equal(ORDER_SLUG);
     expect(resolvePage("/sales/invoices/42")).to.equal(undefined);
   });
+
+  it("refuses an empty parameter segment when matching a parameterized page", () => {
+    const slug = "sales/orders/:orderId/lines";
+    pagesBySlug[slug] = { ...orderPage(), fullSlug: slug, fullId: slug };
+    try {
+      expect(resolvePage("/sales/orders/42/lines")?.info.fullSlug).to.equal(
+        slug,
+      );
+      expect(resolvePage("/sales/orders//lines")).to.equal(undefined);
+    } finally {
+      delete pagesBySlug[slug];
+    }
+  });
 }
 
 function readsPageBlocks(): void {

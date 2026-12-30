@@ -7,7 +7,6 @@ import { structureOnly } from "../../config";
 import type { McpMember } from "../member";
 import { type MemberReader, memberReader } from "../data/as-member";
 import {
-  type DataFailure,
   answerOf,
   type DataAnswer,
   describedTable,
@@ -143,25 +142,21 @@ const DATASET_NAME = z
     `The dataset's name, the global it is under in ${DATA_COMPUTE_TOOL_NAME} scripts: a lowercase letter, then letters, digits or \`_\`.`,
   );
 
-const NO_MEMBER_ANSWER: DataFailure = {
-  ok: false,
-  error: {
-    code: "no_member",
-    detail: "This tool reads data as a member: call it with a member token.",
-  },
-};
-
 /**
  * Runs a read as the member, and answers a refusal as a failure the agent
- * reads: no member, a DMS route that refused, or a request the table cannot
- * answer. The read answers the whole result, for a tool whose answer is not a
- * single block of JSON.
+ * reads: a DMS route that refused, or a request the table cannot answer.
+ * The read answers the whole result, for a tool whose answer is not a single
+ * block of JSON.
  */
 async function asMemberResult(
   member: McpMember | undefined,
   read: (reader: MemberReader, member: McpMember) => Promise<McpToolResult>,
 ): Promise<McpToolResult> {
-  if (member === undefined) return answerOf(NO_MEMBER_ANSWER);
+  if (member === undefined) {
+    throw new Error(
+      "This tool reads data as a member: call it with a member token.",
+    );
+  }
   try {
     return await read(memberReader(member), member);
   } catch (error) {

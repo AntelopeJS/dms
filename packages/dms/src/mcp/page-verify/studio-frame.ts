@@ -14,6 +14,7 @@ const BOTTOM_MARGIN_PX = 80;
 const SETTLE_MS = 500;
 /** How long the viewer may take to draw the frame of a page with no block. */
 const EMPTY_FRAME_TIMEOUT_MS = 10_000;
+const NO_BOX = { x: 0, y: 0, width: 0, height: 0 };
 
 /** What the viewer is asked to draw: a page of a mockup, at the desktop width, on sample data. */
 export interface StudioView {
@@ -76,15 +77,7 @@ export async function shootFrame(
 ): Promise<Buffer> {
   const style = hidden([...OVERLAYS, ...blank]);
   const frame = page.locator(FRAME_SELECTOR).first();
-  const box = await frame.evaluateAll((elements) => {
-    const rect = elements[0]?.getBoundingClientRect();
-    return {
-      x: rect?.x ?? 0,
-      y: rect?.y ?? 0,
-      width: rect?.width ?? 0,
-      height: rect?.height ?? 0,
-    };
-  });
+  const box = (await frame.boundingBox()) ?? NO_BOX;
   const shown = Math.min(box.height, maxHeight ?? box.height);
   const bottom = box.y + shown;
   if (bottom > size.height) {

@@ -52,6 +52,7 @@ export * from "./page-probe";
 export * from "./playwright";
 export * from "./redact-report";
 export * from "./report";
+export { FRAME_SELECTOR, shootFrame } from "./studio-frame";
 export * from "./targets";
 
 const ESTABLISH_PATH = "/auth/establish";

@@ -103,15 +103,14 @@ function readerOf(ctx: RequestContext, user: User): MemberReader {
   if (origin === undefined) {
     throw new HTTPResult(HTTP_MISDIRECTED, { error: "no_tcp_origin" });
   }
-  const reader = memberReader({
-    user,
-    tenantId: getRequestTenantId(ctx),
-    binding: { kind: "session", sessionId },
-    scope: "read",
-    origin,
-  });
   return {
-    get: (pathAndQuery, schema) => reader.get(pathAndQuery, schema),
+    ...memberReader({
+      user,
+      tenantId: getRequestTenantId(ctx),
+      binding: { kind: "session", sessionId },
+      scope: "read",
+      origin,
+    }),
     excludedFields: async () => new Map(),
   };
 }

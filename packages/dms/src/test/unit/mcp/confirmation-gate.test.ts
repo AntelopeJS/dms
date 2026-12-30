@@ -70,6 +70,25 @@ describe("[unit] mcp repeat-confirmation gate", () => {
     ).to.equal(undefined);
   });
 
+  it("canonicalizes nested object keys and omitted undefined fields, while keeping array order distinct", () => {
+    gate.hold(SESSION_A, "builder_map_resources", {
+      nested: { z: 1, a: 2 },
+      items: [{ y: 2, x: 1 }],
+      extra: undefined,
+    });
+    expect(
+      gate.hold(SESSION_A, "builder_map_resources", {
+        items: [{ x: 1, y: 2 }],
+        nested: { a: 2, z: 1 },
+      }),
+    ).to.equal(undefined);
+
+    gate.hold(SESSION_A, "builder_map_resources", { items: [1, 2] });
+    expect(
+      gate.hold(SESSION_A, "builder_map_resources", { items: [2, 1] })?.isError,
+    ).to.equal(true);
+  });
+
   it("refuses again a repeat whose previewed pages changed", () => {
     gate.hold(SESSION_A, "builder_map_resources", { pagesToRemove: ["/a"] });
     expect(

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { resolvePageRef } from "../../mockup";
 import { pagesBySlug } from "../../utils";
 import { sendToLeaderTabs } from "../../realtime";
 import { defineTool, textResult } from "../tool";
@@ -6,7 +7,6 @@ import { dashboardOrigin } from "./page-verify";
 
 const DMS_MODULE_ID = "dms";
 const SUGGESTION_LIMIT = 20;
-const PARAM_PREFIX = ":";
 
 /** A route as `/a/b`: no query, no hash, one leading slash, no trailing one. */
 export function normalizeRoute(path: string): string {
@@ -18,20 +18,6 @@ export function normalizeRoute(path: string): string {
 export function routeSuffix(path: string): string {
   const start = path.search(/[?#]/);
   return start === -1 ? "" : path.slice(start);
-}
-
-/** Whether a page registered at `slug` (`:name` segments included) serves `path`. */
-export function servesRoute(slug: string, path: string): boolean {
-  const slugSegments = normalizeRoute(slug).split("/");
-  const pathSegments = path.split("/");
-  return (
-    slugSegments.length === pathSegments.length &&
-    slugSegments.every(
-      (segment, index) =>
-        segment === pathSegments[index] ||
-        (segment.startsWith(PARAM_PREFIX) && pathSegments[index] !== ""),
-    )
-  );
 }
 
 /** How many characters two routes share from their start. */
@@ -90,7 +76,11 @@ const navigateToPage = defineTool({
   async run({ path }) {
     const route = normalizeRoute(path);
     const known = Object.keys(pagesBySlug);
-    if (known.length > 0 && !known.some((slug) => servesRoute(slug, route))) {
+    const served = resolvePageRef(
+      route,
+      known.map((slug) => ({ ref: normalizeRoute(slug) })),
+    );
+    if (known.length > 0 && served === undefined) {
       const suggestions = closestRoutes(route, known);
       return textResult(
         JSON.stringify({

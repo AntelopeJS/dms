@@ -102,4 +102,49 @@ describe("navigate_to_page", () => {
 
     expect(JSON.stringify(result)).to.include("No dashboard tab is open");
   });
+
+  it("matches parameterized routes and refuses empty parameter segments or extra segments", async () => {
+    const MatchedSchema = z.object({
+      ok: z.literal(true),
+      data: z.object({ path: z.string(), url: z.string(), tabs: z.number() }),
+    });
+    const RefusedSchema = z.object({
+      ok: z.literal(false),
+      error: z.object({ code: z.string() }),
+    });
+    const added = ["sales/orders/:orderId", "sales/orders/:orderId/lines"];
+    try {
+      for (const slug of added) {
+        pagesBySlug[slug] = {
+          id: slug,
+          fullId: slug,
+          fullSlug: slug,
+          displayName: slug,
+          category: undefined,
+          layoutUrl: `/dms/pages/${slug}/pagelayout`,
+        };
+      }
+      const matched = MatchedSchema.parse(
+        JSON.parse(
+          defined(
+            (await navigateToPage.call({ path: "/sales/orders/42?tab=lines" }))
+              .content[0],
+          ).text,
+        ),
+      );
+      expect(matched.data.path).to.equal("/sales/orders/42?tab=lines");
+      expect(matched.data.tabs).to.equal(0);
+
+      for (const bad of ["/sales/orders//lines", "/sales/orders/42/extra"]) {
+        const refused = RefusedSchema.parse(
+          JSON.parse(
+            defined((await navigateToPage.call({ path: bad })).content[0]).text,
+          ),
+        );
+        expect(refused.error.code).to.equal("unknown_route");
+      }
+    } finally {
+      for (const slug of added) delete pagesBySlug[slug];
+    }
+  });
 });
