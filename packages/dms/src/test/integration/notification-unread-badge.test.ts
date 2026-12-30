@@ -216,9 +216,11 @@ describe("[integration] notifications unread badge", () => {
       [userId, other.userId],
       { readScope: "shared" },
     );
-    const [copy] = await GetModel(UserNotificationsModel).getUnreadByUserId(
+    const [copy] = await GetModel(UserNotificationsModel).getFeedPage(
       other.userId,
+      { readState: "unread" },
       1,
+      0,
     );
     const { events, unsubscribe } = recordEvents(other.userId);
 

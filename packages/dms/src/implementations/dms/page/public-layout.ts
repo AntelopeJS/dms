@@ -13,11 +13,9 @@ function withOnlyReachableChildren(node: LayoutTree): LayoutTree {
   return {
     ...node,
     children,
-    ...(node.childrenOrders && {
-      childrenOrders: node.childrenOrders.filter((key) =>
-        Object.hasOwn(children, key),
-      ),
-    }),
+    childrenOrders: node.childrenOrders.filter((key) =>
+      Object.hasOwn(children, key),
+    ),
   };
 }
 

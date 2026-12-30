@@ -48,10 +48,6 @@ function isBulkRowSource(
   );
 }
 
-function isControllerInstance(value: unknown): value is DataControllerInstance {
-  return isObject(value);
-}
-
 /**
  * What the list query reads a source's rows through, in place of a data
  * controller: the controller's prototype, for its metadata and its methods,
@@ -115,7 +111,6 @@ export async function resolveBulkRowIds(
   );
   const query = ctx.url.searchParams;
   if (query.get(BULK_ALL_MATCHING_KEY) !== "true") return query.getAll(IDS_KEY);
-  assert(isControllerInstance(thisObj), 500, "No data controller to read.");
   const filters = Parameters.ExtractFilters(
     ctx,
     GetDataControllerMeta(thisObj),

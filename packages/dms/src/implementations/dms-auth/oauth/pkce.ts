@@ -1,4 +1,5 @@
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHash } from "node:crypto";
+import { hashesMatch } from "../../../utils";
 
 /** The only PKCE method the DMS accepts, as MCP and OAuth 2.1 ask. */
 export const PKCE_METHOD = "S256";
@@ -19,11 +20,8 @@ export function verifiesChallenge(
   challenge: string,
 ): boolean {
   if (!VERIFIER_PATTERN.test(verifier)) return false;
-  const derived = Buffer.from(
+  return hashesMatch(
     createHash("sha256").update(verifier).digest("base64url"),
-  );
-  const expected = Buffer.from(challenge);
-  return (
-    derived.length === expected.length && timingSafeEqual(derived, expected)
+    challenge,
   );
 }

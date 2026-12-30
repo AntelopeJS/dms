@@ -20,10 +20,6 @@ async function snapshotTenant(tenantId: string): Promise<TenantSnapshot> {
     const tenant = await GetModel(TenantModel).get(tenantId);
     if (tenant?.name) snapshot.name = tenant.name;
     const owners = await GetModel(TenantMemberModel, tenantId).listOwners();
-    owners.sort(
-      (left, right) =>
-        new Date(left.joinedAt).getTime() - new Date(right.joinedAt).getTime(),
-    );
     snapshot.ownerUserIds = owners.map((owner) => owner.userId);
     const [ownerUserId] = snapshot.ownerUserIds;
     if (ownerUserId) {

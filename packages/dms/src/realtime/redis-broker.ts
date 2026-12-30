@@ -31,39 +31,25 @@ const REDIS_CHANNEL = "dms:realtime";
 export const SUBSCRIBER_HEARTBEAT_MS = 15_000;
 const SCAN_BATCH_SIZE = 100;
 
-const buildKvStore = (
-  ensureInit: () => Promise<void>,
-  getClient: () => RedisClient | undefined,
-): KvStore => ({
+const buildKvStore = (ensureInit: () => Promise<RedisClient>): KvStore => ({
   async hset(hash, field, value) {
-    await ensureInit();
-    const client = getClient();
-    if (!client) return;
+    const client = await ensureInit();
     await client.hset(hash, field, value);
   },
   async hdel(hash, fields) {
-    if (fields.length === 0) return;
-    await ensureInit();
-    const client = getClient();
-    if (!client) return;
+    const client = await ensureInit();
     await client.hdel(hash, ...fields);
   },
   async hget(hash, field) {
-    await ensureInit();
-    const client = getClient();
-    if (!client) return undefined;
+    const client = await ensureInit();
     return (await client.hget(hash, field)) ?? undefined;
   },
   async hgetall(hash) {
-    await ensureInit();
-    const client = getClient();
-    if (!client) return {};
+    const client = await ensureInit();
     return (await client.hgetall(hash)) ?? {};
   },
   async scan(pattern) {
-    await ensureInit();
-    const client = getClient();
-    if (!client) return [];
+    const client = await ensureInit();
     const found: string[] = [];
     let cursor = "0";
     do {
@@ -80,16 +66,11 @@ const buildKvStore = (
     return found;
   },
   async setex(key, seconds, value) {
-    await ensureInit();
-    const client = getClient();
-    if (!client) return;
+    const client = await ensureInit();
     await client.setex(key, seconds, value);
   },
   async del(keys) {
-    if (keys.length === 0) return;
-    await ensureInit();
-    const client = getClient();
-    if (!client) return;
+    const client = await ensureInit();
     await client.del(...keys);
   },
 });
@@ -104,10 +85,9 @@ const isRealtimeEvent = (value: unknown): value is RealtimeEvent =>
 
 export class RedisBroker implements RealtimeBroker {
   private readonly local = new InMemoryBroker();
-  private publisher?: RedisClient;
   private subscriber?: RedisClient;
   private heartbeat?: ReturnType<typeof setInterval>;
-  private initPromise?: Promise<void>;
+  private initPromise?: Promise<RedisClient>;
   private isReceiving = false;
 
   /** @param resolveClient Answers the shared Redis client; defaults to the redis interface's. */
@@ -115,17 +95,16 @@ export class RedisBroker implements RealtimeBroker {
     private readonly resolveClient: () => Promise<RedisClient> = getSharedClient,
   ) {}
 
-  private async ensureInit(): Promise<void> {
+  private ensureInit(): Promise<RedisClient> {
     this.initPromise ??= this.initialize().catch((error: unknown) => {
       this.initPromise = undefined;
       throw error;
     });
-    await this.initPromise;
+    return this.initPromise;
   }
 
-  private async initialize(): Promise<void> {
+  private async initialize(): Promise<RedisClient> {
     const client = await this.resolveClient();
-    this.publisher = client;
     this.subscriber = client.duplicate();
     let connectionLost = false;
     this.subscriber.on("error", (error: Error) => {
@@ -162,6 +141,7 @@ export class RedisBroker implements RealtimeBroker {
       subscriber.ping().catch(() => undefined);
     }, SUBSCRIBER_HEARTBEAT_MS);
     this.heartbeat.unref();
+    return client;
   }
 
   private async startReceiving(subscriber: RedisClient): Promise<void> {
@@ -181,9 +161,8 @@ export class RedisBroker implements RealtimeBroker {
   }
 
   async publish(event: RealtimeEvent): Promise<void> {
-    await this.ensureInit();
-    if (!this.publisher) return;
-    await this.publisher.publish(REDIS_CHANNEL, JSON.stringify(event));
+    const client = await this.ensureInit();
+    await client.publish(REDIS_CHANNEL, JSON.stringify(event));
   }
 
   subscribe(topic: string, handler: RealtimeEventHandler): Unsubscribe {
@@ -198,10 +177,7 @@ export class RedisBroker implements RealtimeBroker {
   }
 
   getKvStore(): KvStore {
-    return buildKvStore(
-      () => this.ensureInit(),
-      () => this.publisher,
-    );
+    return buildKvStore(() => this.ensureInit());
   }
 
   async close(): Promise<void> {

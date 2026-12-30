@@ -3,7 +3,6 @@ import { join } from "node:path";
 import {
   type CompositionChild,
   type CompositionDefinition,
-  type CompositionNode,
   compositionDefinitionSchema,
   compositionNameSchema,
   compositionTreeSchema,
@@ -11,6 +10,7 @@ import {
   expandComposition,
   undeclaredReferences,
 } from "@antelopejs/interface-dms/base/composition";
+import { isString } from "@antelopejs/interface-dms/utils/internal/type-check";
 import { z } from "zod";
 import { readRegularFile } from "../regular-file";
 
@@ -64,11 +64,7 @@ export function problemsText(problems: readonly string[]): string {
 }
 
 function refusal(error: z.ZodError): DefinitionRead {
-  const [issue] = error.issues;
-  return {
-    ok: false,
-    reason: issue ? issueText(issue) : "is not a JSON object",
-  };
+  return { ok: false, reason: issueText(error.issues[0]) };
 }
 
 /**
@@ -159,12 +155,6 @@ export async function readDefinitions(
   return new Map(reads.flat());
 }
 
-const text = z.string();
-
-function isNode(child: CompositionChild): child is CompositionNode {
-  return !text.safeParse(child).success;
-}
-
 /**
  * The registry atoms `definition` draws with every prop at its default, each
  * once, in the order the tree first draws them.
@@ -173,7 +163,7 @@ export function atomsOf(definition: CompositionDefinition): string[] {
   const drawn = compositionTreeSchema.safeParse(expandComposition(definition));
   const found = new Set<string>();
   const visit = (child: CompositionChild): void => {
-    if (!isNode(child)) return;
+    if (isString(child)) return;
     found.add(child.component);
     for (const next of [
       ...(child.children ?? []),

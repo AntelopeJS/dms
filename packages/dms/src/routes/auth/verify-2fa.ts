@@ -94,10 +94,8 @@ export async function verify2FA(
 
   const link = pendingLinkOf(token);
   const methods = challengeMethods(user, link);
-  const verifier = verifyMethods[method];
-  assert(verifier, 400, "error.invalid_2fa_method");
   await answerTwoFactorChallenge(user._id, token, () =>
-    verifier({ user, code, methods, userModel }),
+    verifyMethods[method]({ user, code, methods, userModel }),
   );
   if (method === "backup") {
     fireAndForget(

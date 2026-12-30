@@ -4,7 +4,11 @@ import { Logging } from "@antelopejs/interface-core/logging";
 import { z } from "zod";
 import { getStoreConfig } from "../config";
 import { npmPackageSchema } from "../validation";
-import { createLookupCache, type Freshness } from "./cache";
+import {
+  createLookupCache,
+  DEFAULT_LOOKUP_LIFETIMES,
+  type Freshness,
+} from "./cache";
 import { packageDescription } from "./registry";
 import type { DescribedCatalogEntry, StoreCatalogEntry } from "./types";
 
@@ -14,7 +18,6 @@ const BUNDLED_CATALOG_PATH = path.join(
 );
 /** The prefix of the i18n keys the dashboard names a catalog module with: `<prefix>.<id>.title`, `<prefix>.<id>.description`. */
 export const CATALOG_I18N_PREFIX = "$modules.store.catalog";
-const CATALOG_LIFETIMES = { found: 60 * 60 * 1000, failed: 5 * 60 * 1000 };
 const CATALOG_FETCH_TIMEOUT_MS = 10_000;
 const SUPPORTED_CATALOG_VERSION = 1;
 
@@ -34,8 +37,9 @@ const CatalogDocumentSchema = z.object({
 
 type CatalogDocument = z.infer<typeof CatalogDocumentSchema>;
 
-const remoteCatalogs =
-  createLookupCache<StoreCatalogEntry[]>(CATALOG_LIFETIMES);
+const remoteCatalogs = createLookupCache<StoreCatalogEntry[]>(
+  DEFAULT_LOOKUP_LIFETIMES,
+);
 /** The last copy read of each remote catalog, by URL. */
 const lastCopies = new Map<string, StoreCatalogEntry[]>();
 let bundled: StoreCatalogEntry[] | undefined;

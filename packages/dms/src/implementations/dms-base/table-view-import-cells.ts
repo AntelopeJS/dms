@@ -3,9 +3,9 @@ import {
   type DataType,
   getDataTypeId,
 } from "@antelopejs/interface-dms/base/data-types";
-import { soleCurrency } from "@antelopejs/interface-dms/base/internal/column-references";
 import { z } from "zod";
 import { DecimalAmountError, decimalAsMinorUnits, ownValue } from "../../utils";
+import { knownCurrency } from "./table-view-export-money";
 
 const REFUSAL_PREFIX = "$dms.refusals.table.";
 
@@ -113,13 +113,9 @@ const choiceCodec: CellCodec = {
 };
 
 function rowCurrency(column: ImportColumn, row: RowCells): string | undefined {
-  const cell =
-    column.currencyColumn === undefined
-      ? undefined
-      : row.get(column.currencyColumn);
-  return cell === undefined
+  return column.currencyColumn === undefined
     ? undefined
-    : soleCurrency([cell.trim().toUpperCase()]);
+    : knownCurrency(row.get(column.currencyColumn));
 }
 
 function refusedAmount(error: DecimalAmountError, currency: string) {

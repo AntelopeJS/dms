@@ -102,14 +102,10 @@ export const pendingMenuNotifications = new Map<string, NodeJS.Timeout>();
 export function schedulePublishMenuChanged(target: string): void {
   const publish = (): void => {
     recordMenuPublish(target);
-    try {
-      fireAndForget(
-        publishMenuChanged(target).catch(ignoreModuleContextGone),
-        "menu change notification",
-      );
-    } catch (error) {
-      ignoreModuleContextGone(error);
-    }
+    fireAndForget(
+      publishMenuChanged(target).catch(ignoreModuleContextGone),
+      "menu change notification",
+    );
   };
 
   if (pendingMenuNotifications.has(target)) return;

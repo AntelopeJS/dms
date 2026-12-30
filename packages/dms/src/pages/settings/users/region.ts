@@ -1,5 +1,4 @@
 import { Get, JSONBody, Post } from "@antelopejs/interface-api";
-import { assert } from "@antelopejs/interface-api-util";
 import { Model } from "@antelopejs/interface-database-decorators";
 import { type User, UserModel } from "@antelopejs/interface-dms/auth/db";
 import { CustomComponent } from "@antelopejs/interface-dms/base/custom";
@@ -19,8 +18,6 @@ import {
   toRegionFormValues,
 } from "./regional-preferences";
 import { regionPreferencesForm } from "./region-form";
-
-const HTTP_NOT_FOUND = 404;
 
 /**
  * The language the dashboard speaks and how it writes dates and times: time
@@ -60,12 +57,9 @@ export class RegionSettingsController extends PageController("region", {
     @Model(UserModel) userModel: UserModel,
   ): Promise<RegionFormValues> {
     const input = validateFields(body, regionFormSchema);
-
-    const stored = await userModel.get(this.user._id);
-    assert(stored, HTTP_NOT_FOUND, "error.user_not_found");
     const changes: UserChanges = {};
     applyRegionalPreferences(changes, input);
-    await writeUser(userModel, stored, changes);
-    return toRegionFormValues(readRegionalPreferences(stored));
+    await writeUser(userModel, this.user, changes);
+    return toRegionFormValues(readRegionalPreferences(this.user));
   }
 }

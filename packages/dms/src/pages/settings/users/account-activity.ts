@@ -110,11 +110,6 @@ export interface AccountActivitySources {
 
 type Draft = Omit<AccountActivityEvent, "id">;
 
-const toTime = (value: Date | string | null | undefined): number => {
-  if (!value) return Number.NaN;
-  return new Date(value).getTime();
-};
-
 const textParam = (
   params: UserNotification["params"],
   key: string,
@@ -327,7 +322,7 @@ export function buildAccountActivity(
     userRowEvents(sources.user),
   );
   return merged
-    .filter((event) => Number.isFinite(toTime(event.date)))
+    .filter((event) => Number.isFinite(event.date.getTime()))
     .sort((a, b) => b.date.getTime() - a.date.getTime())
     .slice(0, Math.max(0, limit))
     .map((event, index) => ({

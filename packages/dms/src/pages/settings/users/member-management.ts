@@ -21,12 +21,9 @@ import {
 import type { MemberChange } from "@antelopejs/interface-dms/hooks";
 import type { ConfirmDialogSerialized } from "@antelopejs/interface-dms/base/table-view";
 import { isSaasMode } from "@antelopejs/interface-dms/utils/saas-mode";
-import {
-  announceMemberChanges,
-  type MemberAccess,
-  type MemberAccessChange,
-} from "../../../automation";
+import { announceMemberChanges, type MemberAccess } from "../../../automation";
 import { notifyMenuAccessChanged } from "../../../implementations/dms/page";
+import { assertTenantHasOtherOwner, roleNamesOf } from "./account-data-store";
 
 const HTTP_BAD_REQUEST = 400;
 const HTTP_NOT_FOUND = 404;
@@ -50,15 +47,13 @@ export function detectOwnerChange(
 }
 
 /** Refuse to take the owner role from the tenant's last owner. */
-export async function assertNotLastTenantOwner(
+export function assertNotLastTenantOwner(
   tenantId: string,
   current: Pick<TenantMember, "userId">,
 ): Promise<void> {
-  const memberModel = GetModel(TenantMemberModel, tenantId);
-  const remaining = await memberModel.countOwnersExcluding([current.userId]);
-  assert(
-    remaining > 0,
-    HTTP_CONFLICT,
+  return assertTenantHasOtherOwner(
+    tenantId,
+    [current.userId],
     "$page.settings.members.error.last_owner",
   );
 }
@@ -117,15 +112,8 @@ export async function setMemberOwnership(
     return {
       changes: describeMemberEdit(member, { isTenantOwner }),
       write: async () => {
-        const change = detectOwnerChange(
-          { isTenantOwner: member.isTenantOwner === true },
-          isTenantOwner,
-        );
-        const before: MemberAccess = {
-          userId: member.userId,
-          roleIds: [...(member.roleIds ?? [])],
-          isTenantOwner: member.isTenantOwner === true,
-        };
+        const before = memberAccess(member);
+        const change = detectOwnerChange(before, isTenantOwner);
         await assertOwnerChangeAllowed(tenantId, member, isTenantOwner);
         member.isTenantOwner = isTenantOwner;
         await editMember(tenantId, member._id, { isTenantOwner });
@@ -149,20 +137,6 @@ export interface MemberRemovalImpact {
   isSelf: boolean;
 }
 
-async function roleNames(
-  tenantId: string,
-  roleIds: string[],
-): Promise<string[]> {
-  if (roleIds.length === 0) return [];
-  const roles = await GetModel(RoleModel, tenantId).getBy("_id", ...roleIds);
-  return roles.map((role) => role.name);
-}
-
-/**
- * @param tenantId Tenant the member belongs to
- * @param memberId Membership to remove
- * @param requesterUserId User asking, to tell them they are removing themself
- */
 export async function buildMemberRemovalImpact(
   tenantId: string,
   memberId: string,
@@ -178,7 +152,7 @@ export async function buildMemberRemovalImpact(
     memberId: member._id,
     name: user?.name ?? "",
     email: user?.email ?? "",
-    roles: await roleNames(tenantId, member.roleIds ?? []),
+    roles: await roleNamesOf(tenantId, member.roleIds ?? []),
     isTenantOwner: member.isTenantOwner === true,
     isLastOwner: member.isTenantOwner === true && otherOwners === 0,
     isSelf: member.userId === requesterUserId,
@@ -263,14 +237,13 @@ async function assertTenantKeepsOwner(
   tenantId: string,
   targets: readonly TenantMember[],
 ): Promise<void> {
-  const memberModel = GetModel(TenantMemberModel, tenantId);
-  const remaining = await memberModel.countOwnersExcluding(
+  if (
+    (await GetModel(TenantMemberModel, tenantId).countOwnersExcluding([])) === 0
+  )
+    return;
+  await assertTenantHasOtherOwner(
+    tenantId,
     targets.map((target) => target.userId),
-  );
-  if (remaining > 0) return;
-  assert(
-    (await memberModel.countOwnersExcluding([])) === 0,
-    HTTP_CONFLICT,
     "$page.settings.members.error.last_owner_delete",
   );
 }
@@ -370,7 +343,12 @@ async function requireMemberByUser(
   return member;
 }
 
-function memberAccess(member: TenantMember): MemberAccess {
+interface NormalizedMemberAccess extends MemberAccess {
+  roleIds: string[];
+  isTenantOwner: boolean;
+}
+
+function memberAccess(member: TenantMember): NormalizedMemberAccess {
   return {
     userId: member.userId,
     roleIds: [...(member.roleIds ?? [])],
@@ -378,7 +356,10 @@ function memberAccess(member: TenantMember): MemberAccess {
   };
 }
 
-function editedAccess(member: TenantMember, edit: MemberEdit): MemberAccess {
+function editedAccess(
+  member: TenantMember,
+  edit: MemberEdit,
+): NormalizedMemberAccess {
   const before = memberAccess(member);
   return {
     userId: before.userId,
@@ -387,21 +368,23 @@ function editedAccess(member: TenantMember, edit: MemberEdit): MemberAccess {
   };
 }
 
-function rolesResult({ before, after }: MemberAccessChange): MemberRolesResult {
-  const roleIds = after.roleIds ?? [];
-  const previousRoleIds = before.roleIds ?? [];
-  const isTenantOwner = after.isTenantOwner === true;
-  const previousIsTenantOwner = before.isTenantOwner === true;
+function rolesResult({
+  before,
+  after,
+}: {
+  before: NormalizedMemberAccess;
+  after: NormalizedMemberAccess;
+}): MemberRolesResult {
   return {
     changed:
-      isTenantOwner !== previousIsTenantOwner ||
-      roleIds.length !== previousRoleIds.length ||
-      roleIds.some((id) => !previousRoleIds.includes(id)),
+      after.isTenantOwner !== before.isTenantOwner ||
+      after.roleIds.length !== before.roleIds.length ||
+      after.roleIds.some((id) => !before.roleIds.includes(id)),
     userId: after.userId,
-    roleIds,
-    previousRoleIds,
-    isTenantOwner,
-    previousIsTenantOwner,
+    roleIds: after.roleIds,
+    previousRoleIds: before.roleIds,
+    isTenantOwner: after.isTenantOwner,
+    previousIsTenantOwner: before.isTenantOwner,
   };
 }
 
@@ -455,7 +438,7 @@ export async function setMemberRoles(
     );
     return {
       changes,
-      write: async (): Promise<MemberAccessChange> => {
+      write: async () => {
         const before = memberAccess(member);
         if (changes.length === 0) return { before, after: before };
         await assertOwnerChangeAllowed(tenantId, before, edit.isTenantOwner);

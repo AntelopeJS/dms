@@ -170,6 +170,21 @@ export class PresenceTracker {
     );
   }
 
+  private async releaseEntry(entry: PresenceEntry): Promise<void> {
+    this.untrackEntry(
+      buildKey(entry.topic, entry.rowId, entry.sessionId),
+      entry,
+    );
+    if (this.kv) {
+      await this.kv.hdel(presenceHashKey(entry.topic), [
+        buildField(entry.rowId, entry.sessionId),
+      ]);
+    }
+    await this.broker.publish(
+      presenceEvent(PRESENCE_EVENT_TYPE.RELEASED, entry),
+    );
+  }
+
   private async releaseOtherSessionsForActor(
     topic: string,
     rowId: string,
@@ -183,16 +198,7 @@ export class PresenceTracker {
       if (entry && entry.sessionId !== keepSessionId) stale.push(entry);
     }
     for (const entry of stale) {
-      const key = buildKey(entry.topic, entry.rowId, entry.sessionId);
-      this.untrackEntry(key, entry);
-      if (this.kv) {
-        await this.kv.hdel(presenceHashKey(entry.topic), [
-          buildField(entry.rowId, entry.sessionId),
-        ]);
-      }
-      await this.broker.publish(
-        presenceEvent(PRESENCE_EVENT_TYPE.RELEASED, entry),
-      );
+      await this.releaseEntry(entry);
     }
   }
 
@@ -213,15 +219,7 @@ export class PresenceTracker {
     }
     if (!entry) return;
     if (requireActorId && entry.actor.id !== requireActorId) return;
-    this.untrackEntry(key, entry);
-    if (this.kv) {
-      await this.kv.hdel(presenceHashKey(topic), [
-        buildField(rowId, sessionId),
-      ]);
-    }
-    await this.broker.publish(
-      presenceEvent(PRESENCE_EVENT_TYPE.RELEASED, entry),
-    );
+    await this.releaseEntry(entry);
   }
 
   async releaseAllForSession(sessionId: string): Promise<void> {

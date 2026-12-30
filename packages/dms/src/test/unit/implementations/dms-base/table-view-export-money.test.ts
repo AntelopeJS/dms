@@ -145,58 +145,47 @@ const AMOUNT_FROM_CODE = new DefaultDataTypes.PriceType({
   currencyFrom: { column: "code" },
 });
 
-class YenLineAPI extends DataController(
+function currencyFromController<
+  T extends typeof YenLine | typeof MixedLine,
+  M extends typeof YenLineModel | typeof MixedLineModel,
+>(table: T, modelClass: M, route: string) {
+  class CurrencyFromLineAPI extends DataController(
+    table,
+    {},
+    Controller(route),
+  ) {
+    @ModelReference()
+    @Model(modelClass)
+    declare model: InstanceType<M>;
+
+    @Exported()
+    @Access(AccessMode.ReadOnly)
+    declare position: number;
+
+    @Exported()
+    @Listable()
+    @Column({ name: "Code", type: new DefaultDataTypes.StringType() })
+    @Access(AccessMode.ReadOnly)
+    declare code: string;
+
+    @Exported()
+    @Column({ name: "Amount", type: AMOUNT_FROM_CODE })
+    @Access(AccessMode.ReadOnly)
+    declare amount: number;
+  }
+  return new CurrencyFromLineAPI();
+}
+
+const yenController = currencyFromController(
   YenLine,
-  {},
-  Controller("/export-money-yen-test"),
-) {
-  @ModelReference()
-  @Model(YenLineModel)
-  declare model: YenLineModel;
-
-  @Exported()
-  @Access(AccessMode.ReadOnly)
-  declare position: number;
-
-  @Exported()
-  @Listable()
-  @Column({ name: "Code", type: new DefaultDataTypes.StringType() })
-  @Access(AccessMode.ReadOnly)
-  declare code: string;
-
-  @Exported()
-  @Column({ name: "Amount", type: AMOUNT_FROM_CODE })
-  @Access(AccessMode.ReadOnly)
-  declare amount: number;
-}
-
-class MixedLineAPI extends DataController(
+  YenLineModel,
+  "/export-money-yen-test",
+);
+const mixedController = currencyFromController(
   MixedLine,
-  {},
-  Controller("/export-money-mixed-test"),
-) {
-  @ModelReference()
-  @Model(MixedLineModel)
-  declare model: MixedLineModel;
-
-  @Exported()
-  @Access(AccessMode.ReadOnly)
-  declare position: number;
-
-  @Exported()
-  @Listable()
-  @Column({ name: "Code", type: new DefaultDataTypes.StringType() })
-  @Access(AccessMode.ReadOnly)
-  declare code: string;
-
-  @Exported()
-  @Column({ name: "Amount", type: AMOUNT_FROM_CODE })
-  @Access(AccessMode.ReadOnly)
-  declare amount: number;
-}
-
-const yenController = new YenLineAPI();
-const mixedController = new MixedLineAPI();
+  MixedLineModel,
+  "/export-money-mixed-test",
+);
 
 const controller = new LineAPI();
 const listParams: Parameters.ListParameters = {

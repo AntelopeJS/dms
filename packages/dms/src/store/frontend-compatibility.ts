@@ -4,7 +4,12 @@ import { coerce, maxSatisfying, satisfies, validRange } from "semver";
 import { z } from "zod";
 import { GetFrontendModules } from "./internal/frontend/frontend-modules";
 import { getFrontendAcknowledgement } from "./internal/frontend/frontend-ready";
-import { createLookupCache, type Freshness } from "./cache";
+import {
+  createLookupCache,
+  DEFAULT_LOOKUP_LIFETIMES,
+  FAILED_LOOKUP_MS,
+  type Freshness,
+} from "./cache";
 import { npmView } from "./registry";
 import { readPublishedFiles } from "./tarball";
 import type {
@@ -20,11 +25,8 @@ export const FRONTEND_PACKAGE = "@antelopejs/dms-frontend";
  */
 const LAYER_MANIFEST = "frontend-vue/package.json";
 const PACKAGE_JSON = "package.json";
-const HOUR_MS = 60 * 60 * 1000;
-const FAILED_LOOKUP_MS = 5 * 60 * 1000;
 /** A published release never changes: its range is kept for the process. */
 const RELEASE_RANGE_LIFETIMES = { found: Infinity, failed: FAILED_LOOKUP_MS };
-const VERSIONS_LIFETIMES = { found: HOUR_MS, failed: FAILED_LOOKUP_MS };
 
 const PackageManifestSchema = z
   .object({
@@ -48,7 +50,7 @@ export interface RunningFrontend {
 type DeclaredRange = string | null;
 
 const releaseRanges = createLookupCache<DeclaredRange>(RELEASE_RANGE_LIFETIMES);
-const publishedVersions = createLookupCache<string[]>(VERSIONS_LIFETIMES);
+const publishedVersions = createLookupCache<string[]>(DEFAULT_LOOKUP_LIFETIMES);
 
 function readManifest(file: string): PackageManifest | undefined {
   try {

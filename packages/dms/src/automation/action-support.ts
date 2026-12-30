@@ -67,6 +67,15 @@ export function actionTenantId(tenantId: string | undefined): string {
   return tenantId?.trim() || DEFAULT_TENANT_ID;
 }
 
+/** ISO-8601 text of a stored date, or undefined when absent or invalid. */
+export function isoDate(
+  value: Date | string | null | undefined,
+): string | undefined {
+  if (!value) return undefined;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
+}
+
 /** Whether a tenant row exists, without opening a model on its instance. */
 export async function tenantExists(tenantId: string): Promise<boolean> {
   return Boolean(await GetModel(TenantModel).get(tenantId));

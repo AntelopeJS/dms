@@ -1,14 +1,14 @@
-import {
-  createHmac,
-  createSecretKey,
-  type KeyObject,
-  timingSafeEqual,
-} from "node:crypto";
+import { createHmac, createSecretKey, type KeyObject } from "node:crypto";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { type User, UserModel } from "@antelopejs/interface-dms/auth/db";
 import { isString } from "@antelopejs/interface-dms/utils/internal/type-check";
 import { getAuthConfig } from "../../config";
-import { type JwtPayload, signToken, verifyToken } from "../../utils";
+import {
+  hashesMatch,
+  type JwtPayload,
+  signToken,
+  verifyToken,
+} from "../../utils";
 
 const SECRET_VERSION = 2;
 
@@ -117,22 +117,6 @@ export function verifiedSessionClaims(
   return claims && isSessionClaims(claims) ? claims : undefined;
 }
 
-function sameMac(
-  authKey: string,
-  claims: JwtPayload,
-  claimed: string,
-): boolean {
-  const expected = Buffer.from(userTokenMac(authKey, claims));
-  const actual = Buffer.from(claimed);
-  return expected.length === actual.length && timingSafeEqual(expected, actual);
-}
-
-/**
- * The user verified `claims` name, when it still exists and their `key` MAC
- * checks out against the `authKey` it holds now.
- *
- * @param claims Claims {@link verifyUserToken} returned
- */
 export async function loadTokenUser(
   claims: JwtPayload,
 ): Promise<User | undefined> {
@@ -140,5 +124,7 @@ export async function loadTokenUser(
     return undefined;
   }
   const user = await GetModel(UserModel).get(claims.id);
-  return user && sameMac(user.authKey, claims, claims.key) ? user : undefined;
+  return user && hashesMatch(userTokenMac(user.authKey, claims), claims.key)
+    ? user
+    : undefined;
 }

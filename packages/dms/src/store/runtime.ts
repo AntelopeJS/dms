@@ -10,10 +10,13 @@ import {
   StopModule,
 } from "@antelopejs/interface-core/modules";
 import { removeFrontendModulesUnder } from "./internal/frontend/frontend-modules";
-import type { StartDefinition } from "./declarations";
+import {
+  PACKAGE_SOURCE_TYPE,
+  type PackageSource,
+  type StartDefinition,
+} from "./declarations";
 import type { ModuleSourceKind, RuntimeModule } from "./types";
 
-const PACKAGE_SOURCE_TYPE = "package";
 const PACKAGE_JSON = "package.json";
 /**
  * Statuses of a module that still holds an instance. A destroyed one is back
@@ -21,14 +24,6 @@ const PACKAGE_JSON = "package.json";
  * it runs nothing.
  */
 const LIVE_STATUSES = new Set(["constructed", "active"]);
-
-interface PackageSource {
-  type: string;
-  package?: string;
-  version?: string;
-  /** A git source's repository URL. */
-  remote?: string;
-}
 
 const GIT_SOURCE_TYPE = "git";
 /** The hosts a git remote is named after, by a word of its host name. */

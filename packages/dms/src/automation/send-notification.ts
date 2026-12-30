@@ -1,4 +1,3 @@
-import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import {
   AutomationSubject,
   type NotificationData,
@@ -11,6 +10,7 @@ import type {
   ExecutionCtx,
   JsonValue,
 } from "@antelopejs/interface-dms-automation";
+import { actionTenantId } from "./action-support";
 import { fieldHint, nodeText, titledProperties } from "./i18n";
 import {
   isBoolean,
@@ -167,7 +167,7 @@ function prepareSend(
     roleIds,
     options: toSendOptions(input.idempotencyKey, ctx),
 
-    tenantId: input.tenantId?.trim() || DEFAULT_TENANT_ID,
+    tenantId: actionTenantId(input.tenantId),
   };
 }
 

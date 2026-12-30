@@ -438,9 +438,11 @@ export class NotificationsApiController extends Controller(NOTIFICATIONS_API) {
     @Model(UserNotificationsModel)
     notificationsModel: UserNotificationsModel,
   ) {
-    return await notificationsModel.getUnreadByUserId(
+    return await notificationsModel.getFeedPage(
       this.user._id,
+      { readState: "unread" },
       UNREAD_PREVIEW_SIZE,
+      0,
     );
   }
 

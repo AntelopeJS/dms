@@ -16,23 +16,10 @@ import {
 } from "@antelopejs/interface-dms/base/table-view/internal/meta";
 import { DEFAULT_ROW_ID_FIELD } from "@antelopejs/interface-dms/base/table-view/options";
 import { tableAttachmentFields } from "./bindings";
-import { collectAttachments } from "./fields";
+import { collectAttachments, isRecord } from "./fields";
 import { denyAttachment } from "./registry";
 import { SaveComponentFiles } from "./save";
-import {
-  isObject,
-  isString,
-} from "@antelopejs/interface-dms/utils/internal/type-check";
-
-/** A table instance read by field name, through its own fields and its modifiers' accessors. */
-function isFieldHolder(row: unknown): row is Record<string, unknown> {
-  return typeof row === "object" && row !== null;
-}
-
-/** Whether a route answered a row that names its id. */
-function isSavedRow(result: unknown): result is { _id: unknown } {
-  return typeof result === "object" && result !== null && "_id" in result;
-}
+import { isString } from "@antelopejs/interface-dms/utils/internal/type-check";
 
 async function loadDocument(
   controller: TableViewAttachmentSaveRequest["controller"],
@@ -45,7 +32,7 @@ async function loadDocument(
   if (!row) return undefined;
   const stored = fromPlainData(row, meta.tableClass);
   unlock(stored, LocalizationModifier, undefined, "*");
-  if (!isFieldHolder(stored)) {
+  if (!isRecord(stored)) {
     throw new TypeError(`A stored ${meta.tableName} row is not an object`);
   }
   return Object.fromEntries(
@@ -67,9 +54,7 @@ export async function SaveTableViewAttachments(
     getControllerLocation(controller),
   );
   const documentId =
-    isObject(params) && params !== null && "id" in params && isString(params.id)
-      ? params.id
-      : undefined;
+    isRecord(params) && isString(params.id) ? params.id : undefined;
   if (mode === "delete") {
     return deleteDocuments({ ...request, fields });
   }
@@ -102,7 +87,7 @@ export async function SaveTableViewAttachments(
 
       const id = documentId
         ? ownValue(before, DEFAULT_ROW_ID_FIELD)
-        : isSavedRow(result) && result._id;
+        : isRecord(result) && result._id;
       if (!isString(id) || !id) denyAttachment();
       const document = await loadDocument(
         controller,
@@ -123,10 +108,7 @@ interface DeleteDocumentsRequest extends TableViewAttachmentSaveRequest {
 async function deleteDocuments(request: DeleteDocumentsRequest) {
   const { controller, route, context, params, args, fields, componentIds } =
     request;
-  const ids =
-    isObject(params) && params !== null && "id" in params
-      ? params.id
-      : undefined;
+  const ids = isRecord(params) ? params.id : undefined;
   const deleted: unknown[] = Array.isArray(ids) ? ids : [ids];
   if (!deleted.every(isString)) {
     throw new TypeError("A delete request's parameters name no string ids");

@@ -3,7 +3,7 @@ import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import { TenantMemberModel, TenantModel } from "@antelopejs/interface-dms/db";
 import { observeTenantLifecycle } from "@antelopejs/interface-dms/tenant-lifecycle";
 import type { ActionType } from "@antelopejs/interface-dms-automation";
-import { actionTenantId, asStep } from "./action-support";
+import { actionTenantId, asStep, isoDate } from "./action-support";
 import { fieldHint, nodeText, titledProperties } from "./i18n";
 
 export const GET_TENANT_ACTION_ID = "dms.get-tenant";
@@ -27,21 +27,12 @@ type GetTenantOutput = {
   provisioningPending?: boolean;
 };
 
-function isoDate(value: Date | string | undefined): string | undefined {
-  if (!value) return undefined;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
-}
-
 async function getTenant(input: GetTenantInput): Promise<GetTenantOutput> {
   const tenantId = actionTenantId(input.tenantId);
   const tenant = await GetModel(TenantModel).get(tenantId);
   if (!tenant) return { found: false };
   const members = GetModel(TenantMemberModel, tenantId);
-  const owners = (await members.listOwners()).sort(
-    (left, right) =>
-      new Date(left.joinedAt).getTime() - new Date(right.joinedAt).getTime(),
-  );
+  const owners = await members.listOwners();
   const ownerUserIds = owners.map((owner) => owner.userId);
   const lifecycle = await observeTenantLifecycle(tenantId);
   const output: GetTenantOutput = {

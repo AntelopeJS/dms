@@ -1,8 +1,8 @@
-import { randomBytes, timingSafeEqual } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { assert } from "@antelopejs/interface-api-util";
-import { z } from "zod";
+import { isString } from "@antelopejs/interface-dms/utils/internal/type-check";
 import { getAuthConfig } from "../../../config";
-import { signToken, verifyToken } from "../../../utils";
+import { hashesMatch, signToken, verifyToken } from "../../../utils";
 import { ConsumedNonces } from "./consumed-nonces";
 
 const HTTP_BAD_REQUEST = 400;
@@ -17,14 +17,6 @@ const STATE_NONCE_BYTES = 16;
 const SECONDS_IN_MINUTE = 60;
 const STATE_LIFETIME_MINUTES = 10;
 const STATE_LIFETIME_SECONDS = STATE_LIFETIME_MINUTES * SECONDS_IN_MINUTE;
-
-const oauthStateClaims = z.object({
-  provider: z.string().optional(),
-  nonce: z.string().optional(),
-  purpose: z.string().optional(),
-});
-
-type OAuthStateClaims = z.infer<typeof oauthStateClaims>;
 
 const MILLISECONDS_IN_SECOND = 1000;
 const CONSUMED_NONCE_TTL_MS = STATE_LIFETIME_SECONDS * MILLISECONDS_IN_SECOND;
@@ -46,19 +38,6 @@ function getStateSecret(): string {
   const { jwtSecret } = getAuthConfig();
   assert(jwtSecret, HTTP_INTERNAL_ERROR, JWT_SECRET_MISSING_MESSAGE);
   return `${STATE_PURPOSE}:${jwtSecret}`;
-}
-
-function isSameState(state: string, cookieState: string): boolean {
-  const left = Buffer.from(state);
-  const right = Buffer.from(cookieState);
-  return left.length === right.length && timingSafeEqual(left, right);
-}
-
-function decodeState(state: string): OAuthStateClaims | undefined {
-  const claims = verifyToken(state, getStateSecret());
-  if (!claims) return undefined;
-  const parsed = oauthStateClaims.safeParse(claims);
-  return parsed.success ? parsed.data : undefined;
 }
 
 /**
@@ -101,15 +80,16 @@ export function assertValidOAuthState(
   providerId: string,
 ): void {
   assert(
-    isSameState(state, cookieState),
+    hashesMatch(state, cookieState),
     HTTP_BAD_REQUEST,
     INVALID_STATE_MESSAGE,
   );
 
-  const claims = decodeState(state);
+  const claims = verifyToken(state, getStateSecret());
   assert(
     claims?.purpose === STATE_PURPOSE &&
       claims.provider === providerId &&
+      isString(claims.nonce) &&
       claims.nonce,
     HTTP_BAD_REQUEST,
     INVALID_STATE_MESSAGE,

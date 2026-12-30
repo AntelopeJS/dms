@@ -30,7 +30,7 @@ const TEXTS = AUDIT_LOG_TEXTS;
 const AUDIT_LOG_PATH = "/settings/workspace/audit";
 const EVENTS_URL = pageRoutePath(AUDIT_LOG_PATH, "/events");
 const AUDIT_LOG_ORDER = 4;
-const PAGE_SIZE = 50;
+export const AUDIT_LOG_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 200;
 const CONTENT_LANGUAGE_HEADER = "x-content-language";
 const DEFAULT_LANGUAGE = "en";
@@ -39,8 +39,39 @@ type Tone = NonNullable<
   DefaultDisplays.StatusPillDisplayOptions["tones"]
 >[string];
 
+export const AUDIT_ACTION_TONES = {
+  create: "success",
+  update: "info",
+  delete: "error",
+  archive: "warning",
+  restore: "secondary",
+  action: "primary",
+} satisfies Record<string, Tone>;
+
+export const AUDIT_OUTCOME_TONES = {
+  declined: "warning",
+  cancelled: "neutral",
+  expired: "secondary",
+  refused: "error",
+  approved: "success",
+} satisfies Record<string, Tone>;
+
+export const AUDIT_DETAILS_ROW_ACTION = {
+  label: `${TEXTS}.details.open`,
+  icon: "i-ph-sidebar-simple",
+  isDefault: true,
+  isVisible: true,
+  target: {
+    type: "drawer" as const,
+    direction: "right" as const,
+    component: CustomComponent("DmsAuditEventDrawer"),
+    title: `${TEXTS}.details.title`,
+    rowTitle: "{recordTitle}",
+  },
+};
+
 /** A badge column: each value labelled by its own i18n key, in its own tone. */
-function badgeColumn(group: string, tones: Record<string, Tone>) {
+export function auditBadgeColumn(group: string, tones: Record<string, Tone>) {
   return {
     type: new DefaultDataTypes.SelectType({
       items: Object.keys(tones).map((value) => ({
@@ -63,6 +94,31 @@ function boundedNumber(
     : fallback;
 }
 
+/** One page of audit events for the request tenant, newest first. */
+export async function listAuditEventsPage(
+  ctx: RequestContext,
+  filters: Omit<
+    Parameters<typeof ListAuditEvents>[0],
+    "tenantId" | "offset" | "limit"
+  >,
+): Promise<{ results: AuditLogRow[]; total: number }> {
+  const query = ctx.url.searchParams;
+  const page = await ListAuditEvents({
+    tenantId: getRequestTenantId(ctx),
+    ...filters,
+    offset: boundedNumber(query.get("offset"), 0, AUDIT_EVENT_COUNT_LIMIT),
+    limit:
+      boundedNumber(query.get("limit"), AUDIT_LOG_PAGE_SIZE, MAX_PAGE_SIZE) ||
+      AUDIT_LOG_PAGE_SIZE,
+  });
+  const header = ctx.rawRequest.headers[CONTENT_LANGUAGE_HEADER];
+  const language = isString(header) ? header : DEFAULT_LANGUAGE;
+  return {
+    results: page.events.map((event) => auditLogRowOf(event, language)),
+    total: page.total,
+  };
+}
+
 /** Settings > Workspace > Audit log: who changed which record, and when. Read only. */
 @RegisterPage()
 export class AuditLogSettingsController extends PageController("audit", {
@@ -78,7 +134,7 @@ export class AuditLogSettingsController extends PageController("audit", {
     caption: `${TEXTS}.caption`,
     fetchUrl: EVENTS_URL,
     capabilities: { paginate: true, filter: true },
-    pageSize: PAGE_SIZE,
+    pageSize: AUDIT_LOG_PAGE_SIZE,
     rowClick: "single",
     emptyStates: {
       firstRun: {
@@ -88,21 +144,7 @@ export class AuditLogSettingsController extends PageController("audit", {
       },
     },
     rowActions: {
-      custom: [
-        {
-          label: `${TEXTS}.details.open`,
-          icon: "i-ph-sidebar-simple",
-          isDefault: true,
-          isVisible: true,
-          target: {
-            type: "drawer",
-            direction: "right",
-            component: CustomComponent("DmsAuditEventDrawer"),
-            title: `${TEXTS}.details.title`,
-            rowTitle: "{recordTitle}",
-          },
-        },
-      ],
+      custom: [AUDIT_DETAILS_ROW_ACTION],
     },
     columns: {
       at: {
@@ -126,7 +168,7 @@ export class AuditLogSettingsController extends PageController("audit", {
       },
       actorKind: {
         name: `${TEXTS}.columns.actor_kind`,
-        ...badgeColumn("kind", {
+        ...auditBadgeColumn("kind", {
           user: "neutral",
           agent: "info",
           system: "secondary",
@@ -137,27 +179,14 @@ export class AuditLogSettingsController extends PageController("audit", {
       },
       action: {
         name: `${TEXTS}.columns.action`,
-        ...badgeColumn("action", {
-          create: "success",
-          update: "info",
-          delete: "error",
-          archive: "warning",
-          restore: "secondary",
-          action: "primary",
-        }),
+        ...auditBadgeColumn("action", AUDIT_ACTION_TONES),
         filterable: true,
         size: 120,
         order: 4,
       },
       outcome: {
         name: `${TEXTS}.columns.outcome`,
-        ...badgeColumn("outcome", {
-          declined: "warning",
-          cancelled: "neutral",
-          expired: "secondary",
-          refused: "error",
-          approved: "success",
-        }),
+        ...auditBadgeColumn("outcome", AUDIT_OUTCOME_TONES),
         isVisible: false,
         order: 5,
       },
@@ -197,7 +226,7 @@ export class AuditLogSettingsController extends PageController("audit", {
       },
       surface: {
         name: `${TEXTS}.columns.surface`,
-        ...badgeColumn("surface", {
+        ...auditBadgeColumn("surface", {
           dashboard: "neutral",
           mcp: "info",
           automation: "secondary",
@@ -236,22 +265,8 @@ export class AuditLogSettingsController extends PageController("audit", {
     @Context() ctx: RequestContext,
     @AuthUserWithPermission(AuditLogSettingsController) _user: User,
   ): Promise<{ results: AuditLogRow[]; total: number }> {
-    const query = ctx.url.searchParams;
-    const filters = auditLogFiltersOf(query);
+    const filters = auditLogFiltersOf(ctx.url.searchParams);
     if (filters === NO_EVENTS) return { results: [], total: 0 };
-    const page = await ListAuditEvents({
-      tenantId: getRequestTenantId(ctx),
-      ...filters,
-      offset: boundedNumber(query.get("offset"), 0, AUDIT_EVENT_COUNT_LIMIT),
-      limit:
-        boundedNumber(query.get("limit"), PAGE_SIZE, MAX_PAGE_SIZE) ||
-        PAGE_SIZE,
-    });
-    const header = ctx.rawRequest.headers[CONTENT_LANGUAGE_HEADER];
-    const language = isString(header) ? header : DEFAULT_LANGUAGE;
-    return {
-      results: page.events.map((event) => auditLogRowOf(event, language)),
-      total: page.total,
-    };
+    return listAuditEventsPage(ctx, filters);
   }
 }

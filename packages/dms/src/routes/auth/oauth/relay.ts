@@ -1,6 +1,7 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac } from "node:crypto";
 import { assert } from "@antelopejs/interface-api-util";
 import { getAuthConfig } from "../../../config";
+import { hashesMatch } from "../../../utils";
 
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_INTERNAL_ERROR = 500;
@@ -43,11 +44,8 @@ export function assertOAuthRelay(relayHeader: string | undefined): void {
     JWT_SECRET_MISSING_MESSAGE,
   );
 
-  const expected = Buffer.from(deriveOAuthRelaySecret());
-  const presented = Buffer.from(relayHeader ?? "");
   assert(
-    expected.length === presented.length &&
-      timingSafeEqual(expected, presented),
+    hashesMatch(deriveOAuthRelaySecret(), relayHeader ?? ""),
     HTTP_UNAUTHORIZED,
     RELAY_REQUIRED_MESSAGE,
   );

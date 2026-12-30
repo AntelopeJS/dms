@@ -1,11 +1,11 @@
 import { ValueProxy } from "@antelopejs/interface-database";
+import { DefaultDataCompareTypes } from "@antelopejs/interface-dms/base/data-types/compare-types";
 import { assert, expect } from "chai";
 import {
   FEED_SEARCH_MAX_KEYS,
   FEED_SEARCH_MAX_LENGTH,
   applyFeedFilter,
   paramValuePattern,
-  escapeRegex,
   isFilteredFeed,
   isNarrowedFeed,
   messageKeyValues,
@@ -126,8 +126,12 @@ describe("[unit] db/notification-feed-filter", () => {
   describe("patterns", () => {
     it("escapes every regex character of the search", () => {
       const tricky = "a.b*c+d?e^f$g{h}i(j)k|l[m]n\\o/p-q";
-      expect(toRegExp(escapeRegex(tricky)).test(tricky)).to.equal(true);
-      expect(toRegExp(escapeRegex("a.b")).test("axb")).to.equal(false);
+      expect(
+        toRegExp(DefaultDataCompareTypes.escapeRegex(tricky)).test(tricky),
+      ).to.equal(true);
+      expect(
+        toRegExp(DefaultDataCompareTypes.escapeRegex("a.b")).test("axb"),
+      ).to.equal(false);
     });
 
     it("matches raw text case-insensitively, never a stored message key", () => {

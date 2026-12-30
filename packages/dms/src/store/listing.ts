@@ -6,11 +6,7 @@ import {
   getFrontendAcknowledgement,
 } from "./internal/frontend/frontend-ready";
 import type { Freshness } from "./cache";
-import {
-  CATALOG_I18N_PREFIX,
-  describeCatalog,
-  loadStoreCatalog,
-} from "./catalog";
+import { CATALOG_I18N_PREFIX, loadStoreCatalog } from "./catalog";
 import { installedInterfaceVersion, isCompatible } from "./compatibility";
 import { readDeclarationsSafely } from "./declarations";
 import {
@@ -149,7 +145,7 @@ function resolveFrontend(sources: EntrySources): StoreFrontendState {
  * Whether the latest release is newer than the declared range: within it,
  * the next start picks it up by itself; above it, the range has to move.
  */
-function isRangeBehind(
+export function isRangeBehind(
   latest: string | undefined,
   range: string | undefined,
 ): boolean {
@@ -325,9 +321,8 @@ export async function buildStoreInstallations(): Promise<StoreInstallations> {
 export async function buildStoreListing(): Promise<StoreListing> {
   const { projectPath, dev } = await GetRuntimeInfo();
   const catalog = await loadStoreCatalog();
-  const [read, described, releases] = await Promise.all([
+  const [read, releases] = await Promise.all([
     readInstallations(catalog),
-    describeCatalog(catalog, projectPath, LISTING_FRESHNESS),
     Promise.all(
       catalog.map((entry) =>
         latestRelease(entry.package, projectPath, LISTING_FRESHNESS),
@@ -337,13 +332,20 @@ export async function buildStoreListing(): Promise<StoreListing> {
   const interfaceVersion = installedInterfaceVersion();
   const acknowledgement = getFrontendAcknowledgement();
   const platform = await readPlatformState(projectPath, read.runtime);
-  const sources = read.sources.map((installation, index) => ({
-    ...installation,
-    catalogEntry: described[index],
-    release: releases[index],
-    interfaceVersion,
-    acknowledgement,
-  }));
+  const sources = read.sources.map((installation, index) => {
+    const release = releases[index];
+    const catalogEntry: DescribedCatalogEntry =
+      release?.description === undefined
+        ? installation.catalogEntry
+        : { ...installation.catalogEntry, description: release.description };
+    return {
+      ...installation,
+      catalogEntry,
+      release,
+      interfaceVersion,
+      acknowledgement,
+    };
+  });
   const requirements = await Promise.all(
     sources.map((entry) => inspectRequirements(entry, platform)),
   );

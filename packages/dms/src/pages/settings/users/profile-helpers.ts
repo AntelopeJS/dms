@@ -6,7 +6,6 @@ import {
   normalizeEmail,
   type UserModel,
 } from "@antelopejs/interface-dms/auth/db";
-import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
 import { generateKey } from "2fa";
 import randomstring from "randomstring";
 import { verifiedSessionClaims } from "../../../implementations/dms-auth/services";
@@ -33,16 +32,6 @@ export const avatarAttachmentFields: AttachmentField[] = [
     },
   },
 ];
-
-export type AvatarValue = DefaultDataTypes.ImageValue | null;
-
-export interface UpdateProfileInput {
-  name: string;
-  /** Accepted only when it is the current email: see the profile page. */
-  email?: string | null;
-  language?: string | null;
-  avatar?: AvatarValue;
-}
 
 export const HTTP_BAD_REQUEST = 400;
 const HTTP_CONFLICT = 409;
@@ -131,19 +120,8 @@ export function extractSessionClaims(ctx: RequestContext): SessionClaims {
   return { sessionId: claims?.sessionId, tenantId: claims?.tenantId };
 }
 
-interface SessionRecord {
-  _id: string;
-  browser: string;
-  os: string;
-  ip: string;
-  deviceType: string;
-  location: string;
-  createdAt: Date;
-  lastActiveAt: Date;
-}
-
 export function formatSession(
-  session: SessionRecord,
+  session: Omit<SessionResponse, "isCurrent">,
   currentSessionId: string | undefined,
 ): SessionResponse {
   return {

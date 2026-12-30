@@ -2,8 +2,11 @@ import { createHash } from "node:crypto";
 import { IsDuplicateKeyError } from "@antelopejs/interface-database";
 import { BasicDataModel } from "@antelopejs/interface-database-decorators";
 import { SignInAttempt, signInAttemptsTableName } from "../tables";
-import type { AccountTryKind, AccountTurn } from "../../types";
-import type { SignInAttemptKind } from "../tables/signInAttempts.table";
+import type {
+  AccountTryKind,
+  AccountTurn,
+  SignInAttemptKind,
+} from "../../types";
 
 function derivedId(...parts: string[]): string {
   return createHash("sha256").update(JSON.stringify(parts)).digest("hex");

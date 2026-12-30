@@ -24,8 +24,6 @@ export { RealtimeConfig } from "../types";
 
 export * from "./broker";
 
-export { getPresenceTracker, getRealtimeBroker } from "./current";
-
 export * from "./heartbeat";
 
 export * from "./instance";
@@ -130,27 +128,28 @@ export function setRealtimeBroker(broker: RealtimeBroker): void {
   }
 }
 
+async function stopHeartbeat(warning: string): Promise<void> {
+  if (!stopHeartbeatFn) return;
+  try {
+    await stopHeartbeatFn();
+  } catch (error) {
+    Logging.Warn(warning, error);
+  }
+  stopHeartbeatFn = undefined;
+}
+
 export async function configureRealtime(
   config?: RealtimeConfig,
 ): Promise<void> {
-  if (stopHeartbeatFn) {
-    try {
-      await stopHeartbeatFn();
-    } catch (error) {
-      Logging.Warn("Realtime: heartbeat stop on reconfigure failed", error);
-    }
-    stopHeartbeatFn = undefined;
-  }
+  await stopHeartbeat("Realtime: heartbeat stop on reconfigure failed");
   const previousBroker = getRealtimeBroker();
   const requested = config?.driver ?? DEFAULT_DRIVER;
   const resolved = driverResolvers[requested]();
   setRealtimeBroker(driverFactories[resolved]());
-  if (previousBroker !== getRealtimeBroker()) {
-    try {
-      await previousBroker.close?.();
-    } catch (error) {
-      Logging.Warn("Realtime: previous broker close failed", error);
-    }
+  try {
+    await previousBroker.close?.();
+  } catch (error) {
+    Logging.Warn("Realtime: previous broker close failed", error);
   }
   const kv = getRealtimeBroker().getKvStore?.();
   if (!kv) return;
@@ -161,14 +160,7 @@ export async function configureRealtime(
 
 export async function stopRealtime(): Promise<void> {
   await closeAllSessions();
-  if (stopHeartbeatFn) {
-    try {
-      await stopHeartbeatFn();
-    } catch (error) {
-      Logging.Warn("Realtime: heartbeat stop failed", error);
-    }
-    stopHeartbeatFn = undefined;
-  }
+  await stopHeartbeat("Realtime: heartbeat stop failed");
   await getRealtimeBroker().close?.();
 }
 export * from "./current";

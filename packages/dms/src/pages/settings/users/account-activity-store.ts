@@ -8,7 +8,6 @@ import {
 } from "@antelopejs/interface-dms/auth/db";
 import {
   TenantMemberModel,
-  TenantModel,
   type UserInvite,
   UserInviteModel,
 } from "@antelopejs/interface-dms/db";
@@ -20,6 +19,7 @@ import {
   type ActivityMembershipSource,
   buildAccountActivity,
 } from "./account-activity";
+import { tenantNames } from "./account-data-store";
 
 /**
  * Latest notifications read: other subjects (modules, automations) share the
@@ -52,10 +52,7 @@ async function loadMemberships(
     CROSS_INSTANCE,
   ).listByUserWithTenantIds(userId);
   if (rows.length === 0) return [];
-  const tenants = await GetModel(TenantModel).getMany(
-    rows.map((row) => row.tenantId),
-  );
-  const names = new Map(tenants.map((tenant) => [tenant._id, tenant.name]));
+  const names = await tenantNames(rows.map((row) => row.tenantId));
   const inviterIds = [
     ...new Set(
       rows
@@ -114,13 +111,9 @@ export async function loadAccountActivity(
     ),
     orEmpty("memberships", () => loadMemberships(user._id)),
   ]);
-  const recentWorkspaces = [...memberships]
-    .sort(
-      (a, b) =>
-        new Date(b.member.joinedAt).getTime() -
-        new Date(a.member.joinedAt).getTime(),
-    )
-    .slice(0, INVITE_WORKSPACES_SCANNED);
+  const recentWorkspaces = memberships
+    .slice(-INVITE_WORKSPACES_SCANNED)
+    .reverse();
   const invites = (
     await Promise.all(
       recentWorkspaces.map(({ tenantId, workspace }) =>

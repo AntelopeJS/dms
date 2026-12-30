@@ -3,6 +3,10 @@ import {
   renderDesignMarkdown,
 } from "@antelopejs/dms-design";
 import { COMPOSITION_ATOMS } from "@antelopejs/interface-dms/base/composition";
+import {
+  isBoolean,
+  isString,
+} from "@antelopejs/interface-dms/utils/internal/type-check";
 import { z } from "zod";
 import {
   atomChoices,
@@ -21,35 +25,12 @@ export const COMPOSE_THEN_LIST =
 export const READ_THE_PREVIEW =
   "Read the preview before you describe it. The answer of each write lists, by path, every node the preview draws as an issue in its place; once a page is built from the mockup, page_verify with `mockup` reads the drawn preview block by block. Describe only what one of them showed, and never write that the preview updated, or how it looks, without having read it.";
 
-interface JsonSchema {
-  type?: string;
-  enum?: readonly unknown[];
-  anyOf?: readonly JsonSchema[];
-  items?: JsonSchema;
-  properties?: Readonly<Record<string, JsonSchema>>;
-  required?: readonly string[];
-  description?: string;
-  minimum?: number;
-  maximum?: number;
-  maxItems?: number;
-}
+type JsonSchema = z.core.JSONSchema._JSONSchema;
 
-const jsonSchema: z.ZodType<JsonSchema> = z.lazy(() =>
-  z.object({
-    type: z.string().optional(),
-    enum: z.array(z.unknown()).optional(),
-    anyOf: z.array(jsonSchema).optional(),
-    items: jsonSchema.optional(),
-    properties: z.record(z.string(), jsonSchema).optional(),
-    required: z.array(z.string()).optional(),
-    description: z.string().optional(),
-    minimum: z.number().optional(),
-    maximum: z.number().optional(),
-    maxItems: z.number().optional(),
-  }),
-);
-
-function rangeOf({ minimum, maximum }: JsonSchema): string {
+function rangeOf({
+  minimum,
+  maximum,
+}: Pick<z.core.JSONSchema.BaseSchema, "minimum" | "maximum">): string {
   if (minimum !== undefined && maximum !== undefined) {
     return ` ${minimum} to ${maximum}`;
   }
@@ -58,6 +39,7 @@ function rangeOf({ minimum, maximum }: JsonSchema): string {
 }
 
 function describeValue(schema: JsonSchema): string {
+  if (isBoolean(schema)) return "any JSON value";
   if (schema.description !== undefined) return schema.description;
   if (schema.enum !== undefined) return schema.enum.map(String).join(" | ");
   if (schema.anyOf !== undefined)
@@ -72,7 +54,11 @@ function describeValue(schema: JsonSchema): string {
     case "array": {
       const most =
         schema.maxItems === undefined ? "" : ` (at most ${schema.maxItems})`;
-      return `list${most} of ${schema.items ? describeValue(schema.items) : "values"}`;
+      const itemText =
+        schema.items && !Array.isArray(schema.items)
+          ? describeValue(schema.items)
+          : "values";
+      return `list${most} of ${itemText}`;
     }
     case "object": {
       const fields = Object.entries(schema.properties ?? {}).map(
@@ -82,12 +68,12 @@ function describeValue(schema: JsonSchema): string {
       return `{ ${fields.join(", ")} }`;
     }
     default:
-      return schema.type ?? "any JSON value";
+      return isString(schema.type) ? schema.type : "any JSON value";
   }
 }
 
 function describeProp(prop: z.ZodType): string {
-  return describeValue(jsonSchema.parse(z.toJSONSchema(prop)));
+  return describeValue(z.toJSONSchema(prop));
 }
 
 function cell(text: string): string {

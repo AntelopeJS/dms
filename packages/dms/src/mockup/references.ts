@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { basename, extname, join } from "node:path";
 import { z } from "zod";
+import { isControlChar } from "../validation";
 
 /** The folder of a mockup that holds the files its author attached as references. */
 export const REFERENCES_DIRECTORY = "references";
@@ -48,8 +49,6 @@ const MAX_FILE_NAME_BYTES = 255;
 const BASE64_PATTERN = /^[A-Za-z0-9+/]*={0,2}$/;
 const BASE64_GROUP = 4;
 const SEPARATORS = /[\\/]/u;
-const LAST_CONTROL_CODE = 0x1f;
-const DELETE_CODE = 0x7f;
 const UNSAFE_CHARACTERS = /[<>:"|?*]/gu;
 const LEADING_DOTS = /^\.+/u;
 const EMPTY_NAME_STEM = "file";
@@ -78,11 +77,6 @@ export interface ReferenceIssue {
   message: string;
 }
 
-function isControl(character: string): boolean {
-  const code = character.codePointAt(0) ?? 0;
-  return code <= LAST_CONTROL_CODE || code === DELETE_CODE;
-}
-
 /** `stem` cut on a whole character so that `stem` and the ASCII `end` make a file name within both caps. */
 function cappedName(stem: string, end: string): string {
   let kept = "";
@@ -108,7 +102,7 @@ function cappedName(stem: string, end: string): string {
 export function safeReferenceName(raw: string): string | undefined {
   const segment = raw.split(SEPARATORS).pop() ?? "";
   const cleaned = segment
-    .replace(/./gsu, (character) => (isControl(character) ? "" : character))
+    .replace(/./gsu, (character) => (isControlChar(character) ? "" : character))
     .replace(UNSAFE_CHARACTERS, "_")
     .trim()
     .replace(LEADING_DOTS, "")

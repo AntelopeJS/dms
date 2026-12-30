@@ -30,6 +30,16 @@ import {
   TENANT_A,
 } from "../../../helpers/dynamic-menu-fixtures";
 
+function layoutFor(userId: string, permissions: string[], tenantId: string) {
+  const { memberModel, roleModel } = stubPageAccessModels(permissions);
+  return buildSiteLayoutPayload(
+    userFixture({ _id: userId }),
+    memberModel,
+    roleModel,
+    tenantId,
+  );
+}
+
 describe("[unit] implementations/dms/page — dynamic menu providers, under a gate-bypassing category", () => {
   before(registerMenuFixtures);
 
@@ -78,17 +88,14 @@ describe("[unit] implementations/dms/page — dynamic menu providers, under a ga
       ),
     );
 
-    const { memberModel, roleModel } = stubPageAccessModels([
-      bypassCategory.category.fullId,
-      "pages.dyn-bypass-target",
-      BYPASS_TARGET_ACTION,
-      RESTRICTED_PERMISSION,
-    ]);
-    const member = userFixture({ _id: "dyn-suspended" });
-    const payload = await buildSiteLayoutPayload(
-      member,
-      memberModel,
-      roleModel,
+    const payload = await layoutFor(
+      "dyn-suspended",
+      [
+        bypassCategory.category.fullId,
+        "pages.dyn-bypass-target",
+        BYPASS_TARGET_ACTION,
+        RESTRICTED_PERMISSION,
+      ],
       DENIED_TENANT,
     );
     const node = payload.siteLayoutTree.children.pages?.children["dyn-bypass"];
@@ -139,15 +146,9 @@ describe("[unit] implementations/dms/page — dynamic menu providers, permission
       ),
     );
 
-    const { memberModel, roleModel } = stubPageAccessModels([
-      "pages.dyn-public-target",
-      RESTRICTED_PERMISSION,
-    ]);
-    const member = userFixture({ _id: "dyn-suspended-member" });
-    const payload = await buildSiteLayoutPayload(
-      member,
-      memberModel,
-      roleModel,
+    const payload = await layoutFor(
+      "dyn-suspended-member",
+      ["pages.dyn-public-target", RESTRICTED_PERMISSION],
       DENIED_TENANT,
     );
     const node = payload.siteLayoutTree.children.pages?.children["dyn-public"];
@@ -190,15 +191,9 @@ describe("[unit] implementations/dms/page — dynamic menu providers, permission
       ),
     );
 
-    const { memberModel, roleModel } = stubPageAccessModels([
-      "pages.dyn-kept-target",
-      settlePermission,
-    ]);
-    const member = userFixture({ _id: "dyn-suspended-owner" });
-    const payload = await buildSiteLayoutPayload(
-      member,
-      memberModel,
-      roleModel,
+    const payload = await layoutFor(
+      "dyn-suspended-owner",
+      ["pages.dyn-kept-target", settlePermission],
       DENIED_TENANT,
     );
     const node =
@@ -235,12 +230,9 @@ describe("[unit] implementations/dms/page — dynamic menu providers, defaultGra
       ]),
     );
 
-    const { memberModel, roleModel } = stubPageAccessModels([CATEGORY_FULL_ID]);
-    const member = userFixture({ _id: "dyn-plain-member" });
-    const payload = await buildSiteLayoutPayload(
-      member,
-      memberModel,
-      roleModel,
+    const payload = await layoutFor(
+      "dyn-plain-member",
+      [CATEGORY_FULL_ID],
       TENANT_A,
     );
     const node = payload.siteLayoutTree.children.pages?.children[CATEGORY_ID];

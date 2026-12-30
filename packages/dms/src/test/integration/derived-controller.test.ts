@@ -26,13 +26,6 @@ interface Note {
   file?: string;
 }
 
-/** The served options carry the route location and the column list, which the serialized option type leaves out. */
-interface ServedTableOptions {
-  location: string;
-  columns: Array<{ id: string }>;
-  formComponents: Record<string, { componentName: string } | undefined>;
-}
-
 const TableLayoutBody = z.object({
   components: z.object({
     content: z.object({
@@ -48,9 +41,7 @@ const TableLayoutBody = z.object({
         .passthrough(),
     }),
   }),
-}) satisfies z.ZodType<{
-  components: { content: { options: ServedTableOptions } };
-}>;
+});
 
 async function ownerClient(): Promise<AxiosInstance> {
   const owner = await registerUser({ owner: true });

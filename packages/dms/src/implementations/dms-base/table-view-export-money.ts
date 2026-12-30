@@ -27,6 +27,11 @@ const PriceOptionsSchema = z.object({
 /** The currency of each column that stores minor units, by the field it is exported under. */
 export type MinorPriceColumns = ReadonlyMap<string, string>;
 
+export function knownCurrency(value: string | undefined): string | undefined {
+  const trimmed = value?.trim();
+  return trimmed ? soleCurrency([trimmed.toUpperCase()]) : undefined;
+}
+
 /**
  * The column a price column reads each row's currency from: the one its
  * `currencyFrom` names, unless its own `currency` is a known ISO 4217 code.
@@ -35,10 +40,9 @@ export function priceCurrencyColumn(type: DataType): string | undefined {
   const { currency, currencyFrom } = PriceOptionsSchema.parse(
     type.options ?? {},
   );
-  const own = soleCurrency(
-    currency === undefined ? undefined : [currency.toUpperCase()],
-  );
-  return own === undefined ? currencyFrom?.column : undefined;
+  return knownCurrency(currency) === undefined
+    ? currencyFrom?.column
+    : undefined;
 }
 
 function withoutQuery(ctx: RequestContext): RequestContext {
@@ -94,9 +98,7 @@ export async function minorPriceColumns(
     } = PriceOptionsSchema.parse(type.options ?? {});
     if (unit !== "minor") continue;
     const read =
-      soleCurrency(
-        currency === undefined ? undefined : [currency.toUpperCase()],
-      ) ??
+      knownCurrency(currency) ??
       (currencyFrom && (await heldBy(currencyFrom.column)));
     columns.set(field, read ?? projectCurrency);
   }
@@ -142,10 +144,10 @@ export function withMinorPricesAsDecimals(
       const source = currencyColumns.get(field);
       const cell = source === undefined ? undefined : row[source];
       const code = z.string().safeParse(cell).data;
-      const own = soleCurrency(
-        code === undefined ? undefined : [code.trim().toUpperCase()],
+      written[field] = minorUnitsAsDecimal(
+        stored,
+        knownCurrency(code) ?? fallback,
       );
-      written[field] = minorUnitsAsDecimal(stored, own ?? fallback);
     }
   }
   return written;

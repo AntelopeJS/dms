@@ -4,7 +4,6 @@ import type {
   ComponentInfoSerialized,
 } from "@antelopejs/interface-dms/component";
 import { ResolveComponentSlots } from "@antelopejs/interface-dms/internal/component-slots";
-import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import { pageRoutePath } from "@antelopejs/interface-dms/page";
 import { resolveCategoryInfo } from "@antelopejs/interface-dms/page/internal/category-resolution";
@@ -36,18 +35,7 @@ import { navigationTree } from "./page/state";
 import { registeredQuickAction } from "./quick-actions";
 import type { SiteLayoutTree } from "./page/types";
 
-const jsonValueSchema: z.ZodType<JsonValue> = z.lazy(() =>
-  z.union([
-    z.string(),
-    z.number(),
-    z.boolean(),
-    z.null(),
-    z.array(jsonValueSchema),
-    z.record(z.string(), jsonValueSchema),
-  ]),
-);
-
-const jsonObjectSchema = z.record(z.string(), jsonValueSchema);
+const jsonObjectSchema = z.record(z.string(), z.json());
 
 const colSpanSchema = z.number().optional();
 

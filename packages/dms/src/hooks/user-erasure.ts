@@ -6,6 +6,7 @@ import { Logging } from "@antelopejs/interface-core/logging";
 import { CROSS_INSTANCE } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { AuditSource } from "@antelopejs/interface-dms/audit-trail";
+import { DefaultDataCompareTypes } from "@antelopejs/interface-dms/base/data-types/compare-types";
 import { type User, UserModel } from "@antelopejs/interface-dms/auth/db";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import { TenantMemberModel } from "@antelopejs/interface-dms/db";
@@ -22,7 +23,6 @@ import { getUserErasureConfig } from "../config";
 import {
   ERASED_AUDIT_ACTOR_ID,
   type ErasedMemberPrincipal,
-  escapeRegex,
   type PendingErasureHook,
   type UserErasure,
   UserErasureModel,
@@ -116,7 +116,7 @@ function describeFailure(cause: unknown, email: string): string {
     cause instanceof Error ? (cause.stack ?? cause.message) : String(cause);
   if (!email) return text;
   return text.replace(
-    new RegExp(escapeRegex(email), "gi"),
+    new RegExp(DefaultDataCompareTypes.escapeRegex(email), "gi"),
     "<the member's email>",
   );
 }

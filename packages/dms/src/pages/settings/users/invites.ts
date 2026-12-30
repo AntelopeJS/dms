@@ -7,7 +7,6 @@ import {
   Post,
   type RequestContext,
 } from "@antelopejs/interface-api";
-import { assert } from "@antelopejs/interface-api-util";
 import {
   DataController,
   RegisterDataController,
@@ -23,7 +22,6 @@ import {
 import { roleSettingDataAPI } from "@antelopejs/interface-dms/data-controllers/roles";
 import { UserInvite, UserInviteModel } from "@antelopejs/interface-dms/db";
 import { INVITE_EDIT_FORM_SLOT_ID } from "@antelopejs/interface-dms/invite-extensions/internal/form-slot";
-import { loadInviteForAction } from "@antelopejs/interface-dms/invite-resolution";
 import {
   PageController,
   pageRoutePath,
@@ -54,6 +52,7 @@ import type { InviteEmailOutcome } from "./invite-email-outcome";
 import {
   copyInviteLink,
   type InviteLinkResponse,
+  loadPendingInvite,
   resendPendingInvite,
 } from "./invite-resend";
 import { inviteEditRoute, inviteGetRoute } from "./invite-extension-routes";
@@ -80,8 +79,6 @@ import { type InviteRoleOptions, loadRoleOptions } from "./member-role-options";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const INVITES_PAGE_ORDER = 2;
-const HTTP_NOT_FOUND = 404;
-const INVITE_NOT_FOUND = "$page.settings.invites.error.not_found";
 /** Roles the invitation's edit form offers, a route of the invites page. */
 const INVITE_ROLE_OPTIONS_URL = pageRoutePath(
   INVITES_PAGE_PATH,
@@ -483,8 +480,7 @@ export class InvitesSettingsController extends PageController("invites", {
     @AuthUserWithPermission(InvitesSettingsController) _user: User,
   ) {
     const tenantId = getRequestTenantId(ctx);
-    const existingInvite = await loadInviteForAction(tenantId, id);
-    assert(existingInvite, HTTP_NOT_FOUND, INVITE_NOT_FOUND);
+    const existingInvite = await loadPendingInvite(tenantId, id);
 
     await cancelPendingInvite(tenantId, existingInvite);
   }

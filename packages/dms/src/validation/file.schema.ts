@@ -11,10 +11,14 @@ const MAX_UPLOAD_TOKEN_LENGTH = 4096;
 const CONTROL_CHAR_MAX = 0x1f;
 const DELETE_CHAR = 0x7f;
 
+export function isControlChar(character: string): boolean {
+  const code = character.codePointAt(0) ?? 0;
+  return code <= CONTROL_CHAR_MAX || code === DELETE_CHAR;
+}
+
 function hasControlChars(value: string): boolean {
-  for (let index = 0; index < value.length; index++) {
-    const code = value.charCodeAt(index);
-    if (code <= CONTROL_CHAR_MAX || code === DELETE_CHAR) return true;
+  for (const character of value) {
+    if (isControlChar(character)) return true;
   }
   return false;
 }

@@ -49,11 +49,5 @@ export async function startHeartbeat(
 
 export async function listLiveInstanceIds(kv: KvStore): Promise<Set<string>> {
   const keys = await kv.scan(`${HEARTBEAT_KEY_PREFIX}*`);
-  const ids = new Set<string>();
-  for (const key of keys) {
-    if (key.startsWith(HEARTBEAT_KEY_PREFIX)) {
-      ids.add(key.slice(HEARTBEAT_KEY_PREFIX.length));
-    }
-  }
-  return ids;
+  return new Set(keys.map((key) => key.slice(HEARTBEAT_KEY_PREFIX.length)));
 }
