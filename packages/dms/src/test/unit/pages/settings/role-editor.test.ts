@@ -114,12 +114,7 @@ function registerMapRoleEditorTreeCases(): void {
         }));
 
       expect(hierarchy(mapRoleEditorTree(tree))).to.deep.equal(
-        hierarchy(
-          mapPermissionTree<PermissionNode>(tree, (permission, children) => ({
-            id: permission.id,
-            children,
-          })),
-        ),
+        hierarchy(mapPermissionTree(tree)),
       );
       expect(collectPermissionIds(mapRoleEditorTree(tree))).to.deep.equal([
         "pages",

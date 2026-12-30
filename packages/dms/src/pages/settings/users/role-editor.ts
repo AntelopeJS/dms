@@ -1,7 +1,7 @@
 import type { PermissionTree } from "@antelopejs/interface-dms/permissions";
 import type { Role } from "@antelopejs/interface-dms/db";
 import { LIST_ACTION } from "@antelopejs/interface-dms/base/table-view/internal/auth";
-import { mapPermissionTree, permissionLabel } from "./permission-tree-nodes";
+import { mapPermissionTree } from "./permission-tree-nodes";
 
 /** Members listed by name on a role before the rest collapse into a count. */
 export const ROLE_MEMBER_PREVIEW_LIMIT = 3;
@@ -101,19 +101,7 @@ export function mapRoleEditorTree(
   categoryIds?: ReadonlySet<string>,
   entryIds?: ReadonlySet<string>,
 ): RoleEditorPermissionNode[] {
-  return mapPermissionTree<RoleEditorPermissionNode>(
-    permissionTree,
-    (permission, children) => ({
-      id: permission.id,
-      label: permissionLabel(permission),
-      icon: permission.icon,
-      description: permission.description,
-      dependencies: permission.dependencies,
-      children,
-    }),
-    categoryIds,
-    entryIds,
-  );
+  return mapPermissionTree(permissionTree, categoryIds, entryIds);
 }
 
 /**

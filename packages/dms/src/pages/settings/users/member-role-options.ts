@@ -8,7 +8,7 @@ import {
   GetCategoryPermissionIds,
   GetMenuEntryPermissionIds,
 } from "../../../implementations/dms/page";
-import { mapPermissionTree } from "./permission-tree-nodes";
+import { collectPermissionIds, mapRoleEditorTree } from "./role-editor";
 import {
   applyRoleWarnings,
   resolvePermissionWarnings,
@@ -27,11 +27,6 @@ export interface InviteRoleOption {
   warnings?: string[];
 }
 
-interface GrantableNode {
-  id: string;
-  children?: GrantableNode[];
-}
-
 /** Roles the invite dialog offers, and how many permissions exist in all. */
 export interface InviteRoleOptions {
   roles: InviteRoleOption[];
@@ -40,32 +35,19 @@ export interface InviteRoleOptions {
 
 /**
  * Every permission id a role can grant: the nodes the roles editor renders.
- * Read from `mapPermissionTree`, the mapping the editor uses — a node without
- * data is only a namespace, a `defaultGranted` node hides what hangs off it
- * but the menu entries filed under it, and a category over nothing is left
- * out — so "21 of 52" reads the same as the editor.
+ * Read from `mapRoleEditorTree` — a node without data is only a namespace, a
+ * `defaultGranted` node hides what hangs off it but the menu entries filed
+ * under it, and a category over nothing is left out — so "21 of 52" reads the
+ * same as the editor.
  */
 export function collectGrantablePermissionIds(
   tree: Record<string, PermissionTree>,
   categoryIds?: ReadonlySet<string>,
   entryIds?: ReadonlySet<string>,
 ): Set<string> {
-  const ids = new Set<string>();
-  const collect = (nodes: GrantableNode[]): void => {
-    for (const node of nodes) {
-      ids.add(node.id);
-      collect(node.children ?? []);
-    }
-  };
-  collect(
-    mapPermissionTree<GrantableNode>(
-      tree,
-      (permission, children) => ({ id: permission.id, children }),
-      categoryIds,
-      entryIds,
-    ),
+  return new Set(
+    collectPermissionIds(mapRoleEditorTree(tree, categoryIds, entryIds)),
   );
-  return ids;
 }
 
 /**

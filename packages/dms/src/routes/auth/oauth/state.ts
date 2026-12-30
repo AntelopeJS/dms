@@ -7,10 +7,8 @@ import { ConsumedNonces } from "./consumed-nonces";
 
 const HTTP_BAD_REQUEST = 400;
 const HTTP_TOO_MANY_REQUESTS = 429;
-const HTTP_INTERNAL_ERROR = 500;
 const TOO_MANY_LOGINS_MESSAGE = "error.rate_limited";
 const INVALID_STATE_MESSAGE = "error.oauth.invalid_state";
-const JWT_SECRET_MISSING_MESSAGE = "error.oauth.jwt_secret_missing";
 
 const STATE_PURPOSE = "oauth-state";
 const STATE_NONCE_BYTES = 16;
@@ -35,9 +33,7 @@ const consumedNonces = new ConsumedNonces(
 );
 
 function getStateSecret(): string {
-  const { jwtSecret } = getAuthConfig();
-  assert(jwtSecret, HTTP_INTERNAL_ERROR, JWT_SECRET_MISSING_MESSAGE);
-  return `${STATE_PURPOSE}:${jwtSecret}`;
+  return `${STATE_PURPOSE}:${getAuthConfig().jwtSecret}`;
 }
 
 /**

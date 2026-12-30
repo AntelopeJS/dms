@@ -21,26 +21,12 @@ export interface FailedSignInDecision {
   alertKey?: string;
 }
 
-function isWithinWindow(record: SignInAttemptRecord, now: Date): boolean {
-  return (
-    now.getTime() - new Date(record.createdAt).getTime() <
-    FAILED_SIGN_IN_WINDOW_MS
-  );
-}
-
 /** One alert per window, not one per attempt past the threshold. */
 export function evaluateFailedSignIns(
   records: readonly SignInAttemptRecord[],
-  now: Date,
 ): FailedSignInDecision {
-  const recent = records.filter((record) => isWithinWindow(record, now));
-  const failures = recent
-    .filter((record) => record.kind === "failed")
-    .sort(
-      (a, b) =>
-        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
-    );
-  const isAlerted = recent.some((record) => record.kind === "alerted");
+  const failures = records.filter((record) => record.kind === "failed");
+  const isAlerted = records.some((record) => record.kind === "alerted");
   if (failures.length < FAILED_SIGN_IN_THRESHOLD || isAlerted) {
     return { failures: failures.length };
   }

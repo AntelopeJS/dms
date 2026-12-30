@@ -23,8 +23,6 @@ const BOOTSTRAP_SECRET = "test-bootstrap-secret";
 
 const UNREACHABLE_SMTP_HOST = "127.0.0.1";
 const CLOSED_SMTP_PORT = 1;
-const LOCAL_API_PATH = process.env.DMS_TEST_API_PATH;
-const LOCAL_MONGODB_PATH = process.env.DMS_TEST_MONGODB_PATH;
 const LOCAL_STORAGE_PATH = process.env.DMS_TEST_STORAGE_PATH;
 
 /**
@@ -156,15 +154,7 @@ export default defineConfig({
         apiBaseUrl: API_LOCAL_BASE_URL,
       },
     },
-    mongodb: {
-      source: LOCAL_MONGODB_PATH
-        ? providerSource(
-            LOCAL_MONGODB_PATH,
-            "@antelopejs/mongodb",
-            HARNESS_MODULES.mongodb,
-          )
-        : INSTALLED_MONGODB,
-    },
+    mongodb: { source: INSTALLED_MONGODB },
     "event-store-database": { source: INSTALLED_EVENT_STORE },
     "auth-jwt": {
       source: {
@@ -177,9 +167,7 @@ export default defineConfig({
       },
     },
     api: {
-      source: LOCAL_API_PATH
-        ? providerSource(LOCAL_API_PATH, "@antelopejs/api", "^1.7.0")
-        : INSTALLED_API,
+      source: INSTALLED_API,
       config: {
         publicBaseUrl: UNUSED_PUBLIC_BASE_URL,
         servers: [{ protocol: "http", host: "127.0.0.1", port: ANY_FREE_PORT }],

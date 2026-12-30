@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { assert } from "@antelopejs/interface-api-util";
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import type { User, UserModel } from "@antelopejs/interface-dms/auth/db";
+import type { User } from "@antelopejs/interface-dms/auth/db";
 import { SignInAttemptsModel } from "../../../db/models";
 import { FAILURES_PER_ACCOUNT, LOGIN_WINDOW_MS } from "../../../utils";
 import { claimAccountTry, type TryBudget } from "../../../hooks";
@@ -69,30 +69,20 @@ export function rememberProvenPassword(user: User): void {
 }
 
 /**
- * Proves the caller knows the account password. The stored row is re-read:
- * the guard's copy may predate a change made by another session. Every check
- * counts against the account: past the sign-in form's number of tries within
- * its window, every check is refused with 429, the right password included,
- * and the right password forgets the count.
+ * Proves the caller knows the account password against the freshly read stored
+ * row. Every check counts against the account: past the sign-in form's number
+ * of tries within its window, every check is refused with 429, the right
+ * password included, and the right password forgets the count.
  *
- * @param userModel Model the account is read from
- * @param user The signed-in user
+ * @param stored Freshly loaded account row known to have a password
  * @param password Password typed by the user
  */
 export async function assertCurrentPassword(
-  userModel: UserModel,
-  user: User,
+  stored: User,
   password: string | undefined,
-  now = new Date(),
 ): Promise<void> {
-  const stored = await userModel.get(user._id);
-  assert(
-    stored && (await hasPassword(stored)),
-    HTTP_BAD_REQUEST,
-    "error.password_not_set",
-  );
   assert(password, HTTP_BAD_REQUEST, INVALID_CURRENT_PASSWORD);
-  await claimAccountTry(stored._id, CURRENT_PASSWORD_TRIES, now);
+  await claimAccountTry(stored._id, CURRENT_PASSWORD_TRIES, new Date());
   assert(
     await stored.testHashAsync("password", password),
     HTTP_BAD_REQUEST,

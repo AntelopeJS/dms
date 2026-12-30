@@ -69,8 +69,10 @@ export class ModuleStoreController extends Controller("/dms/store") {
 
   private async run(
     kind: StoreOperationKind,
-    { id }: StoreOperationBody,
+    parseBody: () => StoreOperationBody,
   ): Promise<StoreListing> {
+    await this.assertOwner();
+    const { id } = parseBody();
     await startStoreOperation(kind, id);
     return buildStoreListing();
   }
@@ -94,32 +96,31 @@ export class ModuleStoreController extends Controller("/dms/store") {
   }
 
   @Post("/update")
-  async update(@JSONBody() body: unknown): Promise<StoreListing> {
-    await this.assertOwner();
-    return this.run("update", validateFields(body, storeOperationSchema));
+  update(@JSONBody() body: unknown): Promise<StoreListing> {
+    return this.run("update", () => validateFields(body, storeOperationSchema));
   }
 
   @Post("/enable")
-  async enable(@JSONBody() body: unknown): Promise<StoreListing> {
-    await this.assertOwner();
-    return this.run("enable", validateFields(body, storeOperationSchema));
+  enable(@JSONBody() body: unknown): Promise<StoreListing> {
+    return this.run("enable", () => validateFields(body, storeOperationSchema));
   }
 
   @Post("/disable")
-  async disable(@JSONBody() body: unknown): Promise<StoreListing> {
-    await this.assertOwner();
-    return this.run("disable", validateFields(body, storeOperationSchema));
+  disable(@JSONBody() body: unknown): Promise<StoreListing> {
+    return this.run("disable", () =>
+      validateFields(body, storeOperationSchema),
+    );
   }
 
   @Post("/uninstall")
-  async uninstall(@JSONBody() body: unknown): Promise<StoreListing> {
-    await this.assertOwner();
-    return this.run("uninstall", validateFields(body, storeOperationSchema));
+  uninstall(@JSONBody() body: unknown): Promise<StoreListing> {
+    return this.run("uninstall", () =>
+      validateFields(body, storeOperationSchema),
+    );
   }
 
   @Post("/apply")
-  async apply(@JSONBody() body: unknown): Promise<StoreListing> {
-    await this.assertOwner();
-    return this.run("apply", validateFields(body, storeOperationSchema));
+  apply(@JSONBody() body: unknown): Promise<StoreListing> {
+    return this.run("apply", () => validateFields(body, storeOperationSchema));
   }
 }

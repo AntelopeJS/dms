@@ -108,8 +108,8 @@ export async function proveIdentity(
 ): Promise<void> {
   const stored = await userModel.get(user._id);
   const givesPassword = !!stored && (await hasPassword(stored));
-  if (givesPassword)
-    await assertCurrentPassword(userModel, user, currentPassword);
+  if (stored && givesPassword)
+    await assertCurrentPassword(stored, currentPassword);
   if (givesPassword && factors.length === 0) return;
   const accepted = factors.length > 0 ? factors : methodsOf(user);
   assert(code, HTTP_BAD_REQUEST, PROOF_CODE_REQUIRED);

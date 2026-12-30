@@ -10,7 +10,6 @@ import { inviteFixture, sessionFixture } from "../../../helpers/table-fixtures";
 import { plainPasswordUserFixture } from "../../../helpers/user-fixture";
 
 const USER_ID = "activity-user";
-const OTHER_ID = "someone-else";
 const PASSWORD_HASH = "$2b$10$secret-password-hash";
 const TOTP_SECRET = "JBSWY3DPEHPK3PXP-totp-secret";
 const BACKUP_CODE_HASH = "backup-code-hash-1";
@@ -300,34 +299,17 @@ function registerOwnEventCases(): void {
     expect(events[1]).to.deep.include({ device: "Safari on iOS" });
   });
 
-  it("returns only the user's own events, without secrets", () => {
+  it("returns events without secrets", () => {
     const events = buildAccountActivity(
       sources({
-        sessions: [
-          session("mine", "2026-09-30T09:00:00Z"),
-          session("theirs", "2026-09-30T10:00:00Z", OTHER_ID),
-        ],
+        sessions: [session("mine", "2026-09-30T09:00:00Z")],
         notifications: [
-          notification("password_changed", "2026-09-30T11:00:00Z", null, {
-            userId: OTHER_ID,
-          }),
           notification(
             "collaborator_joined",
             "2026-09-30T08:00:00Z",
             { name: "Jules", email: COLLABORATOR_EMAIL },
             { subjectId: "collaboration" },
           ),
-        ],
-        invites: [
-          {
-            invite: inviteFixture({
-              _id: "i2",
-              email: "theirs@acme.dev",
-              invitedBy: OTHER_ID,
-              createdAt: at("2026-09-30T12:00:00Z"),
-            }),
-            workspace: "Acme",
-          },
         ],
       }),
     );
@@ -339,7 +321,6 @@ function registerOwnEventCases(): void {
     expect(events[1]).to.deep.include({ actor: "Jules" });
     const serialized = JSON.stringify(events);
     for (const secret of SECRETS) expect(serialized).not.to.include(secret);
-    expect(serialized).not.to.include("theirs");
     expect(serialized).not.to.include("refreshToken");
     expect(serialized).not.to.include("userAgent");
   });

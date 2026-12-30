@@ -100,7 +100,7 @@ async function alertOnBurst(user: User, now: Date): Promise<void> {
     new Date(now.getTime() - FAILED_SIGN_IN_WINDOW_MS),
     FAILED_SIGN_IN_THRESHOLD,
   );
-  const { failures, alertKey } = evaluateFailedSignIns(records, now);
+  const { failures, alertKey } = evaluateFailedSignIns(records);
   if (alertKey === undefined) return;
   if (!(await attempts.claimAlert(user._id, alertKey, now))) return;
   await notifyFailedSignIns(user._id, {
