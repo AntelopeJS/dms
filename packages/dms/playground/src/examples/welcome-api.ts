@@ -2,6 +2,7 @@ import { readdir } from "node:fs/promises";
 import path from "node:path";
 import { Controller, Get } from "@antelopejs/interface-api";
 import { ListBlockTypes } from "@antelopejs/interface-dms/base/block-registry";
+import type { StatGroupItem } from "@antelopejs/interface-dms/base/stat-group";
 import { GetRegisteredPageIds } from "@antelopejs/interface-dms/page";
 
 /** The ids of the pages the DMS registers; the playground adds one among the workspace settings. */
@@ -13,13 +14,6 @@ const PLAYGROUND_COMPONENTS_DIR = path.join(
   "../../frontend-vue/app/components",
 );
 const VUE_EXTENSION = ".vue";
-
-interface WelcomeStat {
-  icon: string;
-  eyebrow: string;
-  value: number;
-  detail: string;
-}
 
 interface PageCounts {
   declared: number;
@@ -47,7 +41,7 @@ async function countVueFiles(directory: string): Promise<number> {
   ).length;
 }
 
-async function welcomeStats(): Promise<WelcomeStat[]> {
+async function welcomeStats(): Promise<StatGroupItem[]> {
   const pages = countPages(GetRegisteredPageIds());
   return [
     {

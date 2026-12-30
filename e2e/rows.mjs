@@ -262,10 +262,7 @@ export function numberIn(body, key) {
  * @returns {string[]} The list of strings under `key`; an answer without one is refused
  */
 export function stringsIn(body, key) {
-  return itemsIn(body, key).map((item, index) => {
-    if (!isString(item)) throw new Error(`${key}[${index}] is not a string`);
-    return item;
-  });
+  return listIn(body, key, isString);
 }
 
 /**
@@ -275,13 +272,7 @@ export function stringsIn(body, key) {
  * @returns {T[]} The rows of an answer that is itself a list; any other answer holds none
  */
 export function rowsOf(body, isRow) {
-  if (!Array.isArray(body)) return [];
-  /** @type {unknown[]} */
-  const items = body;
-  return items.map((item, index) => {
-    if (!isRow(item)) throw new Error(`[${index}] is not the row the journey reads`);
-    return item;
-  });
+  return Array.isArray(body) ? listIn({ "": body }, "", isRow) : [];
 }
 
 /**

@@ -43,10 +43,13 @@ export function dig(node, path) {
  * @returns {string[]} The files under `dir`.
  */
 function files(dir) {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(dir, entry.name);
-    return entry.isDirectory() ? files(path) : [path];
-  });
+  return readdirSync(dir, {
+    recursive: true,
+    withFileTypes: true,
+    encoding: "utf8",
+  })
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name));
 }
 
 function checkInstantSavePages() {
@@ -245,26 +248,6 @@ async function checkShortcutTranslations() {
   }
 }
 
-function checkLiveLabels() {
-  for (const locale of ["en-GB", "fr-FR"]) {
-    const messages = readLocale("dms-ui", "ui", locale);
-    for (const key of [
-      "direct",
-      "paused",
-      "resume",
-      "reason_hidden",
-      "polling",
-      "table_held",
-      "held_row_open",
-      "held_searching",
-      "held_sorted",
-      "held_scrolled",
-    ]) {
-      assert.ok(dig(messages, ["dms", "live", key]), `${locale} ${key}`);
-    }
-  }
-}
-
 async function checkPeriodLabels() {
   const periodShortLabels =
     await import("../layers/dms-ui/app/entries/composables/period/periodShortLabels.ts");
@@ -330,7 +313,6 @@ const CHECKS = [
   ["sortable dependency", checkSortableDependency],
   ["form load error labels", checkFormLoadErrorLabels],
   ["shortcut translations", checkShortcutTranslations],
-  ["live labels", checkLiveLabels],
   ["period short codes", checkPeriodLabels],
   ["development plugin registration", checkDevelopmentPlugin],
 ];

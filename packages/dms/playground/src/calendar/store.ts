@@ -1,6 +1,7 @@
 import type {
   CalendarChange,
   CalendarChangeKind,
+  CalendarData,
   CalendarEvent,
   CalendarSaveRequest,
   CalendarSaveResponse,
@@ -10,12 +11,14 @@ import {
   applyCalendarPatch,
   applyCalendarRecurringChange,
   isCalendarConflict,
+  readCalendarQuery,
 } from "@antelopejs/interface-dms/base/calendar-route";
 import type {
   BlockSaveConflict,
   BlockSaveRefusal,
 } from "@antelopejs/interface-dms/base/block-save";
 import { z } from "zod";
+import { eventsFor } from "./query";
 import { type CalendarRefusal, conflict, notFound, refused } from "./save";
 import { currentWeek, currentYear, DEMO_TIME_ZONE } from "./time";
 
@@ -156,6 +159,13 @@ export class CalendarStore {
   /** Events as the route answers them, each with its revision. */
   answer<Event extends CalendarEvent>(events: Event[]): Event[] {
     return events.map((event) => ({ ...event, revision: revisionOf(event) }));
+  }
+
+  /** Events matching the query parameters of a list route, each with its revision. */
+  list(params: URLSearchParams): CalendarData {
+    return {
+      events: this.answer(eventsFor(this.events, readCalendarQuery(params))),
+    };
   }
 
   /** Applies a save request: each change is written, refused or answered as a conflict. */

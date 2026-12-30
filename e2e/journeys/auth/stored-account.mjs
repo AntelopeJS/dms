@@ -1,11 +1,11 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { isRecord } from "../../rows.mjs";
+import { dashed, parseBody } from "./session-lifecycle.mjs";
 
 /**
  * @typedef {import("@antelopejs/dms/e2e").Ctx} Ctx
  * @typedef {import("playwright-core").BrowserContext} BrowserContext
- * @typedef {import("playwright-core").Cookie} BrowserCookie
  * @typedef {{ name: string, value: string, path: string, httpOnly: boolean, secure: boolean, maxAge?: number, expires?: number, sameSite?: "Strict" | "Lax" | "None" }} SetCookie
  * @typedef {{ status: number, body: unknown, setCookies: SetCookie[] }} Answer
  */
@@ -110,32 +110,12 @@ async function callFrontend(ctx, context, label, request) {
 }
 
 /**
- * @param {string} text A response body
- * @returns {unknown} Its JSON, or the text when it is not JSON
- */
-function parseBody(text) {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return text;
-  }
-}
-
-/**
  * @param {BrowserContext} context The browser context
  * @param {string} origin The frontend's origin
  * @returns {Promise<string[]>} The names of the cookies it holds for the frontend
  */
 async function cookieNames(context, origin) {
   return (await context.cookies(origin)).map((cookie) => cookie.name);
-}
-
-/**
- * @param {string} hex An account id without dashes
- * @returns {string} The account id as the stored account names it
- */
-function dashed(hex) {
-  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
 }
 
 /** An account the logout ended, whose renewal answers last. */

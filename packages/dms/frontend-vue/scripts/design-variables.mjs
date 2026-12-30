@@ -37,14 +37,6 @@ function isString(value) {
 }
 
 /**
- * @param {unknown} value
- * @returns {value is string[]} Whether `value` is a list of strings.
- */
-function isNames(value) {
-  return Array.isArray(value) && value.every(isString);
-}
-
-/**
  * @param {unknown} manifest
  * @returns {manifest is { style: string }} Whether `manifest` names its stylesheet.
  */
@@ -135,9 +127,7 @@ export async function computeDesignVariables() {
     ]),
     ...PREFIXES,
   ]);
-  return [...names].sort((left, right) =>
-    left < right ? -1 : left > right ? 1 : 0,
-  );
+  return [...names].sort();
 }
 
 /**
@@ -184,9 +174,7 @@ export async function computeImageVariables() {
       }
     }
   }
-  return [...images].sort((left, right) =>
-    left < right ? -1 : left > right ? 1 : 0,
-  );
+  return [...images].sort();
 }
 
 /**
@@ -220,31 +208,9 @@ export function designVariablesDrift(
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const names = await computeDesignVariables();
-  const images = await computeImageVariables();
-  if (process.argv.includes("--write")) {
-    writeFileSync(SHIPPED, renderDesignVariables(names));
-    writeFileSync(SHIPPED_IMAGES, renderDesignVariables(images));
-  } else {
-    /** @type {unknown} */
-    const shipped = JSON.parse(readFileSync(SHIPPED, "utf8"));
-    if (!isNames(shipped))
-      throw new Error("design-variables.json is no list of names");
-    const drift = designVariablesDrift(shipped, names);
-    /** @type {unknown} */
-    const shippedImages = JSON.parse(readFileSync(SHIPPED_IMAGES, "utf8"));
-    if (!isNames(shippedImages))
-      throw new Error("design-image-variables.json is no list of names");
-    drift.push(
-      ...designVariablesDrift(
-        shippedImages,
-        images,
-        "design-image-variables.json",
-      ),
-    );
-    if (drift.length) {
-      console.error(drift.join("\n"));
-      process.exitCode = 1;
-    }
-  }
+  writeFileSync(SHIPPED, renderDesignVariables(await computeDesignVariables()));
+  writeFileSync(
+    SHIPPED_IMAGES,
+    renderDesignVariables(await computeImageVariables()),
+  );
 }

@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { MODE_TIMEOUT_MS, openDesignMode } from "./design-system/mode.mjs";
-import { compiledPages, writeSpec } from "./mockups/spec.mjs";
+import { compiledPages, until, writeSpec } from "./mockups/spec.mjs";
 import { PREVIEW_PATH } from "./mockups/preview.mjs";
 
 /**
@@ -22,22 +22,6 @@ const STORED_LOGO = /^default-light-[\w-]+\.svg$/;
  * @param {string} folder
  */
 const brandFiles = (folder) => (existsSync(join(folder, "brand")) ? readdirSync(join(folder, "brand")) : []);
-
-/**
- * Waits until `read` answers `want`, or the mode timeout passes; what it last answered.
- *
- * @param {() => unknown} read
- * @param {unknown} want
- */
-async function settles(read, want) {
-  const deadline = Date.now() + MODE_TIMEOUT_MS;
-  let seen = read();
-  while (seen !== want && Date.now() < deadline) {
-    await new Promise((resolve) => setTimeout(resolve, 250));
-    seen = read();
-  }
-  return seen;
-}
 
 /**
  * What the preview frame of the page draws as its sidebar's logo: each image's served path and whether it loaded.
@@ -72,7 +56,6 @@ async function drawsLogo(page, logo) {
   return { drawn: seen.some((image) => logo.test(image.src) && image.loaded), seen };
 }
 
-/** The logos of a design system the mockup uses without it being the platform one, in the sidebar of the page the editor previews. */
 export const journeys = [
   {
     id: "an-uploaded-logo-shows-in-the-previewed-pages-sidebar",
@@ -95,7 +78,7 @@ export const journeys = [
         await tab.page.locator('[data-dms-design-logo] [data-dms-design-logo-drop="default.light"] input[type="file"]').setInputFiles({ name: "helio.svg", mimeType: "image/svg+xml", buffer: LOGO });
         const tiles = ['[data-dms-design-logo] [data-dms-design-logo-tile="default.light"] img', '[data-dms-design-group="logos"] [data-dms-design-logo-tile="default.light"] img'];
         for (const tile of tiles) await tab.page.locator(tile).waitFor({ timeout: MODE_TIMEOUT_MS }).catch(() => undefined);
-        const stored = await settles(() => brandFiles(system).some((file) => STORED_LOGO.test(file)), true);
+        const stored = await until(() => brandFiles(system).some((file) => STORED_LOGO.test(file)), Boolean, MODE_TIMEOUT_MS);
         await ctx.verify("the upload is written to the mockup's system, not to design/, and the full logo's tile and the board show it", [
           ctx.holds("a light logo file in design-systems/<name>/brand/", stored, JSON.stringify(brandFiles(system))),
           ctx.equal("design/brand files", brandFiles(join(root, "design")).length, 0),

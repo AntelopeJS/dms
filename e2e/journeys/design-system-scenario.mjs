@@ -2,7 +2,7 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fieldOf, isRecord, itemsOf, parseJson, textOf, toolText, withBridge } from "../mcp-bridge.mjs";
 import { operation, rebuild } from "./builder.mjs";
-import { compiledPages } from "./mockups/spec.mjs";
+import { compiledPages, until } from "./mockups/spec.mjs";
 
 /**
  * @typedef {import("@antelopejs/dms/e2e").Ctx} Ctx
@@ -11,8 +11,6 @@ import { compiledPages } from "./mockups/spec.mjs";
 const MOCKUP = "loyalty-scenario";
 const COMPONENT = "loyalty-banner";
 const PREVIEW_PATH = "/dms-preview";
-const WAIT_MS = 60_000;
-const POLL_MS = 250;
 const HEX = /#[0-9a-f]{3,8}\b/i;
 
 /** The custom section of the scenario, composed from registry atoms as an agent with the design context writes it. */
@@ -47,21 +45,6 @@ const LOYALTY_TREE = {
 const page = (id, title, tree) => ({ id, title, description: `The shop's ${title.toLowerCase()}.`, tree });
 
 const KPI = (/** @type {string} */ title) => ({ type: "KpiCard", options: { title } });
-
-/**
- * @template T
- * @param {() => Promise<T>} read
- * @param {(value: T) => boolean} accept
- */
-async function until(read, accept) {
-  const deadline = Date.now() + WAIT_MS;
-  let value = await read();
-  while (!accept(value) && Date.now() < deadline) {
-    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
-    value = await read();
-  }
-  return value;
-}
 
 /** The text a document shows and the colour its `--ui-primary` paints, as `r,g,b`, whatever colour space declares it. */
 const PAINTED = () => {
@@ -327,7 +310,6 @@ async function followEdits(ctx, { editor, live }, { file, definition, primary })
   ]);
 }
 
-/** The 20/11 scenario replayed on the design system: brand, mockup, custom section, reusable component, build, and the component reused. */
 export const journeys = [
   {
     id: "design-system-brand-mockup-to-reused-component",

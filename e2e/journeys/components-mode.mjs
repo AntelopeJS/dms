@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { fieldOf } from "../mcp-bridge.mjs";
 import { selectOnCanvas } from "./design-system/canvas.mjs";
 import { fieldOnDisk, writeRadius } from "./design-system/disk.mjs";
-import { compiledPages, writeSpec } from "./mockups/spec.mjs";
+import { openAdminForMockup, writeSpec } from "./mockups/spec.mjs";
 
 /**
  * @typedef {import("@antelopejs/dms/e2e").Ctx} Ctx
@@ -190,7 +190,6 @@ async function zoomRestyles(page) {
   return { labels: labels.filter((id) => ids.has(id)).length, surfaces: surfaces.length, restyledSurfaces: surfaces.filter((id) => ids.has(id)).length };
 }
 
-/** The mockup editor's Design system tab, on its components: tuning an atom, the reach of "Apply to", a drag's writes, and the selection on the canvas. */
 export const journeys = [
   {
     id: "components-mode-zoom-restyles-no-surface",
@@ -203,9 +202,7 @@ export const journeys = [
       const name = "components-zoom";
       writeSpec(ctx, name, { title: "Components zoom", pages: [{ id: "home", title: "Home", tree: [{ type: "KpiCard", options: { title: "Revenue" } }] }] });
       try {
-        await ctx.verify("the mockup compiles", [ctx.equal("pages", await compiledPages(ctx, name, 1), 1)], { critical: true });
-        const tab = await ctx.tab("admin");
-        await tab.signIn("admin");
+        const tab = await openAdminForMockup(ctx, name, 1);
         await tab.goto(`/studio/${name}?page=home`);
         await openDesignSystem(tab.page);
         await tab.page.waitForTimeout(1500);
@@ -231,9 +228,7 @@ export const journeys = [
       const name = "components-mode";
       writeSpec(ctx, name, { title: "Design system tab", pages: [{ id: "home", title: "Home", tree: [{ type: "KpiCard", options: { title: "Revenue" } }] }] });
       try {
-        await ctx.verify("the mockup compiles", [ctx.equal("pages", await compiledPages(ctx, name, 1), 1)], { critical: true });
-        const tab = await ctx.tab("admin");
-        await tab.signIn("admin");
+        const tab = await openAdminForMockup(ctx, name, 1);
         await tab.goto(`/studio/${name}?page=home`);
         await openDesignSystem(tab.page);
         const lanes = await tab.page.evaluate(() => [...document.querySelectorAll("[data-dms-components-lane]")].map((lane) => lane.getAttribute("data-dms-components-lane")));
@@ -287,9 +282,7 @@ export const journeys = [
       const name = "components-drag";
       writeSpec(ctx, name, { title: "Components drag", pages: [{ id: "home", title: "Home", tree: [{ type: "KpiCard", options: { title: "Revenue" } }] }] });
       try {
-        await ctx.verify("the mockup compiles", [ctx.equal("pages", await compiledPages(ctx, name, 1), 1)], { critical: true });
-        const tab = await ctx.tab("admin");
-        await tab.signIn("admin");
+        const tab = await openAdminForMockup(ctx, name, 1);
         await tab.goto(`/studio/${name}?page=home`);
         await openDesignSystem(tab.page);
         await selectOnCanvas(tab.page, "[data-dms-design-variant='card:default']");
@@ -353,9 +346,7 @@ export const journeys = [
       const name = "components-selection";
       writeSpec(ctx, name, { title: "Components selection", pages: [{ id: "home", title: "Home", tree: [{ type: "KpiCard", options: { title: "Revenue" } }] }] });
       try {
-        await ctx.verify("the mockup compiles", [ctx.equal("pages", await compiledPages(ctx, name, 1), 1)], { critical: true });
-        const tab = await ctx.tab("admin");
-        await tab.signIn("admin");
+        const tab = await openAdminForMockup(ctx, name, 1);
         for (const [rem, cardRadius] of /** @type {const} */ ([
           [0, "none"],
           [1.5, "full"],

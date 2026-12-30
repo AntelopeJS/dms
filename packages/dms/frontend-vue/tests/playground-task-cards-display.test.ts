@@ -10,6 +10,8 @@ import { computed, createApp, h, ref } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { UButton } from "./helpers/mockup-ui-stubs";
 import { defined } from "./helpers/defined";
+import { displayContext } from "./fixtures/displayContext";
+import type { TableViewDisplayContext } from "../layers/dms-ui/app/composables/table-view/types/display";
 
 const ROW = { _id: "task-1", name: "Site survey" };
 const EMPTY_STATE = "output";
@@ -32,7 +34,7 @@ afterEach(() => {
 });
 
 interface DisplayState {
-  items?: (typeof ROW)[];
+  items?: TableViewDisplayContext["items"];
   loading?: boolean;
   firstPageLoading?: boolean;
   canEdit?: boolean;
@@ -46,26 +48,18 @@ async function mountCards({
 }: DisplayState): Promise<HTMLElement> {
   const { default: TaskCardsDisplay } =
     await import("../../playground/frontend-vue/app/components/TaskCardsDisplay.vue");
-  const context = {
+  const context = displayContext({
     items,
-    columns: [],
     loading,
     firstPageLoading,
-    pagination: { pageSize: 10 },
     labelKey: "name",
-    rowIdKey: "_id",
-    selection: { isSelected: () => false, toggle: () => {} },
     actions: {
       canAdd: true,
       canEdit,
       canDelete: true,
-      add: () => {},
       edit,
-      delete: () => {},
-      customFor: () => [],
-      custom: () => {},
     },
-  };
+  });
   const host = document.createElement("div");
   const app = createApp({
     render: () => h(TaskCardsDisplay, { context }),

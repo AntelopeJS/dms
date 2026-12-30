@@ -11,13 +11,10 @@
 defineProps<{
   collapsed?: boolean;
 }>();
-
-const HMR_PROBE_VALUE = "baseline";
 </script>
 
 <template>
   <div
-    :data-dms-hmr-probe="HMR_PROBE_VALUE"
     class="border-default bg-elevated flex items-center gap-2.5 rounded-md border-thin px-3 py-2"
     :class="{ 'justify-center px-0': collapsed }"
   >

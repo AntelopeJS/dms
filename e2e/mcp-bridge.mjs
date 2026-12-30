@@ -2,6 +2,9 @@ import { spawn } from "node:child_process";
 import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, posix } from "node:path";
+import { isNumber, isRecord, isString } from "../packages/dms/e2e/json.mjs";
+
+export { isRecord };
 
 /**
  * @typedef {{ id: number, result?: unknown, error?: unknown }} Answer
@@ -18,30 +21,6 @@ export const BRIDGE_CREDENTIAL = posix.join("node_modules", ".cache", "dms", "mc
 const ANSWER_TIMEOUT_MS = 180_000;
 const OWNER_ONLY_MODE = 0o600;
 const CREDENTIAL_RESTARTS = 3;
-
-/**
- * @param {unknown} value
- * @returns {value is Record<string, unknown>} Whether it is a JSON object, not an array, a primitive or `null`
- */
-export function isRecord(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-/**
- * @param {unknown} value
- * @returns {value is string}
- */
-function isString(value) {
-  return typeof value === "string";
-}
-
-/**
- * @param {unknown} value
- * @returns {value is number}
- */
-function isNumber(value) {
-  return typeof value === "number";
-}
 
 /**
  * @param {unknown} value

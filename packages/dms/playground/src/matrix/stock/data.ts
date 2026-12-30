@@ -106,7 +106,6 @@ const sizeColumns = SIZES.map((size, index): [string, CellColumn<StockRow>] => [
   }),
 ]);
 
-/** The cells of the stock, as the save route reads, checks and writes them. */
 export const stockStore = rowsStore(
   stock,
   {

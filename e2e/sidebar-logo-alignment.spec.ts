@@ -1,7 +1,6 @@
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import type { Frame, Page } from "@playwright/test";
 import { expect, test } from "@antelopejs/dms/e2e";
+import { writeSpec } from "./journeys/mockups/spec.mjs";
 
 const MOCKUP = "sidebar-logo-alignment";
 const VIEWPORT = { width: 1280, height: 900 };
@@ -120,29 +119,19 @@ test("in the expanded sidebar every logo starts on the left edge of the card pos
   dms,
 }) => {
   await adminPage.setViewportSize(VIEWPORT);
-  const folder = join(
-    dms.state.runPlayground ?? dms.state.playground,
-    "mockups",
-    MOCKUP,
-  );
-  mkdirSync(folder, { recursive: true });
-  writeFileSync(
-    join(folder, "spec.json"),
-    JSON.stringify({
-      version: 1,
-      title: "Sidebar logo alignment",
-      pages: [
-        {
-          id: "home",
-          title: "Home",
-          description: "Home",
-          tree: [
-            { type: "KpiCard", options: { title: "Revenue", staticValue: 9 } },
-          ],
-        },
-      ],
-    }),
-  );
+  writeSpec(dms, MOCKUP, {
+    title: "Sidebar logo alignment",
+    pages: [
+      {
+        id: "home",
+        title: "Home",
+        description: "Home",
+        tree: [
+          { type: "KpiCard", options: { title: "Revenue", staticValue: 9 } },
+        ],
+      },
+    ],
+  });
   await adminPage.goto(`/studio/${MOCKUP}?page=home`);
   const frame = await drawnPreview(adminPage);
 

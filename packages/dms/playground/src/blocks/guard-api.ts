@@ -9,6 +9,7 @@ import { AuthUser } from "@antelopejs/interface-dms/auth";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import { PublishMessage } from "@antelopejs/interface-dms/realtime";
 import { notFound } from "./demo-errors";
+import { later } from "./later";
 import { ownEntry } from "../own-entry";
 import { queryText } from "../query-text";
 
@@ -30,12 +31,6 @@ const CALLS_BY_PRESET = {
 const EXISTING_RECORD = "r1";
 
 let callsThisHour = 0;
-
-function later<T>(value: T): Promise<T> {
-  return new Promise((resolve) =>
-    setTimeout(() => resolve(value), DEMO_LATENCY_MS),
-  );
-}
 
 function callsIn(preset: string | undefined): number {
   if (!preset || preset === QUIET_PRESET) return callsThisHour;
@@ -69,13 +64,16 @@ export class BlocksGuardApiController extends Controller("/api/blocks/guard") {
     const emptyState = calls
       ? undefined
       : { description: "No call reached this route in the selected period." };
-    return later({ summary: { calls }, emptyState });
+    return later({ summary: { calls }, emptyState }, DEMO_LATENCY_MS);
   }
 
   @Get("calls/kpi")
   getCallsKpi(@Parameter("preset", "query") preset: QueryValue) {
     const calls = callsIn(queryText(preset));
-    return later({ value: calls, sparkline: callSeries(calls) });
+    return later(
+      { value: calls, sparkline: callSeries(calls) },
+      DEMO_LATENCY_MS,
+    );
   }
 
   @Get("calls/series")
@@ -84,7 +82,7 @@ export class BlocksGuardApiController extends Controller("/api/blocks/guard") {
       x: `t${index + 1}`,
       y,
     }));
-    return later({ series: [{ name: "Calls", data }] });
+    return later({ series: [{ name: "Calls", data }] }, DEMO_LATENCY_MS);
   }
 
   @Post("calls/send")
@@ -103,13 +101,13 @@ export class BlocksGuardApiController extends Controller("/api/blocks/guard") {
 
   @Get("alerts")
   getAlerts() {
-    return later([]);
+    return later([], DEMO_LATENCY_MS);
   }
 
   @Get("records/:id")
   async getRecord(@Parameter("id", "param") id: string) {
     if (id !== EXISTING_RECORD) {
-      await later(null);
+      await later(null, DEMO_LATENCY_MS);
       throw notFound("This record was deleted on Oct 2.", {
         title: "Record deleted",
         icon: "i-ph-trash",
@@ -118,17 +116,25 @@ export class BlocksGuardApiController extends Controller("/api/blocks/guard") {
         ],
       });
     }
-    return later({ id, name: "Acme Logistics SA" });
+    return later({ id, name: "Acme Logistics SA" }, DEMO_LATENCY_MS);
   }
 
   @Get("records/:id/facts")
   getRecordFacts(@Parameter("id", "param") id: string) {
-    return later({
-      items: [
-        { label: "Record", value: id, type: "mono" },
-        { label: "Name", value: "Acme Logistics SA" },
-        { label: "Status", value: "Active", type: "status", tone: "success" },
-      ],
-    });
+    return later(
+      {
+        items: [
+          { label: "Record", value: id, type: "mono" },
+          { label: "Name", value: "Acme Logistics SA" },
+          {
+            label: "Status",
+            value: "Active",
+            type: "status",
+            tone: "success",
+          },
+        ],
+      },
+      DEMO_LATENCY_MS,
+    );
   }
 }

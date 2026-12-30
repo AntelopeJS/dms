@@ -12,19 +12,16 @@ import type {
   CalendarEvent,
   CalendarSaveResponse,
 } from "@antelopejs/interface-dms/base/calendar";
-import {
-  readCalendarQuery,
-  readCalendarSaveRequest,
-} from "@antelopejs/interface-dms/base/calendar-route";
+import { readCalendarSaveRequest } from "@antelopejs/interface-dms/base/calendar-route";
 import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
 import { PublishMessage } from "@antelopejs/interface-dms/realtime";
-import { eventsFor } from "../query";
-import { type CalendarRefusal } from "../save";
+import { type CalendarRefusal, final } from "../save";
 import { CalendarStore } from "../store";
 import {
   dayOf,
   endsBeforeStart,
   isDayKey,
+  minutesOf,
   minutesOfDay,
   todayKey,
 } from "../time";
@@ -37,13 +34,7 @@ import {
   TEAM_DAY_START,
 } from "./page";
 
-const MINUTES_PER_HOUR = 60;
 const CHANGED = "changed";
-
-function minutesOf(time: string): number {
-  const [hours = 0, minutes = 0] = time.split(":").map(Number);
-  return hours * MINUTES_PER_HOUR + minutes;
-}
 
 const OPENS = minutesOf(TEAM_DAY_START);
 const CLOSES = minutesOf(TEAM_DAY_END);
@@ -52,10 +43,6 @@ function endsAfterClosing(event: CalendarEvent): boolean {
   if (!event.end) return false;
   const nextDay = dayOf(event.end) !== dayOf(event.start);
   return nextDay || minutesOfDay(event.end) > CLOSES;
-}
-
-function final(message: string, field: string): CalendarRefusal {
-  return { message, field, retryable: false };
 }
 
 /** Why a meeting may not be written: it has a title, and it takes place in office hours. */
@@ -97,8 +84,7 @@ export class CalendarTeamController extends Controller(CALENDAR_TEAM_API) {
 
   @Get("events")
   list(@Context() ctx: RequestContext): CalendarData {
-    const query = readCalendarQuery(ctx.url.searchParams);
-    return { events: store.answer(eventsFor(store.events, query)) };
+    return store.list(ctx.url.searchParams);
   }
 
   @Post("save")

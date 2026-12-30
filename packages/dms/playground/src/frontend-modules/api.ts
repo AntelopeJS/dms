@@ -1,6 +1,7 @@
 import { Controller, Get, HTTPResult } from "@antelopejs/interface-api";
 import { AuthUser } from "@antelopejs/interface-dms/auth";
 import type { User } from "@antelopejs/interface-dms/auth/db";
+import type { StatGroupItem } from "@antelopejs/interface-dms/base/stat-group";
 
 const API_ROOT = "/api/playground/frontend-modules";
 
@@ -16,14 +17,7 @@ const RANDOM_MAX = 100;
 
 let readCount = 0;
 
-interface ReadStat {
-  icon: string;
-  eyebrow: string;
-  value: number | string;
-  detail: string;
-}
-
-function readStats(): ReadStat[] {
+function readStats(): StatGroupItem[] {
   return [
     {
       icon: "i-ph-arrows-clockwise",

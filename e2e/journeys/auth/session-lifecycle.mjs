@@ -67,7 +67,7 @@ function codec(ctx) {
  * @param {string} hex An account id without dashes
  * @returns {string} The account id as the stored account names it
  */
-function dashed(hex) {
+export function dashed(hex) {
   return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
 }
 
@@ -97,7 +97,7 @@ async function readJar(ctx, tab) {
  * @param {string} text A response body
  * @returns {unknown} Its JSON, or the text when it is not JSON
  */
-function parseBody(text) {
+export function parseBody(text) {
   try {
     return JSON.parse(text);
   } catch {

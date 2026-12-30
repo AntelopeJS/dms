@@ -6,7 +6,6 @@ import { EXPORT_PERMISSION, PAGES_API, createRole, storedRoles, openRoles, selec
 
 const ROLES_EDIT = "settings.workspace.roles.table.edit";
 
-/** What a role editor who is not the platform owner may grant. */
 export const roleGrantJourneys = [
   {
     id: "role-editor-grants-only-held",

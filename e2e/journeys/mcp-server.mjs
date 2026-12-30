@@ -1,6 +1,7 @@
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { BRIDGE_LAUNCHER, fieldOf, itemsOf, parseJson, textOf, toolText, withBridge } from "../mcp-bridge.mjs";
+import { writeSpec } from "./mockups/spec.mjs";
 import { createRole, joinedMember } from "./settings-members/steps.mjs";
 
 /**
@@ -13,7 +14,6 @@ const MOCKUP = "page-verify-member";
 /** A live route of the playground: a mockup block reading it draws a value of the backend, not a fixture. */
 const LIVE_KPI_ROUTE = "/api/dashboard/kpi/revenue";
 const MOCKUP_SPEC = {
-  version: 1,
   title: "Users desk",
   pages: [
     {
@@ -35,18 +35,6 @@ const MOCKUP_SPEC = {
     },
   ],
 };
-
-/**
- * Writes the journey's mockup under the project's `mockups/`, which the
- * development backend reads from its working directory.
- *
- * @param {string} root
- */
-function writeMockup(root) {
-  const folder = join(root, "mockups", MOCKUP);
-  mkdirSync(folder, { recursive: true });
-  writeFileSync(join(folder, "spec.json"), JSON.stringify(MOCKUP_SPEC));
-}
 
 /**
  * Every entry under the project's `.antelope/page-verify/`, of any kind, by path from that folder.
@@ -115,7 +103,7 @@ export const journeys = [
     backend: "dev",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
-      writeMockup(root);
+      writeSpec(ctx, MOCKUP, MOCKUP_SPEC);
       const roleName = ctx.unique("Reviewer");
       await createRole(ctx, roleName, [USERS_PERMISSION, `${USERS_PERMISSION}.table`]);
       const admin = await ctx.tab("admin");

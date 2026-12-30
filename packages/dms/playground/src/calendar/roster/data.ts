@@ -5,7 +5,7 @@ import type {
   CalendarResource,
   CalendarResourceGroup,
 } from "@antelopejs/interface-dms/base/calendar";
-import { own } from "../own";
+import { ownEntry } from "../../own-entry";
 import {
   addDays,
   currentWeek,
@@ -47,16 +47,12 @@ interface StoreHours {
 
 const WEEK_DAYS = [1, 2, 3, 4, 5, 6];
 
-interface StoreTable {
-  [id: string]: StoreHours;
-}
-
-const STORES: StoreTable = {
+const STORES = {
   NEU: { label: "Neupré", start: "09:30", end: "18:30", open: WEEK_DAYS },
   LIE: { label: "Liège", start: "09:30", end: "18:30", open: WEEK_DAYS },
   SPA: { label: "Spa", start: "10:00", end: "18:00", open: WEEK_DAYS },
   LUX: { label: "Luxembourg", start: "09:00", end: "18:00", open: WEEK_DAYS },
-};
+} satisfies Record<string, StoreHours>;
 
 /** The stores as groups: Spa starts folded. */
 export const ROSTER_GROUPS: CalendarResourceGroup[] = Object.entries(
@@ -201,7 +197,7 @@ function absence(monday: string, seed: AbsenceSeed): CalendarEvent {
 export function seedRoster(): CalendarEvent[] {
   const monday = currentWeek();
   const shifts = STAFF.flatMap(([id, , , store, hours], index) => {
-    const hoursOf = own(STORES, store);
+    const hoursOf = ownEntry(STORES, store);
     if (!hoursOf) return [];
     return Array.from({ length: WEEKS }, (_, week) =>
       workDays(index, addDays(monday, week * DAYS_PER_WEEK), hoursOf, hours),

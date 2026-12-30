@@ -224,7 +224,6 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
 
 <template>
   <div class="grid grid-cols-1 gap-10 pb-10">
-    <!-- Stepper -->
     <section class="grid grid-cols-1 gap-4">
       <h2 class="text-highlighted text-sm font-semibold">Stepper</h2>
       <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
@@ -296,7 +295,6 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
       </div>
     </section>
 
-    <!-- Pagination -->
     <section class="grid grid-cols-1 gap-4">
       <h2 class="text-highlighted text-sm font-semibold">Pagination</h2>
       <div
@@ -344,7 +342,6 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
       </div>
     </section>
 
-    <!-- Input variants -->
     <section class="grid grid-cols-1 gap-4">
       <h2 class="text-highlighted text-sm font-semibold">
         Field variants · outline · soft · ghost
@@ -455,7 +452,6 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
       </div>
     </section>
 
-    <!-- Choice cards and switch -->
     <section class="grid grid-cols-1 gap-4">
       <h2 class="text-highlighted text-sm font-semibold">
         Checkbox &amp; radio cards · switch states
@@ -545,7 +541,6 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
       </div>
     </section>
 
-    <!-- Horizontal navigation -->
     <section class="grid grid-cols-1 gap-4">
       <h2 class="text-highlighted text-sm font-semibold">
         Horizontal navigation
@@ -567,7 +562,6 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
       </div>
     </section>
 
-    <!-- Data display -->
     <section class="grid grid-cols-1 gap-4">
       <h2 class="text-highlighted text-sm font-semibold">
         Tree · chip · separator · link · empty · table

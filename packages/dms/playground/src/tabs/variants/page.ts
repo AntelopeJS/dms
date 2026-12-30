@@ -177,7 +177,6 @@ export class PageTabsVariants extends PageController("tabs-variants", {
 
   static tabsCompact = Tab({
     variant: TabVariant.link,
-    orientation: AxeOrientation.horizontal,
     items: [
       {
         label: "All",

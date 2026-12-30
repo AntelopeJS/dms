@@ -98,7 +98,5 @@ export async function layerAutoImportNames() {
     dirsScanOptions: { types: true, cwd: LAYER_ROOT },
   });
   const imports = await unimport.scanImportsFromDir();
-  return [...new Set(imports.map((entry) => entry.as ?? entry.name))].sort(
-    (a, b) => (a < b ? -1 : a > b ? 1 : 0),
-  );
+  return [...new Set(imports.map((entry) => entry.as ?? entry.name))].sort();
 }

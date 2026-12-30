@@ -76,7 +76,6 @@ export class User extends Table {
 
   @Field("string") declare name: string;
   @Field("string") declare email: string;
-  @Field("string") declare phone?: string;
   @Field("string") declare avatar?: string;
 
   @Index() @Field("date") declare createdAt: Date;

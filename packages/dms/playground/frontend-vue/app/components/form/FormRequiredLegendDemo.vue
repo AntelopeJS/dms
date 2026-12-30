@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive } from "vue";
+import { reactive } from "vue";
 import DmsFieldRow from "#dms-ui/app/components/field-row/FieldRow.vue";
 import DmsFormRequiredLegend from "#dms-ui/app/components/form/FormRequiredLegend.vue";
 
@@ -16,7 +16,6 @@ const ROWS: ContactRow[] = [
 ];
 
 const values = reactive<Record<string, string>>({});
-const hasRequiredFields = computed(() => ROWS.some((row) => row.required));
 </script>
 
 <template>
@@ -38,6 +37,6 @@ const hasRequiredFields = computed(() => ROWS.some((row) => row.required));
         <UInput :id="row.id" v-model="values[row.id]" class="w-full" />
       </DmsFieldRow>
     </div>
-    <DmsFormRequiredLegend v-if="hasRequiredFields" class="mt-4" />
+    <DmsFormRequiredLegend class="mt-4" />
   </section>
 </template>

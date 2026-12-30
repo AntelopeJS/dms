@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { fieldOf } from "./mcp-bridge.mjs";
 
 const BUDGETS_FILE = new URL("../guardrails.budgets.json", import.meta.url);
 
@@ -11,11 +12,7 @@ const BUDGETS_FILE = new URL("../guardrails.budgets.json", import.meta.url);
 export function budget(...path) {
   /** @type {unknown} */
   let value = JSON.parse(readFileSync(BUDGETS_FILE, "utf8"));
-  for (const key of path) {
-    /** @type {unknown} */
-    const child = new Map(Object.entries(Object.assign({}, value))).get(key);
-    value = child;
-  }
+  for (const key of path) value = fieldOf(value, key);
   if (!Number.isFinite(value)) throw new Error(`guardrails.budgets.json holds no number at ${path.join(".")}`);
   return Number(value);
 }

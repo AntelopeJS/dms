@@ -1,23 +1,18 @@
 import { PageController, RegisterPage } from "@antelopejs/interface-dms/page";
 import { Banner } from "@antelopejs/interface-dms/base";
-import { DefaultLayout } from "@antelopejs/interface-dms/base/layouts";
 import { dynamicNavigationCategory } from "./category";
 
 const SECTION_PATH = "/dynamic-nav/section";
 const SECTION_ARCHIVE_PATH = "/dynamic-nav/section-archive";
 
 @RegisterPage()
-export class NavigationSectionPage extends PageController(
-  "section",
-  {
-    displayName: "Section",
-    icon: "i-ph-folder",
-    category: dynamicNavigationCategory,
-    description:
-      "Demonstrates: sibling pages whose slugs share a prefix. Open Section archive: only that entry is active.",
-  },
-  DefaultLayout({}),
-) {
+export class NavigationSectionPage extends PageController("section", {
+  displayName: "Section",
+  icon: "i-ph-folder",
+  category: dynamicNavigationCategory,
+  description:
+    "Demonstrates: sibling pages whose slugs share a prefix. Open Section archive: only that entry is active.",
+}) {
   static notice = Banner({
     tone: "info",
     icon: "i-ph-folder",
@@ -38,7 +33,6 @@ export class NavigationSectionArchivePage extends PageController(
     description:
       "Demonstrates: sibling pages whose slugs share a prefix. Only this entry is active here, not Section.",
   },
-  DefaultLayout({}),
 ) {
   static notice = Banner({
     tone: "info",

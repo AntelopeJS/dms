@@ -4,7 +4,6 @@ const MINUTE_MS = 60 * 1000;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 
-/** An ISO date `ago` milliseconds before now. */
 export function ago(ms: number): string {
   return new Date(Date.now() - ms).toISOString();
 }

@@ -304,11 +304,6 @@
       "quick_actions": {
         "ping_toast": "L'événement de l'action rapide a atteint un écouteur",
         "ping_description": "Contenu : {payload}"
-      },
-      "setup": {
-        "mounted": "Fonction de configuration de page montée",
-        "mounted_description": "{page} : elle reçoit vos {count} permission(s) et écoute le formulaire.",
-        "field_change": "Un champ a changé : la fonction de configuration de page l'a entendu"
       }
     },
     "table_view": {

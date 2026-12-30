@@ -73,10 +73,3 @@ export const systemSection = librarySection("system", {
   icon: "i-ph-gear",
   order: 80,
 });
-
-/** Regression demos and plumbing with no better home. */
-export const internalsSection = librarySection("internals", {
-  displayName: "Internals",
-  icon: "i-ph-test-tube",
-  order: 90,
-});

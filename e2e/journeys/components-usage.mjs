@@ -1,8 +1,8 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fieldOf, itemsOf, textOf } from "../mcp-bridge.mjs";
-import { selectOnCanvas } from "./design-system/canvas.mjs";
-import { compiledPages, writeSpec } from "./mockups/spec.mjs";
+import { isInWindow, selectOnCanvas, shows } from "./design-system/canvas.mjs";
+import { openAdminForMockup, writeSpec } from "./mockups/spec.mjs";
 
 /**
  * @typedef {import("@antelopejs/dms/e2e").Ctx} Ctx
@@ -37,16 +37,6 @@ const SPEC = {
     { id: "home", title: "Home", tree: [{ type: "sketch", id: "loyalty", options: { html: "<p>Join</p>", caption: SKETCH } }] },
   ],
 };
-
-/**
- * @param {Page} page
- * @param {string} selector
- */
-const shows = (page, selector) =>
-  page.waitForSelector(selector, { state: "visible", timeout: MODE_TIMEOUT_MS }).then(
-    () => true,
-    () => false,
-  );
 
 /**
  * @param {Page} page
@@ -159,27 +149,6 @@ const contrastOf = (page, selector) =>
   }, selector);
 
 /**
- * Whether the first `selector` comes to lie inside the window, once the canvas's camera has eased onto it.
- *
- * @param {Page} page
- * @param {string} selector
- */
-const onScreen = (page, selector) =>
-  page
-    .waitForFunction(
-      (target) => {
-        const box = document.querySelector(target)?.getBoundingClientRect();
-        return !!box && box.width > 0 && box.left >= 0 && box.top >= 0 && box.right <= window.innerWidth && box.bottom <= window.innerHeight;
-      },
-      selector,
-      { timeout: MODE_TIMEOUT_MS },
-    )
-    .then(
-      () => true,
-      () => false,
-    );
-
-/**
  * Whether the Design system canvas's minimap lies whole inside the canvas's viewport, which ends at the inspector's rail.
  *
  * @param {Page} page
@@ -232,7 +201,6 @@ async function toCreateContrast(page) {
   return { sketch: await settledContrast(page, "[data-dms-design-to-create] p"), title: await settledContrast(page, CARD_TITLE) };
 }
 
-/** Tune from a page, where an atom is used in the mockup and in the project's code, and the way back to each place. */
 export const journeys = [
   {
     id: "components-mode-tunes-from-a-page-and-goes-to-usage",
@@ -246,9 +214,7 @@ export const journeys = [
       const probe = join(root, "frontend-vue", "app", "components", PROBE);
       writeSpec(ctx, name, SPEC);
       try {
-        await ctx.verify("the mockup compiles", [ctx.equal("pages", await compiledPages(ctx, name, 2), 2)], { critical: true });
-        const tab = await ctx.tab("admin");
-        await tab.signIn("admin");
+        const tab = await openAdminForMockup(ctx, name, 2);
         await tab.goto(`/studio/${name}?page=orders`);
 
         const picked = await pickAtomInPreview(tab.page);
@@ -277,7 +243,7 @@ export const journeys = [
 
         await switchMode(tab.page, "Design system");
         await selectOnCanvas(tab.page, '[data-dms-component-card="to_create"]');
-        const inView = await onScreen(tab.page, "[data-dms-design-to-create-go-to]");
+        const inView = await isInWindow(tab.page, "[data-dms-design-to-create-go-to]", MODE_TIMEOUT_MS);
         const minimapClear = await minimapInCanvas(tab.page);
         await tab.page.locator("[data-dms-components-mode] [data-dms-mockup-panel-close=right]").click({ timeout: MODE_TIMEOUT_MS });
         const minimapClearFolded = await minimapInCanvas(tab.page);
@@ -308,7 +274,7 @@ export const journeys = [
           ctx.holds("the card's title reads AA on the dark canvas", dark.title >= AA, dark.title.toFixed(2)),
         ]);
         await tab.page.keyboard.press("Shift+D");
-        await onScreen(tab.page, "[data-dms-design-to-create-go-to]");
+        await isInWindow(tab.page, "[data-dms-design-to-create-go-to]", MODE_TIMEOUT_MS);
         await tab.page.locator("[data-dms-design-to-create-go-to]").click({ timeout: MODE_TIMEOUT_MS });
         const onSketch = await shows(tab.page, "[data-dms-mockup-selection]");
         await ctx.verify("its Go to selects the sketch on its page", [ctx.holds("the sketch is selected", onSketch && new URL(tab.page.url()).searchParams.get("page") === "home", tab.page.url())]);

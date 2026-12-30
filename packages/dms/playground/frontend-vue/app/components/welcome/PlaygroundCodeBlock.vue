@@ -15,7 +15,6 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  filename: undefined,
   language: "typescript",
 });
 </script>

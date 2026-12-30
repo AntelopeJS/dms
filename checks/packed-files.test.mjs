@@ -101,7 +101,7 @@ await test("a package npm cannot pack fails the check; a check that treats a fai
   const broken = join(scratch, "broken");
   mkdirSync(broken);
   writeFileSync(join(broken, "package.json"), "{");
-  assert.throws(() => packedFiles(broken), /npm pack failed/);
+  assert.throws(() => packedFiles(broken), /npm pack .* failed/);
 });
 
 await test("the packed @antelopejs/dms carries no `workspace:` spec in any manifest; a pack that leaves the layer manifest as it is on disk fails it", () => {

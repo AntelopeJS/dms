@@ -66,19 +66,12 @@ function messageOf(error) {
 
 /**
  * @param {unknown} value
- * @returns {value is Record<string, unknown>} Whether `value` is a non-null object.
- */
-function isRecord(value) {
-  return typeof value === "object" && value !== null;
-}
-
-/**
- * @param {unknown} value
  * @returns {value is { checkDmsComponents: typeof checkDmsComponents }} Whether `value` is the module of the check.
  */
 function isChecker(value) {
   return (
-    isRecord(value) &&
+    typeof value === "object" &&
+    value !== null &&
     Object.hasOwn(value, "checkDmsComponents") &&
     typeof value.checkDmsComponents === "function"
   );

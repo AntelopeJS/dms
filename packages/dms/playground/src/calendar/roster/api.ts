@@ -12,12 +12,8 @@ import type {
   CalendarEvent,
   CalendarSaveResponse,
 } from "@antelopejs/interface-dms/base/calendar";
-import {
-  readCalendarQuery,
-  readCalendarSaveRequest,
-} from "@antelopejs/interface-dms/base/calendar-route";
+import { readCalendarSaveRequest } from "@antelopejs/interface-dms/base/calendar-route";
 import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
-import { eventsFor } from "../query";
 import { type CalendarRefusal } from "../save";
 import { CalendarStore, type RuleContext } from "../store";
 import { eventDays } from "../time";
@@ -88,9 +84,8 @@ export class CalendarRosterController extends Controller(CALENDAR_ROSTER_API) {
 
   @Get("events")
   list(@Context() ctx: RequestContext): CalendarData {
-    const query = readCalendarQuery(ctx.url.searchParams);
     return {
-      events: store.answer(eventsFor(store.events, query)),
+      ...store.list(ctx.url.searchParams),
       resources: ROSTER_RESOURCES,
       resourceGroups: ROSTER_GROUPS,
     };

@@ -14,15 +14,12 @@ import type {
 import type { StatGroupItem } from "@antelopejs/interface-dms/base/stat-group";
 import { PublishMessage } from "@antelopejs/interface-dms/realtime";
 import { notFound, serviceUnavailable } from "./demo-errors";
+import { later } from "./later";
 import { ownEntry } from "../own-entry";
 import { queryText } from "../query-text";
 
 const DEMO_LATENCY_MS = 900;
 const MINUTE_MS = 60 * 1000;
-
-interface BumpFactsResponse {
-  ok: boolean;
-}
 
 /** Published on each bump of the live facts, which the KeyValueList follows. */
 export const FACTS_DEMO_TOPIC = "blocks:facts-demo";
@@ -134,12 +131,6 @@ function providerOutage(): BannerContent {
   };
 }
 
-function later<T>(value: T): Promise<T> {
-  return new Promise((resolve) =>
-    setTimeout(() => resolve(value), DEMO_LATENCY_MS),
-  );
-}
-
 function mrrStat(): StatGroupItem {
   return {
     icon: "i-ph-currency-eur",
@@ -206,44 +197,50 @@ export class BlocksDemoApiController extends Controller("/api/blocks") {
     const period =
       ownEntry(PERIOD_LABELS, queryText(preset) ?? DEFAULT_PERIOD) ??
       "Selected period";
-    return later({ items: [mrrStat(), ...invoiceStats(scale, period)] });
+    return later(
+      { items: [mrrStat(), ...invoiceStats(scale, period)] },
+      DEMO_LATENCY_MS,
+    );
   }
 
   @Get("facts")
   getFacts() {
-    return later({
-      items: [
-        { label: "Customer", value: "Acme Logistics SA" },
-        {
-          label: "VAT number",
-          value: "BE0478.123.456",
-          type: "mono",
-          copy: true,
-        },
-        { label: "Status", value: "Past due", type: "status", tone: "error" },
-        { label: "Outstanding", value: outstanding, type: "money" },
-        { label: "Last payment", value: "2026-08-14", type: "date" },
-        {
-          label: "$demo.blocks.facts.conversion",
-          value: {
-            key: "demo.blocks.facts.ratio",
-            params: {
-              ratio: {
-                type: "number",
-                value: CONVERSION_RATIO,
-                format: "percent",
-              },
-              sessions: {
-                type: "number",
-                value: CONVERSION_SESSIONS,
-                format: "compact",
+    return later(
+      {
+        items: [
+          { label: "Customer", value: "Acme Logistics SA" },
+          {
+            label: "VAT number",
+            value: "BE0478.123.456",
+            type: "mono",
+            copy: true,
+          },
+          { label: "Status", value: "Past due", type: "status", tone: "error" },
+          { label: "Outstanding", value: outstanding, type: "money" },
+          { label: "Last payment", value: "2026-08-14", type: "date" },
+          {
+            label: "$demo.blocks.facts.conversion",
+            value: {
+              key: "demo.blocks.facts.ratio",
+              params: {
+                ratio: {
+                  type: "number",
+                  value: CONVERSION_RATIO,
+                  format: "percent",
+                },
+                sessions: {
+                  type: "number",
+                  value: CONVERSION_SESSIONS,
+                  format: "compact",
+                },
               },
             },
           },
-        },
-        { label: "Revision", value: factsRevision, type: "mono" },
-      ],
-    });
+          { label: "Revision", value: factsRevision, type: "mono" },
+        ],
+      },
+      DEMO_LATENCY_MS,
+    );
   }
 
   @Get("period-facts")
@@ -253,96 +250,106 @@ export class BlocksDemoApiController extends Controller("/api/blocks") {
     const period =
       ownEntry(PERIOD_LABELS, queryText(preset) ?? DEFAULT_PERIOD) ??
       "Selected period";
-    return later({
-      items: [
-        { label: "Period", value: period },
-        { label: "Orders", value: Math.round(1284 * scale), type: "mono" },
-        {
-          label: "Revenue",
-          value: Math.round(23805200 * scale),
-          type: "money",
-        },
-        { label: "Refunds", value: Math.round(189000 * scale), type: "money" },
-      ],
-    });
+    return later(
+      {
+        items: [
+          { label: "Period", value: period },
+          { label: "Orders", value: Math.round(1284 * scale), type: "mono" },
+          {
+            label: "Revenue",
+            value: Math.round(23805200 * scale),
+            type: "money",
+          },
+          {
+            label: "Refunds",
+            value: Math.round(189000 * scale),
+            type: "money",
+          },
+        ],
+      },
+      DEMO_LATENCY_MS,
+    );
   }
 
   @Post("facts/bump")
-  bumpFacts(): BumpFactsResponse {
+  bumpFacts() {
     inBackground(bumpFactsAndPublish);
     return { ok: true };
   }
 
   @Get("shortcuts")
   getShortcuts() {
-    return later({
-      items: [
-        {
-          id: "members",
-          icon: "i-ph-users",
-          title: "Members",
-          description:
-            "People with access to this workspace and pending invitations.",
-          to: "/settings/workspace/members",
-          state: {
-            key: "demo.blocks.nav.seats_used",
-            params: { used: 8, total: 10 },
-          },
-        },
-        {
-          id: "billing",
-          icon: "i-ph-credit-card",
-          title: "$demo.blocks.nav.billing",
-          description: "Payment method, plan and the last 24 invoices.",
-          to: "#billing",
-          state: {
-            key: "demo.blocks.nav.payment_failed",
-            params: {
-              date: { type: "date", value: "2026-09-28", format: "day" },
+    return later(
+      {
+        items: [
+          {
+            id: "members",
+            icon: "i-ph-users",
+            title: "Members",
+            description:
+              "People with access to this workspace and pending invitations.",
+            to: "/settings/workspace/members",
+            state: {
+              key: "demo.blocks.nav.seats_used",
+              params: { used: 8, total: 10 },
             },
           },
-          stateTone: "error",
-          tag: "SaaS",
-        },
-        {
-          id: "integrations",
-          icon: "i-ph-plugs-connected",
-          title: "Integrations",
-          description: "Stripe, Shopify and outgoing webhooks.",
-          to: "#integrations",
-          state: {
-            key: "demo.blocks.nav.connectors_degraded",
-            params: { count: { type: "count", value: 1 } },
+          {
+            id: "billing",
+            icon: "i-ph-credit-card",
+            title: "$demo.blocks.nav.billing",
+            description: "Payment method, plan and the last 24 invoices.",
+            to: "#billing",
+            state: {
+              key: "demo.blocks.nav.payment_failed",
+              params: {
+                date: { type: "date", value: "2026-09-28", format: "day" },
+              },
+            },
+            stateTone: "error",
+            tag: "SaaS",
           },
-          stateTone: "warning",
-        },
-        {
-          id: "facts",
-          icon: "i-ph-broadcast",
-          title: "Live facts",
-          description: "Re-read when the header button bumps the facts.",
-          to: "/blocks/blocks-key-value",
-          state: `Revision ${factsRevision}`,
-          stateTone: "info",
-        },
-      ],
-    });
+          {
+            id: "integrations",
+            icon: "i-ph-plugs-connected",
+            title: "Integrations",
+            description: "Stripe, Shopify and outgoing webhooks.",
+            to: "#integrations",
+            state: {
+              key: "demo.blocks.nav.connectors_degraded",
+              params: { count: { type: "count", value: 1 } },
+            },
+            stateTone: "warning",
+          },
+          {
+            id: "facts",
+            icon: "i-ph-broadcast",
+            title: "Live facts",
+            description: "Re-read when the header button bumps the facts.",
+            to: "/blocks/blocks-key-value",
+            state: `Revision ${factsRevision}`,
+            stateTone: "info",
+          },
+        ],
+      },
+      DEMO_LATENCY_MS,
+    );
   }
 
   @Get("empty")
   getEmpty() {
-    return later({ items: [] });
+    return later({ items: [] }, DEMO_LATENCY_MS);
   }
 
   @Get("broken")
   async getBroken(): Promise<never> {
-    await later(null);
+    await later(null, DEMO_LATENCY_MS);
     throw serviceUnavailable();
   }
 
   @Get("gone")
   async getGone(): Promise<never> {
-    await later(null);
+    await later(null, DEMO_LATENCY_MS);
     throw notFound("This report was archived on Sep 30.", {
       title: "Report archived",
       icon: "i-ph-archive",
@@ -359,12 +366,15 @@ export class BlocksDemoApiController extends Controller("/api/blocks") {
       resize: { width: 480, height: 480, fit: "cover" },
       generatedAt: new Date().toISOString(),
     };
-    return later({ code: JSON.stringify(preset, null, 2), language: "json" });
+    return later(
+      { code: JSON.stringify(preset, null, 2), language: "json" },
+      DEMO_LATENCY_MS,
+    );
   }
 
   @Get("provider-status")
   getProviderStatus() {
-    return later(isProviderDown ? providerOutage() : null);
+    return later(isProviderDown ? providerOutage() : null, DEMO_LATENCY_MS);
   }
 
   @Post("provider-status/outage")

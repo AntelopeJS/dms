@@ -2,7 +2,7 @@ import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { fieldOf } from "../mcp-bridge.mjs";
 import { MODE_TIMEOUT_MS, openDesignMode } from "./design-system/mode.mjs";
-import { compiledPages, writeSpec } from "./mockups/spec.mjs";
+import { compiledPages, until, writeSpec } from "./mockups/spec.mjs";
 
 /**
  * @typedef {import("@antelopejs/dms/e2e").Ctx} Ctx
@@ -35,22 +35,6 @@ function jsonIn(file) {
 function secondaryIn(folder) {
   const theme = jsonIn(join(folder, "theme.json"));
   return theme === null ? null : (fieldOf(fieldOf(theme, "roles"), "secondary") ?? null);
-}
-
-/**
- * Waits until `read` answers `want`, or the mode timeout passes; what it last answered.
- *
- * @param {() => unknown} read
- * @param {unknown} want
- */
-async function settles(read, want) {
-  const deadline = Date.now() + MODE_TIMEOUT_MS;
-  let seen = read();
-  while (seen !== want && Date.now() < deadline) {
-    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
-    seen = read();
-  }
-  return seen;
 }
 
 /**
@@ -114,7 +98,6 @@ async function dashboardTurnsRose(tab) {
   return paint;
 }
 
-/** A mockup's named design systems: the chip's picker, the system an edit lands in, and the ★ platform the dashboard is built from. */
 export const journeys = [
   {
     id: "a-mockup-picks-a-named-design-system-and-the-platform-flag-moves-the-dashboard",
@@ -150,7 +133,7 @@ export const journeys = [
           "a blank system made from the chip is named after the mockup, the mockup's spec names it and the chip shows it",
           [
             ctx.equal("the chip's name", named, NAME),
-            ctx.equal("the spec's design", await settles(usedBySpec, NAME), NAME),
+            ctx.equal("the spec's design", await until(usedBySpec, (seen) => seen === NAME, MODE_TIMEOUT_MS), NAME),
             ctx.holds("design-systems/<name>/ holds its theme file", existsSync(join(system, "theme.json")), system),
           ],
           { critical: true },
@@ -169,7 +152,7 @@ export const journeys = [
         await ctx.verify(
           "picking a palette is written to the system's theme.json at once, with design/ and the mockup untouched",
           [
-            ctx.equal("roles.secondary in design-systems/<name>/", await settles(() => secondaryIn(system), "rose"), "rose"),
+            ctx.equal("roles.secondary in design-systems/<name>/", await until(() => secondaryIn(system), (seen) => seen === "rose", MODE_TIMEOUT_MS), "rose"),
             ctx.equal("roles.secondary in design/", secondaryIn(join(root, "design")), null),
             ctx.equal("the platform file", existsSync(platformFile), false),
           ],
@@ -183,7 +166,7 @@ export const journeys = [
         await ctx.verify("choosing default in the picker switches the mockup back with no confirmation, and leaves both systems as they were", [
           ctx.equal("the chip's name", switchedBack, "default"),
           ctx.equal("no confirmation", await tab.page.locator("[data-dms-design-platform-confirm]").count(), 0),
-          ctx.equal("the spec's design", await settles(usedBySpec, "default"), "default"),
+          ctx.equal("the spec's design", await until(usedBySpec, (seen) => seen === "default", MODE_TIMEOUT_MS), "default"),
           ctx.equal("roles.secondary in design-systems/<name>/", secondaryIn(system), "rose"),
           ctx.equal("roles.secondary in design/", secondaryIn(join(root, "design")), null),
         ]);
@@ -204,7 +187,7 @@ export const journeys = [
         ]);
 
         await tab.page.locator("[data-dms-design-platform-set]").click();
-        const moved = await settles(() => fieldOf(jsonIn(platformFile), "platform") ?? null, NAME);
+        const moved = await until(() => fieldOf(jsonIn(platformFile), "platform") ?? null, (seen) => seen === NAME, MODE_TIMEOUT_MS);
         const after = await dashboardTurnsRose(dashboard);
         await tab.page.locator("[data-dms-design-system-platform]").waitFor({ timeout: MODE_TIMEOUT_MS });
         await ctx.verify("the confirmation makes the system the platform, and the open dashboard takes its palette", [

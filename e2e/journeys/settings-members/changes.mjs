@@ -5,7 +5,6 @@ import { booleanIn, isRoleRow, listOf, stringIn, stringsIn } from "../../rows.mj
  * @typedef {import("@antelopejs/dms/e2e").Ctx} Ctx
  */
 
-/** Removing a member and changing a member's roles, each read back through a second view. */
 export const memberChangeJourneys = [
   {
     id: "remove-member-shows-impact",

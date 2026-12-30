@@ -49,10 +49,8 @@ export interface TaskSpan {
 export function slotSpan(day: string, index: number, count: number): TaskSpan {
   let last: SlotPlace = { day, index };
   for (let step = 1; step < count; step += 1) last = slotAfter(last);
-  const first = PLANNING_SLOTS[index] ?? PLANNING_SLOTS[0];
-  const final = PLANNING_SLOTS[last.index] ?? PLANNING_SLOTS[0];
   return {
-    start: zonedInstant(day, first?.start ?? "08:00"),
-    end: zonedInstant(last.day, final?.end ?? "10:00"),
+    start: zonedInstant(day, PLANNING_SLOTS[index].start),
+    end: zonedInstant(last.day, PLANNING_SLOTS[last.index].end),
   };
 }

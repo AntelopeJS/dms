@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { PROFILE, SECURITY, SETTINGS, SIGNED_IN, ADMIN_NAME, TWO_FACTOR_CODE_WINDOW_MS, me, login, secondDevice, typeCode, mailedCode, joinMember } from "./steps.mjs";
-import { isMemberRow, listOf, stringIn } from "../../rows.mjs";
+import { isMemberRow, isRecord, listOf, stringIn } from "../../rows.mjs";
 
 /**
  * @typedef {import("@antelopejs/dms/e2e").Ctx} Ctx
@@ -8,15 +8,6 @@ import { isMemberRow, listOf, stringIn } from "../../rows.mjs";
 
 /** A stored password's hash, or a JSON field the account and its sessions keep a secret in. */
 const STORED_SECRET = /\$scrypt\$|"(?:password|\w*(?:[tT]oken(?:Hash)?|Secret|BackupCodes|EmailCode))":/;
-
-/**
- * Whether a parsed JSON value is an object or an array, not a primitive or `null`.
- * @param {unknown} value
- * @returns {value is object}
- */
-function isJsonObject(value) {
-  return typeof value === "object" && value !== null;
-}
 
 /** The sessions, the second factor, the data export and the deletion of the account. */
 export const accessJourneys = [
@@ -132,7 +123,7 @@ export const accessJourneys = [
       await ctx.verify("the file holds the account and no secret", [
         ctx.holds("it names the email", text.includes(admin.email), "email missing"),
         ctx.holds("it names the full name", text.includes(ADMIN_NAME), "name missing"),
-        ctx.holds("it is an object", isJsonObject(data), text.slice(0, 80)),
+        ctx.holds("it is an object", isRecord(data), text.slice(0, 80)),
         ctx.holds("it leaves the password out", !text.includes(admin.password), "password present"),
         ctx.equal("a stored secret in it", STORED_SECRET.exec(text)?.[0], undefined),
       ]);

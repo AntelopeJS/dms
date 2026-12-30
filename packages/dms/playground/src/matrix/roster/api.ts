@@ -7,7 +7,6 @@ import { saveMatrixChanges } from "../save";
 import { ROSTER_API, listRoster, rosterStore } from "./data";
 import { PageMatrixRoster } from "./page";
 
-/** The routes of the "Weekly roster" grid: its rows, and its save. */
 export class MatrixRosterController extends Controller(ROSTER_API) {
   @Get("/")
   list(@AuthUserWithPermission(PageMatrixRoster.grid) _user: User) {

@@ -19,8 +19,6 @@ interface DigestTexts {
   footer: string;
 }
 
-const DEFAULT_LOCALE = "en";
-
 const ENGLISH: DigestTexts = {
     title: "Your playground digest",
     preheader: (count) => `${count} things happened in the playground`,
@@ -39,21 +37,14 @@ const FRENCH: DigestTexts = {
     footer: "Envoyé par la démo des emails du playground DMS.",
 };
 
-const TEXTS = new Map([
-  [DEFAULT_LOCALE, ENGLISH],
-  ["fr", FRENCH],
-]);
-
 const props = defineProps<{
   userName: string;
   count: number;
   locale?: string;
 }>();
 
-const lang = computed(() =>
-  props.locale && TEXTS.has(props.locale) ? props.locale : DEFAULT_LOCALE,
-);
-const texts = computed(() => TEXTS.get(lang.value) ?? ENGLISH);
+const lang = computed(() => (props.locale === "fr" ? "fr" : "en"));
+const texts = computed(() => (lang.value === "fr" ? FRENCH : ENGLISH));
 </script>
 
 <template>

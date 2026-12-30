@@ -4,10 +4,9 @@ import { Grid, GridRow } from "@antelopejs/interface-dms/base/grid";
 import { DefaultLayout } from "@antelopejs/interface-dms/base/layouts";
 import { HttpMethod } from "@antelopejs/interface-dms/base/types";
 import { blocksCategory } from "./category";
-import { QUOTA_DEMO_TOPIC } from "./feed-api";
+import { QUOTA_DEMO_TOPIC, QUOTA_MAX } from "./feed-api";
 
 const QUOTA_SCOPE = "blocks-meters";
-const QUOTA_MAX = 100_000;
 const WARN_PERCENT = 75;
 const ERROR_PERCENT = 95;
 

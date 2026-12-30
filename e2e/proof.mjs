@@ -9,6 +9,7 @@ import {
 } from "node:fs";
 import { createServer } from "node:net";
 import { dirname, join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { DESIGN_PRESETS } from "@antelopejs/dms-design";
@@ -37,14 +38,6 @@ const FOREVER_MS = 2 ** 31 - 1;
 function fail(message) {
   console.error(`proof: ${message}`);
   process.exit(1);
-}
-
-/**
- * @param {number} ms The time to wait
- * @returns {Promise<void>} Resolves after it
- */
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /**

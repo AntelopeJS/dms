@@ -3,7 +3,7 @@ import type {
   CalendarCategory,
   CalendarEvent,
 } from "@antelopejs/interface-dms/base/calendar";
-import { own } from "../own";
+import { ownEntry } from "../../own-entry";
 import { addDays, currentWeek, DEMO_TIME_ZONE, zonedInstant } from "../time";
 
 /** The team's categories. */
@@ -15,16 +15,12 @@ export const TEAM_CATEGORIES: CalendarCategory[] = [
   { id: "management", label: "Management", color: "oklch(0.70 0.14 55)" },
 ];
 
-interface CategoryOwners {
-  [categoryId: string]: CalendarAvatar;
-}
-
-const OWNERS: CategoryOwners = {
+const OWNERS = {
   design: { initials: "CR", color: "oklch(0.62 0.15 258)" },
   eng: { initials: "YB", color: "oklch(0.65 0.13 165)" },
   marketing: { initials: "LM", color: "oklch(0.64 0.16 330)" },
   management: { initials: "TD", color: "oklch(0.70 0.14 55)" },
-};
+} satisfies Record<string, CalendarAvatar>;
 
 /** A meeting: the day is an offset in days from this week's Monday. */
 type SeedMeeting = [
@@ -77,7 +73,7 @@ function seedMeeting(
     start: zonedInstant(day, start),
     end: zonedInstant(day, end),
     location,
-    avatar: own(OWNERS, categoryId),
+    avatar: ownEntry(OWNERS, categoryId),
   };
 }
 

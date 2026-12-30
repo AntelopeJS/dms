@@ -4,6 +4,7 @@ import {
   Get,
   type RequestContext,
 } from "@antelopejs/interface-api";
+import type { StatGroupItem } from "@antelopejs/interface-dms/base/stat-group";
 import { GetPageLayoutBySlug } from "@antelopejs/interface-dms/page";
 import { ownEntry } from "../own-entry";
 import { PLAYGROUND_FEATURES } from "./catalog";
@@ -55,14 +56,7 @@ function featureRow(feature: PlaygroundFeature, index: number): FeatureRow {
   };
 }
 
-interface FeatureStat {
-  icon: string;
-  eyebrow: string;
-  value: number;
-  detail: string;
-}
-
-function featureStats(rows: FeatureRow[]): FeatureStat[] {
+function featureStats(rows: FeatureRow[]): StatGroupItem[] {
   const pages = new Set(rows.map((row) => row.page));
   return [
     {

@@ -119,7 +119,7 @@ const PAGES = [
         options: {
           caption: "Tall sketch",
           height: 2400,
-          html: '<div class="tall" data-tall-sketch>Tall sketch</div>',
+          html: '<div class="tall">Tall sketch</div>',
           css: ".tall{height:2400px;padding:24px}",
         },
       },
@@ -163,18 +163,14 @@ async function pageBox(frame: Frame, inner: Locator): Promise<Box> {
   };
 }
 
-/** Clicks at `at` of `inner`, the centre by default, without scrolling it first. */
+/** Clicks the centre of `inner`, without scrolling it first. */
 async function clickAt(
   page: Page,
   frame: Frame,
   inner: Locator,
-  at: { x?: number; y?: number } = {},
 ): Promise<void> {
   const box = await pageBox(frame, inner);
-  await page.mouse.click(
-    box.x + (at.x ?? box.width / 2),
-    box.y + (at.y ?? box.height / 2),
-  );
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 }
 
 /** Opens the page and waits for its frame to take clicks: until the viewer has it drawn, a click on it falls through to the canvas. */
@@ -195,7 +191,7 @@ async function expectPopoverReachable(page: Page): Promise<void> {
   const handle = page.locator(HANDLE);
   await expect(handle, "the drag handle shows").toBeVisible();
   const state = await page.evaluate(
-    ({ handleSelector, canvasSelector, band }) => {
+    ({ handleSelector, canvasSelector }) => {
       const handleNode = document.querySelector(handleSelector);
       const canvas = document.querySelector(canvasSelector);
       if (!handleNode || !canvas) return undefined;
@@ -218,11 +214,10 @@ async function expectPopoverReachable(page: Page): Promise<void> {
           right: view.right,
           bottom: view.bottom,
         },
-        band,
         isTopmost: topmost !== null && handleNode.contains(topmost),
       };
     },
-    { handleSelector: HANDLE, canvasSelector: CANVAS, band: CHROME_BAND_PX },
+    { handleSelector: HANDLE, canvasSelector: CANVAS },
   );
   if (!state) throw new Error("no handle or canvas to measure");
   const { box, view } = state;
@@ -237,7 +232,7 @@ async function expectPopoverReachable(page: Page): Promise<void> {
   expect(
     box.top,
     "the handle sits below the canvas's top band and the chrome over it",
-  ).toBeGreaterThanOrEqual(view.top + state.band);
+  ).toBeGreaterThanOrEqual(view.top + CHROME_BAND_PX);
   expect(box.bottom, "the handle is not below the canvas").toBeLessThanOrEqual(
     view.bottom,
   );

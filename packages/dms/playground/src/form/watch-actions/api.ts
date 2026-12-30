@@ -31,7 +31,6 @@ const member: DemoRecord = {
   approver: "",
 };
 
-/** Loads and saves the "Watch actions" demo form. */
 export class FormWatchActionsAPIController extends Controller(
   "/api/form-watch-actions",
 ) {

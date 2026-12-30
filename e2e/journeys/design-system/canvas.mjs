@@ -12,7 +12,7 @@ const SETTLE_MS = 3_000;
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** @param {import("@playwright/test").Page} page */
-const zoomOf = (page) =>
+export const zoomOf = (page) =>
   page.evaluate(() => parseFloat(getComputedStyle(document.querySelector("[data-dms-components-world]") ?? document.body).getPropertyValue("--dms-zoom")) || 1);
 
 /**
@@ -58,13 +58,23 @@ async function pickInSearch(page, name) {
 }
 
 /**
+ * @param {import("@playwright/test").Page} page
+ * @param {string} selector
+ */
+export const shows = (page, selector) =>
+  page.waitForSelector(selector, { state: "visible", timeout: SELECT_TIMEOUT_MS }).then(
+    () => true,
+    () => false,
+  );
+
+/**
  * Whether what `selector` names lies inside the window, waiting up to `timeout` for it to.
  *
  * @param {import("@playwright/test").Page} page
  * @param {string} selector
  * @param {number} timeout
  */
-const isInWindow = (page, selector, timeout) =>
+export const isInWindow = (page, selector, timeout) =>
   page
     .waitForFunction(
       (target) => {

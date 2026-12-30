@@ -85,7 +85,6 @@ export async function pickRole(/** @type {Tab} */ tab, /** @type {string} */ nam
   await tab.click({ role: "button", name, exact: true, within: { role: "group", name: "Roles" } });
 }
 
-/** Opens the dialog, fills a valid invitation and sends it, which lands on the invitations list. */
 export async function invite(/** @type {Tab} */ tab, /** @type {string} */ email, /** @type {string} */ roleName) {
   await openInviteDialog(tab);
   await addAddresses(tab, email);
@@ -112,7 +111,6 @@ export async function signupLink(ctx, email, notLink) {
   return mail.match.links.findLast((/** @type {string} */ link) => SIGNUP_LINK.test(link) && link !== notLink);
 }
 
-/** Opens a signup link as a visitor, fills the form and creates the account. */
 export async function acceptInvitation(/** @type {Ctx} */ ctx, /** @type {string} */ link, /** @type {{ name: string, password: string }} */ { name, password }) {
   const tab = await ctx.tab("anon", "invitee");
   await tab.goto(link);
@@ -127,8 +125,6 @@ export async function acceptInvitation(/** @type {Ctx} */ ctx, /** @type {string
 }
 
 /**
- * Invites, accepts and returns a member who is signed in on `tab`.
- *
  * @param {Ctx} ctx
  * @param {Tab} admin
  * @param {{ firstName: string, roleName: string }} member

@@ -4,7 +4,6 @@ import { EXPORT_PERMISSION, PLAYGROUND_ONLY, createRole, storedRoles, listMember
  * @typedef {import("@antelopejs/dms/e2e").Ctx} Ctx
  */
 
-/** Deleting a role, unused and in use. */
 export const roleDeletionJourneys = [
   {
     id: "role-delete-unused",

@@ -128,5 +128,4 @@ const COLUMNS = {
   }),
 };
 
-/** The cells of the orders, as the save route reads, checks and writes them. */
 export const ordersStore = rowsStore(orders, COLUMNS);

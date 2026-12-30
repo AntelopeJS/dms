@@ -28,8 +28,7 @@ const statusOffsets = new Map<string, number>();
 
 const statusOf = (tenantId: string, index: number): MenuItemStatus => {
   const offset = statusOffsets.get(tenantId) ?? 0;
-  const status = STATUS_CYCLE[(index + offset) % STATUS_CYCLE.length];
-  return status ?? "neutral";
+  return STATUS_CYCLE[(index + offset) % STATUS_CYCLE.length];
 };
 
 export function rotateDemoProjectStatuses(tenantId: string): MenuItemStatus[] {

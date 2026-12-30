@@ -136,7 +136,6 @@ export class PermissionsDemoController extends Controller(
     return { exported: true };
   }
 
-  /** What a module learns about the request and the deployment. */
   @Get("environment")
   async environment(
     @Context() ctx: RequestContext,

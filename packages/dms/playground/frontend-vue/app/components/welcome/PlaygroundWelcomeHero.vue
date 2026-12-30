@@ -44,7 +44,6 @@ interface CachedStars {
   fetchedAt: number;
 }
 
-/** What this page reads of GitHub's answer for the repository. */
 interface StarCountAnswer {
   stargazers_count: number;
 }
@@ -58,7 +57,6 @@ const formattedStars = computed(() =>
       ),
 );
 
-/** Whether `value` holds a number at its own field `key`. */
 function hasOwnNumber<Key extends string>(
   value: unknown,
   key: Key,
@@ -71,12 +69,10 @@ function hasOwnNumber<Key extends string>(
   );
 }
 
-/** Whether `value` is a star count this page cached, with the time it fetched it. */
 function isCachedStars(value: unknown): value is CachedStars {
   return hasOwnNumber(value, "count") && hasOwnNumber(value, "fetchedAt");
 }
 
-/** Whether GitHub answered a star count. */
 function isStarCountAnswer(value: unknown): value is StarCountAnswer {
   return hasOwnNumber(value, "stargazers_count");
 }

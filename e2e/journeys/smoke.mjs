@@ -1,13 +1,12 @@
 import { isInviteRow, listOf } from "../rows.mjs";
+import { addAddresses, openInviteDialog, pickTeam } from "./settings-members/steps.mjs";
 
 /**
  * @typedef {import("@antelopejs/dms/e2e").Ctx} Ctx
  */
 
-const MEMBERS = "/settings/workspace/members";
 const INVITATIONS = "/settings/workspace/invites";
 
-/** The fixed smoke journey: onboard, sign in, invite a member, reload. */
 export const journeys = [
   {
     id: "smoke",
@@ -18,12 +17,9 @@ export const journeys = [
       const email = ctx.email("member");
       const tab = await ctx.tab("admin");
       await tab.signIn("admin");
-      await tab.goto(MEMBERS);
-      await tab.click({ role: "button", name: "Invite members" });
-      await tab.fill({ role: "textbox", name: "Email addresses" }, email);
-      await tab.press("Enter", { role: "textbox", name: "Email addresses" });
-      await tab.click({ role: "combobox", name: "Team" });
-      await tab.click({ role: "option", name: "Sales" });
+      await openInviteDialog(tab);
+      await addAddresses(tab, email);
+      await pickTeam(tab);
       await tab.click({ role: "switch", name: "Make workspace owner" });
       await tab.click({ role: "button", name: "Send invitations" });
       await ctx.verify("the invitation is sent and listed", [

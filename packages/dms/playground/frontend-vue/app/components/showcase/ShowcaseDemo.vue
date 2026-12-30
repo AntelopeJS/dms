@@ -1,8 +1,4 @@
 <script setup lang="ts">
-/**
- * One labelled demo inside a ShowcaseSection: the props it shows, in mono,
- * above the rendered component, and optionally the code that draws it.
- */
 interface Props {
   /** The props shown, as written in a template (`tone="success"`). */
   label: string;
@@ -10,14 +6,10 @@ interface Props {
   wide?: boolean;
   /** Usage a reader can copy, shown under the demo. */
   code?: string;
-  /** Language of `code`, as `DmsCodeSnippet` reads it. */
-  language?: string;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   wide: false,
-  code: undefined,
-  language: "typescript",
 });
 </script>
 
@@ -33,7 +25,7 @@ const props = withDefaults(defineProps<Props>(), {
     <DmsCodeSnippet
       v-if="props.code"
       :code="props.code"
-      :language="props.language"
+      language="typescript"
     />
   </div>
 </template>

@@ -58,7 +58,6 @@ const TOP_PRODUCT_CATEGORIES = [
 ];
 
 const TOP_PRODUCT_SPARKLINE_LENGTH = 12;
-const TOP_PRODUCT_UNKNOWN_CATEGORY = "Divers";
 export const TOP_PRODUCT_DEFAULT_LIMIT = 10;
 const TOP_PRODUCT_BASE_MIN = 800;
 const TOP_PRODUCT_BASE_RANGE = 9500;
@@ -105,8 +104,7 @@ export function buildTopProductItem(
   const baseValue =
     TOP_PRODUCT_BASE_MIN +
     deterministicRandom(itemSeed, 0) * TOP_PRODUCT_BASE_RANGE;
-  const category =
-    TOP_PRODUCT_CATEGORIES[index] ?? TOP_PRODUCT_UNKNOWN_CATEGORY;
+  const category = TOP_PRODUCT_CATEGORIES[index];
   return {
     id: `prod-${index + 1}`,
     title: name,

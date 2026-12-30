@@ -9,7 +9,10 @@ import {
 } from "@antelopejs/interface-dms/base";
 import { CustomComponent } from "@antelopejs/interface-dms/base/custom";
 import { Grid, GridRow } from "@antelopejs/interface-dms/base/grid";
-import { DefaultLayout } from "@antelopejs/interface-dms/base/layouts";
+import {
+  DefaultLayout,
+  type PageHeaderButton,
+} from "@antelopejs/interface-dms/base/layouts";
 import { blocksCategory } from "./category";
 import { LIVE_DEMO_TOPIC } from "./live-api";
 
@@ -22,6 +25,18 @@ const SLOW_RATE_SECONDS = 30;
 const FEED_VISIBLE_ITEMS = 5;
 const FEED_MAX_ITEMS = 20;
 const IDLE_REFRESH_SECONDS = 30;
+
+export const SEND_BURST_ACTION = {
+  id: "burst",
+  label: "Send a burst",
+  icon: "i-ph-lightning",
+  target: {
+    type: "api",
+    method: "POST",
+    url: `${LIVE_API}/burst`,
+    successMessage: "3 batches of 40 requests, 1.5 s apart",
+  },
+} satisfies PageHeaderButton;
 
 @RegisterPage()
 export class PageBlocksLive extends PageController(
@@ -41,17 +56,7 @@ export class PageBlocksLive extends PageController(
   },
   DefaultLayout({
     headerActions: [
-      {
-        id: "burst",
-        label: "Send a burst",
-        icon: "i-ph-lightning",
-        target: {
-          type: "api",
-          method: "POST",
-          url: `${LIVE_API}/burst`,
-          successMessage: "3 batches of 40 requests, 1.5 s apart",
-        },
-      },
+      SEND_BURST_ACTION,
       {
         id: "rows",
         label: "Touch 3 rows",
