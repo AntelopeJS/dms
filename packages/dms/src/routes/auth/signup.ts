@@ -120,6 +120,10 @@ async function upsertSignupUser(
  * any workspace, hence CROSS_INSTANCE: that would hand a real account to
  * whoever may invite its address.
  *
+ * The address is lower-cased for the lookup, as `login` does: accounts are
+ * stored that way and the `email` index matches exactly, so reading it as
+ * typed would let a capitalised address walk past the guard entirely.
+ *
  * @param userModel Users model
  * @param email E-mail the signup claims
  * @param invite Invitation the signup came through
@@ -130,7 +134,7 @@ async function resolveOverwritableAccount(
   email: string,
   invite: UserInvite,
 ): Promise<Awaited<ReturnType<UserModel["getByEmail"]>>> {
-  const existingUser = await userModel.getByEmail(email);
+  const existingUser = await userModel.getByEmail(email.toLowerCase());
   if (!existingUser) return undefined;
   assert(!existingUser.isValidated, 400, "error.email_already_used");
   const needsEmailedLink =
