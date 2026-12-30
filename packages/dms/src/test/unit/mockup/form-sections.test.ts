@@ -2,15 +2,14 @@ import { expect } from "chai";
 import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
 import { Form } from "@antelopejs/interface-dms/base/form";
 import { z } from "zod";
+import { compileSpec, type Json, type JsonObject } from "../../../mockup";
 import {
-  compileSpec,
-  type Json,
-  type JsonObject,
-  mockupNameSchema,
-  parseSpec,
-} from "../../../mockup";
-
-const DEMO = mockupNameSchema.parse("demo");
+  compiled,
+  DEMO,
+  form,
+  parsed,
+  spec,
+} from "../../helpers/mockup-issues";
 
 const RECORD = { name: "Ada", email: "ada@example.com", notes: "" };
 
@@ -48,21 +47,10 @@ const layoutSchema = z
   }));
 
 function compiledOptions(node: Json): JsonObject {
-  const read = parseSpec(
-    JSON.stringify({
-      version: 1,
-      pages: [
-        {
-          id: "home",
-          title: "Home",
-          fixtures: { record: RECORD },
-          tree: [node],
-        },
-      ],
-    }),
+  const { issues, pages } = compileSpec(
+    DEMO,
+    parsed(spec([node], { record: RECORD })),
   );
-  if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  const { issues, pages } = compileSpec(DEMO, read.spec);
   expect(issues).to.deep.equal([]);
   return pages[0].tree[0].options ?? {};
 }
@@ -133,36 +121,18 @@ describe("[unit] a mockup form written with sections that hold their fields", ()
   });
 
   it("reports a bad field inside a section at its pointer in the spec (fails when validation reads the serialized layout)", () => {
-    const read = parseSpec(
-      JSON.stringify({
-        version: 1,
-        pages: [
-          {
-            id: "home",
-            title: "Home",
-            tree: [
-              {
-                type: "Form",
-                options: {
-                  sections: [
-                    {
-                      id: "a",
-                      label: "A",
-                      fields: [{ id: 3, type: "string" }],
-                    },
-                  ],
-                },
-              },
+    const paths = compiled(
+      spec([
+        {
+          type: "Form",
+          options: {
+            sections: [
+              { id: "a", label: "A", fields: [{ id: 3, type: "string" }] },
             ],
           },
-        ],
-      }),
-    );
-    if (!read.ok) throw new Error(JSON.stringify(read.issues));
-
-    const paths = compileSpec(DEMO, read.spec).issues.map(
-      (issue) => issue.path,
-    );
+        },
+      ]),
+    ).map((issue) => issue.path);
 
     expect(paths).to.have.length.greaterThan(0);
     expect(
@@ -174,36 +144,21 @@ describe("[unit] a mockup form written with sections that hold their fields", ()
   });
 
   it("reports a section that both holds fields and names them by id, at its fieldIds (fails when the written ids are dropped in silence)", () => {
-    const read = parseSpec(
-      JSON.stringify({
-        version: 1,
-        pages: [
-          {
-            id: "home",
-            title: "Home",
-            tree: [
-              {
-                type: "Form",
-                options: {
-                  fields: OWN_FIELDS,
-                  sections: [
-                    {
-                      id: "s",
-                      label: "S",
-                      fields: [{ id: "b", label: "B", type: "string" }],
-                      fieldIds: ["intro"],
-                    },
-                  ],
-                },
-              },
-            ],
-          },
-        ],
-      }),
+    const issues = compiled(
+      spec([
+        form({
+          fields: OWN_FIELDS,
+          sections: [
+            {
+              id: "s",
+              label: "S",
+              fields: [{ id: "b", label: "B", type: "string" }],
+              fieldIds: ["intro"],
+            },
+          ],
+        }),
+      ]),
     );
-    if (!read.ok) throw new Error(JSON.stringify(read.issues));
-
-    const { issues } = compileSpec(DEMO, read.spec);
 
     expect(issues.map((issue) => issue.path)).to.deep.equal([
       "/pages/0/tree/0/options/sections/0/fieldIds",
@@ -213,30 +168,15 @@ describe("[unit] a mockup form written with sections that hold their fields", ()
 
 describe("a mockup form section whose fieldIds do not read", () => {
   it("reports a section's fieldIds of the wrong kind where they are written (fails when the issue names fields, a key the author did not write)", () => {
-    const pathsOf = (fieldIds: Json) => {
-      const read = parseSpec(
-        JSON.stringify({
-          version: 1,
-          pages: [
-            {
-              id: "home",
-              title: "Home",
-              tree: [
-                {
-                  type: "Form",
-                  options: {
-                    fields: OWN_FIELDS,
-                    sections: [{ id: "general", label: "General", fieldIds }],
-                  },
-                },
-              ],
-            },
-          ],
-        }),
-      );
-      if (!read.ok) throw new Error(JSON.stringify(read.issues));
-      return compileSpec(DEMO, read.spec).issues.map(({ path }) => path);
-    };
+    const pathsOf = (fieldIds: Json) =>
+      compiled(
+        spec([
+          form({
+            fields: OWN_FIELDS,
+            sections: [{ id: "general", label: "General", fieldIds }],
+          }),
+        ]),
+      ).map(({ path }) => path);
     const at = "/pages/0/tree/0/options/sections/0/fieldIds";
 
     expect(pathsOf(["intro", 1])).to.deep.equal([`${at}/1`]);

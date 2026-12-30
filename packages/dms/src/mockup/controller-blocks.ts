@@ -139,7 +139,6 @@ const tableSourceSchema = TableViewSchema.pick(TABLE_SOURCE_PICKED)
   })
   .strict();
 
-/** What the rows route does itself: it reads every parameter of the list query. */
 type TableSource = z.infer<typeof tableSourceSchema>;
 
 const DEFAULT_ROW_ID_KEY = "_id";
@@ -334,7 +333,7 @@ function buildTable(
       },
     }).serializeSync();
     const where = `TableView.fromSource(${rows.url})`;
-    const options = jsonObjectSchema.safeParse(
+    const options = jsonObjectSchema.parse(
       JSON.parse(
         JSON.stringify({
           ...built.options,
@@ -342,7 +341,6 @@ function buildTable(
         }),
       ),
     );
-    if (!options.success) return undefined;
     const forms = tableFormOptions(
       {
         rowActions: {
@@ -359,10 +357,10 @@ function buildTable(
       pointer,
       scope,
     );
-    const rowActions = jsonObjectSchema.safeParse(options.data.rowActions);
+    const rowActions = jsonObjectSchema.safeParse(options.rowActions);
     const formActions = jsonObjectSchema.safeParse(forms.rowActions);
     return {
-      ...options.data,
+      ...options,
       ...forms,
       ...archiveModeOptions(source),
       ...(routeParamFilters && { routeParamFilters }),
@@ -446,20 +444,16 @@ const tableView: ControllerBlock = {
         "Defaults to search, sort, paginate and filter, all on: the rows route applies tabs, quick filters and column filters. A table that sets it keeps its own value, and tabs, quick filters, routeParamFilters and queryParamFilters need filter: true.",
     },
     ...paramFilterOptions(descriptor.config),
-    ...(descriptor.config.formContainer && {
-      formContainer: {
-        ...descriptor.config.formContainer,
-        description:
-          'Where the forms of rowActions add, edit and details open. "modal", the default, or "drawer" draws a form over the columns: add and edit close on save and keep nothing, details shows the row read-only. Prefer it for details. A drawer slides in from the bottom, or from the right with direction: "right". "page" opens each form on a page of its own, for a long record or a long or sectioned form: by default a generated page holding the generated form, read-only for details, with a Cancel back to the table, which pages.new, pages.edit and pages.details may title with a displayName and a description, with no spec page to write; or, for a details page that adds something, such as KPIs or related lists, the spec page the entry names: { "urlSlug": "page:<id>", "customPage": true }, whose edit and details pages take a route, ":id", and receive the row\'s id. A ResourceForm on the details page is in mode "view", on the edit page in mode "edit".',
-      },
-    }),
-    ...(descriptor.config.archiveMode && {
-      archiveMode: {
-        ...descriptor.config.archiveMode,
-        description:
-          'Archive mode, drawn as the real TableView draws it: a "Show archived" toggle above the rows, archive on the rows not archived and restore on the archived ones, edit only on the rows not archived. A row is archived when its isArchived field is true; a fixture whose rows have no isArchived gets the last quarter of its rows archived. rowActions archive and restore need it.',
-      },
-    }),
+    formContainer: {
+      ...descriptor.config.formContainer,
+      description:
+        'Where the forms of rowActions add, edit and details open. "modal", the default, or "drawer" draws a form over the columns: add and edit close on save and keep nothing, details shows the row read-only. Prefer it for details. A drawer slides in from the bottom, or from the right with direction: "right". "page" opens each form on a page of its own, for a long record or a long or sectioned form: by default a generated page holding the generated form, read-only for details, with a Cancel back to the table, which pages.new, pages.edit and pages.details may title with a displayName and a description, with no spec page to write; or, for a details page that adds something, such as KPIs or related lists, the spec page the entry names: { "urlSlug": "page:<id>", "customPage": true }, whose edit and details pages take a route, ":id", and receive the row\'s id. A ResourceForm on the details page is in mode "view", on the edit page in mode "edit".',
+    },
+    archiveMode: {
+      ...descriptor.config.archiveMode,
+      description:
+        'Archive mode, drawn as the real TableView draws it: a "Show archived" toggle above the rows, archive on the rows not archived and restore on the archived ones, edit only on the rows not archived. A row is archived when its isArchived field is true; a fixture whose rows have no isArchived gets the last quarter of its rows archived. rowActions archive and restore need it.',
+    },
     footer: describeFooterOption(),
     ...describeTableOptions(),
   }),

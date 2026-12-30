@@ -1,38 +1,31 @@
 import fs from "node:fs";
-import path from "node:path";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
 import { listDesignSystems } from "../../../implementations/dms-builder/engine";
 import { MOCKUP_DESIGN_API } from "../../../mockup";
 import {
-  createDesignFixture,
-  destroyDesignFixture,
-  OP_TIMEOUT,
-} from "../builder/helpers/design-harness";
-import { createMockup } from "../builder/helpers/design-systems-harness";
+  createMockup,
+  projectPath as rootPath,
+} from "../builder/helpers/design-systems-harness";
 import { authorizedClient, registerUser } from "../../helpers/auth";
-import { ENGINE_DESIGN } from "../../helpers/design-engine";
+import {
+  createdSystemSchema as created,
+  designHistoryListSchema as historyList,
+  designSystemEntrySchema as entry,
+  radiusUpdate,
+  serveDesign,
+} from "../../helpers/design-engine";
 import {
   FONT,
-  fixtureRoot,
   folderExists,
   LOGO,
   writeUnder,
 } from "../../helpers/design-versions";
 import { createClient } from "../../helpers/http";
-import { serveMockupRoutes } from "../../helpers/mockup-routes";
 
 const SYSTEMS = `${MOCKUP_DESIGN_API}/systems`;
 const PLATFORM = `${MOCKUP_DESIGN_API}/platform`;
-
-const entry = z.object({
-  name: z.string(),
-  platform: z.boolean(),
-  seq: z.number(),
-});
-
-const created = z.object({ ok: z.literal(true), data: entry });
 
 const uses = z.object({
   mockups: z.array(z.string()),
@@ -55,45 +48,11 @@ const refused = z.object({
   ]),
 });
 
-const historyList = z.object({
-  versions: z.array(z.object({ seq: z.number(), summary: z.string() })),
-});
-
-const radius = {
-  action: "Radius 1rem",
-  tokens: {
-    base: {
-      ui: {
-        radius: { $type: "dimension", $value: { value: 1, unit: "rem" } },
-      },
-    },
-  },
-};
-
-function rootPath(...parts: string[]): string {
-  return path.join(fixtureRoot(), ...parts);
-}
+const radius = radiusUpdate(1);
 
 const systemFolder = (name: string) => rootPath("design-systems", name);
 const historyFolder = (name: string) =>
   rootPath(".antelope", "design-history", name);
-
-function serveDesign(suite: Mocha.Suite | Mocha.Context) {
-  suite.timeout(OP_TIMEOUT);
-  const served = serveMockupRoutes(
-    JSON.stringify({ version: 1, pages: [] }),
-    undefined,
-    undefined,
-    ENGINE_DESIGN,
-  );
-  beforeEach(() => {
-    createDesignFixture();
-  });
-  afterEach(() => {
-    destroyDesignFixture();
-  });
-  return (): AxiosInstance => served().owner;
-}
 
 async function makeSystem(owner: AxiosInstance, name: string) {
   const answer = await owner.post(SYSTEMS, { name });

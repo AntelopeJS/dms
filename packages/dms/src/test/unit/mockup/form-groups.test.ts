@@ -30,33 +30,24 @@ import {
   compileSpec,
   type Json,
   type JsonObject,
-  mockupNameSchema,
-  parseSpec,
 } from "../../../mockup";
-
-const DEMO = mockupNameSchema.parse("demo");
+import { DEMO, parsed, spec } from "../../helpers/mockup-issues";
 
 const CUSTOMERS = [
   { _id: "c1", name: "Acme", email: "hi@acme.test", phone: "01", notes: "" },
 ];
 
-function compile(tree: Json[]): CompiledSpec {
-  const read = parseSpec(
-    JSON.stringify({
-      version: 1,
-      pages: [
-        {
-          id: "customers",
-          title: "Customers",
-          fixtures: { customers: CUSTOMERS, customer: CUSTOMERS[0] },
-          tree,
-        },
-      ],
-    }),
+const compile = (tree: Json[]): CompiledSpec =>
+  compileSpec(
+    DEMO,
+    parsed(
+      spec(
+        tree,
+        { customers: CUSTOMERS, customer: CUSTOMERS[0] },
+        { id: "customers", title: "Customers" },
+      ),
+    ),
   );
-  if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return compileSpec(DEMO, read.spec);
-}
 
 /** A field or a group as the serialized form carries it: its id, its label, whether it is disabled, and a group's fields. */
 interface Entry {

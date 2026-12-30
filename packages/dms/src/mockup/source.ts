@@ -428,8 +428,6 @@ export async function recordDiskText(
   const { issues, uses } = await compileSpecWithModules(
     name,
     read.spec,
-    undefined,
-    undefined,
     project,
   );
   if (issues.length) return undefined;
@@ -459,13 +457,7 @@ export async function checkSpec(
   const read = parseSpec(JSON.stringify(spec));
   const project = await projectCompile(mockupsDir);
   const { issues, warnings, uses } = read.ok
-    ? await compileSpecWithModules(
-        name,
-        read.spec,
-        undefined,
-        undefined,
-        project,
-      )
+    ? await compileSpecWithModules(name, read.spec, project)
     : { issues: read.issues, warnings: [], uses: [] };
   if (issues.length) {
     return {
@@ -502,13 +494,13 @@ function writeNow(mockupsDir: string, name: MockupName): SpecWriter {
     const { warnings, compiled } = checked;
     const previous = await readSpecFile(mockupsDir, name);
     if (previous.kind === "text") {
-      await keepingHistory(name, () =>
+      await keepingHistory(`mockup "${name}"`, () =>
         recordDiskText(mockupsDir, name, previous.text),
       );
     }
     const text = `${JSON.stringify(spec, null, JSON_INDENT)}${LF}`;
     const digest = await persist(mockupsDir, name, spec, text);
-    await keepingHistory(name, () =>
+    await keepingHistory(`mockup "${name}"`, () =>
       recordWithUses(
         mockupsDir,
         name,
@@ -533,7 +525,7 @@ function setNow(mockupsDir: string, name: MockupName): SpecSetter {
       object[key] = value;
     }
     await persist(mockupsDir, name, spec, laidOutAs(text, spec));
-    await keepingHistory(name, () =>
+    await keepingHistory(`mockup "${name}"`, () =>
       amendNewest(mockupsDir, name, before, spec),
     );
   };
@@ -548,7 +540,7 @@ export function startHistory(
   name: MockupName,
 ): Promise<void> {
   return withSpecLock(mockupsDir, name, () =>
-    keepingHistory(name, () => removeHistory(mockupsDir, name)),
+    keepingHistory(`mockup "${name}"`, () => removeHistory(mockupsDir, name)),
   );
 }
 

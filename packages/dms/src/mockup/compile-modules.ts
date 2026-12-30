@@ -51,8 +51,12 @@ function withoutCoveredTargets(
   });
 }
 
-/** What a compile reads of the project beyond the spec: the root of the project, the current one by default, and its named compositions, none by default. */
+/** What a compile reads beyond the spec: the clock for `$generate` fixtures, the module loader, the project's named compositions, and the root of the project. */
 export interface CompileProject {
+  /** Anchors the dates a `$generate` fixture makes up. Defaults to now. */
+  now?: number;
+  /** Reads the catalog, the runtime and the registries once; by default leaves real settings and installed module pages unread ({@link loadForViewer}). */
+  load?: ModuleLoader;
   definitions?: CompositionDefinitions;
   root?: string;
 }
@@ -103,10 +107,9 @@ export const loadForViewer: ModuleLoader = (modules, targets) =>
 export async function compileSpecWithModules(
   name: MockupName,
   spec: MockupSpec,
-  now: number = Date.now(),
-  load: ModuleLoader = (modules, targets) =>
-    loadModuleContext(modules, { targets }),
   {
+    now = Date.now(),
+    load = (modules, targets) => loadModuleContext(modules, { targets }),
     definitions = NO_DEFINITIONS,
     root = resolveProjectPath(),
   }: CompileProject = {},

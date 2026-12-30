@@ -1,6 +1,9 @@
 import { type ClientRequest, get } from "node:http";
+import { z } from "zod";
+import { registerSession, unregisterSession } from "../../realtime";
 import { getBaseUrl } from "./http";
 import { MOCKUP_API } from "./mockup-routes";
+import { userFixture } from "./user-fixture";
 
 const POLL_MS = 20;
 const BUDGET_MS = 3000;
@@ -85,4 +88,42 @@ export async function eventually(
     await new Promise((resolve) => setTimeout(resolve, POLL_MS));
   }
   return condition();
+}
+
+export const SESSION_HEADER = "x-realtime-session";
+
+const FeedFrame = z.object({
+  topic: z.string(),
+  type: z.string(),
+  payload: z.record(z.string(), z.unknown()),
+  ts: z.number(),
+});
+export type FeedFrame = z.infer<typeof FeedFrame>;
+
+/** A realtime session on this instance, keeping the feed frames it is sent. */
+export interface RecordedSession {
+  id: string;
+  frames: FeedFrame[];
+  close: () => void;
+}
+
+let sessionCount = 0;
+
+/** Opens a realtime session for `userId`, keeping the feed frames it is sent until closed. */
+export function openSession(userId: string): RecordedSession {
+  sessionCount += 1;
+  const id = `test-session-${sessionCount}`;
+  const frames: FeedFrame[] = [];
+  const close = () => unregisterSession(id);
+  registerSession(id, {
+    user: userFixture({ _id: userId }),
+    connectionId: "test-connection",
+    send: (eventName, data) => {
+      if (eventName === "feed") frames.push(FeedFrame.parse(data));
+    },
+    close: async () => {
+      close();
+    },
+  });
+  return { id, frames, close };
 }

@@ -1,10 +1,7 @@
 import { join } from "node:path";
 import { expect } from "chai";
 import {
-  compileSpecWithModules,
   type JsonObject,
-  mockupNameSchema,
-  parseSpec,
   WARNING_HINT_MAX,
   WARNING_TITLE_MAX,
   writeSpec,
@@ -14,27 +11,13 @@ import {
   destroyDesignFixture,
 } from "../builder/helpers/design-harness";
 import { fixtureRoot, makeFolder } from "../../helpers/design-versions";
-import { moduleContext } from "../../helpers/mockup-modules";
-
-const DEMO = mockupNameSchema.parse("demo");
+import { DEMO, withModules as issuesOf } from "../../helpers/mockup-issues";
 
 const specNaming = (design?: string): JsonObject => ({
   version: 1,
   ...(design !== undefined && { design }),
   pages: [{ id: "home", title: "Home", tree: [] }],
 });
-
-async function issuesOf(spec: JsonObject) {
-  const read = parseSpec(JSON.stringify(spec));
-  if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  const compiled = await compileSpecWithModules(
-    DEMO,
-    read.spec,
-    undefined,
-    async () => moduleContext(),
-  );
-  return compiled.issues;
-}
 
 describe("[unit] a mockup spec that names a design system", () => {
   beforeEach(() => {

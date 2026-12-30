@@ -107,10 +107,8 @@ function byKey(
 
 /** How the nodes of a mockup page differ from those of its built page. */
 interface TreeDiff {
-  /** The nodes the built page has none of, by their ids: added in the mockup. */
-  added: PlacedNode[];
-  /** The nodes the built page holds with other content, or in another order among their siblings. */
-  changed: PlacedNode[];
+  /** The nodes added or changed in the mockup, in spec order. */
+  local: MockupLocalBlock[];
   /** The nodes of the built page gone from the mockup page, without those under one that is gone too. */
   removed: MockupRemovedBlock[];
 }
@@ -139,7 +137,7 @@ export function diffTree(
   definitions: CompositionDefinitions,
 ): TreeDiff {
   const builtNodes = byKey(built);
-  const diff: TreeDiff = { added: [], changed: [], removed: [] };
+  const local: MockupLocalBlock[] = [];
   const rank = new Map(
     [...builtNodes.keys()].map((key, index) => [key, index]),
   );
@@ -153,7 +151,7 @@ export function diffTree(
       const match =
         entry.key === undefined ? undefined : builtNodes.get(entry.key);
       if (entry.key === undefined || !match) {
-        diff.added.push(entry);
+        local.push(localBlockOf("added", entry));
         continue;
       }
       seen.add(entry.key);
@@ -162,12 +160,11 @@ export function diffTree(
         moved.has(entry.key) ||
         !isDeepStrictEqual(ownContent(written), ownContent(match))
       ) {
-        diff.changed.push(entry);
+        local.push(localBlockOf("changed", entry));
       }
       visit(entry.children);
     }
   };
   visit(nodesOf(tree, pointer, builtNodes, ""));
-  diff.removed = removedFrom(builtNodes, seen);
-  return diff;
+  return { local, removed: removedFrom(builtNodes, seen) };
 }

@@ -11,14 +11,14 @@ import {
 import { pageLinkTarget } from "./page-links";
 import { userText } from "./warning-text";
 
-const TABLE_TYPE = "TableView";
-const RESOURCE_FORM_TYPE = "ResourceForm";
+export const TABLE_TYPE = "TableView";
+export const RESOURCE_FORM_TYPE = "ResourceForm";
 
 /** A page a table opens on one of its rows: its details or its edit form. */
 type RowPage = "details" | "edit";
 
 /** The `ResourceForm` mode that shows a row read-only. */
-const VIEW_MODE = "view";
+export const VIEW_MODE = "view";
 
 /**
  * Whether a `ResourceForm` on each row page is in `view` mode, and what to
@@ -68,7 +68,7 @@ export interface SpecNode {
 }
 
 /** `node` and every node under it, each with its page and its JSON pointer path. */
-export function nodesUnder(
+function nodesUnder(
   node: MockupNode,
   page: string,
   path: ReadonlyArray<string | number>,
@@ -79,6 +79,15 @@ export function nodesUnder(
       nodesUnder(child, page, [...path, "children", index]),
     ),
   ];
+}
+
+/** Every node of `spec`, each with its page id and its JSON pointer path. */
+export function specNodes(spec: MockupSpec): SpecNode[] {
+  return spec.pages.flatMap((page, index) =>
+    page.tree.flatMap((node, at) =>
+      nodesUnder(node, page.id, ["pages", index, "tree", at]),
+    ),
+  );
 }
 
 /**
@@ -132,11 +141,7 @@ function rowPagesOf({ node, path }: SpecNode): Array<[string, RowPageOf]> {
  * in `view` mode cannot change the row.
  */
 export function formPageModeIssues(spec: MockupSpec): MockupIssue[] {
-  const nodes = spec.pages.flatMap((page, index) =>
-    page.tree.flatMap((node, at) =>
-      nodesUnder(node, page.id, ["pages", index, "tree", at]),
-    ),
-  );
+  const nodes = specNodes(spec);
   const rowPages = new Map<string, RowPageOf[]>();
   for (const [page, rowPage] of nodes.flatMap(rowPagesOf)) {
     rowPages.set(page, [...(rowPages.get(page) ?? []), rowPage]);

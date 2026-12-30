@@ -121,10 +121,8 @@ const keysOf = (blocks: readonly Served[], parent = ""): string[] =>
   ]);
 
 describe("[unit] mockup routes: the app's page the build page draws beside the mockup's", () => {
-  const served = serveMockupRoutes(
-    SPEC,
-    undefined,
-    stubPages([
+  const served = serveMockupRoutes(SPEC, {
+    pages: stubPages([
       structureOf(
         "/bp-quotes",
         [
@@ -141,9 +139,8 @@ describe("[unit] mockup routes: the app's page the build page draws beside the m
       structureOf("/bp-quotes/:id", [], "v1"),
       structureOf("/bp-gone", [], "v1"),
     ]),
-    undefined,
-    true,
-  );
+    readsBuild: true,
+  });
   let owner: AxiosInstance;
   let unregister: () => void;
   const read = async (page: string) =>

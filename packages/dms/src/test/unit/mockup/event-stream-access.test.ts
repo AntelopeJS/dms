@@ -3,14 +3,17 @@ import { GetModel } from "@antelopejs/interface-database-decorators";
 import { SessionModel, UserModel } from "@antelopejs/interface-dms/auth/db";
 import { expect } from "chai";
 import type { MockupEngine } from "../../../mockup";
-import { registerSession, unregisterSession } from "../../../realtime";
 import { authorizedClient, registerUser } from "../../helpers/auth";
-import { eventually, followEvents } from "../../helpers/mockup-events";
+import {
+  eventually,
+  followEvents,
+  openSession,
+  SESSION_HEADER,
+} from "../../helpers/mockup-events";
 import {
   MOCKUP_API as BASE,
   serveMockupRoutes,
 } from "../../helpers/mockup-routes";
-import { userFixture } from "../../helpers/user-fixture";
 
 const SPEC = JSON.stringify({
   version: 1,
@@ -34,24 +37,16 @@ const demote = async (userId: string): Promise<void> => {
 
 /** Attaches the feeds of `desk` and of the created mockups to a session of the user's, and answers how to end it. */
 async function openFeeds(userId: string, token: string): Promise<() => void> {
-  const sessionId = `access-session-${userId}`;
-  registerSession(sessionId, {
-    user: userFixture({ _id: userId }),
-    connectionId: "access-connection",
-    send: () => undefined,
-    close: async () => {
-      unregisterSession(sessionId);
-    },
-  });
+  const session = openSession(userId);
   for (const path of ["desk/events/feed", "events/created/feed"]) {
     const answer = await authorizedClient(token).post(
       `${BASE}/${path}`,
       { feed: path.replaceAll("/", "-") },
-      { headers: { "x-realtime-session": sessionId } },
+      { headers: { [SESSION_HEADER]: session.id } },
     );
     expect(answer.data).to.deep.equal({ ok: true });
   }
-  return () => unregisterSession(sessionId);
+  return session.close;
 }
 
 describe("[unit] mockup routes: an open stream or feed whose user loses access", () => {

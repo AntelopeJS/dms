@@ -1,4 +1,4 @@
-import { startOfDay } from "./generate";
+import { DAY_MS, startOfDay } from "./generate";
 import type { Json, JsonObject } from "./model";
 
 const SAMPLE_ROW_COUNT = 3;
@@ -11,7 +11,6 @@ export interface SampleColumn {
 
 type SampleValue = (row: number, label: string, today: number) => Json;
 
-const SAMPLE_DAY_MS = 86_400_000;
 const SAMPLE_STEP = 10;
 const SAMPLE_MINOR_UNITS = 100;
 
@@ -25,7 +24,7 @@ const SAMPLES = new Map<string, SampleValue>([
   ["boolean", (row) => row % 2 === 1],
   [
     "date",
-    (row, _label, today) => new Date(today - row * SAMPLE_DAY_MS).toISOString(),
+    (row, _label, today) => new Date(today - row * DAY_MS).toISOString(),
   ],
   ["email", (row) => `sample${row}@example.com`],
   ["iban", () => "BE68539007547034"],

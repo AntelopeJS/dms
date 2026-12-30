@@ -9,12 +9,9 @@ import {
   compileSpec,
   type Json,
   type JsonObject,
-  mockupNameSchema,
   MockupStore,
-  parseSpec,
 } from "../../../mockup";
-
-const DEMO = mockupNameSchema.parse("demo");
+import { DEMO, parsed, refused } from "../../helpers/mockup-issues";
 
 const INBOX: JsonObject = {
   id: "inbox",
@@ -59,16 +56,10 @@ function specWith(topBar?: Json[], dock?: Json[]): JsonObject {
   };
 }
 
-function compiled(spec: JsonObject) {
-  const read = parseSpec(JSON.stringify(spec));
-  if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return compileSpec(DEMO, read.spec);
-}
+const compiled = (spec: JsonObject) => compileSpec(DEMO, parsed(spec));
 
-function issuesOf(spec: JsonObject): string[] {
-  const read = parseSpec(JSON.stringify(spec));
-  return read.ok ? [] : read.issues.map((issue) => issue.path);
-}
+const issuesOf = (spec: JsonObject): string[] =>
+  refused(spec).map((issue) => issue.path);
 
 const itemsSchema = z.object({
   required: z.array(z.string()),
@@ -307,7 +298,12 @@ describe("[unit] mockup top bar actions and dock widgets, described and stored",
       await mkdir(join(root, DEMO));
       await writeFile(
         join(root, DEMO, "spec.json"),
-        JSON.stringify(specWith([INBOX, HELP], [SYNC])),
+        JSON.stringify({
+          ...specWith([INBOX, HELP], [SYNC]),
+          sidebar: {
+            widgets: [{ id: "plan", title: "Your plan", html: "<p>Pro</p>" }],
+          },
+        }),
       );
       store = new MockupStore(root);
     });
@@ -317,11 +313,14 @@ describe("[unit] mockup top bar actions and dock widgets, described and stored",
       await rm(root, { recursive: true, force: true });
     });
 
-    it("hands both parts to the viewer, and keeps them while spec.json is unreadable (fails when the state has no topBar or dock, or drops them on a broken spec)", async () => {
+    it("hands the chrome parts to the viewer, and keeps them while spec.json is unreadable (fails when the state has no sidebar, topBar or dock, or drops them on a broken spec)", async () => {
       const good = await store.state(DEMO);
       await writeFile(join(root, DEMO, "spec.json"), '{ "version": 1, ');
       const broken = await store.state(DEMO);
 
+      expect(good?.sidebar?.widgets.map((widget) => widget.id)).to.deep.equal([
+        "plan",
+      ]);
       expect(good?.topBar?.actions.map((action) => action.id)).to.deep.equal([
         "inbox",
         "help",
@@ -329,6 +328,7 @@ describe("[unit] mockup top bar actions and dock widgets, described and stored",
       expect(good?.dock?.widgets.map((widget) => widget.id)).to.deep.equal([
         "sync",
       ]);
+      expect(broken?.sidebar).to.deep.equal(good?.sidebar);
       expect(broken?.topBar).to.deep.equal(good?.topBar);
       expect(broken?.dock).to.deep.equal(good?.dock);
     });

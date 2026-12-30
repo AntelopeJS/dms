@@ -72,8 +72,6 @@ export async function undrawnPage(
   const { pages } = await compileSpecWithModules(
     name.data,
     read.spec,
-    undefined,
-    undefined,
     await projectCompile(mockupsDir),
   );
   const ids = pages.map(({ id }) => id);

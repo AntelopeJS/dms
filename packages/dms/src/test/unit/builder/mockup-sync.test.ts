@@ -26,15 +26,13 @@ import {
   mockupNameSchema,
   specSchema,
 } from "../../../mockup";
+import { noCaptureDesign } from "../../helpers/live-page";
 import {
   createFixture,
   destroyFixture,
   expectOk,
   type Fixture,
 } from "./harness";
-
-/** The design the listing reads: these tests keep no capture, so any fingerprint does. */
-const noCaptureDesign = async () => "design";
 
 const OP_TIMEOUT = 60_000;
 const BUILDER: LivePages = {

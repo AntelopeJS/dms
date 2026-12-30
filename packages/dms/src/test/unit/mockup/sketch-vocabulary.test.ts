@@ -3,20 +3,15 @@ import {
   type CompiledSpec,
   compileSpec,
   type JsonObject,
-  mockupNameSchema,
-  parseSpec,
   readExampleSpec,
   sketchFor,
 } from "../../../mockup";
+import { DEMO, parsed } from "../../helpers/mockup-issues";
 
-const DEMO = mockupNameSchema.parse("demo");
 const AT = "/pages/0/tree/0/options";
 
-function compileWith(spec: JsonObject): CompiledSpec {
-  const read = parseSpec(JSON.stringify({ version: 1, ...spec }));
-  if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return compileSpec(DEMO, read.spec);
-}
+const compileWith = (spec: JsonObject): CompiledSpec =>
+  compileSpec(DEMO, parsed({ version: 1, ...spec }));
 
 function compile(options: JsonObject): CompiledSpec {
   return compileWith({

@@ -63,17 +63,14 @@ import {
 } from "./design-history";
 import { type MockupVersionSummary, mockupWriteGroupSchema } from "./history";
 import { summaryPhrasesSchema } from "./summary-phrases";
-import {
-  type DesignSystemName,
-  mockupNotFound,
-} from "../implementations/dms-builder/engine/design-systems";
+import { mockupNotFound } from "../implementations/dms-builder/engine/design-systems";
 import {
   BUILDER_SYSTEMS,
   type DesignSystemEntry,
   type DesignSystemOperations,
 } from "./design-systems";
 import { jsonDepth, MAX_JSON_DEPTH } from "./parse-spec";
-import { nameOf, notFound, seqOf } from "./refusals";
+import { HTTP_BAD_REQUEST, nameOf, notFound, seqOf } from "./refusals";
 import {
   IMPORT_BODY_LIMIT,
   IMPORT_TARGETS,
@@ -82,8 +79,6 @@ import {
   type ImportedDesign,
 } from "./design-import";
 import { MockupOwnerController } from "./owner-controller";
-
-const HTTP_BAD_REQUEST = 400;
 
 /** Where the mockup editor reads and writes the project's design system. */
 export const MOCKUP_DESIGN_API = "/api/mockup-design";
@@ -209,8 +204,6 @@ const writeInput = DESIGN_UPDATE_INPUT.extend({
   phrases: summaryPhrasesSchema.optional(),
 });
 
-const JSON_VALUE = z.json();
-
 const jsonText = z.string().transform((text, context) => {
   if (jsonDepth(text) > MAX_JSON_DEPTH) {
     context.addIssue({
@@ -220,7 +213,8 @@ const jsonText = z.string().transform((text, context) => {
     return z.NEVER;
   }
   try {
-    return JSON_VALUE.parse(JSON.parse(text));
+    const value: unknown = JSON.parse(text);
+    return value;
   } catch {
     context.addIssue({ code: "custom", message: "is not JSON" });
     return z.NEVER;
@@ -234,6 +228,13 @@ function mockupOf(context: RequestContext): string | undefined {
 
 function badRequest(error: z.ZodError): HTTPResult {
   return new HTTPResult(HTTP_BAD_REQUEST, { message: error.message });
+}
+
+/** The listed design system `raw` names, or a 404. */
+export function systemOf(design: DesignOperations, raw: string) {
+  const system = design.history.system(raw);
+  if (!system) throw notFound("designSystem");
+  return system;
 }
 
 /** `body` as JSON read against `schema`, or a 400. */
@@ -299,8 +300,7 @@ export function registerDesignRoutes(
       const answer = await design.get(mockup === undefined ? {} : { mockup });
       if (!answer.ok) return answer;
       const { system } = answer.data;
-      const listed = design.history.system(system.name);
-      if (listed === undefined) throw notFound("designSystem");
+      const listed = systemOf(design, system.name);
       const compiled = answer.data.editable
         ? await design.preview({ action: PREVIEW_ACTION }, mockup)
         : undefined;
@@ -432,15 +432,6 @@ export function registerDesignHistoryRoutes(
 ) {
   const { history } = design;
 
-  function systemOf(raw: string): {
-    name: DesignSystemName;
-    platform: boolean;
-  } {
-    const system = history.system(raw);
-    if (!system) throw notFound("designSystem");
-    return system;
-  }
-
   class MockupDesignHistoryController extends Controller(
     MOCKUP_DESIGN_API,
     MockupOwnerController,
@@ -450,7 +441,7 @@ export function registerDesignHistoryRoutes(
       @Parameter("system") raw: string,
     ): Promise<DesignVersionList> {
       await this.assertOwner();
-      const system = systemOf(raw);
+      const system = systemOf(design, raw);
       return { system, versions: await history.list(system.name) };
     }
 
@@ -460,7 +451,7 @@ export function registerDesignHistoryRoutes(
       @Parameter("seq") rawSeq: string,
     ): Promise<OpResult<DesignVersionAnswer>> {
       await this.assertOwner();
-      const { name } = systemOf(raw);
+      const { name } = systemOf(design, raw);
       return found(await history.read(name, seqOf(rawSeq)));
     }
 
@@ -470,7 +461,7 @@ export function registerDesignHistoryRoutes(
       @Parameter("seq") rawSeq: string,
     ): Promise<OpResult<{ seq: number }>> {
       await this.assertOwner();
-      const { name } = systemOf(raw);
+      const { name } = systemOf(design, raw);
       return found(await history.restore(name, seqOf(rawSeq)));
     }
   }

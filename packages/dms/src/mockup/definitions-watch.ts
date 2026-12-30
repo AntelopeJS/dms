@@ -1,4 +1,3 @@
-import { Logging } from "@antelopejs/interface-core/logging";
 import { keepDefinitions } from "./composition-history";
 import {
   compositionsDirectory,
@@ -7,6 +6,7 @@ import {
 } from "../utils/named-compositions";
 import { detach } from "./detach";
 import { DirectoryWatch } from "./directory-watch";
+import { keepingHistory } from "./history";
 
 /** How long a burst of writes to one definition is waited out before it is read. */
 const SETTLE_MS = 40;
@@ -55,18 +55,13 @@ export class DefinitionsWatch {
   private async settled(name: string): Promise<void> {
     this.timers.delete(name);
     if (name) {
-      try {
-        await keepDefinitions(
+      await keepingHistory(`named composition "${name}"`, async () =>
+        keepDefinitions(
           this.projectRoot,
           [name],
           await readDefinitions(this.projectRoot),
-        );
-      } catch (error) {
-        Logging.Warn(
-          `[DMS] named composition "${name}": its history could not be kept`,
-          error,
-        );
-      }
+        ),
+      );
     }
     this.changed(name || undefined);
   }

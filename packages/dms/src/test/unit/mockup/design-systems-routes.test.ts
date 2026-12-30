@@ -1,21 +1,24 @@
-import path from "node:path";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
 import { listDesignSystems } from "../../../implementations/dms-builder/engine";
 import { MOCKUP_DESIGN_API } from "../../../mockup";
+import { designPath } from "../builder/helpers/design-harness";
 import {
-  createDesignFixture,
-  designPath,
-  destroyDesignFixture,
-  OP_TIMEOUT,
-} from "../builder/helpers/design-harness";
-import { createMockup } from "../builder/helpers/design-systems-harness";
+  createMockup,
+  projectPath as rootPath,
+} from "../builder/helpers/design-systems-harness";
 import { authorizedClient, registerUser } from "../../helpers/auth";
-import { ENGINE_DESIGN } from "../../helpers/design-engine";
+import {
+  createdSystemSchema as created,
+  designHistoryListSchema as historyList,
+  designSystemEntrySchema as entry,
+  ENGINE_DESIGN,
+  radiusUpdate as radius,
+  serveDesign as serveDesignBase,
+} from "../../helpers/design-engine";
 import {
   filesUnder,
-  fixtureRoot,
   folderExists,
   folderNames,
   LOGO,
@@ -25,32 +28,12 @@ import {
   writeUnder,
 } from "../../helpers/design-versions";
 import { createClient } from "../../helpers/http";
-import { serveMockupRoutes } from "../../helpers/mockup-routes";
 
 const SYSTEMS = `${MOCKUP_DESIGN_API}/systems`;
 const PLATFORM = `${MOCKUP_DESIGN_API}/platform`;
 const SHOP = `${MOCKUP_DESIGN_API}?mockup=shop`;
 
-const radius = (rem: number) => ({
-  action: `Radius ${rem}rem`,
-  tokens: {
-    base: {
-      ui: {
-        radius: { $type: "dimension", $value: { value: rem, unit: "rem" } },
-      },
-    },
-  },
-});
-
-const entry = z.object({
-  name: z.string(),
-  platform: z.boolean(),
-  seq: z.number(),
-});
-
 const systemList = z.object({ systems: z.array(entry) });
-
-const created = z.object({ ok: z.literal(true), data: entry });
 
 const values = z.record(z.string(), z.string());
 
@@ -67,10 +50,6 @@ const mockupRead = z.object({
   }),
 });
 
-const historyList = z.object({
-  versions: z.array(z.object({ seq: z.number(), summary: z.string() })),
-});
-
 const notFoundAnswer = z.object({
   ok: z.literal(false),
   error: z.object({ code: z.string() }),
@@ -81,46 +60,18 @@ const previewAnswer = z.object({
   data: z.object({ values: z.object({ light: values }) }),
 });
 
-function rootPath(...parts: string[]): string {
-  return path.join(fixtureRoot(), ...parts);
-}
-
 function systemPath(name: string, ...parts: string[]): string {
   return rootPath("design-systems", name, ...parts);
 }
 
 const platformFile = () => rootPath("design-systems", "platform.json");
 
-/** Points the spec of mockup `shop` at the design system `design`, as the viewer's spec edit does. */
-function useSystem(design: string): void {
-  writeUnder(
-    rootPath("mockups", "shop"),
-    "spec.json",
-    `${JSON.stringify({ version: 1, title: "shop", pages: [], design })}\n`,
-  );
-}
-
 function writePlatformFile(text: string): void {
   writeUnder(rootPath("design-systems"), "platform.json", text);
 }
 
-function serveDesign(suite: Mocha.Suite | Mocha.Context) {
-  suite.timeout(OP_TIMEOUT);
-  const served = serveMockupRoutes(
-    JSON.stringify({ version: 1, pages: [] }),
-    undefined,
-    undefined,
-    ENGINE_DESIGN,
-  );
-  beforeEach(() => {
-    createDesignFixture();
-    createMockup("shop");
-  });
-  afterEach(() => {
-    destroyDesignFixture();
-  });
-  return (): AxiosInstance => served().owner;
-}
+const serveDesign = (suite: Mocha.Suite | Mocha.Context) =>
+  serveDesignBase(suite, () => createMockup("shop"));
 
 async function makeSystem(
   owner: AxiosInstance,
@@ -216,10 +167,10 @@ describe("[unit] the platform system", function () {
   it("is the system a mockup that names default reads as no longer the platform one, with the platform system's values in its platform field", async () => {
     await makeSystem(owner(), "kiosk");
     await owner().patch(`${MOCKUP_DESIGN_API}?mockup=shop`, radius(0.5));
-    useSystem("kiosk");
+    createMockup("shop", "kiosk");
     await owner().patch(SHOP, radius(2));
     await owner().put(PLATFORM, { system: "kiosk" });
-    useSystem("default");
+    createMockup("shop", "default");
 
     const read = await readMockup(owner());
 
@@ -277,7 +228,7 @@ describe("[unit] creating a design system", function () {
 
   it("makes a blank system that holds its theme file alone, compiles to the DMS default and keeps its first version", async () => {
     const made = await makeSystem(owner(), "kiosk");
-    useSystem("kiosk");
+    createMockup("shop", "kiosk");
     const plain = await readMockup(owner());
     const history = historyList.parse(
       (await owner().get(`${SYSTEMS}/kiosk/history`)).data,
@@ -288,7 +239,7 @@ describe("[unit] creating a design system", function () {
       "theme.json",
     ]);
     expect(plain.design.exists).to.equal(true);
-    useSystem("default");
+    createMockup("shop", "default");
     const standard = await readMockup(owner());
     expect(plain.design.compiled.values).to.deep.equal(
       standard.design.compiled.values,
@@ -320,7 +271,7 @@ describe("[unit] creating a design system", function () {
 
   it("takes the next free name for a taken one, default included, and leaves the system holding the name as it was (fails when a taken name is overwritten)", async () => {
     await makeSystem(owner(), "kiosk");
-    useSystem("kiosk");
+    createMockup("shop", "kiosk");
     await owner().patch(SHOP, radius(2));
     const kiosk = filesUnder(systemPath("kiosk"));
 
@@ -405,7 +356,7 @@ describe("[unit] the design a mockup reads", function () {
   it("is the system its spec names, with the platform system's values in its platform field (fails when design/ is read for every mockup)", async () => {
     await makeSystem(owner(), "kiosk");
     await owner().patch(MOCKUP_DESIGN_API, radius(0.5));
-    useSystem("kiosk");
+    createMockup("shop", "kiosk");
     await owner().patch(SHOP, radius(2));
 
     const read = await readMockup(owner());
@@ -435,7 +386,7 @@ describe("[unit] the design a mockup reads", function () {
     await makeSystem(owner(), "kiosk");
     await owner().put(PLATFORM, { system: "kiosk" });
     await owner().patch(SHOP, radius(2));
-    useSystem("gone");
+    createMockup("shop", "gone");
 
     const read = await readMockup(owner());
 
@@ -447,7 +398,7 @@ describe("[unit] the design a mockup reads", function () {
   it("previews and exports over the system, not design/", async () => {
     await makeSystem(owner(), "kiosk");
     await owner().patch(MOCKUP_DESIGN_API, radius(0.5));
-    useSystem("kiosk");
+    createMockup("shop", "kiosk");
     await owner().patch(SHOP, radius(2));
 
     const radiusOf = async (url: string) =>
@@ -481,14 +432,14 @@ describe("[unit] the design a mockup reads", function () {
   it("prints the platform system and the system the mockup reads in its fingerprint (fails when only the platform system or only design/ is printed)", async () => {
     await makeSystem(owner(), "kiosk");
     const own = await ENGINE_DESIGN.fingerprint("shop");
-    useSystem("kiosk");
+    createMockup("shop", "kiosk");
     const onKiosk = await ENGINE_DESIGN.fingerprint("shop");
     await owner().patch(SHOP, radius(2));
     const edited = await ENGINE_DESIGN.fingerprint("shop");
     const noMockup = await ENGINE_DESIGN.fingerprint();
     await owner().put(PLATFORM, { system: "kiosk" });
     const moved = await ENGINE_DESIGN.fingerprint("shop");
-    useSystem("default");
+    createMockup("shop", "default");
     const backOnDefault = await ENGINE_DESIGN.fingerprint("shop");
 
     expect(new Set([own, onKiosk, edited, moved, backOnDefault]).size).to.equal(
@@ -503,7 +454,7 @@ describe("[unit] writing the design of a mockup", function () {
 
   it("writes the system the mockup draws with, leaves design/ untouched and records a version of that system alone", async () => {
     await makeSystem(owner(), "kiosk");
-    useSystem("kiosk");
+    createMockup("shop", "kiosk");
 
     const written = await owner().patch(SHOP, radius(1));
 
@@ -545,7 +496,7 @@ describe("[unit] writing the design of a mockup", function () {
 
   it("refuses a write that carries a stale version, and records nothing for it", async () => {
     await makeSystem(owner(), "kiosk");
-    useSystem("kiosk");
+    createMockup("shop", "kiosk");
 
     const refused = await owner().patch(SHOP, {
       ...radius(1),

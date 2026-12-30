@@ -42,10 +42,8 @@ function mockupRouteIds(): number[] {
     .map((route) => Number(route.id));
 }
 
-/** What {@link serveMockupRoutesWith} serves the routes with. */
+/** Options for {@link serveMockupRoutes}. */
 export interface ServeOptions {
-  /** The text of the spec of the mockup `desk`. */
-  spec: string;
   /** Replaces the time the viewers' locks run out by. */
   clock?: PresenceClock;
   /** Replaces the live pages a conversion reads. */
@@ -61,31 +59,12 @@ export interface ServeOptions {
 /**
  * Serves `spec` as the mockup `desk` through `/api/mockup` routes registered
  * for the enclosing suite, signs a platform owner up, and removes the routes
- * and the files after the suite. `clock` replaces the time the viewers' locks
- * run out by, `pages` the live pages a conversion reads, and `design` the
- * builder's design operations. With `readsBuild`, the store reads `pages`
- * as the build, as it does while the builder is on, so opening a mockup
- * adds them.
+ * and the files after the suite.
  */
 export function serveMockupRoutes(
   spec: string,
-  clock?: PresenceClock,
-  pages?: LivePages,
-  design?: DesignOperations,
-  readsBuild = false,
+  { clock, pages, design, readsBuild = false, dmsVersion }: ServeOptions = {},
 ): () => ServedMockups {
-  return serveMockupRoutesWith({ spec, clock, pages, design, readsBuild });
-}
-
-/** {@link serveMockupRoutes} with its options named, and the DMS version a test sets. */
-export function serveMockupRoutesWith({
-  spec,
-  clock,
-  pages,
-  design,
-  readsBuild = false,
-  dmsVersion,
-}: ServeOptions): () => ServedMockups {
   let served: ServedMockups | undefined;
 
   before(async () => {

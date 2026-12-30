@@ -310,8 +310,8 @@ export class MockupStore {
    * version by `disk`: a change made in an editor, or with git. It reads the
    * file in the write queue, so a write in flight is recorded as its own.
    */
-  private observeDisk(name: MockupName): Promise<void> {
-    return keepingHistory(name, () =>
+  private async observeDisk(name: MockupName): Promise<void> {
+    await keepingHistory(`mockup "${name}"`, () =>
       withSpecLock(this.mockupsDir, name, async () => {
         const read = await readSpecFile(this.mockupsDir, name);
         if (read.kind === "text") {
@@ -349,13 +349,11 @@ export class MockupStore {
     }
     const project = await projectCompile(this.mockupsDir);
     const projectDigest = projectDigestOf(project);
-    const compiled = await compileSpecWithModules(
-      name,
-      read.spec,
+    const compiled = await compileSpecWithModules(name, read.spec, {
+      ...project,
       now,
-      this.loadModules,
-      project,
-    );
+      load: this.loadModules,
+    });
     const relations = await builtRelations(
       name,
       read.spec,

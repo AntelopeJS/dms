@@ -308,13 +308,7 @@ function emitNode(
   if (isAnchored(p, entry)) return [anchoredDraft(p, entry, at)];
   const copy = p.stuck.has(entry) ? undefined : copyOf(p, entry, node);
   if (!copy) {
-    note(
-      p,
-      node,
-      pointer,
-      "move",
-      p.stuck.has(entry) ? entry.block.path : undefined,
-    );
+    note(p, node, pointer, "move", entry.block.path);
     return [];
   }
   return [freshDraft(p, copy.name, copy, at)];

@@ -94,6 +94,20 @@ function withOptions(
   };
 }
 
+function compileAsWritten(
+  node: MockupNode,
+  pointer: string,
+  layoutPath: string,
+  scope: PageScope,
+): MockupNode {
+  return compileChildren(
+    withOptions(node, pointer, scope),
+    pointer,
+    layoutPath,
+    scope,
+  );
+}
+
 /** What a sketch of the page is compiled against: the page's issues, its links and the variables it may read. */
 export function sketchScope(scope: PageScope) {
   const { issues } = scope;
@@ -127,12 +141,7 @@ const controllerKind: NodeKind = {
           "Draw it with a sketch",
         ),
       });
-      return compileChildren(
-        withOptions(node, pointer, scope),
-        pointer,
-        layoutPath,
-        scope,
-      );
+      return compileAsWritten(node, pointer, layoutPath, scope);
     };
   },
 };
@@ -216,12 +225,7 @@ const moduleComponentKind: NodeKind = {
     node.componentName !== undefined &&
     scope.moduleComponents?.has(node.componentName)
       ? (pointer, layoutPath) =>
-          compileChildren(
-            withOptions(node, pointer, scope),
-            pointer,
-            layoutPath,
-            scope,
-          )
+          compileAsWritten(node, pointer, layoutPath, scope)
       : undefined,
 };
 
@@ -257,12 +261,7 @@ function unknownIssue(node: MockupNode, pointer: string): MockupIssue {
 const unknownKind: NodeKind = {
   resolve: (node, scope) => (pointer, layoutPath) => {
     scope.issues.push(unknownIssue(node, pointer));
-    return compileChildren(
-      withOptions(node, pointer, scope),
-      pointer,
-      layoutPath,
-      scope,
-    );
+    return compileAsWritten(node, pointer, layoutPath, scope);
   },
 };
 

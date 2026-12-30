@@ -5,11 +5,8 @@ import {
   compileSpec,
   type Json,
   type JsonObject,
-  mockupNameSchema,
-  parseSpec,
 } from "../../../mockup";
-
-const DEMO = mockupNameSchema.parse("demo");
+import { DEMO, parsed } from "../../helpers/mockup-issues";
 
 const ROWS = [
   {
@@ -52,9 +49,7 @@ function compile(columns: JsonObject): CompiledSpec {
       },
     ],
   };
-  const read = parseSpec(JSON.stringify(spec));
-  if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return compileSpec(DEMO, read.spec);
+  return compileSpec(DEMO, parsed(spec));
 }
 
 const columnsSchema = z.object({

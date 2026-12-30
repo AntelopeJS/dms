@@ -3,12 +3,11 @@ import {
   type CompiledSpec,
   compileSpec,
   type JsonObject,
-  type MockupIssue,
   mockupNameSchema,
-  parseSpec,
   tenantRows,
 } from "../../../mockup";
 import { agentText } from "../../helpers/mockup";
+import { parsed, refused } from "../../helpers/mockup-issues";
 
 const DEMO = mockupNameSchema.parse("desk");
 
@@ -55,16 +54,8 @@ function specOf(extra: JsonObject = {}, rows: Rows = {}): JsonObject {
   };
 }
 
-function compiled(spec: JsonObject): CompiledSpec {
-  const read = parseSpec(JSON.stringify(spec));
-  if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return compileSpec(DEMO, read.spec);
-}
-
-function refused(spec: JsonObject): MockupIssue[] {
-  const read = parseSpec(JSON.stringify(spec));
-  return read.ok ? [] : read.issues;
-}
+const compiled = (spec: JsonObject): CompiledSpec =>
+  compileSpec(DEMO, parsed(spec));
 
 describe("[unit] mockup tenant filter", () => {
   it("keeps the rows whose tenantId is the tenant's id, in order (fails when another tenant's row stays, or a row without a tenantId is kept for everyone)", () => {

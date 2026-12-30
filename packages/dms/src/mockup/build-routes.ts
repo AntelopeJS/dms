@@ -17,11 +17,8 @@ import {
 import { registerBuiltPagesRoute } from "./built-pages";
 import { MOCKUP_API } from "./fixtures";
 import { MockupOwnerController } from "./owner-controller";
-import { nameOf, notFound } from "./refusals";
+import { HTTP_BAD_REQUEST, HTTP_CONFLICT, nameOf, notFound } from "./refusals";
 import type { MockupStore } from "./store";
-
-const HTTP_BAD_REQUEST = 400;
-const HTTP_CONFLICT = 409;
 
 const pagesBodySchema = z
   .object({

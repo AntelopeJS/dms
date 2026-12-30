@@ -25,19 +25,20 @@ type OptionsDescription = Record<string, BlockOptionSchema>;
  * checks. A spec may write either. Most blocks take the same; each adapter
  * covers a factory that serializes its input into another layout: back to the
  * factory's input for validation, forward to the component's layout for the
- * preview, and over its description for the JSON Schema.
+ * preview, and over its description for the JSON Schema. An omitted conversion
+ * leaves its input unchanged.
  */
 interface PreviewAdapter {
   applies(descriptor: BlockTypeDescriptor): boolean;
-  toComponentOptions(options: JsonObject): JsonObject;
-  toFactoryInput(
+  toComponentOptions?(options: JsonObject): JsonObject;
+  toFactoryInput?(
     descriptor: BlockTypeDescriptor,
     options: JsonObject,
     node: MockupNode,
     pointer: string,
     issues: MockupIssue[],
   ): JsonObject;
-  describe(config: OptionsDescription): OptionsDescription;
+  describe?(config: OptionsDescription): OptionsDescription;
 }
 
 const BLOCK_WIDGET = "block";
@@ -56,7 +57,6 @@ function blockOptionKeys(config: OptionsDescription): string[] {
  */
 const blockChildren: PreviewAdapter = {
   applies: (descriptor) => blockOptionKeys(descriptor.config).length > 0,
-  toComponentOptions: (options) => options,
   toFactoryInput(descriptor, options, node) {
     const supplied = blockOptionKeys(descriptor.config).filter(
       (key) =>
@@ -199,9 +199,13 @@ const formSections: PreviewAdapter = {
   },
 };
 
-type FieldVisitor = (field: JsonObject, at: string) => Json;
+type FieldVisitor = (field: JsonObject, at: string) => Json | undefined;
 
-function mapEntry(entry: Json, at: string, visit: FieldVisitor): Json {
+function mapEntry(
+  entry: Json,
+  at: string,
+  visit: FieldVisitor,
+): Json | undefined {
   const field = jsonObjectSchema.safeParse(entry);
   if (!field.success) return entry;
   const group = entriesSchema.safeParse(field.data.fields);
@@ -217,16 +221,18 @@ function mapEntries(
   at: string,
   visit: FieldVisitor,
 ): Json[] {
-  return entries.map((entry, index) =>
-    mapEntry(entry, `${at}/${index}`, visit),
-  );
+  return entries.flatMap((entry, index) => {
+    const mapped = mapEntry(entry, `${at}/${index}`, visit);
+    return mapped === undefined ? [] : [mapped];
+  });
 }
 
 /**
  * Each field of a form, in `fields`, in each section's `fields` and in a
- * group's `fields`, replaced by what `visit` returns for it at its pointer.
+ * group's `fields`, replaced by what `visit` returns for it at its pointer,
+ * or dropped when `visit` returns undefined.
  */
-function mapFormFields(
+export function mapFormFields(
   options: JsonObject,
   pointer: string,
   visit: FieldVisitor,
@@ -258,7 +264,6 @@ const REFUSED_TYPE: Json = null;
  */
 const formFieldTypes: PreviewAdapter = {
   applies: (descriptor) => descriptor.componentName === FORM_COMPONENT,
-  toComponentOptions: (options) => options,
   toFactoryInput: (_descriptor, options, _node, pointer, issues) =>
     mapFormFields(options, pointer, (field, at) => {
       if (Object.hasOwn(field, "type")) return field;
@@ -270,7 +275,6 @@ const formFieldTypes: PreviewAdapter = {
       });
       return { ...field, type: REFUSED_TYPE };
     }),
-  describe: (config) => config,
 };
 
 /**
@@ -280,7 +284,6 @@ const formFieldTypes: PreviewAdapter = {
  */
 const formComponentLayout: PreviewAdapter = {
   applies: (descriptor) => descriptor.componentName === FORM_COMPONENT,
-  toComponentOptions: (options) => options,
   toFactoryInput(_descriptor, options, _node, pointer) {
     const { schema: _schema, ...rest } = options;
     return mapFormFields(rest, pointer, (written) => {
@@ -290,7 +293,6 @@ const formComponentLayout: PreviewAdapter = {
       return { ...field, inputComponent: component };
     });
   },
-  describe: (config) => config,
 };
 
 export const PERIOD_SELECTOR_TYPE = "PeriodSelector";
@@ -306,8 +308,6 @@ const periodScopeId: PreviewAdapter = {
     Object.hasOwn(options, "id")
       ? options
       : { ...options, id: DEFAULT_PERIOD_SCOPE },
-  toFactoryInput: (_descriptor, options) => options,
-  describe: (config) => config,
 };
 
 const PREVIEW_ADAPTERS: readonly PreviewAdapter[] = [
@@ -327,7 +327,7 @@ export function previewOptionsOf(
   descriptor: BlockTypeDescriptor,
 ): OptionsDescription {
   return adaptersOf(descriptor).reduce(
-    (config, adapter) => adapter.describe(config),
+    (config, adapter) => (adapter.describe ? adapter.describe(config) : config),
     descriptor.config,
   );
 }
@@ -341,7 +341,10 @@ export function componentOptionsOf(
   options: JsonObject,
 ): JsonObject {
   return adaptersOf(descriptor).reduce(
-    (current, adapter) => adapter.toComponentOptions(current),
+    (current, adapter) =>
+      adapter.toComponentOptions
+        ? adapter.toComponentOptions(current)
+        : current,
     options,
   );
 }
@@ -428,7 +431,9 @@ export function validateBlockOptions(
   const { issues } = report;
   const input = adaptersOf(descriptor).reduce(
     (current, adapter) =>
-      adapter.toFactoryInput(descriptor, current, node, pointer, issues),
+      adapter.toFactoryInput
+        ? adapter.toFactoryInput(descriptor, current, node, pointer, issues)
+        : current,
     options,
   );
   const result = ValidateBlockOptions(descriptor.type, input);

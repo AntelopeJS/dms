@@ -166,8 +166,6 @@ interface PageBody {
   route?: PageScope["route"];
   /** The header buttons of the page that hosts the header, their page targets as the viewer's URLs. */
   headerActions?: MockupHeaderAction[];
-  /** How many roots the frame draws for it. */
-  roots: number;
 }
 
 /**
@@ -207,7 +205,6 @@ function compileBody(
     tree,
     links: scope.links,
     paths: scope.paths,
-    roots: tree.length,
     ...(scope.route && { route: scope.route }),
   };
   if (page.headerActions && page.id === host.id) {
@@ -352,11 +349,6 @@ interface Drawing {
   lead?: PageBody;
 }
 
-/** The nodes of a part of an extended page. */
-interface Drawn {
-  tree: MockupNode[];
-}
-
 /**
  * The page of an existing page the spec extends, drawn once: the target's
  * real blocks, read from the registry, with the blocks of each extending page
@@ -396,7 +388,10 @@ function compileExtension(
     );
   }
   const drawing: Drawing = { roots: 0, bodies: [] };
-  const drawPage = (page: SpecPage, parent: string | undefined): Drawn => {
+  const drawPage = (
+    page: SpecPage,
+    parent: string | undefined,
+  ): MockupNode[] => {
     const first = drawing.roots;
     const body = compileBody(
       page,
@@ -408,45 +403,37 @@ function compileExtension(
     );
     drawing.bodies.push(body);
     if (page === lead) drawing.lead = body;
-    const placed = (nodes: MockupNode[]): MockupNode[] =>
-      parent === undefined
-        ? nodes
-        : nodes.map((node, index) => ({
-            ...node,
-            id: nestedRootId(page, index),
-          }));
-    if (parent === undefined) drawing.roots += body.roots;
-    return { tree: placed(body.tree) };
+    if (parent !== undefined) {
+      return body.tree.map((node, index) => ({
+        ...node,
+        id: nestedRootId(page, index),
+      }));
+    }
+    drawing.roots += body.tree.length;
+    return body.tree;
   };
   const drawSlots = (
     slots: readonly ExtensionSlot<SpecPage>[],
     parent: string | undefined,
-  ): Drawn => {
-    const drawn: Drawn = { tree: [] };
-    for (const slot of slots) {
-      const part =
-        slot.kind === "page"
-          ? drawPage(slot.page, parent)
-          : drawBlock(slot.block, slot.slots, parent);
-      drawn.tree.push(...part.tree);
-    }
-    return drawn;
-  };
+  ): MockupNode[] =>
+    slots.flatMap((slot) =>
+      slot.kind === "page"
+        ? drawPage(slot.page, parent)
+        : drawBlock(slot.block, slot.slots, parent),
+    );
   const drawBlock = (
     block: LiveChild,
     slots: readonly ExtensionSlot<SpecPage>[],
     parent: string | undefined,
-  ): Drawn => {
+  ): MockupNode[] => {
     const path =
       parent === undefined
         ? rootPath(drawing.roots++)
         : `${parent}.${block.id}`;
     const children = drawSlots(slots, path);
-    return {
-      tree: target ? [liveNode(block, target, children.tree)] : [],
-    };
+    return target ? [liveNode(block, target, children)] : [];
   };
-  const { tree } = drawSlots(plan.slots, undefined);
+  const tree = drawSlots(plan.slots, undefined);
   const merged: PageBody = {
     ...drawing.lead,
     tree,
@@ -454,7 +441,6 @@ function compileExtension(
     paths: Object.fromEntries(
       drawing.bodies.flatMap((body) => Object.entries(body.paths)),
     ),
-    roots: drawing.roots,
   };
   const state = pageState(lead, host, merged, spec, target ?? lead);
   if (entry.menu === "app" && lead.category !== undefined) {

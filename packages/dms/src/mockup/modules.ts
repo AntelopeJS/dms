@@ -1,9 +1,6 @@
 import { MODULE_PAGE_PREFIX } from "./extensions";
-import type {
-  MockupIssue,
-  MockupSpecModule,
-  MockupSpecPagePlacement,
-} from "./model";
+import type { MockupSpecModule, MockupSpecPagePlacement } from "./model";
+import type { SpecIssue } from "./page-rules";
 import { settingsFullId } from "./settings-sections";
 import { userText } from "./warning-text";
 
@@ -12,17 +9,9 @@ export function isCatalogModule(entry: MockupSpecModule): entry is string {
   return typeof entry === "string";
 }
 
-/** A problem of a spec's `modules` or of a page that names one, at its path into the spec. */
-export interface ModuleIssue extends Pick<
-  MockupIssue,
-  "message" | "title" | "hint"
-> {
-  path: Array<string | number>;
-}
-
-function entryIssues(modules: readonly MockupSpecModule[]): ModuleIssue[] {
+function entryIssues(modules: readonly MockupSpecModule[]): SpecIssue[] {
   const seen = new Set<string>();
-  const issues: ModuleIssue[] = [];
+  const issues: SpecIssue[] = [];
   modules.forEach((entry, index) => {
     const id = isCatalogModule(entry) ? entry : entry.id;
     if (seen.has(id)) {
@@ -50,9 +39,9 @@ function entryIssues(modules: readonly MockupSpecModule[]): ModuleIssue[] {
 export function catalogModuleIssues(
   modules: readonly MockupSpecModule[],
   catalog: ReadonlyArray<{ id: string }>,
-): ModuleIssue[] {
+): SpecIssue[] {
   const known = catalog.map((entry) => entry.id);
-  return modules.flatMap((entry, index): ModuleIssue[] => {
+  return modules.flatMap((entry, index): SpecIssue[] => {
     if (isCatalogModule(entry)) {
       return known.includes(entry)
         ? []
@@ -98,9 +87,9 @@ function pageIssues(
   index: number,
   listed: ReadonlySet<string>,
   pageIds: ReadonlySet<string>,
-): ModuleIssue[] {
+): SpecIssue[] {
   const at = (field: string): Array<string | number> => ["pages", index, field];
-  const issues: ModuleIssue[] = [];
+  const issues: SpecIssue[] = [];
   if (page.settings !== undefined) {
     for (const field of SETTINGS_EXCLUDED_FIELDS) {
       if (page[field] !== undefined) {
@@ -203,7 +192,7 @@ function fullIdsOf(page: MockupSpecPagePlacement): string[] {
 export function moduleIssues(
   modules: readonly MockupSpecModule[],
   pages: readonly MockupSpecPagePlacement[],
-): ModuleIssue[] {
+): SpecIssue[] {
   const listed = new Set(
     modules.map((entry) => (isCatalogModule(entry) ? entry : entry.id)),
   );

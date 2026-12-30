@@ -1,14 +1,7 @@
 import { expect } from "chai";
-import {
-  compileSpec,
-  type Json,
-  type JsonObject,
-  mockupNameSchema,
-  parseSpec,
-} from "../../../mockup";
+import { compileSpec, type Json, type JsonObject } from "../../../mockup";
 import { agentText } from "../../helpers/mockup";
-
-const DEMO = mockupNameSchema.parse("demo");
+import { DEMO, parsed } from "../../helpers/mockup-issues";
 
 const RETURNS_AT = "/entities/returns";
 
@@ -22,11 +15,7 @@ const ORDERS_FIXTURE: JsonObject = {
   rows: [{ id: "o1", total: 5 }],
 };
 
-function warningsOf(spec: Json) {
-  const read = parseSpec(JSON.stringify(spec));
-  if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return compileSpec(DEMO, read.spec).warnings;
-}
+const warningsOf = (spec: Json) => compileSpec(DEMO, parsed(spec)).warnings;
 
 function entityWarningsOf(spec: Json) {
   return agentText(
@@ -35,6 +24,9 @@ function entityWarningsOf(spec: Json) {
     ),
   );
 }
+
+const unbound = (spec: Json) =>
+  entityWarningsOf(spec).filter(({ path }) => path.includes("/tree/"));
 
 function page(
   id: string,
@@ -111,10 +103,6 @@ describe("[unit] mockup entity warnings: an entity without rows", () => {
 
 describe("[unit] mockup entity warnings: a block that writes rows to no entity", () => {
   const FORM_AT = "/pages/0/tree/0";
-
-  function unbound(spec: Json) {
-    return entityWarningsOf(spec).filter(({ path }) => path.includes("/tree/"));
-  }
 
   it("warns on a ResourceForm in edit mode over a plain-array fixture, at the node, naming the mode (fails when a plain fixture counts as an entity, or the warning lands on the option)", () => {
     const spec = specOf(
@@ -204,10 +192,6 @@ describe("[unit] mockup entity warnings: a block that writes rows to no entity",
 });
 
 describe("[unit] mockup entity warnings: the page a table opens, tables and exemptions", () => {
-  function unbound(spec: Json) {
-    return entityWarningsOf(spec).filter(({ path }) => path.includes("/tree/"));
-  }
-
   it("does not warn on a form in new mode with no fetchUrl on the page a table over an entity opens through its formContainer (fails when the form's table is not followed)", () => {
     const spec = specOf(
       ORDERS_ONLY,

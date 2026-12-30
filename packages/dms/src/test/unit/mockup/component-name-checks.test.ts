@@ -1,12 +1,6 @@
 import { expect } from "chai";
-import {
-  compileSpec,
-  type JsonObject,
-  mockupNameSchema,
-  parseSpec,
-} from "../../../mockup";
-
-const DEMO = mockupNameSchema.parse("demo");
+import { compileSpec, type JsonObject } from "../../../mockup";
+import { DEMO, parsed } from "../../helpers/mockup-issues";
 
 /** A read-only spec whose table, named by `table`, has no caption, adds rows, and opens its details on a form in edit mode. */
 function specOf(table: JsonObject): JsonObject {
@@ -57,9 +51,7 @@ function specOf(table: JsonObject): JsonObject {
 }
 
 function found(table: JsonObject) {
-  const read = parseSpec(JSON.stringify(specOf(table)));
-  if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  const { issues, warnings } = compileSpec(DEMO, read.spec);
+  const { issues, warnings } = compileSpec(DEMO, parsed(specOf(table)));
   return {
     issues: issues.map(({ path }) => path),
     warnings: warnings.map(({ message }) => message),

@@ -1,18 +1,10 @@
 import type {
   MockupCustomLayout,
-  MockupIssue,
   MockupPageLayout,
   MockupSpecPage,
 } from "./model";
+import type { SpecIssue } from "./page-rules";
 import { userText } from "./warning-text";
-
-/** A problem of a spec's `layouts` or of a page that names one, at its path into the spec. */
-export interface LayoutIssue extends Pick<
-  MockupIssue,
-  "message" | "title" | "hint"
-> {
-  path: Array<string | number>;
-}
 
 /** The regions a custom layout draws, each of which makes it one. */
 const LAYOUT_REGIONS = ["header", "aside", "footer"] as const;
@@ -32,8 +24,8 @@ export function isCustomLayoutRef(
 export function layoutIssues(
   layouts: readonly MockupCustomLayout[],
   pages: readonly Pick<MockupSpecPage, "layout">[],
-): LayoutIssue[] {
-  const issues: LayoutIssue[] = [];
+): SpecIssue[] {
+  const issues: SpecIssue[] = [];
   const ids = new Set<string>();
   layouts.forEach((layout, index) => {
     if (ids.has(layout.id)) {

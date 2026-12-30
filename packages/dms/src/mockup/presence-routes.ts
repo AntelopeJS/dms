@@ -14,7 +14,7 @@ import { parseSpec } from "./parse-spec";
 import { MOCKUP_API } from "./fixtures";
 import { parseMockupName } from "./model";
 import { MockupOwnerController } from "./owner-controller";
-import { notFound } from "./refusals";
+import { HTTP_BAD_REQUEST, HTTP_CONFLICT, notFound } from "./refusals";
 import type { PresenceBoard } from "./presence-board";
 import {
   type Acquisition,
@@ -32,9 +32,7 @@ import {
   withSpecLock,
 } from "./source";
 
-const HTTP_BAD_REQUEST = 400;
 const HTTP_FORBIDDEN = 403;
-const HTTP_CONFLICT = 409;
 const MAX_POINTER = 2048;
 
 const lockBodySchema = z

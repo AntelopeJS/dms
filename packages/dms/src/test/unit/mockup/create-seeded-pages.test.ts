@@ -140,7 +140,7 @@ describe("[unit] POST /api/mockup: a blank mockup starts from the project's page
     CATEGORIES,
     new Map([["/crm", "crm"]]),
   );
-  const served = serveMockupRoutes(DESK, undefined, live);
+  const served = serveMockupRoutes(DESK, { pages: live });
 
   it("converts the home page and each other page of the project, linked and in menu order, with no empty placeholder left (fails an implementation that appends to the blank spec, skips the livePage link, or walks the pages in listing order)", async () => {
     const name = await create(served(), "Front Desk");
@@ -261,7 +261,7 @@ describe("[unit] POST /api/mockup: a blank mockup starts from the project's page
 /** A suite that serves `live` and expects a blank create to equal today's blank spec. */
 function expectsBlank(description: string, live: LivePages): void {
   describe(`[unit] POST /api/mockup: a blank mockup ${description}`, () => {
-    const served = serveMockupRoutes(DESK, undefined, live);
+    const served = serveMockupRoutes(DESK, { pages: live });
 
     it("keeps the blank spec byte for byte (fails an implementation that drops the placeholder with nothing to replace it)", async () => {
       const name = await create(served(), "Plain");
@@ -345,12 +345,14 @@ describe("[unit] seedOwnedPages: a spec that would have issues", () => {
 
 describe("[unit] POST /api/mockup: a blank mockup when one page cannot be read", () => {
   const live = stubPages(APP, undefined, CATEGORIES);
-  const served = serveMockupRoutes(DESK, undefined, {
-    ...live,
-    pageStructure: (ref) =>
-      ref === "/reports"
-        ? Promise.reject(new Error("the file does not parse"))
-        : live.pageStructure(ref),
+  const served = serveMockupRoutes(DESK, {
+    pages: {
+      ...live,
+      pageStructure: (ref) =>
+        ref === "/reports"
+          ? Promise.reject(new Error("the file does not parse"))
+          : live.pageStructure(ref),
+    },
   });
 
   it("skips that page and converts the others (fails an implementation that throws or aborts on one unreadable page)", async () => {

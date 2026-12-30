@@ -4,11 +4,12 @@ import {
   compileSpec,
   type Json,
   type JsonObject,
-  mockupNameSchema,
-  parseSpec,
 } from "../../../mockup";
-
-const DEMO = mockupNameSchema.parse("demo");
+import {
+  DEMO,
+  parsed,
+  refused as parseIssues,
+} from "../../helpers/mockup-issues";
 
 const STATUSES = ["pending", "in_transit", "delivered"];
 
@@ -86,16 +87,7 @@ const SPEC: JsonObject = {
   ],
 };
 
-function compiled(spec: Json): CompiledSpec {
-  const read = parseSpec(JSON.stringify(spec));
-  if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return compileSpec(DEMO, read.spec);
-}
-
-function parseIssues(spec: Json) {
-  const read = parseSpec(JSON.stringify(spec));
-  return read.ok ? [] : read.issues;
-}
+const compiled = (spec: Json): CompiledSpec => compileSpec(DEMO, parsed(spec));
 
 function withEntities(entities: JsonObject): JsonObject {
   return { version: 1, entities, pages: [] };

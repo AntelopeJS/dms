@@ -134,10 +134,7 @@ function buildMatrix(
       capabilities: source.capabilities ?? FIXTURE_ROWS_CAPABILITIES,
       columns,
     }).serializeSync();
-    const options = jsonObjectSchema.safeParse(
-      JSON.parse(JSON.stringify(built.options)),
-    );
-    return options.success ? options.data : undefined;
+    return jsonObjectSchema.parse(JSON.parse(JSON.stringify(built.options)));
   } catch (error) {
     scope.issues.push({
       path: pointer,

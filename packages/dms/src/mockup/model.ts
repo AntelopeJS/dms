@@ -3,6 +3,7 @@ import { z } from "zod";
 import { entityFixtureSchema, holdsEntity } from "./entities";
 import { generatedFixtureSchema, holdsGenerate } from "./generate";
 import {
+  isJsonObject,
   type Json,
   type JsonObject,
   jsonObjectSchema,
@@ -492,16 +493,10 @@ export const specSchema = z
       widgets.add(widget.id);
     });
     chromeIssues(spec, issue);
-    for (const { path, message, title, hint } of moduleIssues(
-      spec.modules ?? [],
-      spec.pages,
-    )) {
-      issue(path, message, { title, hint });
-    }
-    for (const { path, message, title, hint } of layoutIssues(
-      spec.layouts ?? [],
-      spec.pages,
-    )) {
+    for (const { path, message, title, hint } of [
+      ...moduleIssues(spec.modules ?? [], spec.pages),
+      ...layoutIssues(spec.layouts ?? [], spec.pages),
+    ]) {
       issue(path, message, { title, hint });
     }
     const known = categories.size
@@ -553,11 +548,6 @@ export interface MockupWarning extends MockupIssue {
   fix: string;
   /** The pointer of the block the warning is about, when `path` is elsewhere, such as the fixture it reads. */
   block?: string;
-}
-
-/** Whether `value` is a JSON object: neither an array nor a scalar. */
-export function isJsonObject(value: Json | undefined): value is JsonObject {
-  return value instanceof Object && !Array.isArray(value);
 }
 
 /** The value at JSON pointer `pointer` of `value`, or undefined when it names none. */

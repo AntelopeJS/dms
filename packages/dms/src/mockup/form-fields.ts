@@ -4,11 +4,9 @@ import { registeredDataTypeIds } from "@antelopejs/interface-dms/component-optio
 import { z } from "zod";
 import type { Json, JsonObject, MockupIssue } from "./model";
 import { jsonObjectSchema, jsonSchema } from "./model";
-import { FORM_COMPONENT } from "./validate";
+import { FORM_COMPONENT, mapFormFields } from "./validate";
 import { userText } from "./warning-text";
 
-const entriesSchema = z.array(jsonSchema);
-const sectionsSchema = z.array(jsonObjectSchema);
 /** A field's input as the form component draws it: by its component's name. */
 const inputSchema = jsonObjectSchema.refine(
   ({ componentName }) => z.string().min(1).safeParse(componentName).success,
@@ -68,17 +66,10 @@ function typeInput(
  * its issue reported, since the component cannot draw it.
  */
 function withInput(
-  entry: Json,
+  field: JsonObject,
   at: string,
   issues: MockupIssue[],
 ): Json | undefined {
-  const parsed = jsonObjectSchema.safeParse(entry);
-  if (!parsed.success) return entry;
-  const field = parsed.data;
-  const group = entriesSchema.safeParse(field.fields);
-  if (group.success) {
-    return { ...field, fields: withInputs(group.data, `${at}/fields`, issues) };
-  }
   const {
     inputComponent: _inputComponent,
     component: _component,
@@ -104,17 +95,6 @@ function withInput(
   return component === undefined ? undefined : { ...rest, component };
 }
 
-function withInputs(
-  entries: readonly Json[],
-  at: string,
-  issues: MockupIssue[],
-): Json[] {
-  return entries.flatMap((entry, index) => {
-    const field = withInput(entry, `${at}/${index}`, issues);
-    return field === undefined ? [] : [field];
-  });
-}
-
 /**
  * The options of a block emitting the form component with an input on every field, in
  * `fields` and in each section's `fields`; other blocks' options as they are.
@@ -127,33 +107,9 @@ export function withFieldInputs(
   issues: MockupIssue[],
 ): JsonObject {
   if (descriptor.componentName !== FORM_COMPONENT) return options;
-  const fields = entriesSchema.safeParse(options.fields);
-  const sections = sectionsSchema.safeParse(options.sections);
-  return {
-    ...options,
-    ...(fields.success && {
-      fields: withInputs(fields.data, `${pointer}/fields`, issues),
-    }),
-    ...(sections.success && {
-      sections: sections.data.map((section, index) => {
-        const held = entriesSchema.safeParse(section.fields);
-        if (!held.success) return section;
-        const at = `${pointer}/sections/${index}/fields`;
-        return { ...section, fields: withInputs(held.data, at, issues) };
-      }),
-    }),
-  };
-}
-
-/** `entry` read-only: a field disabled and not required, a group's fields with it. */
-function readOnly(entry: Json): Json {
-  const parsed = jsonObjectSchema.safeParse(entry);
-  if (!parsed.success) return entry;
-  const field = parsed.data;
-  const group = entriesSchema.safeParse(field.fields);
-  if (group.success) return { ...field, fields: group.data.map(readOnly) };
-  const { required: _required, ...rest } = field;
-  return { ...rest, disabled: true };
+  return mapFormFields(options, pointer, (field, at) =>
+    withInput(field, at, issues),
+  );
 }
 
 /**
@@ -162,18 +118,8 @@ function readOnly(entry: Json): Json {
  * and not required.
  */
 export function readOnlyForm(options: JsonObject): JsonObject {
-  const fields = entriesSchema.safeParse(options.fields);
-  const sections = sectionsSchema.safeParse(options.sections);
-  return {
-    ...options,
-    ...(fields.success && { fields: fields.data.map(readOnly) }),
-    ...(sections.success && {
-      sections: sections.data.map((section) => {
-        const held = entriesSchema.safeParse(section.fields);
-        return held.success
-          ? { ...section, fields: held.data.map(readOnly) }
-          : section;
-      }),
-    }),
-  };
+  return mapFormFields(options, "", ({ required: _required, ...rest }) => ({
+    ...rest,
+    disabled: true,
+  }));
 }

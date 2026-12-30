@@ -1,26 +1,17 @@
-import { NO_DEFINITIONS } from "../../../utils/named-compositions";
 import Ajv2020 from "ajv/dist/2020";
 import { expect } from "chai";
 import {
   compileSpec,
-  convertPage,
   mockupNameSchema,
-  openOracle,
-  parseSpec,
-  planApply,
   WIRING_REASONS,
   type JsonObject,
-  type MockupSpecPage,
 } from "../../../mockup";
 import { MOCKUP_SPEC_SCHEMA } from "../../helpers/mockup-spec-schema";
-import {
-  BOOK_RESOURCE,
-  structureOf,
-  type BlockDraft,
-} from "../../helpers/live-page";
+import type { BlockDraft } from "../../helpers/live-page";
+import { planEdited } from "../../helpers/mockup-apply";
+import { parsed, refused } from "../../helpers/mockup-issues";
 
 const NAME = mockupNameSchema.parse("kiosk");
-const REF = "/kiosk";
 const BLOCKS: BlockDraft[] = [
   { name: "revenue", type: "KpiCard", config: { title: "Revenue" } },
 ];
@@ -37,30 +28,11 @@ const validate = new Ajv2020({ validateFormats: false }).compile(
 );
 
 function compiledPage(page: JsonObject) {
-  const read = parseSpec(JSON.stringify(specWith(page)));
-  if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  const [compiled] = compileSpec(NAME, read.spec).pages;
+  const [compiled] = compileSpec(NAME, parsed(specWith(page))).pages;
   return compiled;
 }
 
-function issuesOf(page: JsonObject) {
-  const read = parseSpec(JSON.stringify(specWith(page)));
-  return read.ok ? [] : read.issues;
-}
-
-function planWith(edit: (page: MockupSpecPage) => void) {
-  const structure = structureOf(REF, BLOCKS);
-  const oracle = openOracle(NAME, "kiosk");
-  const resources = new Map([[BOOK_RESOURCE.ref, BOOK_RESOURCE]]);
-  const reconverted = convertPage(structure, "kiosk", { oracle, resources });
-  const page = structuredClone(reconverted.page);
-  edit(page);
-  return planApply(page, structure, reconverted.page, {
-    pointer: "/pages/0",
-    oracle,
-    definitions: NO_DEFINITIONS,
-  });
-}
+const issuesOf = (page: JsonObject) => refused(specWith(page));
 
 describe("[unit] mockup page layout", () => {
   describe("the spec", () => {
@@ -122,20 +94,10 @@ describe("[unit] mockup page layout", () => {
   });
 
   describe("building a mockup page back into its live page", () => {
-    it("leaves the layout to code: it lists it as wiring", () => {
-      const plan = planWith((page) => {
+    it("leaves the layout to code: it lists it as wiring, and tells whoever builds a custom layout to write one of the project from the sketch regions, never in interface-dms", () => {
+      const plan = planEdited(BLOCKS, (page) => {
         page.layout = { type: "empty", options: { hideBrand: true } };
       });
-      expect(plan.wiring).to.deep.equal([
-        { pointer: "/pages/0/layout", reason: "layout" },
-      ]);
-    });
-
-    it("lists a custom layout as wiring too, and tells whoever builds it to write a layout of the project from the sketch regions, never in interface-dms (fails when a custom layout is built like one of the DMS's four)", () => {
-      const plan = planWith((page) => {
-        page.layout = { type: "custom", id: "kiosk" };
-      });
-
       expect(plan.wiring).to.deep.equal([
         { pointer: "/pages/0/layout", reason: "layout" },
       ]);

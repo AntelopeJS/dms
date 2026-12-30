@@ -1,6 +1,14 @@
 import type { MockupIssue, MockupSpecPage } from "./model";
 import { userText } from "./warning-text";
 
+/** A problem of a spec at its path into the spec. */
+export interface SpecIssue extends Pick<
+  MockupIssue,
+  "message" | "title" | "hint"
+> {
+  path: Array<string | number>;
+}
+
 /** Reports one problem of a spec at a path, with the text the Problems menu shows. */
 export type Issue = (
   path: (string | number)[],

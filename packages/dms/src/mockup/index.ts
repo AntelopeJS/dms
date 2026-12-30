@@ -32,15 +32,12 @@ export * from "./built-by";
 export * from "./compile";
 export * from "./component-samples";
 export * from "./composition-history";
-export * from "./composition-routes";
-export * from "./composition-uses";
 export * from "./compositions";
 export * from "./convert-component";
 export * from "./definitions-watch";
 export * from "./design-history";
 export * from "./design-import";
 export * from "./design-routes";
-export * from "./design-system-routes";
 export * from "./design-systems";
 export * from "./example";
 export * from "./compile-modules";
@@ -54,11 +51,9 @@ export * from "./fixtures";
 export * from "./from-page";
 export * from "./from-page-sketch";
 export * from "./history";
-export * from "./history-routes";
 export * from "./json-schema";
 export * from "./manage";
 export * from "./live-page";
-export * from "./live-page-section";
 export * from "./model";
 export * from "./page-links";
 export * from "./module-component";
@@ -71,7 +66,6 @@ export * from "./page-captures";
 export * from "./places";
 export * from "./presence";
 export * from "./presence-board";
-export * from "./presence-routes";
 export * from "./references";
 export * from "./refusals";
 export * from "./routes";
@@ -79,7 +73,6 @@ export * from "./sample-rows";
 export * from "./sketch-link";
 export * from "./seed-pages";
 export * from "./source";
-export * from "./source-routes";
 export * from "./state-patch";
 export * from "./store";
 export { MISSING_SPEC } from "./store-entry";
@@ -88,7 +81,7 @@ export * from "./warning-text";
 
 let engine: MockupEngine | undefined;
 
-/** The test-harness switch, read once when the engine starts: set to `1`, a `mockup_write_spec` save adds none of the built pages, so an end-to-end journey's mockup keeps its own pages. */
+/** The test-harness switch, read once when the engine starts: set to `1`, neither a `mockup_write_spec` save nor opening in the Studio adds the built pages, so an end-to-end journey's mockup keeps its own pages. */
 const SKIP_BUILT_PAGES_ENV = "DMS_MOCKUP_SKIP_BUILT_PAGES";
 const SKIP_BUILT_PAGES_ENABLED = "1";
 

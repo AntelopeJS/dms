@@ -8,6 +8,7 @@ import {
   parseSpec,
 } from "../../../mockup";
 import { agentText } from "../../helpers/mockup";
+import { parsed } from "../../helpers/mockup-issues";
 
 const NAME = mockupNameSchema.parse("crm-desk");
 
@@ -77,11 +78,8 @@ function specOf(tree: JsonObject[], data?: JsonObject): JsonObject {
   };
 }
 
-function issuesOf(spec: Json): MockupIssue[] {
-  const read = parseSpec(JSON.stringify(spec));
-  if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return compileSpec(NAME, read.spec).issues;
-}
+const issuesOf = (spec: Json): MockupIssue[] =>
+  compileSpec(NAME, parsed(spec)).issues;
 
 const READ_ONLY =
   'writes rows, and the connection "crm" is read-only (data.access is "read")';

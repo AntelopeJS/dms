@@ -6,8 +6,8 @@ import {
   type Json,
   type JsonObject,
   mockupNameSchema,
-  parseSpec,
 } from "../../../mockup";
+import { parsed } from "../../helpers/mockup-issues";
 import {
   MOCKUP_API as BASE,
   serveMockupRoutes,
@@ -75,11 +75,7 @@ const SPEC: JsonObject = {
 
 const tableSource = z.object({ source: z.object({ fetchUrl: z.string() }) });
 
-function compiled(spec: Json) {
-  const read = parseSpec(JSON.stringify(spec));
-  if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return compileSpec(DEMO, read.spec);
-}
+const compiled = (spec: Json) => compileSpec(DEMO, parsed(spec));
 
 describe("[unit] mockup entity fixtures: what a fixture reads", () => {
   it("answers the rows of an entity fixture as the fixture itself, to a table, to a sub-page's route and to the sample row (fails when a reader gets the { entity, rows } wrapper)", () => {

@@ -1,6 +1,12 @@
 import { z } from "zod";
 import { blockTypeOf } from "./block-catalog";
-import { nodesUnder, type SpecNode } from "./form-page-modes";
+import {
+  RESOURCE_FORM_TYPE,
+  type SpecNode,
+  specNodes,
+  TABLE_TYPE,
+  VIEW_MODE,
+} from "./form-page-modes";
 import {
   type Json,
   type JsonObject,
@@ -35,12 +41,6 @@ export const DATA_SCHEMA: JsonObject = {
     },
   },
 };
-
-const TABLE_TYPE = "TableView";
-const RESOURCE_FORM_TYPE = "ResourceForm";
-
-/** The `ResourceForm` mode that only reads its row. */
-const VIEW_MODE = "view";
 
 /** The row actions of a table that write rows: every one but details and copy link. */
 const WRITING_ROW_ACTIONS = [
@@ -173,11 +173,5 @@ function writingIssues(
 export function readOnlyConnectionIssues(spec: MockupSpec): MockupIssue[] {
   const { data } = spec;
   if (data?.access !== "read") return [];
-  return spec.pages.flatMap((page, index) =>
-    page.tree
-      .flatMap((node, at) =>
-        nodesUnder(node, page.id, ["pages", index, "tree", at]),
-      )
-      .flatMap((node) => writingIssues(node, data)),
-  );
+  return specNodes(spec).flatMap((node) => writingIssues(node, data));
 }

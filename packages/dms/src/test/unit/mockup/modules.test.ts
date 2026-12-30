@@ -10,15 +10,13 @@ import {
   type Json,
   type JsonObject,
   type MockupEvent,
-  mockupNameSchema,
   MockupStore,
   type ModuleContext,
-  parseSpec,
 } from "../../../mockup";
 import { signalModulesChanged } from "../../../store";
+import { eventually } from "../../helpers/mockup-events";
+import { DEMO, parsed, refused as issuesOf } from "../../helpers/mockup-issues";
 import { moduleContext } from "../../helpers/mockup-modules";
-
-const DEMO = mockupNameSchema.parse("demo");
 
 function specWith(modules?: Json): JsonObject {
   return {
@@ -35,21 +33,11 @@ function specWith(modules?: Json): JsonObject {
   };
 }
 
-function issuesOf(spec: JsonObject): Array<{ path: string; message: string }> {
-  const read = parseSpec(JSON.stringify(spec));
-  return read.ok ? [] : read.issues;
-}
-
 async function compiled(spec: JsonObject, running: string[] = []) {
-  const read = parseSpec(JSON.stringify(spec));
-  if (!read.ok) throw new Error(JSON.stringify(read.issues));
   const context = moduleContext({ running });
-  return compileSpecWithModules(
-    DEMO,
-    read.spec,
-    undefined,
-    async () => context,
-  );
+  return compileSpecWithModules(DEMO, parsed(spec), {
+    load: async () => context,
+  });
 }
 
 const schemaSchema = z.object({
@@ -227,22 +215,12 @@ describe("[unit] mockup modules when the modules the project runs change", () =>
     );
     context = moduleContext({ running: ["mailing"] });
     signalModulesChanged();
-    const patch = await new Promise<MockupEvent | undefined>((resolve) => {
-      const waited = setInterval(() => {
-        const found = events.find((event) => event.event === "patch");
-        if (found) {
-          clearInterval(waited);
-          resolve(found);
-        }
-      }, 10);
-      setTimeout(() => {
-        clearInterval(waited);
-        resolve(undefined);
-      }, 2000);
-    });
+    const patched = await eventually(() =>
+      events.some((event) => event.event === "patch"),
+    );
     unsubscribe?.();
 
-    expect(patch?.event).to.equal("patch");
+    expect(patched).to.equal(true);
   });
 });
 

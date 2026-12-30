@@ -15,8 +15,7 @@ import {
   updateAnnotation,
 } from "../../../mockup";
 
-/** The design the listing reads: these tests keep no capture, so any fingerprint does. */
-const noCaptureDesign = async () => "design";
+import { noCaptureDesign } from "../../helpers/live-page";
 
 const NAME = mockupNameSchema.parse("desk");
 const SAVE_TO_STATE_BUDGET_MS = 1000;

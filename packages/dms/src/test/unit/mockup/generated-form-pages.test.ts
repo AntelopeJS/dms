@@ -5,11 +5,8 @@ import {
   compileSpec,
   type Json,
   type JsonObject,
-  mockupNameSchema,
-  parseSpec,
 } from "../../../mockup";
-
-const DEMO = mockupNameSchema.parse("demo");
+import { DEMO, parsed } from "../../helpers/mockup-issues";
 
 const ORDERS = [
   { _id: "o1", customer: "Acme", total: 120 },
@@ -18,11 +15,7 @@ const ORDERS = [
 
 const LIST = "/studio/demo?page=orders";
 
-function compile(spec: Json): CompiledSpec {
-  const read = parseSpec(JSON.stringify(spec));
-  if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return compileSpec(DEMO, read.spec);
-}
+const compile = (spec: Json): CompiledSpec => compileSpec(DEMO, parsed(spec));
 
 const table = (options: JsonObject): JsonObject => ({
   type: "TableView",

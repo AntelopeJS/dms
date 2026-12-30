@@ -3,10 +3,6 @@ import { z } from "zod";
 import type { JsonObject, MockupWarning } from "./model";
 import { userText } from "./warning-text";
 
-const resourceFormModeSchema = z.enum(RESOURCE_FORM_MODES);
-
-const modeNameSchema = z.string();
-
 /** A warning when `written` sets a `mode` no `ResourceForm` has: the mockup draws the form editable. */
 export function modeWarnings(
   written: JsonObject,
@@ -14,12 +10,12 @@ export function modeWarnings(
 ): MockupWarning[] {
   if (
     !Object.hasOwn(written, "mode") ||
-    resourceFormModeSchema.safeParse(written.mode).success
+    z.enum(RESOURCE_FORM_MODES).safeParse(written.mode).success
   ) {
     return [];
   }
   const modes = RESOURCE_FORM_MODES.map((mode) => `"${mode}"`).join(", ");
-  const name = modeNameSchema.safeParse(written.mode);
+  const name = z.string().safeParse(written.mode);
   return [
     {
       path: `${pointer}/mode`,

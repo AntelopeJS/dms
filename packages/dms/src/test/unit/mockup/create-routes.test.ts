@@ -7,13 +7,13 @@ import {
   type JsonObject,
   jsonObjectSchema,
   mockupNameSchema,
-  parseSpec,
   readVersions,
   recordVersion,
 } from "../../../mockup";
 import { createClient } from "../../helpers/http";
 import { stubPages } from "../../helpers/live-page";
 import { shippedExampleSpec } from "../../helpers/mockup";
+import { parsed } from "../../helpers/mockup-issues";
 import {
   MOCKUP_API,
   type ServedMockups,
@@ -53,7 +53,7 @@ async function specOf(
 }
 
 describe("[unit] POST /api/mockup: create a mockup", () => {
-  const served = serveMockupRoutes(SPEC, undefined, stubPages([]));
+  const served = serveMockupRoutes(SPEC, { pages: stubPages([]) });
 
   beforeEach(() => resetMockups(served()));
 
@@ -75,10 +75,8 @@ describe("[unit] POST /api/mockup: create a mockup", () => {
       title: "Front Desk",
       pages: [{ id: "home", title: "Home", tree: [] }],
     });
-    const read = parseSpec(JSON.stringify(spec));
-    if (!read.ok) throw new Error(JSON.stringify(read.issues));
     expect(
-      compileSpec(mockupNameSchema.parse("front-desk"), read.spec).issues,
+      compileSpec(mockupNameSchema.parse("front-desk"), parsed(spec)).issues,
     ).to.deep.equal([]);
     expect((await owner.get(`${MOCKUP_API}/front-desk`)).status).to.equal(200);
   });
@@ -141,12 +139,9 @@ describe("[unit] POST /api/mockup: create a mockup", () => {
   });
 
   it("starts a mockup from the example template with no issue and no warning (fails when the shipped example carries a compiler warning)", () => {
-    const read = parseSpec(JSON.stringify(shippedExampleSpec()));
-    if (!read.ok) throw new Error(JSON.stringify(read.issues));
-
     const compiled = compileSpec(
       mockupNameSchema.parse("order-desk"),
-      read.spec,
+      parsed(shippedExampleSpec()),
     );
 
     expect([...compiled.issues, ...compiled.warnings]).to.deep.equal([]);

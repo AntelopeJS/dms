@@ -2,14 +2,15 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
-import { z } from "zod";
 import type { MockupEngine } from "../../../mockup";
-import {
-  getSessionInfo,
-  registerSession,
-  unregisterSession,
-} from "../../../realtime";
+import { getSessionInfo } from "../../../realtime";
 import { RealtimeController } from "../../../routes";
+import {
+  eventually,
+  openSession,
+  type RecordedSession,
+  SESSION_HEADER,
+} from "../../helpers/mockup-events";
 import {
   MOCKUP_API as BASE,
   serveMockupRoutes,
@@ -25,58 +26,12 @@ const EDITED_SPEC = JSON.stringify({
   version: 1,
   pages: [{ id: "home", title: "Home page", tree: [] }],
 });
-const SESSION_HEADER = "x-realtime-session";
 const VIEWER = "4f7c2a8e-1b3d-4c5e-8f9a-0b1c2d3e4f5a";
-const POLL_MS = 20;
-const BUDGET_MS = 3000;
-
-const FeedFrame = z.object({
-  topic: z.string(),
-  type: z.string(),
-  payload: z.record(z.string(), z.unknown()),
-  ts: z.number(),
-});
-type FeedFrame = z.infer<typeof FeedFrame>;
 
 /** What a tab posts to attach a feed. */
 interface FeedBody {
   feed?: string;
   viewer?: string;
-}
-
-interface RecordedSession {
-  id: string;
-  frames: FeedFrame[];
-}
-
-let sessionCount = 0;
-
-/** A session of `userId`'s on this instance, keeping the feed frames it is sent. */
-function openSession(userId: string): RecordedSession {
-  sessionCount += 1;
-  const session: RecordedSession = {
-    id: `feed-session-${sessionCount}`,
-    frames: [],
-  };
-  registerSession(session.id, {
-    user: userFixture({ _id: userId }),
-    connectionId: "feed-connection",
-    send: (eventName, data) => {
-      if (eventName === "feed") session.frames.push(FeedFrame.parse(data));
-    },
-    close: async () => {
-      unregisterSession(session.id);
-    },
-  });
-  return session;
-}
-
-async function eventually(condition: () => boolean): Promise<boolean> {
-  const deadline = Date.now() + BUDGET_MS;
-  while (!condition() && Date.now() < deadline) {
-    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
-  }
-  return condition();
 }
 
 /** Closes `feed` as the tab of `session`, `userId`'s, does. */
@@ -109,7 +64,7 @@ describe("[unit] mockup routes: event feeds on the realtime connection", () => {
   });
 
   afterEach(async () => {
-    for (const session of opened.splice(0)) unregisterSession(session.id);
+    for (const session of opened.splice(0)) session.close();
     await writeFile(join(dir, "mockups", "desk", "spec.json"), SPEC);
   });
 
@@ -147,7 +102,7 @@ describe("[unit] mockup routes: event feeds on the realtime connection", () => {
     });
     const presence = session.frames.find((frame) => frame.type === "presence");
 
-    unregisterSession(session.id);
+    session.close();
 
     expect(presence?.payload.viewers).to.have.length(1);
     expect(engine.store.isWatching()).to.equal(false);

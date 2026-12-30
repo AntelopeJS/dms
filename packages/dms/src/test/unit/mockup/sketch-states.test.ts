@@ -8,27 +8,24 @@ import {
   defaultMockupsDir,
   type Json,
   type JsonObject,
-  mockupNameSchema,
-  parseSpec,
   updateAnnotation,
 } from "../../../mockup";
 import { SKETCH_MAX_SOURCE } from "../../../mockup/sketch";
 import { MOCKUP, put, served } from "../../helpers/mockup-anchors";
+import { DEMO, parsed } from "../../helpers/mockup-issues";
 import { useWorkspace } from "../../helpers/mockup-mcp";
 
-const DEMO = mockupNameSchema.parse("demo");
-
 function compile(options: JsonObject): CompiledSpec {
-  const spec = {
-    version: 1,
-    pages: [
-      { id: "home", title: "Home", tree: [{ type: "sketch", options }] },
-      { id: "orders", title: "Orders", tree: [] },
-    ],
-  };
-  const read = parseSpec(JSON.stringify(spec));
-  if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return compileSpec(DEMO, read.spec);
+  return compileSpec(
+    DEMO,
+    parsed({
+      version: 1,
+      pages: [
+        { id: "home", title: "Home", tree: [{ type: "sketch", options }] },
+        { id: "orders", title: "Orders", tree: [] },
+      ],
+    }),
+  );
 }
 
 const drawnSchema = z

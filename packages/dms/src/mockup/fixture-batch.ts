@@ -26,10 +26,9 @@ interface FixtureRef {
   key: string;
 }
 
-/** A batch as the route sends it: its JSON text, and the digest of that text, which is its strong ETag. */
+/** A batch as the route sends it: its JSON text, and its strong ETag. */
 export interface FixtureBatchAnswer {
   body: string;
-  digest: string;
   etag: string;
   /**
    * What the page's batch route holds after `?v=`: the digest, and, when the
@@ -87,14 +86,14 @@ function pagesPrefixOf({ name, seq }: PagesRoute): string {
 }
 
 /**
- * Every fixture the compiled `trees` of a page of `route` name, each once, in
- * the order the trees first name them. A string names one when it starts at
+ * Every fixture the compiled `tree` of a page of `route` names, each once, in
+ * the order the tree first names them. A string names one when it starts at
  * the mockup's fixture routes, as the compiler writes them and as the viewer
  * moves them under a tenant.
  */
 function fixtureRefsOf(
   route: PagesRoute,
-  trees: ReadonlyArray<readonly MockupNode[]>,
+  tree: readonly MockupNode[],
 ): FixtureRef[] {
   const prefix = pagesPrefixOf(route);
   const found = new Map<string, FixtureRef>();
@@ -105,9 +104,7 @@ function fixtureRefsOf(
     const [, pageId, key] = match;
     found.set(`${pageId}/${key}`, { pageId, key });
   };
-  for (const tree of trees) {
-    for (const node of tree) visitNode(node, visit);
-  }
+  for (const node of tree) visitNode(node, visit);
   return [...found.values()];
 }
 
@@ -156,7 +153,7 @@ function answerOf(
     scoped.length === 0
       ? digest
       : `${digest}.${digestOf(JSON.stringify(scoped)).slice(0, SCOPE_DIGEST_LENGTH)}`;
-  return { body, digest, etag: `"${digest}"`, version };
+  return { body, etag: `"${digest}"`, version };
 }
 
 /** The fixtures a page's tree names, and which of them a tenant sees only its own rows of. */
@@ -178,7 +175,7 @@ export function readBatch(
 ): BatchRead {
   const batch: FixtureBatch = {};
   const scoped: string[] = [];
-  for (const ref of fixtureRefsOf(route, [page.tree])) {
+  for (const ref of fixtureRefsOf(route, page.tree)) {
     const fixture = fixtureOf(source, ref.pageId, ref.key, tenant);
     if (fixture === undefined) continue;
     batch[batchKeyOf(route, ref.pageId, ref.key, tenant)] = fixture;

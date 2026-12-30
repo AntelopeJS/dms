@@ -91,15 +91,7 @@ async function issuesOf(
 ): Promise<readonly MockupIssue[]> {
   const read = parseSpec(text);
   return read.ok
-    ? (
-        await compileSpecWithModules(
-          name,
-          read.spec,
-          undefined,
-          undefined,
-          project,
-        )
-      ).issues
+    ? (await compileSpecWithModules(name, read.spec, project)).issues
     : read.issues;
 }
 

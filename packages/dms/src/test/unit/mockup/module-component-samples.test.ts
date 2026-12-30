@@ -1,17 +1,8 @@
-import { GetMetadata } from "@antelopejs/interface-core";
-import { RunWithModuleContext } from "@antelopejs/interface-core/modules";
 import { CustomComponent } from "@antelopejs/interface-dms/base/custom";
-import type { Component } from "@antelopejs/interface-dms/component";
-import {
-  internal as pageInternal,
-  PageController,
-  PageMetadata,
-  RegisterModule,
-} from "@antelopejs/interface-dms/page";
-import { moduleRootCategories } from "@antelopejs/interface-dms/page/internal/registry";
 import { expect } from "chai";
 import { z } from "zod";
 import { captureWarnings } from "../../helpers/logging";
+import { registerModule } from "../../helpers/mockup-modules";
 import { MOCKUP_API, serveMockupRoutes } from "../../helpers/mockup-routes";
 
 const SPEC = JSON.stringify({ version: 1, pages: [] });
@@ -70,41 +61,6 @@ const entrySchema = z.discriminatedUnion("kind", [
 ]);
 const answerSchema = z.object({ samples: z.array(entrySchema) });
 
-async function registerFleet(): Promise<Array<() => void>> {
-  const undo: Array<() => void> = [];
-  await RunWithModuleContext({ module: OWNER }, async () => {
-    const info = {
-      id: MODULE,
-      title: "Fleet",
-      description: "Vehicles and routes.",
-      icon: "i-ph-truck",
-    };
-    const root = RegisterModule(info);
-    undo.push(() => {
-      pageInternal.RegisterModule.unregister(info);
-      pageInternal.RegisterCategory.unregister(root);
-      moduleRootCategories.delete(MODULE);
-    });
-    const page = PageController(`${MODULE}-page`, {
-      displayName: info.title,
-      module: MODULE,
-    });
-    const metadata = GetMetadata(page, PageMetadata);
-    const components = {
-      meter: METER,
-      card: CARD,
-      dated: DATED,
-      broken: BROKEN,
-    } satisfies Record<string, Component>;
-    for (const [key, component] of Object.entries(components)) {
-      metadata.SetComponent(key, component);
-    }
-    await metadata.Register();
-    undo.push(() => metadata.Dispose());
-  });
-  return undo;
-}
-
 describe("[unit] the samples of the custom components a mockup draws", () => {
   const served = serveMockupRoutes(SPEC);
   let undo: Array<() => void> = [];
@@ -112,7 +68,16 @@ describe("[unit] the samples of the custom components a mockup draws", () => {
 
   before(async () => {
     warnings = captureWarnings();
-    undo = await registerFleet();
+    undo = await registerModule(
+      OWNER,
+      {
+        id: MODULE,
+        title: "Fleet",
+        description: "Vehicles and routes.",
+        icon: "i-ph-truck",
+      },
+      { meter: METER, card: CARD, dated: DATED, broken: BROKEN },
+    );
   });
 
   after(() => {

@@ -4,6 +4,7 @@ import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
 import { compileSpec, mockupNameSchema, parseSpec } from "../../../mockup";
+import { parsed } from "../../helpers/mockup-issues";
 import {
   MOCKUP_API as BASE,
   serveMockupRoutes,
@@ -93,9 +94,10 @@ describe("[unit] mockup with no page", () => {
 
 describe("[unit] mockup with many pages", () => {
   it("compiles a spec of many pages and sections with no issue (fails on a cap on pages or categories)", () => {
-    const read = parseSpec(JSON.stringify(largeSpec()));
-    if (!read.ok) throw new Error(JSON.stringify(read.issues));
-    const compiled = compileSpec(mockupNameSchema.parse("desk"), read.spec);
+    const compiled = compileSpec(
+      mockupNameSchema.parse("desk"),
+      parsed(largeSpec()),
+    );
 
     expect(compiled.pages).to.have.length(MANY);
     expect(compiled.issues).to.deep.equal([]);
@@ -108,10 +110,10 @@ describe("[unit] mockup with many pages", () => {
         path: `/p${index}`,
       })),
     };
-    const read = parseSpec(JSON.stringify({ version: 1, built, pages: [] }));
-    if (!read.ok) throw new Error(JSON.stringify(read.issues));
 
-    expect(read.spec.built?.pages).to.have.length(MANY);
+    expect(
+      parsed({ version: 1, built, pages: [] }).built?.pages,
+    ).to.have.length(MANY);
   });
 });
 

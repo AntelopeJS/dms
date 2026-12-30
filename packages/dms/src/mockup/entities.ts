@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  isJsonObject,
   type Json,
   type JsonObject,
   jsonObjectSchema,
@@ -38,19 +39,16 @@ export const entityFixtureSchema = z
   .object({ [ENTITY_KEY]: z.string(), rows: z.array(jsonObjectSchema) })
   .strict();
 
-const objectSchema = z.record(z.string(), z.unknown());
-
 /**
  * Whether `value` is an object that holds {@link ENTITY_KEY} and `rows`,
  * well-formed or not. A record with an `entity` field and no `rows` stays a
  * plain fixture.
  */
 export function holdsEntity(value: Json): boolean {
-  const object = objectSchema.safeParse(value);
   return (
-    object.success &&
-    Object.hasOwn(object.data, ENTITY_KEY) &&
-    Object.hasOwn(object.data, "rows")
+    isJsonObject(value) &&
+    Object.hasOwn(value, ENTITY_KEY) &&
+    Object.hasOwn(value, "rows")
   );
 }
 
@@ -120,13 +118,6 @@ function idOf(row: JsonObject): string | undefined {
   return id.success ? String(id.data) : undefined;
 }
 
-function fieldOf(
-  name: string,
-  field: MockupSpecEntityField,
-): MockupEntityField {
-  return { name, ...field };
-}
-
 /**
  * `id` first, declared or implied, then, for a tenant-scoped entity that does
  * not declare it, the implied `tenantId`, then the declared fields in spec
@@ -139,12 +130,12 @@ function fieldsOf({
   const { id = IMPLIED_ID, ...declared } = fields;
   const implied =
     tenantScoped === true && !Object.hasOwn(declared, TENANT_ID_FIELD)
-      ? [fieldOf(TENANT_ID_FIELD, IMPLIED_TENANT_ID)]
+      ? [{ name: TENANT_ID_FIELD, ...IMPLIED_TENANT_ID }]
       : [];
   return [
-    fieldOf(ID_FIELD, id),
+    { name: ID_FIELD, ...id },
     ...implied,
-    ...Object.entries(declared).map(([name, field]) => fieldOf(name, field)),
+    ...Object.entries(declared).map(([name, field]) => ({ name, ...field })),
   ];
 }
 
@@ -217,18 +208,10 @@ function text(what: string, accepts: (value: string) => boolean = () => true) {
   return z.string(refusing(what)).refine(accepts, refusing(what));
 }
 
-const finiteNumber = () =>
-  z
-    .number(refusing("a finite number"))
-    .refine(Number.isFinite, refusing("a finite number"));
+const finiteNumber = () => z.number(refusing("a finite number"));
 
 const minorUnitAmount = () =>
-  z
-    .number(refusing("a whole number of minor units (cents)"))
-    .refine(
-      Number.isSafeInteger,
-      refusing("a whole number of minor units (cents)"),
-    );
+  z.int(refusing("a whole number of minor units (cents)"));
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

@@ -71,8 +71,6 @@ async function drawnPages(
   const compiled = await compileSpecWithModules(
     name,
     spec,
-    undefined,
-    undefined,
     await projectCompile(mockupsDir),
   );
   return new Map(analyzePages(spec, compiled).map((page) => [page.id, page]));

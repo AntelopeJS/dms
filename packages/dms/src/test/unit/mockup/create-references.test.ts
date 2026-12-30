@@ -12,10 +12,10 @@ import {
   MAX_REFERENCE_FILES,
   mockupNameSchema,
   parseReferences,
-  parseSpec,
   safeReferenceName,
 } from "../../../mockup";
 import { stubPages } from "../../helpers/live-page";
+import { parsed } from "../../helpers/mockup-issues";
 import {
   MOCKUP_API,
   type ServedMockups,
@@ -119,7 +119,7 @@ describe("[unit] safeReferenceName", () => {
 });
 
 describe("[unit] POST /api/mockup: connection and references", () => {
-  const served = serveMockupRoutes(SPEC, undefined, stubPages([]));
+  const served = serveMockupRoutes(SPEC, { pages: stubPages([]) });
 
   beforeEach(() => resetMockups(served()));
 
@@ -136,10 +136,11 @@ describe("[unit] POST /api/mockup: connection and references", () => {
       connection: "crm",
       access: "read-write",
     });
-    const read = parseSpec(JSON.stringify(await specOf(served(), "crm")));
-    if (!read.ok) throw new Error(JSON.stringify(read.issues));
     expect(
-      compileSpec(mockupNameSchema.parse("crm"), read.spec).issues,
+      compileSpec(
+        mockupNameSchema.parse("crm"),
+        parsed(await specOf(served(), "crm")),
+      ).issues,
     ).to.deep.equal([]);
   });
 
@@ -236,7 +237,7 @@ describe("[unit] POST /api/mockup: connection and references", () => {
 });
 
 describe("[unit] POST /api/mockup: refused references", () => {
-  const served = serveMockupRoutes(SPEC, undefined, stubPages([]));
+  const served = serveMockupRoutes(SPEC, { pages: stubPages([]) });
 
   beforeEach(() => resetMockups(served()));
 
@@ -371,7 +372,7 @@ describe("[unit] POST /api/mockup: refused references", () => {
 });
 
 describe("[unit] createMockup: a reference that cannot be written", () => {
-  const served = serveMockupRoutes(SPEC, undefined, stubPages([]));
+  const served = serveMockupRoutes(SPEC, { pages: stubPages([]) });
 
   beforeEach(() => resetMockups(served()));
 
@@ -402,7 +403,7 @@ describe("[unit] createMockup: a reference that cannot be written", () => {
 });
 
 describe("[unit] mockup routes: a mockup that holds references", () => {
-  const served = serveMockupRoutes(SPEC, undefined, stubPages([]));
+  const served = serveMockupRoutes(SPEC, { pages: stubPages([]) });
 
   beforeEach(() => resetMockups(served()));
 

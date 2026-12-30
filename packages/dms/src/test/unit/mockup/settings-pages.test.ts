@@ -5,8 +5,8 @@ import {
   type JsonObject,
   type MockupPageState,
   mockupNameSchema,
-  parseSpec,
 } from "../../../mockup";
+import { parsed, refused as issuesOf } from "../../helpers/mockup-issues";
 import {
   liveBlock,
   livePages,
@@ -29,16 +29,8 @@ function specOf(pages: JsonObject[], rest: JsonObject = {}): JsonObject {
   return { version: 1, pages, ...rest };
 }
 
-function issuesOf(spec: JsonObject): Array<{ path: string; message: string }> {
-  const read = parseSpec(JSON.stringify(spec));
-  return read.ok ? [] : read.issues;
-}
-
-function pagesOf(spec: JsonObject): MockupPageState[] {
-  const read = parseSpec(JSON.stringify(spec));
-  if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return compileSpec(NAME, read.spec).pages;
-}
+const pagesOf = (spec: JsonObject): MockupPageState[] =>
+  compileSpec(NAME, parsed(spec)).pages;
 
 function pageOf(spec: JsonObject, id: string): MockupPageState {
   const found = pagesOf(spec).find((candidate) => candidate.id === id);
@@ -62,11 +54,20 @@ describe("[unit] mockup settings pages", () => {
     });
 
     it("keeps a settings page out of the category menu: it has no category in its state (fails when the category of the app's menu is copied onto it)", () => {
-      const spec = specOf([page("notifications", { settings: true })], {
-        categories: [{ id: "shop", title: "Shop" }],
-      });
+      const spec = specOf(
+        [
+          page("notifications", { settings: true }),
+          page("alert", {
+            parent: "notifications",
+            category: "shop",
+            menu: false,
+          }),
+        ],
+        { categories: [{ id: "shop", title: "Shop" }] },
+      );
 
       expect(pageOf(spec, "notifications")).to.not.have.property("category");
+      expect(pageOf(spec, "alert")).to.not.have.property("category");
     });
 
     it("carries the settings to its sub-pages, as a module's page does (fails when a detail page of a settings page is drawn in the app's menu)", () => {
@@ -127,15 +128,14 @@ describe("[unit] mockup settings pages", () => {
 
     it("is the layout the extended page is served in for a page that extends one: SettingsLayout for a real settings page, none for a page in another layout or no module registers (fails when an extension of a real settings page loses the settings navigation, or every Settings extension is drawn in SettingsLayout)", () => {
       const served = (layout: string): MockupPageState | undefined => {
-        const read = parseSpec(
-          JSON.stringify(specOf([page("seats", { extends: MEMBERS })])),
-        );
-        if (!read.ok) throw new Error(JSON.stringify(read.issues));
         const target = registeredPage(MEMBERS, [liveBlock("table")], {
           layout,
         });
-        return compileSpec(NAME, read.spec, { live: livePages(target) })
-          .pages[0];
+        return compileSpec(
+          NAME,
+          parsed(specOf([page("seats", { extends: MEMBERS })])),
+          { live: livePages(target) },
+        ).pages[0];
       };
       const spec = specOf([page("seats", { extends: MEMBERS })], {
         modules: ["saas"],

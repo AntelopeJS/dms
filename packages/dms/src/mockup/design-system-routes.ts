@@ -14,12 +14,12 @@ import {
   type DesignOperations,
   MOCKUP_DESIGN_API,
   parsed,
+  systemOf,
 } from "./design-routes";
-import { deletionRefusal, refusalResult } from "./design-system-deletion";
+import { deletionRefusal } from "./design-system-deletion";
 import type { DesignSystemEntry } from "./design-systems";
 import { designSystemNameSchema } from "../implementations/dms-builder/engine/design-systems";
 import { MockupOwnerController } from "./owner-controller";
-import { notFound } from "./refusals";
 import { BACKEND_PHRASES } from "./summary-phrases";
 
 /** What `GET /api/mockup-design/systems` and `PUT /api/mockup-design/platform` answer. */
@@ -66,12 +66,6 @@ async function entriesOf(
 export function registerDesignSystemRoutes(
   design: DesignOperations = BUILDER_DESIGN,
 ) {
-  function listed(raw: string) {
-    const system = design.history.system(raw);
-    if (system === undefined) throw notFound("designSystem");
-    return system;
-  }
-
   class MockupDesignSystemController extends Controller(
     MOCKUP_DESIGN_API,
     MockupOwnerController,
@@ -88,10 +82,7 @@ export function registerDesignSystemRoutes(
     ): Promise<OpResult<DesignSystemEntry>> {
       await this.assertOwner();
       const { name, from } = parsed(createInput, body);
-      const source =
-        from === undefined ? undefined : design.history.system(from);
-      if (from !== undefined && source === undefined)
-        throw notFound("designSystem");
+      const source = from === undefined ? undefined : systemOf(design, from);
       const created = await design.systems.create(name, source?.name);
       if (!created.ok) return created;
       const system = created.data.name;
@@ -108,8 +99,7 @@ export function registerDesignSystemRoutes(
     @Put("platform")
     async platform(@RawBody() body: Buffer): Promise<DesignSystemList> {
       await this.assertOwner();
-      const system = design.history.system(parsed(platformInput, body).system);
-      if (system === undefined) throw notFound("designSystem");
+      const system = systemOf(design, parsed(platformInput, body).system);
       await design.systems.setPlatform(system.name);
       return { systems: await entriesOf(design) };
     }
@@ -117,7 +107,7 @@ export function registerDesignSystemRoutes(
     @Get("systems/:name/uses")
     async uses(@Parameter("name") raw: string): Promise<DesignSystemUses> {
       await this.assertOwner();
-      const { name } = listed(raw);
+      const { name } = systemOf(design, raw);
       return {
         mockups: await design.systems.users(name),
         versions: (await design.history.list(name)).length,
@@ -129,12 +119,12 @@ export function registerDesignSystemRoutes(
       @Parameter("name") raw: string,
     ): Promise<OpResult<DesignSystemList>> {
       await this.assertOwner();
-      const system = listed(raw);
+      const system = systemOf(design, raw);
       const refusal = deletionRefusal(
         system,
         await design.systems.users(system.name),
       );
-      if (refusal) return refusalResult(refusal);
+      if (refusal) return refusal;
       const changes = await design.systems.remove(system.name);
       await design.history.remove(system.name);
       return {

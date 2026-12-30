@@ -7,7 +7,12 @@ import type {
   MockupName,
   MockupSpecPage,
 } from "./model";
-import { jsonObjectSchema, PAGE_LINK_PREFIX, pageIdSchema } from "./model";
+import {
+  jsonObjectSchema,
+  jsonPointer,
+  PAGE_LINK_PREFIX,
+  pageIdSchema,
+} from "./model";
 import type { SketchLinks } from "./sketch";
 import { userText } from "./warning-text";
 
@@ -23,9 +28,8 @@ export function mockupViewerPath(name: string): string {
  * The URL of the viewer of the mockup `name`, with `query` (already encoded,
  * without its `?`) naming what it shows: `page` the page, `record` the row.
  */
-export function mockupViewerUrl(name: string, query = ""): string {
-  const path = mockupViewerPath(name);
-  return query === "" ? path : `${path}?${query}`;
+export function mockupViewerUrl(name: string, query: string): string {
+  return `${mockupViewerPath(name)}?${query}`;
 }
 
 /** The viewer's query naming the row a page with a route shows. */
@@ -95,7 +99,7 @@ export interface LinkScope {
   name: MockupName;
   pageId: string;
   issues: MockupIssue[];
-  /** Every page of the spec, keyed by id. */
+  /** Every page the viewer draws, keyed by id (pages merged into another extension are omitted). */
   pages: ReadonlyMap<string, LinkedPage>;
   /** The ids of the pages the page links to, filled as its nodes compile. */
   links: Set<string>;
@@ -184,9 +188,6 @@ export function sketchLinks(scope: LinkScope): SketchLinks {
       : undefined;
 }
 
-const pointerOf = (base: string, key: string) =>
-  `${base}/${key.replaceAll("~", "~0").replaceAll("/", "~1")}`;
-
 /**
  * `value` with every `page:<id>` string, at any depth, rewritten to the
  * viewer's URL of that page ({@link linkTo}); `row` is the token of the row's
@@ -220,7 +221,7 @@ export function rewriteLinkObject(
   return Object.fromEntries(
     Object.entries(object).map(([key, entry]) => [
       key,
-      rewriteLinks(entry, pointerOf(pointer, key), scope, row),
+      rewriteLinks(entry, `${pointer}${jsonPointer([key])}`, scope, row),
     ]),
   );
 }
