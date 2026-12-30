@@ -41,7 +41,6 @@ interface SecurityEditPanelSlots {
 const props = withDefaults(defineProps<SecurityEditPanelProps>(), {
   loading: false,
   triggerDisabled: false,
-  disabledReason: undefined,
   dirty: false,
 });
 defineSlots<SecurityEditPanelSlots>();

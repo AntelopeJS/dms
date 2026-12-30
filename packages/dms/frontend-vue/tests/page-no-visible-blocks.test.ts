@@ -1,26 +1,11 @@
 // @vitest-environment jsdom
-import {
-  computed,
-  createSSRApp,
-  h,
-  inject,
-  onMounted,
-  onUnmounted,
-  provide,
-  ref,
-  toRef,
-  watch,
-  type FunctionalComponent,
-} from "vue";
-import { renderToString } from "vue/server-renderer";
+import { h, ref, type FunctionalComponent } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import CatchAllPage from "../layers/dms-layout/app/pages/[...slug].vue";
-import {
-  PAGE_FILL_HEIGHT_CLASSES,
-  providePageFillHeight,
-  usePageFillHeight,
-} from "../layers/dms-layout/app/composables/layout/usePageFillHeight";
 import { useRealDataEngine } from "./fixtures/dataEngine";
+import {
+  installCatchAllPageRuntime,
+  renderCatchAllPage,
+} from "./helpers/catch-all-page-runtime";
 
 interface PageLayoutFixture {
   layout: { options: Record<string, never> };
@@ -46,82 +31,10 @@ const EmptyState: FunctionalComponent<{
   ]);
 EmptyState.props = ["title", "description", "variant"];
 
-const PageComponent: FunctionalComponent<{ componentId: string }> = (props) =>
-  h("section", { "data-component": props.componentId });
-PageComponent.props = ["componentId"];
-
-function installRuntime(): void {
-  const metadata = { fullId: "examples.overview", hasAccess: true };
-  const runtime = {
-    computed,
-    inject,
-    onMounted,
-    onUnmounted,
-    provide,
-    ref,
-    toRef,
-    watch,
-    HTTP_FORBIDDEN: 403,
-    HTTP_INTERNAL_SERVER_ERROR: 500,
-    HTTP_NOT_FOUND: 404,
-    PAGE_FILL_HEIGHT_CLASSES,
-    providePageFillHeight,
-    usePageFillHeight,
-    createDmsError: vi.fn(),
-    defineDmsPageMeta: vi.fn(),
-    firstAccessiblePagePath: vi.fn(),
-    navigateDms,
-    preloadPageLayoutComponents: vi.fn(),
-    providePageRealtime: vi.fn(),
-    resolveDmsComponent: () => "div",
-    runCustomValidation: vi.fn(),
-    showDmsError: vi.fn(),
-    validateRequiredQueryParams: vi.fn(),
-    useDefinedFunctions: () => ({ getFunction: () => undefined }),
-    useDmsRoute: () => ({ path: "/examples/overview", query: {} }),
-    useHomepage: () => "/",
-    useIsOwner: () => computed(() => false),
-    useI18n: () => ({ t: (key: string) => key }),
-    useToast: () => ({ add: vi.fn() }),
-    usePageLayout: async () => ({ pageLayout }),
-    usePageRealtime: () => ({
-      sessionId: ref(undefined),
-      pageTopics: ref([]),
-      subscribe: () => () => {},
-    }),
-    usePermissions: () => ({
-      permissions: ref([]),
-      refreshIfStale: async () => {},
-    }),
-    useSessionRecovery: () => ({
-      loggedIn: ref(true),
-      reconcileSession: async () => {},
-      redirectToAuth: async () => {},
-    }),
-    useSiteLayout: () => ({
-      siteLayout: ref({ pages: {} }),
-      siteLayoutTree,
-      loadingError: ref(null),
-      loadSiteLayout: async () => {},
-      refreshIfStale: async () => {},
-      findMatchingRoute: () => ({ metadata, params: {} }),
-    }),
-  };
-  Object.entries(runtime).forEach(([name, value]) =>
-    vi.stubGlobal(name, value),
-  );
-}
-
 async function renderPage(): Promise<HTMLElement> {
-  const app = createSSRApp(() => h(CatchAllPage));
-  const errors: Array<
-    Parameters<NonNullable<typeof app.config.errorHandler>>[0]
-  > = [];
-  app.config.errorHandler = (error) => errors.push(error);
-  app.component("DmsEmptyState", EmptyState);
-  app.component("DmsRecursiveComponent", PageComponent);
-  const host = document.createElement("div");
-  host.innerHTML = await renderToString(app);
+  const { host, errors } = await renderCatchAllPage({
+    DmsEmptyState: EmptyState,
+  });
   if (errors.length) throw errors[0];
   return host;
 }
@@ -130,7 +43,13 @@ beforeEach(() => {
   useRealDataEngine();
   siteLayoutTree.value = undefined;
   navigateDms.mockClear();
-  installRuntime();
+  installCatchAllPageRuntime({
+    path: "/examples/overview",
+    pageLayout,
+    siteLayoutTree,
+    metadata: () => ({ fullId: "examples.overview", hasAccess: true }),
+    navigateDms,
+  });
 });
 
 /** The menu tree with the page, and a page nested under it. */

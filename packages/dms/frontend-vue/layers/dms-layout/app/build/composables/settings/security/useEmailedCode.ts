@@ -13,12 +13,12 @@ export function useEmailedCode() {
     try {
       await $authFetch(EMAIL_CODE_URL, { method: "POST" });
       toast.add({
-        title: t("page.settings.two_factor.email_code_sent"),
+        title: t("page.2fa.email_sent"),
         color: "success",
       });
     } catch (error) {
       presentError(error, {
-        fallbackKey: "page.settings.two_factor.email_code_error",
+        fallbackKey: "page.2fa.email_error",
       });
     }
   };

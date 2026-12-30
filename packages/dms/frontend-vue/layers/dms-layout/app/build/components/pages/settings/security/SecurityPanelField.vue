@@ -24,7 +24,6 @@ interface SecurityPanelFieldSlots {
 }
 
 const props = withDefaults(defineProps<SecurityPanelFieldProps>(), {
-  error: undefined,
   alone: false,
 });
 defineSlots<SecurityPanelFieldSlots>();

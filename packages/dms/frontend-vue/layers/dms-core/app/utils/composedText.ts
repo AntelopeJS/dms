@@ -7,7 +7,6 @@ import type {
   ComposedTextNumberFormat,
   ComposedTextNumberParam,
   ComposedTextParam,
-  ComposedTextParamType,
   ComposedTextRelativeDateParam,
   ComposedTextTypedParam,
 } from "../types/composed-text";
@@ -133,25 +132,17 @@ function formatRelativeParam(
   return formatRelativeDistance(param.value, locale, { now });
 }
 
-const PARAM_TYPES: Record<ComposedTextParamType, true> = {
-  money: true,
-  date: true,
-  datetime: true,
-  relative: true,
-  number: true,
-  count: true,
-};
-
 const formatDateParam = dateFormatter(DATE_FORMATS);
 const formatDateTimeParam = dateFormatter(DATETIME_FORMATS);
+
+interface UnknownTypedParam {
+  value?: string | number;
+}
 
 function formatTypedParam(
   param: ComposedTextTypedParam,
   context: ComposedTextContext,
 ): string {
-  if (!Object.hasOwn(PARAM_TYPES, param.type)) {
-    return String(param.value ?? "");
-  }
   switch (param.type) {
     case "money":
       return formatMoney(param, context);
@@ -165,6 +156,11 @@ function formatTypedParam(
       return formatNumberParam(param, context);
     case "count":
       return String(formatNumber(param.value, context.locale));
+    default: {
+      const unknownParam: never = param;
+      const fallback: UnknownTypedParam = unknownParam;
+      return String(fallback.value ?? "");
+    }
   }
 }
 

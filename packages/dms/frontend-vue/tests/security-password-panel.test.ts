@@ -1,15 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import {
-  computed,
-  createApp,
-  defineComponent,
-  h,
-  nextTick,
-  ref,
-  watch,
-  type App,
-} from "vue";
+import { createApp, defineComponent, h, ref, type App } from "vue";
 import { router } from "@inertiajs/vue3";
 import {
   passwordSchema,
@@ -20,6 +11,12 @@ import {
   installAuthSettingsRuntime,
   PinInput,
 } from "./helpers/auth-settings-runtime";
+import {
+  flushSecurityPanel as flush,
+  installSecurityPanelRuntime,
+  SecurityCollapsible as Collapsible,
+  SecurityPanelPassthrough as Passthrough,
+} from "./helpers/security-panel-runtime";
 import type { useAuthFetch } from "../layers/dms-core/app/composables/auth/useAuthFetch";
 import { defined } from "./helpers/defined";
 
@@ -52,13 +49,6 @@ const handoffFetch = vi.fn(async () => ({}));
 let app: App;
 let host: HTMLDivElement;
 
-const Passthrough = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", [slots.label?.(), slots.default?.(), slots.meta?.()]),
-});
-
 const Button = defineComponent({
   inheritAttrs: false,
   props: { label: String, loading: Boolean, disabled: Boolean },
@@ -89,14 +79,6 @@ const Input = defineComponent({
   },
 });
 
-const Collapsible = defineComponent({
-  props: { open: Boolean },
-  setup:
-    (props, { slots }) =>
-    () =>
-      h("div", props.open ? slots.content?.() : []),
-});
-
 const Modal = defineComponent({
   props: { open: Boolean },
   setup:
@@ -106,11 +88,6 @@ const Modal = defineComponent({
         ? h("div", { role: "dialog" }, [slots.body?.(), slots.footer?.()])
         : null,
 });
-
-async function flush(): Promise<void> {
-  for (let tick = 0; tick < 4; tick++) await nextTick();
-  await new Promise((resolve) => setTimeout(resolve));
-}
 
 const input = (id: string) =>
   defined(host.querySelector<HTMLInputElement>(`#${id}`));
@@ -128,6 +105,13 @@ async function type(id: string, value: string): Promise<void> {
 async function submit(): Promise<void> {
   form().dispatchEvent(new Event("submit"));
   await flush();
+}
+
+async function submitChange(currentPassword = "Current1!"): Promise<void> {
+  await type("security-current-password", currentPassword);
+  await type("security-new-password", "Abcdefg1!");
+  await type("security-confirm-password", "Abcdefg1!");
+  await submit();
 }
 
 async function mountAndOpen(): Promise<void> {
@@ -165,16 +149,7 @@ beforeEach(() => {
     twoFactor: { methods: [] },
   };
   vi.spyOn(router, "replace").mockImplementation(() => {});
-  installAuthSettingsRuntime();
-  vi.stubGlobal("computed", computed);
-  vi.stubGlobal("ref", ref);
-  vi.stubGlobal("watch", watch);
-  vi.stubGlobal("nextTick", nextTick);
-  vi.stubGlobal("useI18n", () => ({
-    t: (key: string) => key,
-    locale: ref("en"),
-    te: () => false,
-  }));
+  installSecurityPanelRuntime();
   vi.stubGlobal("useToast", () => ({ add: addToast }));
   stubApiData(async (url: string, options?: AuthFetchOptions) =>
     url === "/dms/pages/settings/user/security"
@@ -186,9 +161,6 @@ beforeEach(() => {
     session: ref({ accountId: "old-account" }),
     user: ref(null),
     fetch: sessionFetch,
-  }));
-  vi.stubGlobal("useTranslation", () => ({
-    processApiMessage: (message: string) => message,
   }));
   vi.stubGlobal("passwordSchema", passwordSchema);
   vi.stubGlobal("usePasswordStrength", usePasswordStrength);
@@ -282,10 +254,7 @@ it("shows a wrong current password under its field, without a toast", async () =
     data: "error.invalid_current_password",
   });
   await mountAndOpen();
-  await type("security-current-password", "wrong");
-  await type("security-new-password", "Abcdefg1!");
-  await type("security-confirm-password", "Abcdefg1!");
-  await submit();
+  await submitChange("wrong");
   expect(authFetch).toHaveBeenCalledOnce();
   expect(errorOf("security-current-password")).toBe(
     "page.settings.security.errors.invalid_current_password",
@@ -298,27 +267,16 @@ it("shows a wrong current password under its field, without a toast", async () =
 });
 
 it("keeps this device signed in through the handoff the change sends back", async () => {
-  const sessionHandoff = {
-    endpoint: "/api/auth/session-handoff",
-    payload: { token: "handoff" },
-  };
-  authFetch.mockResolvedValue({
-    passwordChangedAt: "2026-10-06T10:00:00.000Z",
-    signedOutSessions: 2,
-    sessionHandoff,
-  });
+  authFetch.mockResolvedValue(CHANGED);
   await mountAndOpen();
-  await type("security-current-password", "Current1!");
-  await type("security-new-password", "Abcdefg1!");
-  await type("security-confirm-password", "Abcdefg1!");
-  await submit();
+  await submitChange();
   expect(authFetch.mock.calls[0]?.[1]?.body).toEqual({
     currentPassword: "Current1!",
     password: "Abcdefg1!",
   });
   expect(handoffFetch).toHaveBeenCalledWith("/auth/establish", {
     method: "POST",
-    body: sessionHandoff,
+    body: CHANGED.sessionHandoff,
   });
   expect(handoffFetch).toHaveBeenCalledWith("/auth/remove-account", {
     method: "POST",
@@ -344,10 +302,7 @@ async function changeWithCode(answer: Promise<typeof CHANGED>): Promise<void> {
   });
   authFetch.mockReturnValueOnce(answer);
   await mountAndOpen();
-  await type("security-current-password", "Current1!");
-  await type("security-new-password", "Abcdefg1!");
-  await type("security-confirm-password", "Abcdefg1!");
-  await submit();
+  await submitChange();
   const code = defined(
     host.querySelector<HTMLInputElement>('[data-testid="code"]'),
   );
@@ -399,10 +354,7 @@ it("says the password changed, and that this device must sign in again, when onl
   handoffFetch.mockRejectedValueOnce({ statusCode: 502 });
   addToast.mockReturnValue({ id: "toast" });
   await mountAndOpen();
-  await type("security-current-password", "Current1!");
-  await type("security-new-password", "Abcdefg1!");
-  await type("security-confirm-password", "Abcdefg1!");
-  await submit();
+  await submitChange();
   expect(addToast).toHaveBeenCalledTimes(2);
   expect(addToast).toHaveBeenNthCalledWith(
     1,

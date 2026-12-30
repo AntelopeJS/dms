@@ -22,18 +22,6 @@ export default defineDmsPlugin(async () => {
     twitterCard: "summary_large_image",
   });
 
-  useHead({
-    titleTemplate(title) {
-      return title ? `${title} | ${metaTitle.value}` : metaTitle.value;
-    },
-    meta: [
-      {
-        name: "description",
-        content: metaDescription,
-      },
-    ],
-  });
-
   if (typeof window !== "undefined")
     watch(metaTitle, async (title) => {
       if (!title) await refresh();

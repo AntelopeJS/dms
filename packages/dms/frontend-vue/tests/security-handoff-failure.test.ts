@@ -14,7 +14,7 @@ import {
   browserRuntime,
   stubApiData,
 } from "./helpers/api-data-runtime";
-import { installAuthSettingsRuntime } from "./helpers/auth-settings-runtime";
+import { installSecurityPanelRuntime } from "./helpers/security-panel-runtime";
 import { defined } from "./helpers/defined";
 
 const SECURITY = "/dms/pages/settings/user/security";
@@ -105,12 +105,7 @@ async function click(label: string): Promise<void> {
 }
 
 beforeEach(() => {
-  installAuthSettingsRuntime();
-  vi.stubGlobal("useI18n", () => ({
-    t: (key: string) => key,
-    locale: ref("en"),
-    te: () => false,
-  }));
+  installSecurityPanelRuntime();
   vi.stubGlobal("useToast", () => ({ add: addToast }));
   vi.stubGlobal("useDmsUserSession", () => ({
     session: ref({ accountId: "account" }),
@@ -118,9 +113,6 @@ beforeEach(() => {
     fetch: async () => {},
   }));
   vi.stubGlobal("$fetch", vi.fn().mockRejectedValue({ statusCode: 502 }));
-  vi.stubGlobal("useTranslation", () => ({
-    processApiMessage: (message: string) => message,
-  }));
   stubApiData(authFetch);
   authFetch.mockClear();
   addToast.mockClear();

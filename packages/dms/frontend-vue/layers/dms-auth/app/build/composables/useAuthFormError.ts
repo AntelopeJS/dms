@@ -1,5 +1,8 @@
 import { ref, type Ref } from "vue";
-import type { LiveFormHandle } from "#dms-core/app/composables/useFormValidation";
+import {
+  focusFirstFormError,
+  type LiveFormHandle,
+} from "#dms-core/app/composables/useFormValidation";
 import {
   type FieldErrorCode,
   resolveFieldErrors,
@@ -32,17 +35,6 @@ export interface AuthFieldErrorTarget {
   form?: Ref<AuthFormHandle | null | undefined>;
   /** For a field outside a `UFormField` (the code cells): shows it itself. */
   show?: (field: string, message: string) => void;
-}
-
-/**
- * Focuses the first field in error. A page disables its fields while the
- * request runs: the focus waits for its `finally` to enable them again.
- */
-function focusFirstFormError(form: AuthFormHandle): void {
-  setTimeout(() => {
-    const [first] = form.getErrors();
-    if (first?.id) document.getElementById(first.id)?.focus();
-  });
 }
 
 /**
@@ -115,7 +107,7 @@ export function useAuthFormError() {
     }
     if (!form) return false;
     form.setErrors(messages);
-    focusFirstFormError(form);
+    focusFirstFormError(form.getErrors());
     return true;
   }
 

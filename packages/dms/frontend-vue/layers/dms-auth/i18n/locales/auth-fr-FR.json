@@ -123,8 +123,6 @@
         "setup_error": "Impossible de configurer l'authentification à deux facteurs",
         "invalid_code": "Code de vérification invalide",
         "send_code": "Envoyer le code par e-mail",
-        "email_code_sent": "Code de vérification envoyé par e-mail",
-        "email_code_error": "Impossible d'envoyer le code de vérification",
         "totp_title": "Application d'authentification",
         "totp_enable": "Configurer l'authentification",
         "email_title": "Vérification par e-mail",

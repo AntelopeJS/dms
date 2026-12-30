@@ -26,7 +26,6 @@ interface SecurityCodeModalProps {
 }
 
 const props = withDefaults(defineProps<SecurityCodeModalProps>(), {
-  tone: "error",
   loading: false,
   canSendEmailCode: false,
   canUseBackupCode: false,
