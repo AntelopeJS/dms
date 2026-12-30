@@ -5,14 +5,11 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
-  readFileSync,
   rmSync,
   symlinkSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
-
-const SUPPRESSIONS_FILE = "eslint-suppressions.json";
 
 /**
  * @param {unknown} value
@@ -26,30 +23,6 @@ const isRecord = (value) =>
  * @returns {value is string}
  */
 const isString = (value) => typeof value === "string";
-
-/**
- * The workspace packages that publish: each folder of `packages` whose
- * `package.json` is not private.
- *
- * @param {string} root The repository root.
- * @returns {string[]} The package folders, sorted.
- */
-export const publishablePackages = (root) =>
-  readdirSync(join(root, "packages"), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => join(root, "packages", entry.name))
-    .filter((directory) => {
-      try {
-        /** @type {unknown} */
-        const manifest = JSON.parse(
-          readFileSync(join(directory, "package.json"), "utf8"),
-        );
-        return isRecord(manifest) && manifest["private"] !== true;
-      } catch {
-        return false;
-      }
-    })
-    .sort();
 
 /**
  * @param {string} command
@@ -99,21 +72,6 @@ export const packedFiles = (directory) => {
     isRecord(file) && isString(file["path"]) ? [file["path"]] : [],
   );
 };
-
-/**
- * The `eslint-suppressions.json` files that packages would publish, as
- * `<package folder>: <packed path>`.
- *
- * @param {string[]} directories The package folders to pack.
- * @param {(directory: string) => string[]} [pack] Lists the packed paths of a folder.
- * @returns {string[]}
- */
-export const packedSuppressions = (directories, pack = packedFiles) =>
-  directories.flatMap((directory) =>
-    pack(directory)
-      .filter((path) => path.split("/").at(-1) === SUPPRESSIONS_FILE)
-      .map((path) => `${directory}: ${path}`),
-  );
 
 const DEPENDENCY_FIELDS = [
   "dependencies",

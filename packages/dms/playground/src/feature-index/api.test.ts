@@ -74,4 +74,25 @@ export const settled = Promise.all([
         assert.ok(blocks.includes(`"${option}":`), `${demo} sets ${option}`);
     }
   }),
+  test("gate-bypass tables and header customButtons are indexed under Table view and /quick-actions remains linked", () => {
+    const tableFeatures = PLAYGROUND_FEATURES.filter(
+      ({ area }) => area === FEATURE_AREAS.tableView,
+    );
+    assert.ok(
+      tableFeatures.some(
+        ({ api, demo }) =>
+          api.includes("bypassTenantAccessGate") &&
+          demo === "/table-view/table-view-gate-bypass",
+      ),
+    );
+    assert.ok(
+      tableFeatures.some(
+        ({ api }) =>
+          api.includes("customButtons") && api.includes('placement: "header"'),
+      ),
+    );
+    assert.ok(
+      PLAYGROUND_FEATURES.some(({ demo }) => demo === "/quick-actions"),
+    );
+  }),
 ]);

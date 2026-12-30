@@ -1,11 +1,10 @@
 import { fieldOf, itemsOf, textOf } from "../mcp-bridge.mjs";
 import { compiledPages, writeSpec } from "./mockups/spec.mjs";
-import { PREVIEW_PATH } from "./mockups/preview.mjs";
+import { frameWith, PREVIEW_PATH } from "./mockups/preview.mjs";
 
 /**
  * @typedef {import("@antelopejs/dms/e2e").Ctx} Ctx
  * @typedef {import("playwright-core").Page} Page
- * @typedef {import("playwright-core").Frame} Frame
  * @typedef {import("playwright-core").Locator} Locator
  */
 
@@ -53,34 +52,6 @@ function specOf(name, title, extra = {}) {
 
 /** The page frame of the viewer, which draws the page open; the Overview's frames are `frame=overview`. */
 const PAGE_FRAME = `iframe[src*="${PREVIEW_PATH}"][src*="frame=page"]`;
-
-/**
- * @param {Page} page The viewer
- * @returns {Frame | undefined} The viewer's page frame, once it is on the page
- */
-function previewFrame(page) {
-  return page.frames().find((candidate) => candidate.url().includes(PREVIEW_PATH) && new URL(candidate.url()).searchParams.get("frame") === "page");
-}
-
-/**
- * Waits until the preview frame takes clicks and holds an element matching `selector`. Until the viewer has the page
- * drawn, a click on the frame falls through to the canvas, though the frame already holds the page's blocks.
- *
- * @param {Page} page The viewer
- * @param {string} selector
- * @returns {Promise<Frame>} The frame
- */
-async function frameWith(page, selector) {
-  await page.locator('[data-dms-mockup-activation="drawn"]').waitFor({ timeout: FRAME_TIMEOUT_MS });
-  const deadline = Date.now() + FRAME_TIMEOUT_MS;
-  for (;;) {
-    const frame = previewFrame(page);
-    const found = frame ? await frame.locator(selector).first().isVisible().catch(() => false) : false;
-    if (frame && found) return frame;
-    if (Date.now() > deadline) throw new Error(`the preview frame never drew ${selector}`);
-    await page.waitForTimeout(250);
-  }
-}
 
 /**
  * Where `inFrame`, a point of the page frame's viewport, is on the viewer's screen: the frame's box, scaled as the viewer scales its page.

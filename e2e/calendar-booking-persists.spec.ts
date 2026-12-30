@@ -1,4 +1,5 @@
 import { expect, test } from "@antelopejs/dms/e2e";
+import { readCalendarEvents, resetCalendar } from "./calendar.js";
 
 const BOOKINGS_PAGE = "/calendar/calendar-bookings";
 const BOOKINGS_API = "/api/playground/calendar/bookings";
@@ -15,14 +16,6 @@ interface Proposal {
   message: string;
 }
 
-interface BookingRow {
-  title: string;
-  start: string;
-  end?: string;
-  resourceIds?: string[];
-  data?: { guestId?: string };
-}
-
 function isProposal(body: unknown): body is Proposal {
   return (
     typeof body === "object" &&
@@ -35,15 +28,6 @@ function isProposal(body: unknown): body is Proposal {
     Array.isArray(body.resourceIds) &&
     "message" in body &&
     typeof body.message === "string"
-  );
-}
-
-function isBookingList(body: unknown): body is { events: BookingRow[] } {
-  return (
-    typeof body === "object" &&
-    body !== null &&
-    "events" in body &&
-    Array.isArray(body.events)
   );
 }
 
@@ -77,11 +61,7 @@ test(
   "a user books the first free hour for a guest found by typing two letters and finds it after a reload; fails on a form off the proposal, a plan key left in the URL, or a guest not saved",
   { tag: "@smoke" },
   async ({ adminPage, dms }) => {
-    const reset = await dms.api("reset the bookings", {
-      method: "POST",
-      path: `${BOOKINGS_API}/reset`,
-    });
-    expect(reset.status).toBe(200);
+    await resetCalendar(dms, BOOKINGS_API, "reset the bookings");
 
     await adminPage.goto(BOOKINGS_PAGE);
     const answered = adminPage.waitForResponse(
@@ -140,14 +120,14 @@ test(
     ).toContainText(GUEST_NAME);
 
     const day = bookingDay(proposal.start);
-    const answer = await dms.api("read the bookings of the proposed day", {
-      method: "GET",
-      path: `${BOOKINGS_API}/events?from=${day}&to=${day}`,
-    });
-    if (!isBookingList(answer.body)) throw new Error("no event list answered");
-    const saved = answer.body.events.filter(
-      (event) => event.title === BOOKING_TITLE,
+    const events = await readCalendarEvents(
+      dms,
+      BOOKINGS_API,
+      "read the bookings of the proposed day",
+      day,
+      day,
     );
+    const saved = events.filter((event) => event.title === BOOKING_TITLE);
     expect(
       saved.map((event) => ({
         start: Date.parse(event.start),

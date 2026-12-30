@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ESLint } from "eslint";
+import {
+  assertPublicComponentsGenerated,
+  publicComponentName,
+  publicComponents,
+} from "./public-components.mjs";
 
 const RULE = "dms-layers/no-public-component-import";
 const eslint = new ESLint({
@@ -125,3 +131,44 @@ assert.deepEqual(
   [],
   "A registered name as a string, a setup binding and a property pass",
 );
+
+const LAYERS = fileURLToPath(new URL("../layers", import.meta.url));
+assert.equal(
+  publicComponentName(
+    join(LAYERS, "dms-ui/app/components/notice-banner/notice-banner.vue"),
+  ),
+  "DmsNoticeBanner",
+  "publicComponentName converts kebab-case component paths to DmsPascalCase",
+);
+assert.equal(
+  publicComponentName(
+    join(LAYERS, "dms-ui/app/components/form/components/ImagePresentation.vue"),
+  ),
+  undefined,
+  "publicComponentName skips unregistered layer files",
+);
+assert.equal(
+  publicComponentName(
+    join(LAYERS, "dms-ui/app/build/components/blocks/BlockActions.vue"),
+  ),
+  undefined,
+  "publicComponentName ignores internal build components",
+);
+
+const registered = new Set(publicComponents().map(({ name }) => name));
+for (const expected of [
+  "DmsActivityFeed",
+  "DmsActivityFeedBlock",
+  "DmsSectionPanel",
+  "DmsSectionBlock",
+  "DmsFieldRow",
+  "DmsFieldRowBlock",
+]) {
+  assert.ok(registered.has(expected), `publicComponents includes ${expected}`);
+}
+assert.equal(
+  registered.has("DmsImagePresentation"),
+  false,
+  "publicComponents excludes unregistered files",
+);
+assertPublicComponentsGenerated();

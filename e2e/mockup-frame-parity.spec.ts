@@ -2,12 +2,10 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Frame, Page } from "@playwright/test";
 import { expect, test } from "@antelopejs/dms/e2e";
+import { frameWith } from "./journeys/mockups/preview.mjs";
 
 const MOCKUP = "frame-parity";
 const VIEWPORT = { width: 1280, height: 900 };
-const PREVIEW_PATH = "/dms-preview";
-const FRAME_TIMEOUT_MS = 30_000;
-const POLL_MS = 500;
 /** How far, in pixels, a mockup part may sit from the real one. */
 const TOLERANCE_PX = 1;
 
@@ -84,24 +82,6 @@ async function offsetsOf(target: Page | Frame, parts: Parts): Promise<Offsets> {
   }, parts);
   if (!offsets) throw new Error(`no ${parts.edge} or first block to measure`);
   return offsets;
-}
-
-async function drawnPreview(page: Page): Promise<Frame> {
-  const deadline = Date.now() + FRAME_TIMEOUT_MS;
-  for (;;) {
-    const frame = page
-      .frames()
-      .find((candidate) => candidate.url().includes(PREVIEW_PATH));
-    const drawn = await frame
-      ?.locator("[data-dms-preview-block]")
-      .first()
-      .isVisible()
-      .catch(() => false);
-    if (frame && drawn) return frame;
-    if (Date.now() > deadline)
-      throw new Error("the preview frame drew no block");
-    await page.waitForTimeout(POLL_MS);
-  }
 }
 
 /** The real page at `path`, measured, and the title and description its mockup copies so both headers are as tall. */
@@ -184,7 +164,7 @@ test("a mockup page sits in its frame where the real page sits in the dashboard,
   ];
   for (const { id, parts, real } of cases) {
     await adminPage.goto(`/studio/${MOCKUP}?page=${id}`);
-    const frame = await drawnPreview(adminPage);
+    const frame = await frameWith(adminPage, "[data-dms-preview-block]");
     expect(await frame.evaluate(() => window.innerWidth)).toBe(VIEWPORT.width);
     expectWithin(await offsetsOf(frame, parts), real);
   }

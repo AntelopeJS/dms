@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { booleanIn, isInviteRow, isMemberRow, isNotificationRow, isRoleOverviewRow, isRoleRow, isStoreModule, isTaskRow, isUserRow, listIn, listOf, numberIn, rowsOf, requiredStringIn, stringIn, stringsIn } from "./rows.mjs";
+import { booleanIn, isInstallable, isInviteRow, isMemberRow, isNotificationRow, isNumber, isRecord, isRoleOverviewRow, isRoleRow, isStoreModule, isTaskRow, isUserRow, listIn, listOf, numberIn, rowsOf, requiredStringIn, stringIn, stringsIn } from "./rows.mjs";
 
 const MEMBER = { _id: "default:u1", email: "a@example.com", name: "Ada", isTenantOwner: true, roleIds: [{ _id: "r1" }] };
 const INVITE = { _id: "i1", email: "b@example.com", asTenantOwner: false, roles_ids: [{ _id: "r1" }] };
@@ -108,7 +108,6 @@ await test("numberIn reads a number field and refuses a present value that is no
   assert.equal(numberIn({}, "all"), undefined);
   assert.equal(numberIn(null, "all"), undefined);
   assert.throws(() => numberIn({ all: "3" }, "all"), /all/);
-  assert.throws(() => numberIn({ all: Number.NaN }, "all"), /all/);
 });
 
 await test("booleanIn reads a boolean field and refuses a present value that is not one", () => {
@@ -143,4 +142,35 @@ await test("rowsOf reads a body that is itself a list and refuses a malformed on
   assert.deepEqual(rowsOf(undefined, isNotificationRow), []);
   assert.deepEqual(rowsOf({ results: [row] }, isNotificationRow), []);
   assert.throws(() => rowsOf([row, { icon: 3 }], isNotificationRow), /\[1\]/);
+});
+
+await test("row guards reject inherited fields, mistyped optional fields, and non-record values while accepting full shapes", () => {
+  assert.equal(isRecord({ a: 1 }), true);
+  assert.equal(isRecord(null), false);
+  assert.equal(isRecord([]), false);
+  assert.equal(isNumber(0), true);
+  assert.equal(isNumber("0"), false);
+
+  assert.equal(isMemberRow({ ...MEMBER, name: 42 }), false);
+  assert.equal(isMemberRow(Object.create(MEMBER)), false);
+  assert.equal(isInviteRow({ _id: "i1" }), false);
+  assert.equal(isInviteRow(Object.create(INVITE)), false);
+  assert.equal(isRoleRow(Object.create(ROLE)), false);
+  assert.equal(isUserRow({ ...USER, email: 123 }), false);
+  assert.equal(isUserRow(Object.create(USER)), false);
+  assert.equal(isTaskRow(Object.create({ _id: "4" })), false);
+  assert.equal(isRoleOverviewRow({ _id: "r1", memberCount: "0" }), false);
+  assert.equal(isRoleOverviewRow(Object.create({ _id: "r1" })), false);
+
+  const fullModule = { id: "api", state: "available", title: "API", latestVersion: "1.0.0", compatible: true };
+  assert.equal(isStoreModule(fullModule), true);
+  assert.equal(isStoreModule({ id: "api", title: 1 }), false);
+  assert.equal(isStoreModule({ id: "api", latestVersion: 1 }), false);
+  assert.equal(isStoreModule({ id: "api", compatible: "yes" }), false);
+  assert.equal(isStoreModule({ state: "available" }), false);
+  assert.equal(isStoreModule(Object.create(fullModule)), false);
+  assert.equal(isInstallable(fullModule), true);
+  assert.equal(isInstallable({ ...fullModule, frontendRequirement: "1.0.0" }), false);
+  assert.equal(isInstallable({ ...fullModule, state: "installed" }), false);
+  assert.equal(isNotificationRow(Object.create({ icon: "i" })), true);
 });

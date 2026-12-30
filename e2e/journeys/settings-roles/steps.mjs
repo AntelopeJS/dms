@@ -1,9 +1,9 @@
-import { isMemberRow, isRoleRow, listOf, requiredStringIn, stringsIn } from "../../rows.mjs";
+import { isRoleRow, listOf, stringsIn } from "../../rows.mjs";
+import { invite, PAGES_API, ROLES, SIGNED_IN, signupLink } from "../settings-members/steps.mjs";
 
 /**
  * @typedef {import("@antelopejs/dms/e2e").Ctx} Ctx
  * @typedef {import("@antelopejs/dms/e2e").Tab} Tab
- * @typedef {import("../../rows.mjs").MemberRow} MemberRow
  * @typedef {import("../../rows.mjs").RoleRow} RoleRow
  */
 
@@ -13,13 +13,6 @@ export function byCodeUnit(left, right) {
   return left > right ? 1 : 0;
 }
 
-export const ROLES = "/settings/workspace/roles";
-export const MEMBERS = "/settings/workspace/members";
-export const INVITATIONS = "/settings/workspace/invites";
-export const PAGES_API = "/dms/pages/settings/workspace";
-export const SIGNUP_LINK = /\/auth\/signup\?token=/;
-export const SIGNED_IN = /^\/(?!auth)/;
-export const ON_INVITATIONS = new RegExp(`^${INVITATIONS}$`);
 export const EXPORT_PERMISSION = "playground.reports.export";
 /** The permission a role made in the editor starts with. */
 export const AI_READ_PERMISSION = "mcp.read";
@@ -33,38 +26,12 @@ export const LONG_NAME = "x".repeat(81);
 
 /**
  * @param {Ctx} ctx
- * @param {string} name
- * @param {string[]} [permissions]
- * @returns {Promise<string>}
- */
-export async function createRole(ctx, name, permissions = [EXPORT_PERMISSION]) {
-  const answer = await ctx.api(`create the role ${name}`, {
-    method: "POST",
-    path: `${PAGES_API}/roles/create`,
-    body: { name, description: "", permissions },
-  });
-  await ctx.verify(`the role ${name} exists`, [ctx.status(answer, 200)], { critical: true });
-  return requiredStringIn(answer.body, "id");
-}
-
-/**
- * @param {Ctx} ctx
  * @param {string} label
  * @returns {Promise<RoleRow[]>}
  */
 export async function storedRoles(ctx, label) {
   const answer = await ctx.api(label, { method: "GET", path: "/api/tables/roles/list" });
   return listOf(answer.body, isRoleRow);
-}
-
-/**
- * @param {Ctx} ctx
- * @param {string} label
- * @returns {Promise<MemberRow[]>}
- */
-export async function listMembers(ctx, label) {
-  const answer = await ctx.api(label, { method: "GET", path: "/api/tables/members/list" });
-  return listOf(answer.body, isMemberRow);
 }
 
 export async function openRoles(/** @type {Tab} */ tab) {
@@ -85,28 +52,6 @@ export async function newRole(tab, name, ...permissionLabels) {
 
 export async function selectRole(/** @type {Tab} */ tab, /** @type {string | RegExp} */ name) {
   await tab.click({ role: "option", name });
-}
-
-export async function signupLink(/** @type {Ctx} */ ctx, /** @type {string} */ email) {
-  const mail = await ctx.mail(
-    (message) => message.to.some((to) => to.includes(email)) && message.links.some((/** @type {string} */ link) => SIGNUP_LINK.test(link)),
-  );
-  await ctx.verify(`the invitation email reaches ${email}`, [
-    ctx.holds("an email with a signup link arrived", mail.match, `${mail.messages.length} messages captured`),
-  ], { critical: true });
-  return mail.match.links.findLast((/** @type {string} */ link) => SIGNUP_LINK.test(link));
-}
-
-export async function invite(/** @type {Tab} */ tab, /** @type {string} */ email, /** @type {string} */ roleName) {
-  await tab.goto(MEMBERS);
-  await tab.click({ role: "button", name: "Invite members" });
-  await tab.fill({ role: "textbox", name: "Email addresses" }, email);
-  await tab.press("Enter", { role: "textbox", name: "Email addresses" });
-  await tab.click({ role: "combobox", name: "Team" });
-  await tab.click({ role: "option", name: "Sales" });
-  await tab.click({ role: "button", name: roleName, exact: true, within: { role: "group", name: "Roles" } });
-  await tab.click({ role: "button", name: "Send invitations" });
-  await tab.at(ON_INVITATIONS);
 }
 
 export async function acceptInvitation(/** @type {Ctx} */ ctx, /** @type {string} */ link, /** @type {string} */ name, /** @type {string} */ password) {

@@ -1,25 +1,10 @@
 import { expect, test } from "@antelopejs/dms/e2e";
+import { dragBetween, readCalendarEvents, resetCalendar } from "./calendar.js";
 
 const TEAM_PAGE = "/calendar/calendar-team";
 const TEAM_API = "/api/playground/calendar/team";
 const TEAM_ZONE = "Europe/Brussels";
-const DRAG_STEPS = 12;
 const GRAB_OFFSET_PX = 10;
-
-interface MeetingRow {
-  title: string;
-  start: string;
-  end?: string;
-}
-
-function isMeetingList(body: unknown): body is { events: MeetingRow[] } {
-  return (
-    typeof body === "object" &&
-    body !== null &&
-    "events" in body &&
-    Array.isArray(body.events)
-  );
-}
 
 function teamWallClock(instant: string): string {
   return new Intl.DateTimeFormat("sv-SE", {
@@ -37,11 +22,7 @@ test(
   "a user drags Bug triage from Wednesday 11:00 to Thursday 12:00 on the team page, which saves it with an Undo and keeps it there after a reload; fails on a drop that moves only the chip, or one that saves another day or hour",
   { tag: "@smoke" },
   async ({ adminPage, dms }) => {
-    const reset = await dms.api("reset the team calendar", {
-      method: "POST",
-      path: `${TEAM_API}/reset`,
-    });
-    expect(reset.status).toBe(200);
+    await resetCalendar(dms, TEAM_API, "reset the team calendar");
 
     await adminPage.goto(TEAM_PAGE);
     const week = adminPage.locator("[data-calendar-time-grid]");
@@ -61,17 +42,14 @@ test(
       .boundingBox();
     if (!chip || !column || !noon) throw new Error("the week is not drawn");
 
-    await adminPage.mouse.move(
-      chip.x + chip.width / 2,
-      chip.y + GRAB_OFFSET_PX,
+    await dragBetween(
+      adminPage,
+      { x: chip.x + chip.width / 2, y: chip.y + GRAB_OFFSET_PX },
+      {
+        x: column.x + column.width / 2,
+        y: noon.y + noon.height / 2 + GRAB_OFFSET_PX,
+      },
     );
-    await adminPage.mouse.down();
-    await adminPage.mouse.move(
-      column.x + column.width / 2,
-      noon.y + noon.height / 2 + GRAB_OFFSET_PX,
-      { steps: DRAG_STEPS },
-    );
-    await adminPage.mouse.up();
 
     await expect(
       adminPage.getByText("1 change saved", { exact: true }),
@@ -89,14 +67,14 @@ test(
 
     const thursdayKey = await thursday.getAttribute("data-calendar-day");
     expect(thursdayKey).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    const answer = await dms.api("read the team's events of that Thursday", {
-      method: "GET",
-      path: `${TEAM_API}/events?from=${thursdayKey}&to=${thursdayKey}`,
-    });
-    if (!isMeetingList(answer.body)) throw new Error("no event list answered");
-    const saved = answer.body.events.filter(
-      (event) => event.title === "Bug triage",
+    const events = await readCalendarEvents(
+      dms,
+      TEAM_API,
+      "read the team's events of that Thursday",
+      thursdayKey ?? "",
+      thursdayKey ?? "",
     );
+    const saved = events.filter((event) => event.title === "Bug triage");
     expect(
       saved.map((event) => [
         teamWallClock(event.start),

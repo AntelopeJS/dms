@@ -9,20 +9,6 @@ import {
   designVariablesDrift,
 } from "./design-variables.mjs";
 
-const MAIN_CSS = ":root {\n  --ui-radius: calc(0.5rem / 1.5);\n}\n";
-
-const DMS_COLORS = `function dmsColors(): DmsUiColors {
-  return {
-    primary: "dms",
-    secondary: "violet",
-    neutral: "neutral",
-    success: "emerald",
-    warning: "amber",
-    error: "red",
-    info: "cyan",
-  };
-}`;
-
 const DESIGN_ROLES = {
   primary: "dms",
   secondary: "violet",
@@ -41,43 +27,22 @@ const theme = (roles) =>
 const dmsDefault = (radius) =>
   `const FORMULAS = {\n  light: {\n    "--ui-radius": "${radius}",\n  },\n};`;
 
-const DESIGN_APP_CONFIG =
-  "export default { ui: { colors: designUiColors(design) } };";
-
-assert.deepEqual(
-  designSystemVocabularyDrift({ mainCss: MAIN_CSS, appConfig: DMS_COLORS }),
-  [],
-  "the layout that declares its roles in dmsColors() and its radius in main.css matches",
-);
-
 assert.deepEqual(
   designSystemVocabularyDrift({
-    mainCss: ":root {}\n",
-    appConfig: DESIGN_APP_CONFIG,
     defaultTheme: theme(DESIGN_ROLES),
     defaultFormulas: dmsDefault("calc(0.5rem / 1.5)"),
   }),
   [],
-  "the layout whose roles and radius come from the DMS default design matches",
+  "the DMS default design matches",
 );
 
 assert.match(
   designSystemVocabularyDrift({
-    appConfig: DESIGN_APP_CONFIG,
     defaultTheme: theme({ ...DESIGN_ROLES, secondary: "teal" }),
     defaultFormulas: dmsDefault("calc(0.5rem / 1.5)"),
   }).join("\n"),
   /secondary.*teal/,
   "a role the design points at a palette the lint files under another role drifts",
-);
-
-assert.match(
-  designSystemVocabularyDrift({
-    appConfig: DMS_COLORS.replace('info: "cyan"', 'info: "lime"'),
-    mainCss: MAIN_CSS,
-  }).join("\n"),
-  /info.*lime/,
-  "a dmsColors() role on a palette the lint files under another role drifts",
 );
 
 assert.match(
@@ -111,21 +76,25 @@ assert.match(
 );
 
 assert.match(
-  designSystemVocabularyDrift({
-    mainCss: MAIN_CSS.replace("0.5rem", "0.625rem"),
-    appConfig: DMS_COLORS,
-  }).join("\n"),
-  /--ui-radius/,
-  "a main.css radius other than the one the lint measures steps at drifts",
+  designSystemVocabularyDrift({}).join("\n"),
+  /roles[\s\S]*--ui-radius|--ui-radius[\s\S]*roles/,
+  "a layout where no source declares the roles or the radius drifts instead of passing unchecked",
 );
 
 assert.match(
   designSystemVocabularyDrift({
-    mainCss: ":root {}\n",
-    appConfig: DESIGN_APP_CONFIG,
+    defaultFormulas: dmsDefault("calc(0.5rem / 1.5)"),
   }).join("\n"),
-  /roles[\s\S]*--ui-radius|--ui-radius[\s\S]*roles/,
-  "a layout where no source declares the roles or the radius drifts instead of passing unchecked",
+  /roles/,
+  "missing defaultTheme drifts",
+);
+
+assert.match(
+  designSystemVocabularyDrift({
+    defaultTheme: theme(DESIGN_ROLES),
+  }).join("\n"),
+  /--ui-radius/,
+  "missing defaultFormulas drifts",
 );
 
 assert.deepEqual(

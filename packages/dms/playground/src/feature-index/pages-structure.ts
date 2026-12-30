@@ -177,12 +177,6 @@ export const HEADER_FEATURES: PlaygroundFeature[] = [
     api: 'target: { type: "quickAction", id }',
     demo: "/quick-actions",
   },
-  {
-    area: AREA,
-    feature: "A table button drawn in the page header",
-    api: 'customButtons[].placement: "header"',
-    demo: "/quick-actions",
-  },
 ];
 
 /** Dynamic navigation and page validation. */

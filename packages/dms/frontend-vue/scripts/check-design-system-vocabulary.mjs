@@ -18,8 +18,6 @@ import {
 
 /**
  * @typedef {object} VocabularySources
- * @property {string} [mainCss] The DMS layout's `main.css`.
- * @property {string} [appConfig] The DMS layout's `app.config.ts`.
  * @property {string} [defaultTheme] The DMS default design's `theme.json`.
  * @property {string} [defaultFormulas] The DMS default design's `dms-formulas.ts`.
  */
@@ -32,62 +30,40 @@ const DESIGN_THEME = z.object({ roles: z.record(z.string(), z.string()) });
 const LINT_ROLES = [...new Set(Object.values(ROLE_OF_PALETTE))].sort();
 
 /**
- * @param {[name: string, text: string | undefined][]} sources
+ * @param {string | undefined} defaultFormulas
  * @returns {string[]} Each declared radius the lint does not measure steps at.
  */
-function radiusDrift(sources) {
+function radiusDrift(defaultFormulas) {
   const lintRadius = Object.fromEntries(RADIUS_STEPS_BY_USE).sm;
-  const declared = sources.flatMap(([name, text]) => {
-    const match = text === undefined ? null : UI_RADIUS.exec(text);
-    return match
-      ? [{ name, px: (REM_PX * Number(match[1])) / Number(match[2]) }]
-      : [];
-  });
-  if (declared.length === 0)
+  const match =
+    defaultFormulas === undefined ? null : UI_RADIUS.exec(defaultFormulas);
+  if (!match)
     return [
-      "no main.css or DMS default design declares --ui-radius as calc(<rem> / <n>)",
+      "the DMS default design does not declare --ui-radius as calc(<rem> / <n>)",
     ];
-  return declared
-    .filter(({ px }) => px !== lintRadius)
-    .map(
-      ({ name, px }) =>
-        `${name} declares --ui-radius at ${px}px, the lint measures radius steps at ${lintRadius}px`,
-    );
+  const px = (REM_PX * Number(match[1])) / Number(match[2]);
+  return px === lintRadius
+    ? []
+    : [
+        `the DMS default design declares --ui-radius at ${px}px, the lint measures radius steps at ${lintRadius}px`,
+      ];
 }
 
 /**
- * @param {string} name
  * @param {Record<string, string>} roles
  * @returns {string[]} Each role the source and the lint disagree on.
  */
-function roleDrift(name, roles) {
+function roleDrift(roles) {
   const missing = LINT_ROLES.filter((role) => !Object.hasOwn(roles, role)).map(
-    (role) => `${name} has no ${role} role, the lint names it`,
+    (role) => `the DMS default design has no ${role} role, the lint names it`,
   );
   const misfiled = Object.entries(roles)
     .filter(([role, palette]) => ROLE_OF_PALETTE[palette] !== role)
     .map(
       ([role, palette]) =>
-        `${name} points the ${role} role at ${palette}, the lint files ${palette} under ${ROLE_OF_PALETTE[palette] ?? "no role"}`,
+        `the DMS default design points the ${role} role at ${palette}, the lint files ${palette} under ${ROLE_OF_PALETTE[palette] ?? "no role"}`,
     );
   return [...missing, ...misfiled];
-}
-
-/**
- * @param {string | undefined} appConfig
- * @returns {Record<string, string> | undefined} The roles `dmsColors()` declares, when the config has it.
- */
-function dmsColorsRoles(appConfig) {
-  const body = appConfig
-    ? /function dmsColors\(\)[^{]*\{\s*return \{([^}]*)\}/.exec(appConfig)
-    : null;
-  if (!body) return undefined;
-  return Object.fromEntries(
-    [...body[1].matchAll(/(\w+): "([\w-]+)"/g)].map(([, role, palette]) => [
-      role,
-      palette,
-    ]),
-  );
 }
 
 /**
@@ -95,26 +71,15 @@ function dmsColorsRoles(appConfig) {
  * @returns {string[]} Where the lint's role and radius vocabulary drifts from the DMS design.
  */
 export function designSystemVocabularyDrift(sources) {
-  /** @type {[string, Record<string, string> | undefined][]} */
-  const roleSources = [
-    ["dmsColors()", dmsColorsRoles(sources.appConfig)],
-    [
-      "the DMS default design",
-      sources.defaultTheme === undefined
-        ? undefined
-        : DESIGN_THEME.parse(JSON.parse(sources.defaultTheme)).roles,
-    ],
-  ];
+  const roles =
+    sources.defaultTheme === undefined
+      ? undefined
+      : DESIGN_THEME.parse(JSON.parse(sources.defaultTheme)).roles;
   return [
-    ...(roleSources.every(([, roles]) => roles === undefined)
-      ? ["no dmsColors() or DMS default design declares the roles"]
-      : roleSources.flatMap(([name, roles]) =>
-          roles ? roleDrift(name, roles) : [],
-        )),
-    ...radiusDrift([
-      ["main.css", sources.mainCss],
-      ["the DMS default design", sources.defaultFormulas],
-    ]),
+    ...(roles === undefined
+      ? ["the DMS default design does not declare the roles"]
+      : roleDrift(roles)),
+    ...radiusDrift(sources.defaultFormulas),
   ];
 }
 
@@ -140,15 +105,12 @@ const readIfPresent = (file) =>
   existsSync(file) ? readFileSync(file, "utf8") : undefined;
 
 const LAYERS = new URL("../layers/", import.meta.url);
-const LAYOUT = new URL("../layers/dms-layout/app/", import.meta.url);
 const DMS_DESIGN = new URL("../../../dms-design/", import.meta.url);
 
 export async function assertDesignSystemVocabulary() {
   assert.deepEqual(
     [
       ...designSystemVocabularyDrift({
-        mainCss: readIfPresent(new URL("assets/css/main.css", LAYOUT)),
-        appConfig: readIfPresent(new URL("app.config.ts", LAYOUT)),
         defaultTheme: readIfPresent(
           new URL("dms-default/theme.json", DMS_DESIGN),
         ),

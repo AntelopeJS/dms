@@ -1,3 +1,7 @@
+import { arrayOf, isBoolean, isNumber, isRecord, isString, objectOf } from "../packages/dms/e2e/json.mjs";
+
+export { isNumber, isRecord };
+
 /**
  * The rows the journeys read from the data API's list answers: only the
  * fields a journey looks at.
@@ -13,38 +17,6 @@
  */
 
 /**
- * @param {unknown} value
- * @returns {value is Record<string, unknown>} Whether it is a JSON object, not an array, a primitive or `null`
- */
-export function isRecord(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-/**
- * @param {unknown} value
- * @returns {value is string}
- */
-function isString(value) {
-  return typeof value === "string";
-}
-
-/**
- * @param {unknown} value
- * @returns {value is number} Whether it is a finite number, the only kind JSON holds
- */
-export function isNumber(value) {
-  return typeof value === "number" && Number.isFinite(value);
-}
-
-/**
- * @param {unknown} value
- * @returns {value is boolean}
- */
-function isBoolean(value) {
-  return typeof value === "boolean";
-}
-
-/**
  * @param {Record<string, unknown>} record
  * @param {string} key
  * @returns {unknown} The field the record itself holds, never one it inherits
@@ -53,108 +25,37 @@ function own(record, key) {
   return Object.hasOwn(record, key) ? record[key] : undefined;
 }
 
-/**
- * @param {unknown} value
- * @param {(item: unknown) => boolean} isItem
- * @returns {boolean} Whether it is absent or a list whose items all pass
- */
-function isAbsentOrListOf(value, isItem) {
-  return value === undefined || (Array.isArray(value) && value.every(isItem));
-}
+const hasId = objectOf({ _id: isString });
 
-/**
- * @param {unknown} value
- * @returns {boolean} Whether it is an object with a string `_id`
- */
-function hasId(value) {
-  return isRecord(value) && isString(own(value, "_id"));
-}
+/** @type {(value: unknown) => value is MemberRow} */
+export const isMemberRow = objectOf(
+  { _id: isString, email: isString },
+  { name: isString, isTenantOwner: isBoolean, roleIds: arrayOf(hasId) },
+);
 
-/**
- * @param {unknown} value
- * @param {string} key
- * @param {(field: unknown) => boolean} isField
- * @returns {boolean} Whether the object holds the field absent or passing
- */
-function optionally(value, key, isField) {
-  return isRecord(value) && (own(value, key) === undefined || isField(own(value, key)));
-}
+/** @type {(value: unknown) => value is InviteRow} */
+export const isInviteRow = objectOf(
+  { _id: isString, email: isString },
+  { asTenantOwner: isBoolean, roles_ids: arrayOf(hasId) },
+);
 
-/**
- * @param {unknown} value
- * @returns {value is MemberRow}
- */
-export function isMemberRow(value) {
-  return (
-    hasId(value) &&
-    isRecord(value) &&
-    isString(own(value, "email")) &&
-    optionally(value, "name", isString) &&
-    optionally(value, "isTenantOwner", isBoolean) &&
-    isAbsentOrListOf(own(value, "roleIds"), hasId)
-  );
-}
+/** @type {(value: unknown) => value is RoleRow} */
+export const isRoleRow = objectOf({ _id: isString, name: isString }, { permissions: arrayOf(isString) });
 
-/**
- * @param {unknown} value
- * @returns {value is InviteRow}
- */
-export function isInviteRow(value) {
-  return (
-    hasId(value) &&
-    isRecord(value) &&
-    isString(own(value, "email")) &&
-    optionally(value, "asTenantOwner", isBoolean) &&
-    isAbsentOrListOf(own(value, "roles_ids"), hasId)
-  );
-}
+/** @type {(value: unknown) => value is UserRow} */
+export const isUserRow = objectOf({ _id: isString, name: isString, email: isString });
 
-/**
- * @param {unknown} value
- * @returns {value is RoleRow}
- */
-export function isRoleRow(value) {
-  return hasId(value) && isRecord(value) && isString(own(value, "name")) && isAbsentOrListOf(own(value, "permissions"), isString);
-}
+/** @type {(value: unknown) => value is TaskRow} */
+export const isTaskRow = objectOf({ _id: isString }, { isArchived: isBoolean });
 
-/**
- * @param {unknown} value
- * @returns {value is UserRow}
- */
-export function isUserRow(value) {
-  return hasId(value) && isRecord(value) && isString(own(value, "name")) && isString(own(value, "email"));
-}
+/** @type {(value: unknown) => value is RoleOverviewRow} */
+export const isRoleOverviewRow = objectOf({ _id: isString }, { inviteCount: isNumber, memberCount: isNumber });
 
-/**
- * @param {unknown} value
- * @returns {value is TaskRow}
- */
-export function isTaskRow(value) {
-  return hasId(value) && optionally(value, "isArchived", isBoolean);
-}
-
-/**
- * @param {unknown} value
- * @returns {value is RoleOverviewRow}
- */
-export function isRoleOverviewRow(value) {
-  return hasId(value) && optionally(value, "inviteCount", isNumber) && optionally(value, "memberCount", isNumber);
-}
-
-/**
- * @param {unknown} value
- * @returns {value is StoreModule}
- */
-export function isStoreModule(value) {
-  return (
-    isRecord(value) &&
-    isString(own(value, "id")) &&
-    optionally(value, "state", isString) &&
-    optionally(value, "title", isString) &&
-    optionally(value, "latestVersion", isString) &&
-    optionally(value, "compatible", isBoolean)
-  );
-}
+/** @type {(value: unknown) => value is StoreModule} */
+export const isStoreModule = objectOf(
+  { id: isString },
+  { state: isString, title: isString, latestVersion: isString, compatible: isBoolean },
+);
 
 /**
  * Whether the store lets the owner install the module: its latest release
@@ -174,13 +75,8 @@ export function isInstallable(entry) {
   );
 }
 
-/**
- * @param {unknown} value
- * @returns {value is NotificationRow}
- */
-export function isNotificationRow(value) {
-  return isRecord(value) && optionally(value, "icon", isString) && optionally(value, "linkTo", isString) && optionally(value, "isRead", isBoolean);
-}
+/** @type {(value: unknown) => value is NotificationRow} */
+export const isNotificationRow = objectOf({}, { icon: isString, linkTo: isString, isRead: isBoolean });
 
 /**
  * @param {unknown} body The answer's body
