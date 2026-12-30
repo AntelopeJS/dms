@@ -123,8 +123,6 @@
         "setup_error": "Failed to set up two-factor authentication",
         "invalid_code": "Invalid verification code",
         "send_code": "Send code by email",
-        "email_code_sent": "Verification code sent to your email",
-        "email_code_error": "Failed to send verification code",
         "totp_title": "Authenticator app",
         "totp_enable": "Set up authenticator",
         "email_title": "Email verification",

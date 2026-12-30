@@ -94,7 +94,6 @@ export function useFieldErrors<F extends string>(
 
   async function focus(field: F): Promise<void> {
     await nextTick();
-    if (typeof document === "undefined") return;
     const control = options.fields[field];
     const element = isString(control)
       ? document.getElementById(control)

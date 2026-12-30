@@ -157,10 +157,6 @@ function onJoined() {
   isRegistered.value = true;
 }
 
-function onLoginRefused(error: Parameters<typeof closedInvitationOf>[0]) {
-  closedOnSignup.value = closedInvitationOf(error);
-}
-
 const invitationLanguage = locales.value.find(
   (available) => available.code === route.query.lang,
 );
@@ -256,7 +252,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
       :email="queryEmail ?? ''"
       :invite="queryToken ?? ''"
       @joined="onJoined"
-      @refused="onLoginRefused"
+      @refused="closedOnSignup = closedInvitationOf($event)"
     />
 
     <p v-if="canCreateAccount" class="text-muted text-md mt-5 text-center">

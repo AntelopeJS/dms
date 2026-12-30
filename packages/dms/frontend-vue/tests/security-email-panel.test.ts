@@ -1,12 +1,15 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { createApp, defineComponent, h, nextTick, ref, type App } from "vue";
+import { createApp, defineComponent, h, ref, type App } from "vue";
 import { browserRuntime, stubApiData } from "./helpers/api-data-runtime";
 import type { useAuthFetch } from "../layers/dms-core/app/composables/auth/useAuthFetch";
+import { PinInput } from "./helpers/auth-settings-runtime";
 import {
-  installAuthSettingsRuntime,
-  PinInput,
-} from "./helpers/auth-settings-runtime";
+  flushSecurityPanel as flush,
+  installSecurityPanelRuntime,
+  SecurityCollapsible as Collapsible,
+  SecurityPanelPassthrough as Passthrough,
+} from "./helpers/security-panel-runtime";
 import { defined } from "./helpers/defined";
 
 const overview = ref({
@@ -32,13 +35,6 @@ const addToast = vi.fn();
 let app: App;
 let host: HTMLDivElement;
 
-const Passthrough = defineComponent({
-  setup:
-    (_, { slots }) =>
-    () =>
-      h("div", [slots.label?.(), slots.default?.(), slots.meta?.()]),
-});
-
 const Button = defineComponent({
   props: { label: String, loading: Boolean },
   setup: (props) => () => h("button", { type: "button" }, props.label),
@@ -63,14 +59,6 @@ const Input = defineComponent({
   },
 });
 
-const Collapsible = defineComponent({
-  props: { open: Boolean },
-  setup:
-    (props, { slots }) =>
-    () =>
-      h("div", props.open ? slots.content?.() : []),
-});
-
 const I18nT = defineComponent({
   props: { keypath: String },
   setup:
@@ -78,11 +66,6 @@ const I18nT = defineComponent({
     () =>
       h("span", { "data-note": "" }, [props.keypath, " ", slots.email?.()]),
 });
-
-async function flush(): Promise<void> {
-  for (let tick = 0; tick < 4; tick++) await nextTick();
-  await new Promise((resolve) => setTimeout(resolve));
-}
 
 async function mountEmail(): Promise<void> {
   const { default: SecurityEmail } =
@@ -162,12 +145,7 @@ async function submitChange(email: string, password = "secret"): Promise<void> {
 }
 
 beforeEach(() => {
-  installAuthSettingsRuntime();
-  vi.stubGlobal("useI18n", () => ({
-    t: (key: string) => key,
-    locale: ref("en"),
-    te: () => false,
-  }));
+  installSecurityPanelRuntime();
   vi.stubGlobal("useToast", () => ({ add: addToast }));
   stubApiData(async (url: string, options?: AuthFetchOptions) =>
     url === "/dms/pages/settings/user/security"
@@ -175,9 +153,6 @@ beforeEach(() => {
       : authFetch(url, options),
   );
   vi.stubGlobal("useCurrentUser", () => ({ refresh: refreshSession }));
-  vi.stubGlobal("useTranslation", () => ({
-    processApiMessage: (message: string) => message,
-  }));
   overview.value = {
     email: "admin@example.com",
     isValidated: true,

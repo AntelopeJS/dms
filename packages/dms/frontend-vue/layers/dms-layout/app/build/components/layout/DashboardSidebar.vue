@@ -595,9 +595,3 @@ const footerGroups = computed((): NavigationMenuItem[][] =>
 
   <DmsDashboardSearch v-if="!navigation" />
 </template>
-
-<style>
-[data-slot="toggle"][aria-label$="sidebar"] {
-  display: none !important;
-}
-</style>

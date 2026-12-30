@@ -18,14 +18,7 @@ export function runDeduped<T>(
     return existing;
   }
 
-  let started: Promise<T>;
-  try {
-    started = task();
-  } catch (error) {
-    started = Promise.reject(error);
-  }
-
-  const promise = started.finally(() => {
+  const promise = task().finally(() => {
     holder[key] = null;
   });
   holder[key] = promise;

@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { createApp, defineComponent, h, nextTick, ref, type App } from "vue";
+import { createApp, defineComponent, h, ref, type App } from "vue";
 import { browserRuntime, stubApiData } from "./helpers/api-data-runtime";
 import { installAuthSettingsRuntime } from "./helpers/auth-settings-runtime";
+import { flushSecurityPanel as flush } from "./helpers/security-panel-runtime";
 import { defined } from "./helpers/defined";
 
 const authFetch = vi.fn();
@@ -41,11 +42,6 @@ const EmptyState = defineComponent({
 
 let app: App;
 let host: HTMLDivElement;
-
-async function flush(): Promise<void> {
-  for (let tick = 0; tick < 4; tick++) await nextTick();
-  await new Promise((resolve) => setTimeout(resolve));
-}
 
 async function mount(): Promise<void> {
   const { default: SecuritySessions } =

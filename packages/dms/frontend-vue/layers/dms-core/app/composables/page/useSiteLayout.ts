@@ -180,130 +180,62 @@ async function siteLayoutDiffersFromServer(
   );
 }
 
-const useSiteLayoutRequests = () => {
-  const state = useSiteLayoutState();
-  const {
-    siteLayout,
-    siteLayoutTree,
-    quickActions,
-    modules,
-    isOwner,
-    lastRefreshTime,
-  } = state;
+const HTTP_INTERNAL_ERROR = 500;
 
-  const isLoading = useDmsState<boolean>("dms-loading", () => false);
-  const loadingError = useDmsState<string | null>("dms-error", () => null);
-
-  const pageLayouts = useDmsState<Record<string, PageLayout>>(
-    "dms-pageLayouts",
-    () => ({}),
-  );
-
-  const dmsApp = useDmsApp();
-  const pageLayoutPromises =
-    dmsApp[IN_FLIGHT_PAGE_LAYOUTS_KEY] ?? new Map<string, PageLayoutRequest>();
-  dmsApp[IN_FLIGHT_PAGE_LAYOUTS_KEY] = pageLayoutPromises;
-
-  const errorPresenter = useApiErrorPresenter();
-  const HTTP_INTERNAL_ERROR = 500;
-
-  const handleSiteLayoutError = (
-    error: Parameters<typeof errorPresenter.resolveError>[0],
-  ) => {
-    const errorMessage = errorPresenter.resolveError(error, {
-      fallbackKey: "error.500.description",
-    })?.message;
-    if (!errorMessage) return;
-    loadingError.value = errorMessage;
-    showDmsError({
-      statusCode: HTTP_INTERNAL_ERROR,
-      statusMessage: errorMessage,
-      message: errorMessage,
-    });
-  };
-
-  const requestSiteLayout = async (): Promise<boolean> => {
-    const initialLayout = siteLayout.value;
-    const initialCache = pageLayouts.value;
-
-    const isCurrent = () =>
-      siteLayout.value === initialLayout && pageLayouts.value === initialCache;
-    const { $authFetch } = useAuthFetch();
-    try {
-      const result = await $authFetch<SiteLayoutResponse>(SITE_LAYOUT_ENDPOINT);
-      if (isCurrent()) applySiteLayoutResponse(state, result);
-      return true;
-    } catch (error) {
-      if (isCurrent()) handleSiteLayoutError(error);
-      throw error;
-    }
-  };
-
-  const startSiteLayoutFetch = (): Promise<boolean> => {
-    isLoading.value = true;
-    loadingError.value = null;
-    const started = requestSiteLayout().finally(() => {
-      isLoading.value = false;
-
-      if (dmsApp[IN_FLIGHT_SITE_LAYOUT_KEY] === started)
-        dmsApp[IN_FLIGHT_SITE_LAYOUT_KEY] = null;
-    });
-    dmsApp[IN_FLIGHT_SITE_LAYOUT_KEY] = started;
-    return started;
-  };
-
-  const loadSiteLayout = async () => {
-    if (dmsApp[IN_FLIGHT_SITE_LAYOUT_KEY]) {
-      return dmsApp[IN_FLIGHT_SITE_LAYOUT_KEY];
-    }
-    if (siteLayout.value) {
-      return siteLayout.value;
-    }
-
-    return startSiteLayoutFetch();
-  };
-
-  function clearPageLayoutCaches() {
-    pageLayouts.value = {};
+async function fetchPageLayout(
+  pageLayouts: { value: Record<string, PageLayout> },
+  pageLayoutPromises: Map<string, PageLayoutRequest>,
+  slug: string,
+  query?: Record<string, string>,
+  url = slug,
+): Promise<PageLayout> {
+  if (Object.hasOwn(pageLayouts.value, slug) && pageLayouts.value[slug]) {
+    return pageLayouts.value[slug];
   }
 
-  const refresh = async () => {
+  const cache = pageLayouts.value;
+  const pending = pageLayoutPromises.get(slug);
+  if (pending?.cache === cache) {
+    return pending.promise;
+  }
+
+  const { $authFetch } = useAuthFetch();
+  const request = $authFetch<PageLayout>(
+    layoutUrlWithQuery(url, query ?? {}),
+  ).then((result) => {
+    if (pageLayouts.value === cache) cache[slug] = result;
+    return result;
+  });
+  pageLayoutPromises.set(slug, { cache, promise: request });
+
+  try {
+    return await request;
+  } finally {
+    if (pageLayoutPromises.get(slug)?.promise === request) {
+      pageLayoutPromises.delete(slug);
+    }
+  }
+}
+
+async function probeAndCommitSiteRoute(
+  state: ReturnType<typeof useSiteLayoutState>,
+  clearPageLayoutCaches: () => void,
+  path: string,
+): Promise<boolean> {
+  if (!import.meta.env.DEV) return false;
+  const { $authFetch } = useAuthFetch();
+  try {
+    const result = await $authFetch<SiteLayoutResponse>(SITE_LAYOUT_ENDPOINT);
+    if (matchPageRoute(path, result.siteLayout) === null) {
+      return false;
+    }
     clearPageLayoutCaches();
-
-    const inFlight = dmsApp[IN_FLIGHT_SITE_LAYOUT_KEY];
-    if (inFlight) {
-      await inFlight.catch(() => undefined);
-    }
-    await (dmsApp[IN_FLIGHT_SITE_LAYOUT_KEY] ?? startSiteLayoutFetch());
-  };
-
-  const refreshIfStale = async () => {
-    const elapsed = Date.now() - lastRefreshTime.value;
-    if (elapsed < STALE_THRESHOLD_MS) {
-      return;
-    }
-    await refresh();
-  };
-
-  return {
-    state,
-    siteLayout,
-    siteLayoutTree,
-    quickActions,
-    modules,
-    isOwner,
-    pageLayouts,
-    pageLayoutPromises,
-    isLoading,
-    loadingError,
-    loadSiteLayout,
-    refresh,
-    resync: resyncSiteLayout,
-    differsFromServer: () => siteLayoutDiffersFromServer(state),
-    refreshIfStale,
-    clearPageLayoutCaches,
-  };
-};
+    applySiteLayoutResponse(state, result);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 function normalizeRoutePath(path: string): string {
   return withoutTrailingSlash(path) || "/";
@@ -407,77 +339,120 @@ export function servedQuickActions(): QuickActionsPayload | undefined {
  * availability reads it; the header asks again for another query.
  */
 export const useSiteLayout = () => {
+  const state = useSiteLayoutState();
   const {
-    state,
     siteLayout,
     siteLayoutTree,
     quickActions,
     modules,
     isOwner,
-    pageLayouts,
-    pageLayoutPromises,
-    isLoading,
-    loadingError,
-    loadSiteLayout,
-    refresh,
-    resync,
-    differsFromServer,
-    refreshIfStale,
-    clearPageLayoutCaches,
-  } = useSiteLayoutRequests();
+    lastRefreshTime,
+  } = state;
 
-  const loadPageLayout = async (
+  const isLoading = useDmsState<boolean>("dms-loading", () => false);
+  const loadingError = useDmsState<string | null>("dms-error", () => null);
+  const pageLayouts = useDmsState<Record<string, PageLayout>>(
+    "dms-pageLayouts",
+    () => ({}),
+  );
+
+  const dmsApp = useDmsApp();
+  const pageLayoutPromises =
+    dmsApp[IN_FLIGHT_PAGE_LAYOUTS_KEY] ?? new Map<string, PageLayoutRequest>();
+  dmsApp[IN_FLIGHT_PAGE_LAYOUTS_KEY] = pageLayoutPromises;
+
+  const errorPresenter = useApiErrorPresenter();
+
+  const handleSiteLayoutError = (
+    error: Parameters<typeof errorPresenter.resolveError>[0],
+  ) => {
+    const errorMessage = errorPresenter.resolveError(error, {
+      fallbackKey: "error.500.description",
+    })?.message;
+    if (!errorMessage) return;
+    loadingError.value = errorMessage;
+    showDmsError({
+      statusCode: HTTP_INTERNAL_ERROR,
+      statusMessage: errorMessage,
+      message: errorMessage,
+    });
+  };
+
+  const requestSiteLayout = async (): Promise<boolean> => {
+    const initialLayout = siteLayout.value;
+    const initialCache = pageLayouts.value;
+
+    const isCurrent = () =>
+      siteLayout.value === initialLayout && pageLayouts.value === initialCache;
+    const { $authFetch } = useAuthFetch();
+    try {
+      const result = await $authFetch<SiteLayoutResponse>(SITE_LAYOUT_ENDPOINT);
+      if (isCurrent()) applySiteLayoutResponse(state, result);
+      return true;
+    } catch (error) {
+      if (isCurrent()) handleSiteLayoutError(error);
+      throw error;
+    }
+  };
+
+  const startSiteLayoutFetch = (): Promise<boolean> => {
+    isLoading.value = true;
+    loadingError.value = null;
+    const started = requestSiteLayout().finally(() => {
+      isLoading.value = false;
+
+      if (dmsApp[IN_FLIGHT_SITE_LAYOUT_KEY] === started)
+        dmsApp[IN_FLIGHT_SITE_LAYOUT_KEY] = null;
+    });
+    dmsApp[IN_FLIGHT_SITE_LAYOUT_KEY] = started;
+    return started;
+  };
+
+  const loadSiteLayout = async () => {
+    if (dmsApp[IN_FLIGHT_SITE_LAYOUT_KEY]) {
+      return dmsApp[IN_FLIGHT_SITE_LAYOUT_KEY];
+    }
+    if (siteLayout.value) {
+      return siteLayout.value;
+    }
+
+    return startSiteLayoutFetch();
+  };
+
+  function clearPageLayoutCaches() {
+    pageLayouts.value = {};
+  }
+
+  const refresh = async () => {
+    clearPageLayoutCaches();
+
+    const inFlight = dmsApp[IN_FLIGHT_SITE_LAYOUT_KEY];
+    if (inFlight) {
+      await inFlight.catch(() => undefined);
+    }
+    await (dmsApp[IN_FLIGHT_SITE_LAYOUT_KEY] ?? startSiteLayoutFetch());
+  };
+
+  const refreshIfStale = async () => {
+    const elapsed = Date.now() - lastRefreshTime.value;
+    if (elapsed < STALE_THRESHOLD_MS) {
+      return;
+    }
+    await refresh();
+  };
+
+  const loadPageLayout = (
     slug: string,
     query?: Record<string, string>,
     url = slug,
-  ): Promise<PageLayout> => {
-    if (Object.hasOwn(pageLayouts.value, slug) && pageLayouts.value[slug]) {
-      return pageLayouts.value[slug];
-    }
-
-    const cache = pageLayouts.value;
-    const pending = pageLayoutPromises.get(slug);
-    if (pending?.cache === cache) {
-      return pending.promise;
-    }
-
-    const { $authFetch } = useAuthFetch();
-    const request = $authFetch<PageLayout>(
-      layoutUrlWithQuery(url, query ?? {}),
-    ).then((result) => {
-      if (pageLayouts.value === cache) cache[slug] = result;
-      return result;
-    });
-    pageLayoutPromises.set(slug, { cache, promise: request });
-
-    try {
-      return await request;
-    } finally {
-      if (pageLayoutPromises.get(slug)?.promise === request) {
-        pageLayoutPromises.delete(slug);
-      }
-    }
-  };
+  ): Promise<PageLayout> =>
+    fetchPageLayout(pageLayouts, pageLayoutPromises, slug, query, url);
 
   const findMatchingRouteOrCategory = (path: string) =>
     siteLayout.value ? matchRouteOrCategory(path, siteLayout.value) : null;
 
-  const probeAndCommitRoute = async (path: string): Promise<boolean> => {
-    if (!import.meta.env.DEV) return false;
-    const { $authFetch } = useAuthFetch();
-    try {
-      const result = await $authFetch<SiteLayoutResponse>(SITE_LAYOUT_ENDPOINT);
-
-      if (matchPageRoute(path, result.siteLayout) === null) {
-        return false;
-      }
-      clearPageLayoutCaches();
-      applySiteLayoutResponse(state, result);
-      return true;
-    } catch {
-      return false;
-    }
-  };
+  const probeAndCommitRoute = (path: string): Promise<boolean> =>
+    probeAndCommitSiteRoute(state, clearPageLayoutCaches, path);
 
   return {
     siteLayout,
@@ -492,8 +467,8 @@ export const useSiteLayout = () => {
     loadSiteLayout,
     loadPageLayout,
     refresh,
-    resync,
-    differsFromServer,
+    resync: resyncSiteLayout,
+    differsFromServer: () => siteLayoutDiffersFromServer(state),
     refreshIfStale,
     findMatchingRoute: findPageRoute,
     findMatchingRouteOrCategory,

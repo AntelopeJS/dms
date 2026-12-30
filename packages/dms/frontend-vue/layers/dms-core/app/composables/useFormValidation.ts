@@ -198,7 +198,6 @@ export function useLiveFormErrors(
 export function focusFirstFormError(
   errors: ReadonlyArray<{ id?: string }>,
 ): void {
-  if (typeof document === "undefined") return;
   setTimeout(() => {
     const [first] = errors
       .map((error) => (error.id ? document.getElementById(error.id) : null))

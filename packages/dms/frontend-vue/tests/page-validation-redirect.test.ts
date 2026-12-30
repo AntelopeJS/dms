@@ -1,32 +1,17 @@
 // @vitest-environment jsdom
-import {
-  computed,
-  createSSRApp,
-  h,
-  inject,
-  onMounted,
-  onUnmounted,
-  provide,
-  ref,
-  toRef,
-  watch,
-  type FunctionalComponent,
-} from "vue";
-import { renderToString } from "vue/server-renderer";
+import { ref } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import CatchAllPage from "../layers/dms-layout/app/pages/[...slug].vue";
 import { pageValidationRedirect } from "../layers/dms-layout/app/entries/utils/pageValidationRedirect";
 import {
   runCustomValidation,
   validateRequiredQueryParams,
 } from "../layers/dms-core/app/utils/query-validation";
-import {
-  PAGE_FILL_HEIGHT_CLASSES,
-  providePageFillHeight,
-  usePageFillHeight,
-} from "../layers/dms-layout/app/composables/layout/usePageFillHeight";
 import type { PageValidation } from "../layers/dms-core/app/types/page";
 import { useRealDataEngine } from "./fixtures/dataEngine";
+import {
+  installCatchAllPageRuntime,
+  renderCatchAllPage as renderPage,
+} from "./helpers/catch-all-page-runtime";
 
 const PAGE_PATH = "/modules/marketing/funnel";
 const LIST_PATH = "/modules/marketing/funnels";
@@ -44,106 +29,28 @@ const pageQuery = ref<
 >({});
 const validation = ref<PageValidation | undefined>(undefined);
 
-const PageComponent: FunctionalComponent<{ componentId: string }> = (props) =>
-  h("section", { "data-component": props.componentId });
-PageComponent.props = ["componentId"];
-
-function installRuntime(): void {
-  const pageLayout = ref({
-    layout: { options: {} },
-    components: { report: { componentName: "FunnelReport" } },
-  });
-  const runtime = {
-    computed,
-    inject,
-    onMounted,
-    onUnmounted,
-    provide,
-    ref,
-    toRef,
-    watch,
-    HTTP_FORBIDDEN: 403,
-    HTTP_INTERNAL_SERVER_ERROR: 500,
-    HTTP_NOT_FOUND: NOT_FOUND,
-    PAGE_FILL_HEIGHT_CLASSES,
-    providePageFillHeight,
-    usePageFillHeight,
-    createDmsError: ({ statusCode }: { statusCode: number }) =>
-      new HttpError(statusCode),
-    defineDmsPageMeta: vi.fn(),
-    firstAccessiblePagePath: vi.fn(),
-    navigateDms,
-    preloadPageLayoutComponents: vi.fn(),
-    providePageRealtime: vi.fn(),
-    resolveDmsComponent: () => "div",
-    runCustomValidation,
-    showDmsError: vi.fn(),
-    validateRequiredQueryParams,
-    useDefinedFunctions: () => ({ getFunction: () => undefined }),
-    useDmsRoute: () => ({ path: PAGE_PATH, query: pageQuery.value }),
-    useHomepage: () => "/",
-    useIsOwner: () => computed(() => false),
-    useI18n: () => ({ t: (key: string) => key }),
-    useToast: () => ({ add: vi.fn() }),
-    usePageLayout: async () => ({ pageLayout }),
-    usePageRealtime: () => ({
-      pageTopics: ref([]),
-      sessionId: ref(undefined),
-      subscribe: () => () => {},
-    }),
-    usePermissions: () => ({
-      permissions: ref([]),
-      refreshIfStale: async () => {},
-    }),
-    useSessionRecovery: () => ({
-      loggedIn: ref(true),
-      reconcileSession: async () => {},
-      redirectToAuth: async () => {},
-    }),
-    useSiteLayout: () => ({
-      siteLayout: ref({ pages: {} }),
-      siteLayoutTree: ref(undefined),
-      loadingError: ref(null),
-      loadSiteLayout: async () => {},
-      refreshIfStale: async () => {},
-      findMatchingRoute: () => ({
-        metadata: {
-          fullId: "marketing.funnel",
-          hasAccess: true,
-          validation: validation.value,
-        },
-        params: {},
-      }),
-    }),
-  };
-  Object.entries(runtime).forEach(([name, value]) =>
-    vi.stubGlobal(name, value),
-  );
-}
-
-interface RenderedPage {
-  host: HTMLElement;
-  errors: unknown[];
-}
-
-async function renderPage(): Promise<RenderedPage> {
-  const errors: unknown[] = [];
-  const app = createSSRApp(() => h(CatchAllPage));
-  app.config.errorHandler = (error) => {
-    errors.push(error);
-  };
-  app.component("DmsRecursiveComponent", PageComponent);
-  const host = document.createElement("div");
-  host.innerHTML = await renderToString(app);
-  return { host, errors };
-}
-
 beforeEach(() => {
   useRealDataEngine();
   navigateDms.mockClear();
   pageQuery.value = {};
   validation.value = undefined;
-  installRuntime();
+  installCatchAllPageRuntime({
+    path: PAGE_PATH,
+    query: () => pageQuery.value,
+    pageLayout: ref({
+      layout: { options: {} },
+      components: { report: { componentName: "FunnelReport" } },
+    }),
+    metadata: () => ({
+      fullId: "marketing.funnel",
+      hasAccess: true,
+      validation: validation.value,
+    }),
+    navigateDms,
+    createDmsError: ({ statusCode }) => new HttpError(statusCode),
+    runCustomValidation,
+    validateRequiredQueryParams,
+  });
 });
 
 afterEach(() => {

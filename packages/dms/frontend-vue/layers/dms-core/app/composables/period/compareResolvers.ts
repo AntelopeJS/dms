@@ -184,14 +184,6 @@ function shiftPreviousYear(
   };
 }
 
-const COMPARISON_RESOLVERS: ReadonlyMap<
-  PeriodComparison,
-  (range: PeriodRange, context: ComparisonContext) => PeriodRange
-> = new Map([
-  ["previous-period", shiftPreviousPeriod],
-  ["previous-year", shiftPreviousYear],
-]);
-
 /**
  * Resolves the range a period is compared against.
  *
@@ -217,5 +209,11 @@ export function resolveComparisonRange(
 ): PeriodRange | null {
   if (comparison === "none" || !range) return null;
   if (comparison === "custom") return customRange;
-  return COMPARISON_RESOLVERS.get(comparison)?.(range, context) ?? null;
+  if (comparison === "previous-period") {
+    return shiftPreviousPeriod(range, context);
+  }
+  if (comparison === "previous-year") {
+    return shiftPreviousYear(range, context);
+  }
+  return null;
 }
