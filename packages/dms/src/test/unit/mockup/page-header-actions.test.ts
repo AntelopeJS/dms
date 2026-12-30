@@ -1,4 +1,3 @@
-import Ajv2020 from "ajv/dist/2020";
 import { expect } from "chai";
 import {
   compileSpec,
@@ -6,7 +5,7 @@ import {
   parseSpec,
   type JsonObject,
 } from "../../../mockup";
-import { MOCKUP_SPEC_SCHEMA } from "../../helpers/mockup-spec-schema";
+import { validateMockupSpec as validate } from "../../helpers/mockup-spec-schema";
 import { agentText } from "../../helpers/mockup";
 import { parsed as parsedSpec } from "../../helpers/mockup-issues";
 
@@ -18,10 +17,6 @@ function specWith(page: JsonObject) {
     pages: [{ id: "books", title: "Books", tree: [], ...page }],
   };
 }
-
-const validate = new Ajv2020({ validateFormats: false }).compile(
-  MOCKUP_SPEC_SCHEMA,
-);
 
 function parsed(page: JsonObject) {
   return parseSpec(JSON.stringify(specWith(page)));

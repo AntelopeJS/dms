@@ -54,6 +54,18 @@ export function checkParam(
   return parsed.data;
 }
 
+/** `body` as `schema` reads it, or a 400 with its error message. */
+export function readBody<Value>(
+  schema: z.ZodType<Value>,
+  body: unknown,
+): Value {
+  const parsed = schema.safeParse(body);
+  if (!parsed.success) {
+    throw new HTTPResult(HTTP_BAD_REQUEST, { message: parsed.error.message });
+  }
+  return parsed.data;
+}
+
 const SEQ_PATTERN = /^[1-9]\d{0,8}$/;
 
 /** The version number `raw` is, or a 404 for a version: a number with no sign, no zero lead and at most 9 digits. */

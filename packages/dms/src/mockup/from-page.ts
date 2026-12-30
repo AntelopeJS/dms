@@ -24,8 +24,6 @@ export interface ConvertEnv {
   readonly oracle: NodeOracle;
   /** The structure of each resource a block of the page is bound to, by ref. */
   readonly resources: ReadonlyMap<string, ResourceStructure>;
-  /** The time the sample rows' dates count back from, in milliseconds since the epoch; now when absent. */
-  readonly now?: number;
 }
 
 /** A block of the live page drawn as a New component sketch, and why. */
@@ -37,7 +35,7 @@ export type SketchNote = {
 
 /** A live page as a mockup page, with the blocks that became sketches. */
 export interface ConvertedPage {
-  page: MockupSpecPage;
+  page: MockupSpecPage & Required<Pick<MockupSpecPage, "livePage">>;
   sketches: SketchNote[];
 }
 
@@ -211,12 +209,7 @@ function tableOf(block: BlockNode, c: Conversion): Routed<MockupNode> {
   const routed = routeObject(picked, c);
   if (!routed.ok) return routed;
   const fields = listedFields(resource);
-  const key = keyFor(
-    c,
-    listRoute,
-    sampleRows(fields, c.env.now ?? Date.now()),
-    "rows",
-  );
+  const key = keyFor(c, listRoute, sampleRows(fields, Date.now()), "rows");
   const columns = Object.fromEntries(
     fields.map((field): [string, JsonObject] => [
       field.field,
@@ -384,7 +377,7 @@ export function convertPage(
   };
   const tree = structure.blocks.map((block) => convertBlock(block, 0, c));
   const read = keysInTree(tree, new Set());
-  const page: MockupSpecPage = {
+  const page: ConvertedPage["page"] = {
     id: pageId,
     title: structure.page.displayName,
     ...(structure.page.icon && { icon: structure.page.icon }),
@@ -422,17 +415,15 @@ export function slugOf(ref: string): string {
 }
 
 /** `converted` with the time `livePage.version` is recorded: when a conversion is written, not when it is read, so a conversion stays the same for the same source. */
-export function recordedNow<T extends { page: MockupSpecPage }>(
-  converted: T,
-): T {
-  const { livePage } = converted.page;
-  return livePage
-    ? {
-        ...converted,
-        page: {
-          ...converted.page,
-          livePage: { ...livePage, recordedAt: new Date().toISOString() },
-        },
-      }
-    : converted;
+export function recordedNow(converted: ConvertedPage): ConvertedPage {
+  return {
+    ...converted,
+    page: {
+      ...converted.page,
+      livePage: {
+        ...converted.page.livePage,
+        recordedAt: new Date().toISOString(),
+      },
+    },
+  };
 }

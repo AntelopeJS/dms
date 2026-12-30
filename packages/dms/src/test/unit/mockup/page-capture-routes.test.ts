@@ -14,36 +14,21 @@ import {
 } from "../../../mockup";
 import { authorizedClient, registerUser } from "../../helpers/auth";
 import { createClient } from "../../helpers/http";
+import {
+  dataUrl,
+  pagesSpec as spec,
+  WEBP,
+  WEBP_NEXT,
+} from "../../helpers/mockup-capture";
 import { MOCKUP_API, serveMockupRoutes } from "../../helpers/mockup-routes";
 
 const BASE = `${MOCKUP_API}/desk/captures`;
 
-const spec = (...ids: string[]) =>
-  JSON.stringify({
-    version: 1,
-    title: "Desk",
-    pages: ids.map((id) => ({
-      id,
-      title: id,
-      tree: [{ type: "KpiCard", options: {} }],
-    })),
-  });
-
-const WEBP = Buffer.concat([
-  Buffer.from("RIFF"),
-  Buffer.from([0x1a, 0, 0, 0]),
-  Buffer.from("WEBPVP8 "),
-  Buffer.from("home"),
-]);
-const WEBP_NEXT = Buffer.concat([WEBP.subarray(0, 20), Buffer.from("next")]);
 const BLOCKS = [
   { path: "block-0", rect: { x: 0, y: 24, width: 400, height: 96 } },
 ];
 
 const CONTENT = { x: 256, y: 64, width: 1024, height: 836 };
-
-const dataUrl = (bytes: Buffer, type = "image/webp") =>
-  `data:${type};base64,${bytes.toString("base64")}`;
 
 interface CaptureBody {
   scheme?: string;

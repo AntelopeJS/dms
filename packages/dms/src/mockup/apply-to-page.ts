@@ -12,10 +12,15 @@ import type { WiringNote } from "./apply-notes";
 import { type DraftSummary, planApply, summarize } from "./apply-plan";
 import { openOracle } from "./compile";
 import { collectControllers, convertPage } from "./from-page";
-import { BUILDER_PAGES, type LivePages, readResources } from "./live-page";
+import {
+  BUILDER_PAGES,
+  failure,
+  type LivePageFailure,
+  type LivePages,
+  readResources,
+} from "./live-page";
 import type {
   JsonObject,
-  MockupIssue,
   MockupLivePage,
   MockupName,
   MockupSpecPage,
@@ -64,15 +69,11 @@ export type ApplyToPageAnswer =
       livePage: MockupLivePage;
       currentVersion: string;
     }
-  | {
-      ok: false;
-      error: "not_found" | "not_linked" | "invalid" | "unreadable";
-      message: string;
-      /** The issues that refused the spec or the draft, each at its pointer. */
-      errors: Pick<MockupIssue, "path" | "message">[];
-    };
+  | LivePageFailure<"not_found" | "not_linked" | "invalid" | "unreadable">;
 
-type Failure = Extract<ApplyToPageAnswer, { error: string; errors: unknown }>;
+type Failure = LivePageFailure<
+  "not_found" | "not_linked" | "invalid" | "unreadable"
+>;
 
 type Linked = {
   page: MockupSpecPage;
@@ -81,22 +82,6 @@ type Linked = {
   /** The spec as written, before the write. */
   before: JsonObject;
 };
-
-function failure(
-  error: Failure["error"],
-  message: string,
-  errors: Failure["errors"] = [],
-): Failure {
-  return {
-    ok: false,
-    error,
-    message,
-    errors: errors.map(({ path, message: sentence }) => ({
-      path,
-      message: sentence,
-    })),
-  };
-}
 
 function stale(
   livePage: MockupLivePage,

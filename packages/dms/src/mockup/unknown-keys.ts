@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Json, MockupWarning } from "./model";
 import { userText } from "./warning-text";
-import { isJsonObject, jsonPointer, jsonSchema } from "./model";
+import { isJsonObject, jsonPointer, jsonSchema, specValueAt } from "./model";
 
 type Segment = string | number;
 
@@ -35,16 +35,6 @@ function singular(word: string): string {
   return `${base.charAt(0).toUpperCase()}${base.slice(1)}`;
 }
 
-function valueAt(root: Json, path: readonly Segment[]): Json | undefined {
-  let current: Json | undefined = root;
-  for (const segment of path) {
-    if (Array.isArray(current)) current = current[Number(segment)];
-    else if (isJsonObject(current)) current = current[String(segment)];
-    else return undefined;
-  }
-  return current;
-}
-
 /**
  * What a row names the dropped key by: the key alone at the top level, and a
  * nested key as its owner, such as `Field ref`, then the key, with no path.
@@ -56,7 +46,7 @@ function ownerOf(
 ): string {
   if (path.length === 1) return blockType;
   const holder = z.string().safeParse(path.at(-3));
-  const owner = valueAt(written, path.slice(0, -1));
+  const owner = specValueAt(written, jsonPointer(path.slice(0, -1)));
   const id = z
     .string()
     .safeParse(isJsonObject(owner) ? (owner.id ?? owner.name) : undefined);
@@ -66,22 +56,18 @@ function ownerOf(
   return blockType;
 }
 
-/** What `schema` keeps of `written`, as JSON; undefined when `written` breaks it. */
-function keptBy(schema: z.ZodType, written: Json): Json | undefined {
-  const parsed = schema.safeParse(written);
-  if (!parsed.success) return undefined;
-  const kept = jsonSchema.safeParse(
-    JSON.parse(JSON.stringify(parsed.data ?? null)),
+/** What `schema` keeps of `written`, as JSON. */
+function keptBy(schema: z.ZodType, written: Json): Json {
+  return jsonSchema.parse(
+    JSON.parse(JSON.stringify(schema.parse(written) ?? null)),
   );
-  return kept.success ? kept.data : undefined;
 }
 
 /**
  * A warning for each key of `written`, the options of a `blockType` node at
  * `pointer`, that `schema` does not declare and so drops: the block draws
  * nothing from it. `skip` names the top-level keys the mockup reads itself.
- * None when `written` breaks the schema, whose issues say what is wrong. A
- * value the schema turns into another shape is not compared.
+ * A value the schema turns into another shape is not compared.
  */
 export function unknownKeyWarnings(
   blockType: string,
@@ -91,7 +77,6 @@ export function unknownKeyWarnings(
   skip: ReadonlySet<string> = new Set(),
 ): MockupWarning[] {
   const kept = keptBy(schema, written);
-  if (kept === undefined) return [];
   const found: Segment[][] = [];
   collectDropped(written, kept, [], found);
   return found

@@ -13,8 +13,6 @@ import {
   summaryPhrasesSchema,
 } from "./summary-phrases";
 
-export type { SummaryPhrase } from "./summary-phrases";
-
 /** Who wrote a version: the AI's tools, the viewer, or a change picked up from the file. */
 export const MOCKUP_AUTHORS = ["ai", "you", "disk"] as const;
 export type MockupAuthor = (typeof MOCKUP_AUTHORS)[number];
@@ -262,7 +260,8 @@ async function versionSeqs(directory: string): Promise<number[]> {
     .sort((left, right) => left - right);
 }
 
-async function readAt(
+/** The version `seq` kept in `directory`, or undefined when there is none with that number. */
+export async function readVersionIn(
   directory: string,
   seq: number | undefined,
 ): Promise<MockupVersion | undefined> {
@@ -283,7 +282,7 @@ export async function readVersionsIn(
   directory: string,
 ): Promise<MockupVersion[]> {
   const versions = await Promise.all(
-    (await versionSeqs(directory)).map((seq) => readAt(directory, seq)),
+    (await versionSeqs(directory)).map((seq) => readVersionIn(directory, seq)),
   );
   return versions.flatMap((version) => version ?? []);
 }
@@ -296,21 +295,13 @@ export function readVersions(
   return readVersionsIn(historyDirectory(mockupsDir, name));
 }
 
-/** The version `seq` kept in `directory`, or undefined when there is none with that number. */
-export function readVersionIn(
-  directory: string,
-  seq: number,
-): Promise<MockupVersion | undefined> {
-  return readAt(directory, seq);
-}
-
 /** One version of `name`, or undefined when there is none with that number. */
 export function readVersion(
   mockupsDir: string,
   name: MockupName,
   seq: number,
 ): Promise<MockupVersion | undefined> {
-  return readAt(historyDirectory(mockupsDir, name), seq);
+  return readVersionIn(historyDirectory(mockupsDir, name), seq);
 }
 
 /**
@@ -338,6 +329,13 @@ export async function newestVersionIn(
   directory: string,
 ): Promise<number | undefined> {
   return (await versionSeqs(directory)).at(-1);
+}
+
+/** The newest version kept in `directory`, or undefined when it has none or does not read. */
+export async function readNewestVersionIn(
+  directory: string,
+): Promise<MockupVersion | undefined> {
+  return readVersionIn(directory, await newestVersionIn(directory));
 }
 
 /** The number of the newest version of `name`, or undefined when it has none. */
@@ -481,11 +479,11 @@ export async function recordIn(
   options: RecordOptions,
 ): Promise<MockupVersion | undefined> {
   const seqs = await versionSeqs(directory);
-  const head = await readAt(directory, seqs.at(-1));
+  const head = await readVersionIn(directory, seqs.at(-1));
   if (head && isDeepStrictEqual(head.spec, spec)) return undefined;
   const at = options.at ?? new Date();
   const joined = head && joins(head, options, at) ? head : undefined;
-  const earlier = joined ? await readAt(directory, seqs.at(-2)) : head;
+  const earlier = joined ? await readVersionIn(directory, seqs.at(-2)) : head;
   const seq = joined ? joined.seq : (seqs.at(-1) ?? 0) + 1;
   const pages = countPageChanges(earlier?.spec, spec);
   const parent = joined ? joined.parent : options.parent;
@@ -526,7 +524,7 @@ export async function amendNewest(
   after: JsonObject,
 ): Promise<void> {
   const directory = historyDirectory(mockupsDir, name);
-  const head = await readAt(directory, (await versionSeqs(directory)).at(-1));
+  const head = await readNewestVersionIn(directory);
   if (!head || !isDeepStrictEqual(head.spec, before)) return;
   await writeAtomically(
     versionPath(directory, head.seq),

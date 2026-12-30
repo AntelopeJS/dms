@@ -11,7 +11,6 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import Ajv2020 from "ajv/dist/2020";
 import { expect } from "chai";
 import { z } from "zod";
 import {
@@ -32,7 +31,7 @@ import type { BlockDraft } from "../../helpers/live-page";
 import { planEdited } from "../../helpers/mockup-apply";
 import { answer, mockupTool } from "../../helpers/mockup-mcp";
 import { MOCKUP_API, serveMockupRoutes } from "../../helpers/mockup-routes";
-import { MOCKUP_SPEC_SCHEMA } from "../../helpers/mockup-spec-schema";
+import { validateMockupSpec as validate } from "../../helpers/mockup-spec-schema";
 
 const BANNER = "loyalty-banner";
 const CONVERT = `${MOCKUP_API}-components`;
@@ -168,7 +167,6 @@ describe("[unit] a sketch that became a reusable component", () => {
   }
 
   it("reads as drawn, with no warning, while the sketch is the one it was made from, and the published spec schema takes the link (fails a link the spec or its JSON Schema refuses)", () => {
-    const validate = new Ajv2020({ strict: false }).compile(MOCKUP_SPEC_SCHEMA);
     const spec = {
       version: 1,
       pages: [{ id: "home", title: "Home", tree: [linkedSketch()] }],

@@ -1,15 +1,13 @@
-import Ajv2020 from "ajv/dist/2020";
 import { expect } from "chai";
 import { z } from "zod";
 import { type JsonObject, parseSpec } from "../../../mockup";
-import { MOCKUP_SPEC_SCHEMA } from "../../helpers/mockup-spec-schema";
+import {
+  MOCKUP_SPEC_SCHEMA,
+  validateMockupSpec as validate,
+} from "../../helpers/mockup-spec-schema";
 
 const PADDED_ROUTE = "/api/customers/{{ params.id }}/stats";
 const PLAIN_ROUTE = "/orders";
-
-const validate = new Ajv2020({ validateFormats: false }).compile(
-  MOCKUP_SPEC_SCHEMA,
-);
 
 const nodesSchema = z.object({
   $defs: z.object({

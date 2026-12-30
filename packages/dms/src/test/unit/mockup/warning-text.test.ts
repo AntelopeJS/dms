@@ -5,11 +5,13 @@ import {
   type Json,
   type JsonObject,
   type MockupWarning,
-  mockupNameSchema,
-  parseSpec,
-  WARNING_HINT_MAX,
   WARNING_TITLE_MAX,
 } from "../../../mockup";
+import {
+  DEMO,
+  describeIssueText,
+  parsed as read,
+} from "../../helpers/mockup-issues";
 import {
   liveBlock,
   livePages,
@@ -17,17 +19,9 @@ import {
   registeredPage,
 } from "../../helpers/mockup-modules";
 
-const DEMO = mockupNameSchema.parse("demo");
-
 const MEMBERS = "settings.workspace.members";
 
 const LONG_TARGET = `settings.workspace.${"segment-".repeat(6)}members`;
-
-function read(spec: JsonObject) {
-  const parsed = parseSpec(JSON.stringify(spec));
-  if (!parsed.ok) throw new Error(JSON.stringify(parsed.issues));
-  return parsed.spec;
-}
 
 function page(
   tree: Json[],
@@ -302,24 +296,12 @@ const CASES: ReadonlyArray<
   ],
 ];
 
-describe("[unit] mockup warning text: what the Problems menu shows", () => {
-  for (const [kind, warnings] of CASES) {
-    it(`heads the warning of ${kind} with a short title and a short hint, with no JSON, backtick or tool name (fails when a producer sends no title or hint, or a sentence the menu wraps)`, async () => {
-      const found = await warnings();
+describeIssueText(
+  "[unit] mockup warning text: what the Problems menu shows",
+  CASES,
+);
 
-      expect(found, "the case produced no warning").to.not.have.length(0);
-      for (const { title, hint } of found) {
-        expect(title).to.be.a("string").and.not.equal("");
-        expect(hint).to.be.a("string").and.not.equal("");
-        expect(title.length, title).to.be.at.most(WARNING_TITLE_MAX);
-        expect(hint.length, hint).to.be.at.most(WARNING_HINT_MAX);
-        for (const text of [title, hint]) {
-          expect(text).to.not.match(/[{}`\n]|mockup_|"op"/);
-        }
-      }
-    });
-  }
-
+describe("[unit] mockup warning text: wording", () => {
   it("keeps the agent's message and fix beside the title and hint (fails when the short text replaces what the write tools answer)", async () => {
     const [warning] = warningsOf(
       page([{ type: "KpiCard", options: { title: "Open", to: "page:x" } }]),

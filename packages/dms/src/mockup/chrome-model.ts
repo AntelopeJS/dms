@@ -95,11 +95,12 @@ export const dockSchema = z
 export type MockupDock = z.infer<typeof dockSchema>;
 
 /** Reports each id given twice among `entries` at `[...base, index, "id"]`. */
-function duplicateIds(
+export function duplicateIds(
   entries: readonly { id: string }[],
   base: (string | number)[],
   noun: string,
   issue: Issue,
+  plural = `${noun}s`,
 ): void {
   const seen = new Set<string>();
   entries.forEach(({ id }, index) => {
@@ -108,7 +109,7 @@ function duplicateIds(
         [...base, index, "id"],
         `another ${noun} already has the id "${id}"`,
         userText(
-          `Two ${noun}s share the id "${id}"`,
+          `Two ${plural} share the id "${id}"`,
           "Give one of them another id",
         ),
       );

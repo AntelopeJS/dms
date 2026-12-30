@@ -1,11 +1,8 @@
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect } from "chai";
 import { z } from "zod";
 import {
   compileSpec,
-  type JsonObject,
-  jsonObjectSchema,
   mockupNameSchema,
   readVersions,
   recordVersion,
@@ -13,44 +10,17 @@ import {
 import { createClient } from "../../helpers/http";
 import { stubPages } from "../../helpers/live-page";
 import { shippedExampleSpec } from "../../helpers/mockup";
-import { parsed } from "../../helpers/mockup-issues";
 import {
-  MOCKUP_API,
-  type ServedMockups,
-  serveMockupRoutes,
-} from "../../helpers/mockup-routes";
-
-const SPEC = JSON.stringify({
-  version: 1,
-  title: "Desk",
-  pages: [{ id: "home", title: "Home", tree: [] }],
-});
+  createdSchema,
+  foldersOf,
+  resetMockups,
+  SPEC,
+  specOf,
+} from "../../helpers/mockup-create";
+import { parsed } from "../../helpers/mockup-issues";
+import { MOCKUP_API, serveMockupRoutes } from "../../helpers/mockup-routes";
 
 const namedSchema = z.object({ name: z.string() });
-const createdSchema = z.object({
-  name: z.string(),
-  references: z.array(z.string()),
-});
-
-async function resetMockups({ dir }: ServedMockups): Promise<void> {
-  const root = join(dir, "mockups");
-  await rm(root, { recursive: true, force: true });
-  await mkdir(join(root, "desk"), { recursive: true });
-  await writeFile(join(root, "desk", "spec.json"), SPEC);
-}
-
-async function foldersOf({ dir }: ServedMockups): Promise<string[]> {
-  return (await readdir(join(dir, "mockups"))).sort();
-}
-
-async function specOf(
-  { dir }: ServedMockups,
-  name: string,
-): Promise<JsonObject> {
-  return jsonObjectSchema.parse(
-    JSON.parse(await readFile(join(dir, "mockups", name, "spec.json"), "utf8")),
-  );
-}
 
 describe("[unit] POST /api/mockup: create a mockup", () => {
   const served = serveMockupRoutes(SPEC, { pages: stubPages([]) });

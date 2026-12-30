@@ -59,20 +59,26 @@ const columnsSchema = z.object({
       type: z.object({
         id: z.string(),
         inputComponent: z.object({
-          options: z.record(z.string(), z.unknown()),
+          options: z.object({ language: z.string().optional() }),
         }),
       }),
     }),
   ),
 });
 
+function columnsOf(compiled: CompiledSpec) {
+  return columnsSchema.parse(compiled.pages[0]?.tree[0]?.options).columns;
+}
+
 function typesOf(compiled: CompiledSpec): Map<string, string> {
-  const options = compiled.pages[0]?.tree[0]?.options;
   return new Map(
-    columnsSchema
-      .parse(options)
-      .columns.map((column) => [column.id, column.type.id]),
+    columnsOf(compiled).map((column) => [column.id, column.type.id]),
   );
+}
+
+function languageOf(compiled: CompiledSpec, id: string): string | undefined {
+  return columnsOf(compiled).find((column) => column.id === id)?.type
+    .inputComponent.options.language;
 }
 
 function messagesOf(compiled: CompiledSpec): string[] {
@@ -98,6 +104,7 @@ describe("[unit] mockup table column types", () => {
       ["script", "code"],
       ["tags", "array"],
     ]);
+    expect(languageOf(compiled, "script")).to.equal("json");
   });
 
   it("reads a code column with no typeOptions as text", () => {
@@ -105,6 +112,7 @@ describe("[unit] mockup table column types", () => {
 
     expect(compiled.issues).to.deep.equal([]);
     expect(typesOf(compiled).get("script")).to.equal("code");
+    expect(languageOf(compiled, "script")).to.equal("text");
   });
 
   it("builds a relation and a cascader relation from the fixture they pick their rows from (fails when they are refused as unregistered)", () => {

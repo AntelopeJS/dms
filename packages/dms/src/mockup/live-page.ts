@@ -26,7 +26,7 @@ import type {
   MockupSpec,
   MockupSpecPage,
 } from "./model";
-import { jsonObjectSchema, parseMockupName, specSchema } from "./model";
+import { parseMockupName, specSchema, toJsonObject } from "./model";
 import { mockupViewerUrl } from "./page-links";
 import {
   convertedOver,
@@ -90,6 +90,15 @@ export interface EditAsMockupOptions {
 
 type Opened = { mockup: MockupName; page: string; url: string };
 
+/** A refused live-page or sync operation, with any issues at their JSON pointers. */
+export type LivePageFailure<Code extends string> = {
+  ok: false;
+  error: Code;
+  message: string;
+  /** The issues that refused the operation, each at its JSON pointer. */
+  errors: Pick<MockupIssue, "path" | "message">[];
+};
+
 export type EditAsMockupAnswer =
   | ({
       ok: true;
@@ -107,13 +116,7 @@ export type EditAsMockupAnswer =
       /** The digest of `spec.json` now: a replace must send it back. */
       digest: SpecDigest;
     } & Opened)
-  | {
-      ok: false;
-      error: "not_found" | "unreadable" | "conflict" | "invalid";
-      message: string;
-      /** The issues that refused the converted spec, each at its JSON pointer. */
-      errors: Pick<MockupIssue, "path" | "message">[];
-    };
+  | LivePageFailure<"not_found" | "unreadable" | "conflict" | "invalid">;
 
 type Failure = Extract<EditAsMockupAnswer, { ok: false }>;
 
@@ -139,11 +142,11 @@ const linkedPageSchema = z.object({
   livePage: z.object({ ref: z.string(), version: z.string() }),
 });
 
-function failure(
-  error: Failure["error"],
+export function failure<Code extends string>(
+  error: Code,
   message: string,
-  errors: Failure["errors"] = [],
-): Failure {
+  errors: readonly Pick<MockupIssue, "path" | "message">[] = [],
+): LivePageFailure<Code> {
   return {
     ok: false,
     error,
@@ -455,11 +458,7 @@ async function writeConverted(
     if (current?.digest !== digest) return undefined;
     const errors =
       current?.spec && options.refusals
-        ? options.refusals(
-            mockup,
-            current.spec,
-            jsonObjectSchema.parse(JSON.parse(JSON.stringify(next))),
-          )
+        ? options.refusals(mockup, current.spec, toJsonObject(next))
         : [];
     return errors.length
       ? failure(

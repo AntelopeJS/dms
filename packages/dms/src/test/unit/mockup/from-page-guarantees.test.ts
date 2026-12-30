@@ -3,29 +3,19 @@ import { z } from "zod";
 import {
   compileSpec,
   type ConvertedPage,
-  convertPage,
   type Json,
   type MockupNode,
   mockupNameSchema,
   jsonObjectSchema,
-  openOracle,
   parseSpec,
   slugOf,
 } from "../../../mockup";
 import {
-  BOOK_RESOURCE,
   type BlockDraft,
-  structureOf,
+  convertBooks as convert,
 } from "../../helpers/live-page";
 
 const NAME = mockupNameSchema.parse("books");
-
-function convert(blocks: BlockDraft[]): ConvertedPage {
-  return convertPage(structureOf("/books", blocks), "books", {
-    oracle: openOracle(NAME, "books"),
-    resources: new Map([[BOOK_RESOURCE.ref, BOOK_RESOURCE]]),
-  });
-}
 
 function compiled(converted: ConvertedPage) {
   const read = parseSpec(

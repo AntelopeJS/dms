@@ -17,7 +17,7 @@ import {
 import { registerBuiltPagesRoute } from "./built-pages";
 import { MOCKUP_API } from "./fixtures";
 import { MockupOwnerController } from "./owner-controller";
-import { HTTP_BAD_REQUEST, HTTP_CONFLICT, nameOf, notFound } from "./refusals";
+import { HTTP_CONFLICT, nameOf, notFound, readBody } from "./refusals";
 import type { MockupStore } from "./store";
 
 const pagesBodySchema = z
@@ -28,12 +28,6 @@ const pagesBodySchema = z
       .transform((ids) => new Set(ids)),
   })
   .strict();
-
-function pagesOf(body: unknown): ReadonlySet<string> {
-  const parsed = pagesBodySchema.safeParse(body);
-  if (parsed.success) return parsed.data.pages;
-  throw new HTTPResult(HTTP_BAD_REQUEST, { message: parsed.error.message });
-}
 
 function conflict(
   message: `$dms.refusals.mockup.${string}`,
@@ -66,7 +60,7 @@ export function registerBuildRoutes(store: MockupStore) {
     ): Promise<MockupBuildRun> {
       const owner = await this.owner();
       const name = nameOf(rawName);
-      const ids = pagesOf(body);
+      const ids = readBody(pagesBodySchema, body).pages;
       const state = await store.state(name);
       if (!state) throw notFound("mockup");
       const pages = pagesToBuild(state.pages, ids);
@@ -90,7 +84,11 @@ export function registerBuildRoutes(store: MockupStore) {
     ): Promise<MockupBuildRun> {
       await this.assertOwner();
       const name = nameOf(rawName);
-      const retried = await retryBuildPages(mockupsDir, name, pagesOf(body));
+      const retried = await retryBuildPages(
+        mockupsDir,
+        name,
+        readBody(pagesBodySchema, body).pages,
+      );
       if (retried.kind === "saved") return retried.run;
       throw retried.kind === "no_run"
         ? notFound("build")

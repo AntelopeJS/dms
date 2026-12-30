@@ -24,13 +24,7 @@ import {
 } from "./annotations-file";
 import { defaultMockupsDir, mockupDirectory } from "./files";
 import { newestVersion } from "./history";
-import type {
-  Json,
-  JsonObject,
-  MockupIssue,
-  MockupName,
-  MockupSpec,
-} from "./model";
+import type { Json, JsonObject, MockupIssue, MockupName } from "./model";
 import {
   isHeldOutsideSpec,
   jsonPointer,
@@ -128,12 +122,6 @@ export type AnnotationUpdate =
 /** The anchor a place gets, or why it gets none. */
 type Anchoring = { kind: "anchored"; anchor: NoteAnchor } | PlacementRefusal;
 
-/** The spec of a held mockup, read as it must be to take a stamped id, and the text it was read from. */
-type StrictSpec =
-  | { kind: "read"; spec: MockupSpec; text: string }
-  | { kind: "missing" }
-  | { kind: "invalid"; errors: MockupIssue[] };
-
 /** What a writer of a mockup's annotations holds while it runs: the mockup, its annotations path and the stamp writer of its spec lock. */
 export interface Held {
   mockupsDir: string;
@@ -161,18 +149,6 @@ export function lockedAnnotations<Result>(
         : { kind: "no_mockup" },
     ),
   );
-}
-
-async function readStrictSpec(held: Held): Promise<StrictSpec> {
-  const file = await readSpecFile(held.mockupsDir, held.name);
-  if (file.kind === "missing") return { kind: "missing" };
-  if (file.kind === "refused") {
-    return { kind: "invalid", errors: [unreadableIssue(file.reason)] };
-  }
-  const read = parseSpec(file.text);
-  return read.ok
-    ? { kind: "read", spec: read.spec, text: file.text }
-    : { kind: "invalid", errors: read.issues };
 }
 
 /** The version `note` is pinned on, `newest` for a note written before versions. */
@@ -342,18 +318,20 @@ export async function anchorPlace(
         : { kind: "no_node" };
     }
   }
-  const read = await readStrictSpec(held);
-  if (read.kind === "missing") return { kind: "no_node" };
-  if (read.kind === "invalid") {
-    return { kind: "spec_invalid", errors: read.errors };
+  const file = await readSpecFile(held.mockupsDir, held.name);
+  if (file.kind === "missing") return { kind: "no_node" };
+  if (file.kind === "refused") {
+    return { kind: "spec_invalid", errors: [unreadableIssue(file.reason)] };
   }
+  const read = parseSpec(file.text);
+  if (!read.ok) return { kind: "spec_invalid", errors: read.issues };
   if (path === undefined) return { kind: "no_node" };
   const anchored = anchorSite(read.spec, { page, path });
   if (!anchored) return { kind: "no_node" };
   if (locateBlock(read.spec, anchored.anchor)?.path !== path) {
     return { kind: "ambiguous" };
   }
-  if (anchored.stamp) await held.stamp(read.text, [anchored.stamp]);
+  if (anchored.stamp) await held.stamp(file.text, [anchored.stamp]);
   return { kind: "anchored", anchor: anchored.anchor };
 }
 

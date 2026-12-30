@@ -9,7 +9,7 @@ import {
   Route,
 } from "@antelopejs/interface-api";
 import { z } from "zod";
-import { type CreateRefusal, createMockup } from "./create";
+import { createMockup } from "./create";
 import { MOCKUP_API } from "./fixtures";
 import { type LivePages } from "./live-page";
 import {
@@ -19,10 +19,16 @@ import {
   type MockupNamed,
   renameMockup,
 } from "./manage";
-import { mockupNameSchema, parseMockupName } from "./model";
+import { mockupNameSchema } from "./model";
 import { MockupOwnerController } from "./owner-controller";
 import type { PageCaptureStore } from "./page-captures";
-import { notFound } from "./refusals";
+import {
+  HTTP_BAD_REQUEST,
+  HTTP_CONFLICT,
+  nameOf,
+  notFound,
+  readBody,
+} from "./refusals";
 import {
   MAX_CREATE_BODY_BYTES,
   parseReferences,
@@ -30,8 +36,6 @@ import {
   referenceSchema,
 } from "./references";
 
-const HTTP_BAD_REQUEST = 400;
-const HTTP_CONFLICT = 409;
 const HTTP_UNPROCESSABLE = 422;
 const MAX_TITLE_LENGTH = 120;
 
@@ -68,15 +72,6 @@ interface MockupCreated extends MockupNamed {
   references: string[];
 }
 
-function createRefusal(refused: CreateRefusal): HTTPResult {
-  switch (refused.kind) {
-    case "no_free_name":
-      return new HTTPResult(HTTP_CONFLICT, {
-        message: "$dms.refusals.mockup.no_free_title",
-      });
-  }
-}
-
 function refusal(
   refused: ManageRefusal | { kind: "no_free_name" },
 ): HTTPResult {
@@ -96,10 +91,6 @@ function refusal(
   }
 }
 
-function badBody(error: z.ZodError): HTTPResult {
-  return new HTTPResult(HTTP_BAD_REQUEST, { message: error.message });
-}
-
 /**
  * The routes that create, rename, copy and delete a mockup's folder, which
  * the Mockups page's "New mockup" card and card menu call. Development
@@ -113,12 +104,6 @@ export function registerManageRoutes(
   captures: PageCaptureStore,
   pages: LivePages,
 ) {
-  function nameOf(raw: string) {
-    const name = parseMockupName(raw);
-    if (!name) throw notFound("mockup");
-    return name;
-  }
-
   class MockupManageController extends Controller(
     MOCKUP_API,
     MockupOwnerController,
@@ -128,9 +113,10 @@ export function registerManageRoutes(
       @JSONBody(MAX_CREATE_BODY_BYTES) body: unknown,
     ): Promise<MockupCreated> {
       await this.assertOwner();
-      const request = createBodySchema.safeParse(body);
-      if (!request.success) throw badBody(request.error);
-      const { title, connection, references } = request.data;
+      const { title, connection, references } = readBody(
+        createBodySchema,
+        body,
+      );
       const files = parseReferences(references ?? []);
       if (!files.ok) {
         throw new HTTPResult(HTTP_BAD_REQUEST, {
@@ -149,7 +135,11 @@ export function registerManageRoutes(
         },
         pages,
       );
-      if (created.kind !== "done") throw createRefusal(created);
+      if (created.kind !== "done") {
+        throw new HTTPResult(HTTP_CONFLICT, {
+          message: "$dms.refusals.mockup.no_free_title",
+        });
+      }
       return {
         name: created.name,
         references: created.references.map((file) =>
@@ -170,9 +160,8 @@ export function registerManageRoutes(
     ): Promise<MockupNamed> {
       await this.assertOwner();
       const name = nameOf(rawName);
-      const change = renameBodySchema.safeParse(body);
-      if (!change.success) throw badBody(change.error);
-      const renamed = await renameMockup(mockupsDir, name, change.data);
+      const change = readBody(renameBodySchema, body);
+      const renamed = await renameMockup(mockupsDir, name, change);
       if (renamed.kind !== "done") throw refusal(renamed);
       if (renamed.name !== name) await captures.forget(name);
       return { name: renamed.name };
@@ -185,9 +174,8 @@ export function registerManageRoutes(
     ): Promise<MockupNamed> {
       await this.assertOwner();
       const name = nameOf(rawName);
-      const request = duplicateBodySchema.safeParse(body ?? {});
-      if (!request.success) throw badBody(request.error);
-      const copied = await duplicateMockup(mockupsDir, name, request.data.name);
+      const request = readBody(duplicateBodySchema, body ?? {});
+      const copied = await duplicateMockup(mockupsDir, name, request.name);
       if (copied.kind !== "done") throw refusal(copied);
       return { name: copied.name };
     }

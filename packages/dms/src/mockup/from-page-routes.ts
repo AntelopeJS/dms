@@ -8,7 +8,6 @@ import { z } from "zod";
 import { syncFromBuild } from "./built-sync";
 import { MOCKUP_API } from "./fixtures";
 import {
-  BUILDER_PAGES,
   type EditAsMockupAnswer,
   type EditAsMockupOptions,
   editPageAsMockup,
@@ -18,8 +17,8 @@ import { mockupNameSchema, pageIdSchema } from "./model";
 import { MockupOwnerController } from "./owner-controller";
 import { type ViewerId, viewerIdSchema } from "./presence";
 import type { PresenceBoard } from "./presence-board";
+import { readBody } from "./refusals";
 
-const HTTP_BAD_REQUEST = 400;
 const HTTP_NOT_FOUND = 404;
 const HTTP_CONFLICT = 409;
 const HTTP_UNPROCESSABLE = 422;
@@ -89,8 +88,8 @@ function refusalsOf(
 export function registerFromPageRoute(
   mockupsDir: string,
   presence: PresenceBoard,
-  pages: LivePages = BUILDER_PAGES,
-  readsBuild = true,
+  pages: LivePages,
+  readsBuild: boolean,
 ) {
   class MockupFromPageController extends Controller(
     MOCKUP_API,
@@ -99,13 +98,10 @@ export function registerFromPageRoute(
     @Post("from-page")
     async fromPage(@JSONBody() body: unknown): Promise<EditAsMockupAnswer> {
       const owner = await this.owner();
-      const parsed = fromPageBodySchema.safeParse(body);
-      if (!parsed.success) {
-        throw new HTTPResult(HTTP_BAD_REQUEST, {
-          message: parsed.error.message,
-        });
-      }
-      const { replace, digest, mockup, viewer, ...target } = parsed.data;
+      const { replace, digest, mockup, viewer, ...target } = readBody(
+        fromPageBodySchema,
+        body,
+      );
       const answer = await editPageAsMockup(
         mockupsDir,
         target,
@@ -133,13 +129,7 @@ export function registerFromPageRoute(
       @JSONBody() body: unknown,
     ): Promise<{ url: string }> {
       const owner = await this.owner();
-      const parsed = syncFromBuildBodySchema.safeParse(body);
-      if (!parsed.success) {
-        throw new HTTPResult(HTTP_BAD_REQUEST, {
-          message: parsed.error.message,
-        });
-      }
-      const { mockup, page, viewer } = parsed.data;
+      const { mockup, page, viewer } = readBody(syncFromBuildBodySchema, body);
       const answer = await syncFromBuild(
         mockupsDir,
         mockup,

@@ -13,8 +13,7 @@ import {
   POPOVER_DEFAULT_HEIGHT,
 } from "./model";
 import { type LinkScope, linkTo, pageLinkTarget } from "./page-links";
-import type { SketchScope } from "./sketch";
-import { drawSketch } from "./sketch-draw";
+import { drawSketch, type SketchScope } from "./sketch";
 
 /** What the chrome compiles against: that of its sketches, and the pages a button's target may name. */
 export interface ChromeScope extends SketchScope {

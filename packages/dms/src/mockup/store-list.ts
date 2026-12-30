@@ -64,20 +64,16 @@ export type MockupSummary = MockupSummaryBase &
       }
   );
 
-/** What listing the mockups of a directory reads from. */
-export interface MockupListing {
+/** What the pages of a mockup are drawn with of the design system, as the design routes' fingerprint answers it. */
+export type DesignFingerprint = (name: MockupName) => Promise<string>;
+
+/** What listing the mockups reads: the files, and the design and the DMS version each one's images must be drawn with to be current. */
+interface MockupList {
   mockupsDir: string;
   /** Without it, as when the builder is off, every related page reads as `builder_off`. */
   livePages?: PageReader;
   /** A mockup's spec as it reads. */
   readSpec: (name: MockupName) => Promise<RegularFileRead>;
-}
-
-/** What the pages of a mockup are drawn with of the design system, as the design routes' fingerprint answers it. */
-export type DesignFingerprint = (name: MockupName) => Promise<string>;
-
-/** What listing the mockups reads: the files, and the design and the DMS version each one's images must be drawn with to be current. */
-interface MockupList extends MockupListing {
   fingerprint: DesignFingerprint;
   dmsVersion: string;
 }
@@ -101,7 +97,7 @@ async function openComments(
 
 /** A spec as it reads and when its entry changed, or undefined when the spec does not exist. */
 async function specFile(
-  listing: MockupListing,
+  listing: MockupList,
   name: MockupName,
 ): Promise<
   | { read: Exclude<RegularFileRead, { kind: "missing" }>; updatedAt: string }

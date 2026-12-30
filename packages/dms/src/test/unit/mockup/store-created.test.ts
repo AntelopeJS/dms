@@ -2,7 +2,11 @@ import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect } from "chai";
-import { type MockupCreated, MockupStore } from "../../../mockup";
+import {
+  CreatedWatcher,
+  type MockupCreated,
+  MockupStore,
+} from "../../../mockup";
 import { eventually } from "../../helpers/mockup-events";
 import { itOnPosix } from "../../helpers/posix";
 
@@ -34,6 +38,19 @@ async function writeMockup(
 ): Promise<void> {
   await mkdir(join(root, name), { recursive: true });
   await writeFile(join(root, name, "spec.json"), spec(title));
+}
+
+async function countReadsAfterUnsubscribe(root: string): Promise<number> {
+  let reads = 0;
+  const watcher = new CreatedWatcher(root, async () => {
+    reads += 1;
+    return undefined;
+  });
+  const stop = await watcher.subscribe(() => undefined);
+  stop();
+  await writeMockup(root, "after-watcher", "After");
+  await quiet();
+  return reads;
 }
 
 describe("[unit] mockup store: created mockups", function () {
@@ -127,6 +144,7 @@ describe("[unit] mockup store: created mockups", function () {
     await quiet();
 
     expect(created).to.deep.equal([]);
+    expect(await countReadsAfterUnsubscribe(root)).to.equal(0);
   });
 
   it("tells every subscriber, as two open dashboards are", async () => {

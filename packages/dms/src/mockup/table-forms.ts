@@ -29,8 +29,9 @@ import {
 } from "./fixtures";
 import { NavCardGrid } from "@antelopejs/interface-dms/base/nav-card-grid";
 import type { JsonObject } from "./model";
-import { jsonObjectSchema } from "./model";
+import { toJsonObject } from "./model";
 import { linkTo, pageLinkTarget, pageLinkUrl } from "./page-links";
+import { isOn } from "./table-archive";
 import { userText } from "./warning-text";
 
 type FormContainer = NonNullable<TableViewOptions["formContainer"]>;
@@ -104,11 +105,6 @@ export interface TableForms {
   rows: { pageId: string; key: string };
 }
 
-function isOn(action: RowActions[keyof RowActions]): boolean {
-  if (action === undefined || action === false) return false;
-  return action === true || action.isEnabled !== false;
-}
-
 /** A table's fixture routes: its rows, the record of the row a form opens on, and where that row is saved. */
 interface RowRoutes {
   rows: string;
@@ -165,16 +161,12 @@ function generatedForm(
       type: column.type,
       ...(readOnly && { disabled: true }),
     }));
-  return jsonObjectSchema.parse(
-    JSON.parse(
-      JSON.stringify(
-        Form({
-          fields: groupedFields(fields, table.groups),
-          ...formRoutes(kind.form, routes),
-          ...pageOptions,
-        }).serializeSync(),
-      ),
-    ),
+  return toJsonObject(
+    Form({
+      fields: groupedFields(fields, table.groups),
+      ...formRoutes(kind.form, routes),
+      ...pageOptions,
+    }).serializeSync(),
   );
 }
 
@@ -280,17 +272,13 @@ function pageText(text: string): string {
  * Cancel, as the add and edit forms do, to go back with.
  */
 function backLink(list: string): JsonObject {
-  return jsonObjectSchema.parse(
-    JSON.parse(
-      JSON.stringify(
-        NavCardGrid({
-          columns: 1,
-          items: [
-            { title: "Back to the table", icon: "i-ph-arrow-left", to: list },
-          ],
-        }).serializeSync(),
-      ),
-    ),
+  return toJsonObject(
+    NavCardGrid({
+      columns: 1,
+      items: [
+        { title: "Back to the table", icon: "i-ph-arrow-left", to: list },
+      ],
+    }).serializeSync(),
   );
 }
 
@@ -324,10 +312,7 @@ function generatedPageUrl(
     title: pageText(texts.displayName),
     description: pageText(texts.description),
     ...(kind.onRow && { route: rowRoute(table, scope) }),
-    tree: [
-      ...(kind.form === "view" ? [backLink(list)] : []),
-      jsonObjectSchema.parse(form),
-    ],
+    tree: [...(kind.form === "view" ? [backLink(list)] : []), form],
   });
   return pageLinkUrl(
     scope.name,
@@ -361,23 +346,11 @@ export function tableFormOptions(
   );
   if (!kinds.length && !table.formContainer) return {};
   const container = table.formContainer ?? DEFAULT_CONTAINER;
-  const actions = serializeRowActions({
-    add: table.rowActions?.add,
-    edit: table.rowActions?.edit,
-    details: table.rowActions?.details,
+  const { add, edit, details } = serializeRowActions(table.rowActions ?? {});
+  const options = toJsonObject({
+    rowActions: { add, edit, details },
+    formContainer: container,
   });
-  const options: JsonObject = jsonObjectSchema.parse(
-    JSON.parse(
-      JSON.stringify({
-        rowActions: {
-          add: actions.add,
-          edit: actions.edit,
-          details: actions.details,
-        },
-        formContainer: container,
-      }),
-    ),
-  );
   if (container.type === "page") {
     const urls = { new: "", edit: "", view: "" };
     for (const kind of kinds) {

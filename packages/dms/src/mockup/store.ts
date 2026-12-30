@@ -50,7 +50,6 @@ import { stateDigestOf } from "./state-patch";
 import {
   type DesignFingerprint,
   listMockups,
-  type MockupListing,
   type MockupSummary,
 } from "./store-list";
 import {
@@ -119,8 +118,7 @@ export class MockupStore {
       loadModuleContext(modules, {
         describe: describeWithinBudget,
         targets,
-        withSettings: true,
-        withModulePages: true,
+        forViewer: true,
       }),
   ) {
     this.definitions = new DefinitionsWatch(projectRootOf(mockupsDir), (name) =>
@@ -144,7 +142,13 @@ export class MockupStore {
     fingerprint: DesignFingerprint,
     dmsVersion: string,
   ): Promise<MockupSummary[]> {
-    return listMockups({ ...this.listing(), fingerprint, dmsVersion });
+    return listMockups({
+      mockupsDir: this.mockupsDir,
+      livePages: this.livePages,
+      readSpec: (name) => this.readSpec(name),
+      fingerprint,
+      dmsVersion,
+    });
   }
 
   /** Whether the mockups are read against the built pages, as they are while the builder is on. */
@@ -155,14 +159,6 @@ export class MockupStore {
   /** What the mockups read of the built pages; undefined while the builder is off. */
   get buildReader(): PageReader | undefined {
     return this.livePages;
-  }
-
-  private listing(): MockupListing {
-    return {
-      mockupsDir: this.mockupsDir,
-      livePages: this.livePages,
-      readSpec: (name) => this.readSpec(name),
-    };
   }
 
   /** The mockup now, or undefined when its spec does not exist. */
@@ -415,7 +411,7 @@ export class MockupStore {
     for (const name of this.watches.keys()) this.changed(name, SPEC_FILE);
   }
 
-  /** What modules register or run changed: a watched mockup that lists a catalog module reads its spec again. */
+  /** What modules register or run changed: every watched mockup whose spec last parsed reads its spec again. */
   private modulesChanged(): void {
     for (const name of this.watches.keys()) {
       if (this.entries.get(name)?.registryVersion !== undefined) {

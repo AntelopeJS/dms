@@ -1,5 +1,8 @@
 import { z } from "zod";
-import type { RegisteredEntry } from "../implementations/dms/services";
+import {
+  compareText,
+  type RegisteredEntry,
+} from "../implementations/dms/services";
 import { CATALOG_I18N_PREFIX, type StoreCatalogEntry } from "../store";
 import { jsonPointer } from "./json";
 import type { ModuleContext } from "./module-context";
@@ -30,12 +33,6 @@ function isUnderSettings(fullId: string): boolean {
   return fullId === SETTINGS_ROOT || fullId.startsWith(`${SETTINGS_ROOT}.`);
 }
 
-/** Code-unit order, as the menu compares names. */
-export function compareText(left: string, right: string): number {
-  if (left === right) return 0;
-  return left < right ? -1 : 1;
-}
-
 /** The menu's order: `order`, then title, then id. */
 function byMenuOrder(left: RegisteredEntry, right: RegisteredEntry): number {
   return (
@@ -45,14 +42,10 @@ function byMenuOrder(left: RegisteredEntry, right: RegisteredEntry): number {
   );
 }
 
-function settingOf(
-  entry: RegisteredEntry,
-  kind: MockupModuleSetting["kind"],
-): MockupModuleSetting {
+function entrySummary(entry: RegisteredEntry) {
   return {
     id: entry.fullId,
     title: entry.title,
-    kind,
     ...(entry.icon !== undefined && { icon: entry.icon }),
     ...(entry.category !== undefined && { category: entry.category }),
   };
@@ -74,33 +67,32 @@ function installedModule(
   const owns = (candidate: { owner?: string; module?: string }): boolean =>
     (candidate.owner !== undefined && owners.has(candidate.owner)) ||
     candidate.module === entry.id;
+  const visible = <Entry extends RegisteredEntry>(
+    entries: readonly Entry[],
+    settings: boolean,
+  ): Entry[] =>
+    entries.filter(
+      (candidate) =>
+        owns(candidate) &&
+        !candidate.hidden &&
+        isUnderSettings(candidate.fullId) === settings,
+    );
   const root = registry.modules.find((module) => module.id === entry.id);
   const description = root?.description ?? entry.description;
-  const pages = registry.pages
-    .filter(
-      (page) => owns(page) && !page.hidden && !isUnderSettings(page.fullId),
-    )
+  const pages = visible(registry.pages, false).sort(byMenuOrder);
+  const categories = visible(registry.categories, false)
+    .filter((category) => category.fullId !== `modules.${entry.id}`)
     .sort(byMenuOrder);
-  const categories = registry.categories
-    .filter(
-      (category) =>
-        owns(category) &&
-        !category.hidden &&
-        !isUnderSettings(category.fullId) &&
-        category.fullId !== `modules.${entry.id}`,
-    )
-    .sort(byMenuOrder);
-  const settingCategories = registry.categories
-    .filter(
-      (category) =>
-        owns(category) && !category.hidden && isUnderSettings(category.fullId),
-    )
-    .map((category) => settingOf(category, "category"));
-  const settingPages = registry.pages
-    .filter(
-      (page) => owns(page) && !page.hidden && isUnderSettings(page.fullId),
-    )
-    .map((page) => settingOf(page, "page"));
+  const settings: MockupModuleSetting[] = [
+    ...visible(registry.categories, true).map((category) => ({
+      ...entrySummary(category),
+      kind: "category" as const,
+    })),
+    ...visible(registry.pages, true).map((page) => ({
+      ...entrySummary(page),
+      kind: "page" as const,
+    })),
+  ].sort((left, right) => left.id.localeCompare(right.id));
   return {
     kind: "catalog",
     installed: true,
@@ -120,19 +112,11 @@ function installedModule(
         }),
       },
     }),
-    categories: categories.map((category) => ({
-      id: category.fullId,
-      title: category.title,
-      ...(category.icon !== undefined && { icon: category.icon }),
-      ...(category.category !== undefined && { category: category.category }),
-    })),
+    categories: categories.map(entrySummary),
     pages: pages.map((page) => ({
-      id: page.fullId,
-      title: page.title,
+      ...entrySummary(page),
       blocks: page.blocks,
-      ...(page.icon !== undefined && { icon: page.icon }),
       ...(page.description !== undefined && { description: page.description }),
-      ...(page.category !== undefined && { category: page.category }),
     })),
     extensions: registry.extensions
       .filter(owns)
@@ -142,9 +126,7 @@ function installedModule(
           left.target.localeCompare(right.target) ||
           left.name.localeCompare(right.name),
       ),
-    settings: [...settingCategories, ...settingPages].sort((left, right) =>
-      left.id.localeCompare(right.id),
-    ),
+    settings,
   };
 }
 
@@ -155,14 +137,12 @@ function installedModule(
  * registers from the registries the real menu is built from; one it does not
  * run is a store entry with the command that installs it. A custom module is
  * installed once the registries hold a root with its id, as the build
- * registers it. An id the catalog lacks and a catalog id listed again are
- * left out: the spec is refused for either.
+ * registers it. An id the catalog lacks is left out: the spec is refused for it.
  */
 export function moduleStates(
   modules: readonly MockupSpecModule[],
   context: ModuleContext,
 ): MockupModule[] {
-  const seen = new Set<string>();
   const listed = modules.flatMap((entry): MockupModule[] => {
     if (!isCatalogModule(entry)) {
       return [
@@ -181,8 +161,7 @@ export function moduleStates(
       ];
     }
     const found = context.catalog.find((candidate) => candidate.id === entry);
-    if (!found || seen.has(entry)) return [];
-    seen.add(entry);
+    if (!found) return [];
     const owners = runningModuleIds(found.package, context.runtime);
     if (owners.size > 0) return [installedModule(found, owners, context)];
     const step = installStep(found.package, context.projectKind);

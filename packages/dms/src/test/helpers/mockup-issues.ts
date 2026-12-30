@@ -212,8 +212,8 @@ export type Producer = () => MockupIssue[] | Promise<MockupIssue[]>;
 
 /**
  * Registers one case per `[kind, producer]`: each issue the producer answers
- * has a title of at most 48 characters and a hint of at most 60, with no JSON,
- * backtick or tool name.
+ * has a non-empty title and hint within the menu caps, with no JSON, backtick
+ * or tool name.
  */
 export function describeIssueText(
   title: string,
@@ -221,7 +221,7 @@ export function describeIssueText(
 ): void {
   describe(title, () => {
     for (const [kind, issues] of cases) {
-      it(`heads the issue of ${kind} with a short title and a short hint, with no JSON, backtick or tool name (fails when a producer sends no title or hint, or a sentence the menu wraps)`, async () => {
+      it(`heads the issue of ${kind} with a non-empty title and hint, with no JSON, backtick or tool name (fails when a producer sends no title or hint, or leaks syntax or tool names)`, async () => {
         const found = await issues();
 
         expect(found, "the case produced no issue").to.not.have.length(0);

@@ -18,6 +18,7 @@ import {
   type MockupSpecPage,
   type MockupSpec,
   specSchema,
+  toJsonObject,
 } from "./model";
 import { menuOrder, placePage } from "./page-placement";
 import { parseSpec } from "./parse-spec";
@@ -196,11 +197,7 @@ function writtenIn<Item extends object>(
   const byItem = new Map<object, Json | undefined>(
     parsed.map((item, index) => [item, raw[index]]),
   );
-  return placed.map(
-    (item) =>
-      byItem.get(item) ??
-      jsonObjectSchema.parse(JSON.parse(JSON.stringify(item))),
-  );
+  return placed.map((item) => byItem.get(item) ?? toJsonObject(item));
 }
 
 /** `spec` as written, with the pages and categories `placed` adds to `parsed`, its parse, each where `placed` puts it. */

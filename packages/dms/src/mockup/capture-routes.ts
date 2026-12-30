@@ -20,14 +20,12 @@ import {
 import { firstPageDrawing } from "./capture-drawing";
 import type { DesignOperations } from "./design-routes";
 import { MOCKUP_API } from "./fixtures";
-import { pageIdSchema, parseMockupName } from "./model";
+import { pageIdSchema } from "./model";
 import { MockupOwnerController } from "./owner-controller";
-import { notFound } from "./refusals";
+import { HTTP_BAD_REQUEST, HTTP_CONFLICT, nameOf, notFound } from "./refusals";
 import { projectDefinitions, readSpecFile, withSpecLock } from "./source";
 import type { MockupStore } from "./store";
 
-const HTTP_BAD_REQUEST = 400;
-const HTTP_CONFLICT = 409;
 const HTTP_UNPROCESSABLE = 422;
 const CAPTURE_CACHE_CONTROL = "private, max-age=31536000, immutable";
 
@@ -54,12 +52,6 @@ export function registerCaptureRoutes(
   dmsVersion: () => string,
 ) {
   const { mockupsDir } = store;
-
-  function nameOf(raw: string) {
-    const name = parseMockupName(raw);
-    if (!name) throw notFound("mockup");
-    return name;
-  }
 
   class MockupCaptureController extends Controller(
     MOCKUP_API,

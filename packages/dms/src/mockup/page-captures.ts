@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { z } from "zod";
-import { isPng, isWebp } from "../utils/image-signatures";
+import { CAPTURE_FORMATS, CARD_SCHEMES, type CaptureFormat } from "./capture";
 import { MISSING_FILE, parseFsError, writeAtomically } from "./files";
 import { type MockupName, pageIdSchema } from "./model";
 
@@ -25,12 +25,7 @@ const BODY_OVERHEAD_BYTES = 1024 * 1024;
 export const MAX_PAGE_CAPTURE_BODY_BYTES =
   Math.ceil((MAX_PAGE_CAPTURE_BYTES * 4) / 3) + BODY_OVERHEAD_BYTES;
 
-const IMAGE_FORMATS = [
-  { contentType: "image/webp", matches: isWebp },
-  { contentType: "image/png", matches: isPng },
-] as const;
-
-type ImageType = (typeof IMAGE_FORMATS)[number]["contentType"];
+type ImageType = CaptureFormat["contentType"];
 
 const rectSchema = z.object({
   x: z.number(),
@@ -45,7 +40,7 @@ const blockSchema = z.object({
 });
 
 /** The color schemes the dashboard has, one capture of a page kept for each. */
-const captureSchemeSchema = z.enum(["light", "dark"]);
+const captureSchemeSchema = z.enum(CARD_SCHEMES);
 
 /** The color scheme the viewer was in when a page was captured. */
 export type CaptureScheme = z.infer<typeof captureSchemeSchema>;
@@ -91,13 +86,6 @@ export interface PageCapturesView {
   json: string;
 }
 
-const DATA_URL_HEADS = new Map<string, ImageType>(
-  IMAGE_FORMATS.map(({ contentType }) => [
-    `data:${contentType};base64,`,
-    contentType,
-  ]),
-);
-
 /**
  * A capture read from a request body: its key, height, blocks and content,
  * and its image from a WebP or PNG data URL of at most {@link MAX_PAGE_CAPTURE_BYTES}
@@ -107,27 +95,15 @@ export function parsePageCapture(body: unknown): PageCapture | undefined {
   const parsed = captureBodySchema.safeParse(body);
   if (!parsed.success) return undefined;
   const { image, ...fields } = parsed.data;
-  const head = [...DATA_URL_HEADS.keys()].find((prefix) =>
-    image.startsWith(prefix),
-  );
-  const contentType = head === undefined ? undefined : DATA_URL_HEADS.get(head);
-  if (head === undefined || contentType === undefined) return undefined;
-  const base64 = image.slice(head.length);
-  if (Math.ceil((base64.length * 3) / 4) > MAX_PAGE_CAPTURE_BYTES + 2) {
-    return undefined;
+  for (const { contentType, matches } of CAPTURE_FORMATS) {
+    const prefix = `data:${contentType};base64,`;
+    if (!image.startsWith(prefix)) continue;
+    const bytes = Buffer.from(image.slice(prefix.length), "base64");
+    return bytes.length <= MAX_PAGE_CAPTURE_BYTES && matches(bytes)
+      ? { ...fields, contentType, bytes }
+      : undefined;
   }
-  const bytes = Buffer.from(base64, "base64");
-  const format = IMAGE_FORMATS.find(
-    (entry) => entry.contentType === contentType,
-  );
-  if (
-    bytes.length === 0 ||
-    bytes.length > MAX_PAGE_CAPTURE_BYTES ||
-    !format?.matches(bytes)
-  ) {
-    return undefined;
-  }
-  return { ...fields, contentType, bytes };
+  return undefined;
 }
 
 /** The digest of an image's bytes, which names its file: a file is the image its record names, or it is not. */
@@ -241,15 +217,7 @@ export class PageCaptureStore {
       }
       await this.files.write(
         this.recordFile(name, slot),
-        JSON.stringify({
-          scheme: kept.scheme,
-          key: kept.key,
-          height: kept.height,
-          blocks: kept.blocks,
-          content: kept.content,
-          contentType: kept.contentType,
-          imageDigest: kept.imageDigest,
-        }),
+        JSON.stringify(storedRecordSchema.parse(kept)),
       );
       entries.captures.set(slot, kept);
       entries.view = undefined;
@@ -349,8 +317,7 @@ export class PageCaptureStore {
   /**
    * What the mockup's folder holds: a capture whose record is not whole, or
    * whose image is not the one it names, is left out. A file no record names,
-   * as a write that stopped leaves, or a record an older version wrote
-   * without its scheme, is swept.
+   * as a write that stopped leaves, is swept.
    */
   private async load(name: MockupName): Promise<Entries> {
     const captures = new Map<string, Kept>();
@@ -370,15 +337,9 @@ export class PageCaptureStore {
       captures.set(slot.name, kept);
       named.add(imageFileName(slot.name, kept.imageDigest));
     }
-    const recorded = new Set(
-      files.filter((file) => slotOfRecordFile(file) !== undefined),
-    );
     for (const file of files) {
-      const isOwn =
-        file.endsWith(".img") ||
-        file.endsWith(".tmp") ||
-        file.endsWith(".json");
-      if (isOwn && !named.has(file) && !recorded.has(file)) {
+      const isOwn = file.endsWith(".img") || file.endsWith(".tmp");
+      if (isOwn && !named.has(file)) {
         await this.discard(join(this.folder(name), file));
       }
     }
@@ -400,12 +361,7 @@ export class PageCaptureStore {
       const bytes = await readFile(
         this.imageFile(name, slot.name, imageDigest),
       );
-      const format = IMAGE_FORMATS.find(
-        (entry) => entry.contentType === fields.contentType,
-      );
-      if (imageDigestOf(bytes) !== imageDigest || !format?.matches(bytes)) {
-        return undefined;
-      }
+      if (imageDigestOf(bytes) !== imageDigest) return undefined;
       return keep(slot.page, { ...fields, bytes });
     } catch {
       return undefined;
@@ -425,7 +381,7 @@ interface RecordSlot {
   scheme: CaptureScheme;
 }
 
-/** The slot of a record file named `<page>.<scheme>.json`; undefined for any other file, such as an image or one an older version left. */
+/** The slot of a record file named `<page>.<scheme>.json`; undefined for any other file. */
 function slotOfRecordFile(file: string): RecordSlot | undefined {
   const [page, scheme, extension, ...rest] = file.split(".");
   const parsedPage = pageIdSchema.safeParse(page);

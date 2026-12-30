@@ -11,12 +11,20 @@ import {
   type TableViewSourceOptions,
 } from "@antelopejs/interface-dms/base/table-view";
 import { allowedKeysError } from "../validation";
-import { describeSchema } from "@antelopejs/interface-dms/base/block-registry/internal/describe";
+import {
+  describeOptions,
+  describeSchema,
+} from "@antelopejs/interface-dms/base/block-registry/internal/describe";
 import { valuelessQuickFilters } from "@antelopejs/interface-dms/base/table-view/internal/validation";
 import { z } from "zod";
 import type { FixtureScope } from "./fixtures";
 import type { JsonObject, MockupNode, MockupWarning } from "./model";
-import { jsonObjectSchema, jsonPointer, zodIssues } from "./model";
+import {
+  jsonObjectSchema,
+  jsonPointer,
+  toJsonObject,
+  zodIssues,
+} from "./model";
 import { userText } from "./warning-text";
 import { rewriteLinkObject, rewriteLinks } from "./page-links";
 import { paramFilterIssues, paramFilterOptions } from "./table-param-filters";
@@ -47,7 +55,6 @@ import {
 } from "./table-columns";
 import {
   checkTableOptions,
-  describeTableOptions,
   serializeTableOptions,
   strictTabsSchema,
   tableOptionsSchema,
@@ -333,14 +340,10 @@ function buildTable(
       },
     }).serializeSync();
     const where = `TableView.fromSource(${rows.url})`;
-    const options = jsonObjectSchema.parse(
-      JSON.parse(
-        JSON.stringify({
-          ...built.options,
-          ...serializeTableOptions(source, where),
-        }),
-      ),
-    );
+    const options = toJsonObject({
+      ...built.options,
+      ...serializeTableOptions(source, where),
+    });
     const forms = tableFormOptions(
       {
         rowActions: {
@@ -455,7 +458,7 @@ const tableView: ControllerBlock = {
         'Archive mode, drawn as the real TableView draws it: a "Show archived" toggle above the rows, archive on the rows not archived and restore on the archived ones, edit only on the rows not archived. A row is archived when its isArchived field is true; a fixture whose rows have no isArchived gets the last quarter of its rows archived. rowActions archive and restore need it.',
     },
     footer: describeFooterOption(),
-    ...describeTableOptions(),
+    ...describeOptions(tableOptionsSchema),
   }),
   compile(node, pointer, scope) {
     const optionsAt = `${pointer}/options`;

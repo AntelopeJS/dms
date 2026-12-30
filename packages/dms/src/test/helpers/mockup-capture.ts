@@ -35,6 +35,20 @@ export const PNG = Buffer.concat([
   Buffer.from("png"),
 ]);
 
+export const dataUrl = (bytes: Buffer, type = "image/webp") =>
+  `data:${type};base64,${bytes.toString("base64")}`;
+
+export const pagesSpec = (...ids: string[]) =>
+  JSON.stringify({
+    version: 1,
+    title: "Desk",
+    pages: ids.map((id) => ({
+      id,
+      title: id,
+      tree: [{ type: "KpiCard", options: {} }],
+    })),
+  });
+
 const cardImageSchema = z.object({
   capturedAt: z.string(),
   isCurrent: z.boolean(),

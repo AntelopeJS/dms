@@ -5,26 +5,20 @@ import type { JsonObject } from "../../../mockup";
 import {
   BASE,
   captureClient,
-  listedImage,
   type Scheme,
   serveCaptures,
   SPEC,
-  stateSchema,
   WEBP,
 } from "../../helpers/mockup-capture";
 
 describe("[unit] mockup routes: the images once the spec or the design changes", () => {
   const running = { design: "design-1", dms: "1.0.0" };
   const served = serveCaptures(running);
+  const { drawing, listed, files } = captureClient(served, running);
   const specFile = () => join(served().dir, "mockups", "desk", "spec.json");
 
   async function rewrite(spec: typeof SPEC) {
     await writeFile(specFile(), JSON.stringify(spec));
-  }
-
-  async function drawing(): Promise<string> {
-    const state = await served().owner.get(BASE);
-    return String(stateSchema.parse(state.data).firstPageDrawing);
   }
 
   async function upload(
@@ -40,14 +34,7 @@ describe("[unit] mockup routes: the images once the spec or the design changes",
     );
   }
 
-  const image = (scheme: Scheme = "light") =>
-    listedImage(served().owner, scheme);
-
-  async function files(): Promise<string[]> {
-    return (await readdir(join(served().dir, "mockups", "desk")))
-      .filter((file) => /^capture(-light|-dark)?\.(webp|png)$/.test(file))
-      .sort();
-  }
+  const image = (scheme: Scheme = "light") => listed(scheme);
 
   const [home, orders] = SPEC.pages;
   const editedHome = {

@@ -15367,10 +15367,12 @@
                   "type": "object",
                   "properties": {
                     "groupByField": {
-                      "type": "string"
+                      "type": "string",
+                      "description": "Sortable field the rows are grouped on."
                     },
                     "by": {
                       "type": "string",
+                      "description": "One group per value (the default), or per day or week of a date field.",
                       "enum": [
                         "value",
                         "day",
@@ -15401,19 +15403,24 @@
                             ]
                           }
                         }
-                      ]
+                      ],
+                      "description": "Order of the groups, with `by: \"value\"` only: \"items\" follows the items of a single select field, a list names the values in order."
                     },
                     "collapsible": {
-                      "type": "boolean"
+                      "type": "boolean",
+                      "description": "A click on a group's header folds its rows. Off by default."
                     },
                     "count": {
-                      "type": "boolean"
+                      "type": "boolean",
+                      "description": "Shows how many rows each group holds. The field must be filterable. Off by default."
                     },
                     "pinned": {
-                      "type": "boolean"
+                      "type": "boolean",
+                      "description": "Gathers the rows `pinnedRows` names in a group of their own, before the others."
                     },
                     "pinnedLabel": {
-                      "type": "string"
+                      "type": "string",
+                      "description": "Heading of the pinned group; \"Pinned\" when left out."
                     }
                   },
                   "required": [

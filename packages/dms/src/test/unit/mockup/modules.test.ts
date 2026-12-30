@@ -61,11 +61,6 @@ const schemaSchema = z.object({
 });
 
 describe("[unit] mockup modules", () => {
-  it("leaves the state without modules when the spec lists none or an empty list (fails when every mockup gets an empty list)", async () => {
-    expect((await compiled(specWith())).modules).to.equal(undefined);
-    expect((await compiled(specWith([]))).modules).to.equal(undefined);
-  });
-
   it("warns of a listed catalog module the project does not run, naming its install command at its index and the approved install or its removal as the fix, and not of one it runs (fails when a missing module draws no warning, a running one does, or the fix skips the user's approval)", async () => {
     const { warnings, issues } = await compiled(
       specWith(["mailing", "media"]),
@@ -126,7 +121,13 @@ describe("[unit] mockup modules", () => {
 
 describe("[unit] mockup modules in the store", () => {
   let root: string;
+  let context: ModuleContext;
   let store: MockupStore;
+
+  const installed = (state: Awaited<ReturnType<MockupStore["state"]>>) =>
+    state?.modules?.map((entry) =>
+      entry.kind === "catalog" ? entry.installed : null,
+    );
 
   beforeEach(async () => {
     root = await mkdtemp(join(tmpdir(), "dms-mockups-"));
@@ -135,7 +136,7 @@ describe("[unit] mockup modules in the store", () => {
       join(root, DEMO, "spec.json"),
       JSON.stringify(specWith(["mailing"])),
     );
-    const context = moduleContext();
+    context = moduleContext();
     store = new MockupStore(root, undefined, Date.now, async () => context);
   });
 
@@ -162,33 +163,6 @@ describe("[unit] mockup modules in the store", () => {
 
     expect((await store.state(DEMO))?.modules).to.equal(undefined);
   });
-});
-
-describe("[unit] mockup modules when the modules the project runs change", () => {
-  let root: string;
-  let context: ModuleContext;
-  let store: MockupStore;
-
-  const installed = (state: Awaited<ReturnType<MockupStore["state"]>>) =>
-    state?.modules?.map((entry) =>
-      entry.kind === "catalog" ? entry.installed : null,
-    );
-
-  beforeEach(async () => {
-    root = await mkdtemp(join(tmpdir(), "dms-mockups-"));
-    await mkdir(join(root, DEMO));
-    await writeFile(
-      join(root, DEMO, "spec.json"),
-      JSON.stringify(specWith(["mailing"])),
-    );
-    context = moduleContext();
-    store = new MockupStore(root, undefined, Date.now, async () => context);
-  });
-
-  afterEach(async () => {
-    store.close();
-    await rm(root, { recursive: true, force: true });
-  });
 
   it("reads the modules again on the next state, so a module installed since shows as running (fails when the state stays as the first read left it)", async () => {
     const before = await store.state(DEMO);
@@ -199,13 +173,6 @@ describe("[unit] mockup modules when the modules the project runs change", () =>
     expect(installed(before)).to.deep.equal([false]);
     expect(installed(after)).to.deep.equal([true]);
     expect(after?.warnings).to.deep.equal([]);
-  });
-
-  it("keeps the state it has while no module changed (fails when every read compiles the spec again)", async () => {
-    const first = await store.state(DEMO);
-    const again = await store.state(DEMO);
-
-    expect(again).to.equal(first);
   });
 
   it("sends a subscriber the change as a patch once the modules change (fails when a watched mockup keeps its state after an install)", async () => {

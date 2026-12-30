@@ -5,8 +5,10 @@ import {
   type PageReader,
 } from "./built-relation";
 import {
+  type EditAsMockupAnswer,
   editPageAsMockup,
   type EditAsMockupOptions,
+  failure,
   type LivePages,
   mockupUrl,
 } from "./live-page";
@@ -15,7 +17,6 @@ import {
   type Json,
   type JsonObject,
   type MockupBuiltLink,
-  type MockupIssue,
   type MockupName,
   specSchema,
 } from "./model";
@@ -31,28 +32,7 @@ const unrecordedExtensionSchema = z.object({
 /** What syncing a mockup page from its built page answers: where to open the page, or why nothing was written. */
 export type BuiltSyncAnswer =
   | { ok: true; url: string }
-  | {
-      ok: false;
-      error: "not_found" | "unreadable" | "conflict" | "invalid";
-      message: string;
-      /** The issues that refused the write, each at its JSON pointer. */
-      errors: Pick<MockupIssue, "path" | "message">[];
-    };
-
-type Failure = Extract<BuiltSyncAnswer, { ok: false }>;
-
-function failure(
-  error: Failure["error"],
-  message: string,
-  errors: Failure["errors"] = [],
-): Failure {
-  return {
-    ok: false,
-    error,
-    message,
-    errors: errors.map(({ path, message: text }) => ({ path, message: text })),
-  };
-}
+  | Extract<EditAsMockupAnswer, { ok: false }>;
 
 /** `spec` as JSON, with each page that extends `target` emptied of its blocks and in sync with `version`. */
 function withExtensionEmptied(
@@ -124,9 +104,7 @@ export async function syncFromBuild(
       },
       pages,
     );
-    return answer.ok
-      ? { ok: true, url: answer.url }
-      : failure(answer.error, answer.message, answer.errors);
+    return answer.ok ? { ok: true, url: answer.url } : answer;
   }
   const target = spec.data.pages.find((page) => page.id === pageId)?.extends;
   if (target === undefined || relation.current === undefined) {

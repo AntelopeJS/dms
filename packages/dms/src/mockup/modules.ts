@@ -185,7 +185,7 @@ function fullIdsOf(page: MockupSpecPagePlacement): string[] {
  * The problems of a spec's `modules` and of the pages that name them that need
  * no catalog, each at its path: a module listed twice, a page whose `module`
  * no listed module has, a page that sets `module` with `extends` or with `category`, a
- * `before`, `after` or `order` without `extends`, an extension with both
+ * `before`, `after`, `order` or `sourceVersion` without `extends`, an extension with both
  * `before` and `after`, an `extends` that names a page of the spec, and a
  * settings page that also sets a `category`, a `module` or an `extends`.
  */

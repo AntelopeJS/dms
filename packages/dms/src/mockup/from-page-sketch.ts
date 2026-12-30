@@ -1,10 +1,5 @@
 import type { MockupNode } from "./model";
-import {
-  SKETCH_MAX_CAPTION,
-  SKETCH_MAX_HEIGHT,
-  SKETCH_MIN_HEIGHT,
-  SKETCH_TYPE,
-} from "./sketch";
+import { SKETCH_MIN_HEIGHT, SKETCH_TYPE } from "./sketch";
 
 export type SketchReason =
   | "custom-component"
@@ -51,7 +46,6 @@ const CUSTOM_COMPONENT = "CustomComponent";
 const LISTED_CHILDREN = 8;
 const BASE_HEIGHT = 72;
 const LINE_HEIGHT = 22;
-const MAX_FALLBACK_HEIGHT = 400;
 
 const FALLBACK_CSS =
   ".lp-name{margin:0}.lp-kids{margin:8px 0 0;padding-left:18px;color:var(--ui-text-muted)}";
@@ -64,14 +58,6 @@ function childLines(children: readonly string[]): string[] {
   const listed = children.slice(0, LISTED_CHILDREN).map(shown);
   const rest = children.length - listed.length;
   return rest > 0 ? [...listed, `and ${rest} more`] : listed;
-}
-
-function heightFor(lines: number): number {
-  return Math.min(
-    MAX_FALLBACK_HEIGHT,
-    SKETCH_MAX_HEIGHT,
-    Math.max(SKETCH_MIN_HEIGHT, BASE_HEIGHT + lines * LINE_HEIGHT),
-  );
 }
 
 /**
@@ -97,8 +83,11 @@ export function sketchFor(
     options: {
       html,
       css: FALLBACK_CSS,
-      height: heightFor(lines.length),
-      caption: why.slice(0, SKETCH_MAX_CAPTION),
+      height: Math.max(
+        SKETCH_MIN_HEIGHT,
+        BASE_HEIGHT + lines.length * LINE_HEIGHT,
+      ),
+      caption: why,
     },
   };
 }

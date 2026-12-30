@@ -85,27 +85,25 @@ export const ENTITIES_SCHEMA: JsonObject = {
 };
 
 /** The JSON Schema of a fixture that holds the rows of an entity. */
-export function entityFixtureDefinition(): JsonObject {
-  return {
-    type: "object",
-    required: [ENTITY_KEY, "rows"],
-    additionalProperties: false,
-    description:
-      "The rows of an entity, as a fixture. Read as an array of row objects, by a table's `fixture:<key>` as by any other block. Every row is checked against the entity: each key is one of its fields, each value fits the field's type (null always does), and a ref holds the id of a row of its target once the target has rows. The viewer lists them in the data browser.",
-    properties: {
-      [ENTITY_KEY]: {
-        ...ENTITY_NAME,
-        description: "The name of one of the spec's entities.",
-      },
-      rows: {
-        type: "array",
-        items: { type: "object" },
-        description:
-          "The rows, as objects keyed by field name. A row whose id an earlier row of the entity has is dropped.",
-      },
+export const ENTITY_FIXTURE_DEFINITION: JsonObject = {
+  type: "object",
+  required: [ENTITY_KEY, "rows"],
+  additionalProperties: false,
+  description:
+    "The rows of an entity, as a fixture. Read as an array of row objects, by a table's `fixture:<key>` as by any other block. Every row is checked against the entity: each key is one of its fields, each value fits the field's type (null always does), and a ref holds the id of a row of its target once the target has rows. The viewer lists them in the data browser.",
+  properties: {
+    [ENTITY_KEY]: {
+      ...ENTITY_NAME,
+      description: "The name of one of the spec's entities.",
     },
-  };
-}
+    rows: {
+      type: "array",
+      items: { type: "object" },
+      description:
+        "The rows, as objects keyed by field name. A row whose id an earlier row of the entity has is dropped.",
+    },
+  },
+};
 
 /** The JSON Schema of a page's `fixtures`: any value, a generated one or the rows of an entity. */
 export const FIXTURES_SCHEMA: JsonObject = {

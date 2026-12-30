@@ -14,8 +14,8 @@ import {
   type MockupAuthor,
   type MockupVersion,
   type MockupVersionSummary,
+  readNewestVersionIn,
   readVersionIn,
-  readVersionsIn,
   recordIn,
 } from "./history";
 import type { JsonObject } from "./model";
@@ -34,19 +34,6 @@ export function compositionHistoryDirectory(
   return join(projectRoot, ".antelope", "composition-history", name);
 }
 
-function locked<Result>(
-  projectRoot: string,
-  name: string,
-  task: (directory: string) => Promise<Result>,
-): Promise<Result> {
-  const directory = compositionHistoryDirectory(projectRoot, name);
-  return queued(directory, () => task(directory));
-}
-
-async function newestIn(directory: string): Promise<MockupVersion | undefined> {
-  return (await readVersionsIn(directory)).at(-1);
-}
-
 /**
  * Records `definition` as the newest version of the named composition
  * `name`, when it differs from the newest one, and answers the newest
@@ -61,8 +48,9 @@ function keepDefinition(
   by: MockupAuthor,
   restored?: DescribedSummary & Pick<MockupVersion, "parent">,
 ): Promise<MockupVersion | undefined> {
-  return locked(projectRoot, name, async (directory) => {
-    const newest = await newestIn(directory);
+  const directory = compositionHistoryDirectory(projectRoot, name);
+  return queued(directory, async () => {
+    const newest = await readNewestVersionIn(directory);
     const described =
       restored ??
       (newest

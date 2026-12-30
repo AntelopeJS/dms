@@ -51,13 +51,13 @@ export interface ModuleContext extends InstalledModules {
   /**
    * The pages the installed modules own, by full id, each with every
    * extension assembled in, and none of the pages `live` already holds. Absent
-   * unless the loader was asked for them ({@link ModuleLoadOptions.withModulePages}).
+   * unless the loader was asked for them ({@link ModuleLoadOptions.forViewer}).
    */
   modulePages?: ReadonlyMap<string, RegisteredPage>;
   /**
    * The custom components the project's modules register, each once. Absent
-   * unless the loader was asked for the module pages
-   * ({@link ModuleLoadOptions.withModulePages}).
+   * unless the loader was asked for a viewer's context
+   * ({@link ModuleLoadOptions.forViewer}).
    */
   moduleComponents?: readonly MockupModuleComponent[];
 }
@@ -79,7 +79,7 @@ const EMPTY_REGISTRY: RegistrySnapshot = {
   tenantGates: [],
 };
 
-/** The context of a spec that lists no module: nothing is read against it. */
+/** An empty module context, providing defaults when no project declarations are read and for tests. */
 export const NO_MODULES: ModuleContext = {
   catalog: [],
   runtime: [],
@@ -93,10 +93,8 @@ export const NO_MODULES: ModuleContext = {
 export interface ModuleLoadOptions {
   /** The full ids of the pages the spec extends, read from the registries as `live`. */
   targets?: readonly string[];
-  /** Reads the real dashboard's settings as `settings`, which a mockup's state carries. */
-  withSettings?: boolean;
-  /** Reads the pages the installed modules own as `modulePages`, and the custom components of the project's modules as `moduleComponents`, which a mockup's state carries. */
-  withModulePages?: boolean;
+  /** Reads the real dashboard's settings, the pages the installed modules own, and the custom components of the project's modules, which a viewer's state carries. */
+  forViewer?: boolean;
   /** Reads the npm description of the catalog modules the spec lists or the project runs; without it none is read. */
   describe?: (
     entries: readonly StoreCatalogEntry[],
@@ -198,18 +196,13 @@ export async function readModulePages(
  * declarations and the project kind, which only the commands and warnings of
  * a listed module need, are read when the spec lists a catalog module. The
  * pages of `targets` are read against the catalog and the runtime, to leave
- * the project's own extensions out of them. The real settings are read when
- * `withSettings` is set, and the pages the installed modules own and the
- * custom components of the project's modules when `withModulePages` is.
+ * the project's own extensions out of them. The real settings, the pages the
+ * installed modules own and the custom components of the project's modules
+ * are read when `forViewer` is set.
  */
 export async function loadModuleContext(
   modules: readonly MockupSpecModule[],
-  {
-    describe,
-    targets = [],
-    withSettings = false,
-    withModulePages = false,
-  }: ModuleLoadOptions = {},
+  { describe, targets = [], forViewer = false }: ModuleLoadOptions = {},
 ): Promise<ModuleContext> {
   const listed = new Set(modules.filter(isCatalogModule));
   const [catalog, runtimeModules] = await Promise.all([
@@ -219,7 +212,7 @@ export async function loadModuleContext(
   const runtime = [...runtimeModules.values()];
   const [live, settings] = await Promise.all([
     readLivePages(targets, shippedExtensions(catalog, runtime)),
-    withSettings ? readRegisteredSettings() : undefined,
+    forViewer ? readRegisteredSettings() : undefined,
   ]);
   const shown = new Set([...listed, ...runningCatalogIds(catalog, runtime)]);
   const projectPath =
@@ -247,7 +240,7 @@ export async function loadModuleContext(
     live,
     ...(settings && { settings }),
   };
-  if (!withModulePages) return context;
+  if (!forViewer) return context;
   return {
     ...context,
     modulePages: await readModulePages(modules, context),

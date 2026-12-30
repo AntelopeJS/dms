@@ -1,5 +1,4 @@
 import { Readable } from "node:stream";
-import Ajv2020 from "ajv/dist/2020";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
@@ -9,7 +8,7 @@ import {
   MOCKUP_API as BASE,
   serveMockupRoutes,
 } from "../../helpers/mockup-routes";
-import { MOCKUP_SPEC_SCHEMA } from "../../helpers/mockup-spec-schema";
+import { validateMockupSpec as validate } from "../../helpers/mockup-spec-schema";
 
 const EMPTY = JSON.stringify({ version: 1, title: "Not yet", pages: [] });
 const MANY = 120;
@@ -118,10 +117,6 @@ describe("[unit] mockup with many pages", () => {
 });
 
 describe("[unit] mockup spec JSON Schema: pages", () => {
-  const validate = new Ajv2020({ validateFormats: false }).compile(
-    MOCKUP_SPEC_SCHEMA,
-  );
-
   it("accepts an empty list of pages", () => {
     expect(validate({ version: 1, pages: [] })).to.equal(true);
   });

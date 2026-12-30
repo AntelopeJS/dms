@@ -1,6 +1,5 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import Ajv2020 from "ajv/dist/2020";
 import { expect } from "chai";
 import { z } from "zod";
 import {
@@ -19,7 +18,7 @@ import {
   DEMO,
   parsed,
 } from "../../helpers/mockup-issues";
-import { MOCKUP_SPEC_SCHEMA } from "../../helpers/mockup-spec-schema";
+import { validateMockupSpec as validate } from "../../helpers/mockup-spec-schema";
 
 const XSS = '<img src="x" onerror="window.__pwn = 1">';
 
@@ -112,9 +111,6 @@ describe("[unit] mockup composition node", () => {
   });
 
   it("is a node of a version 1 spec, which the shipped JSON Schema describes atom by atom (fails when the schema refuses a composition, or lets an attack through)", () => {
-    const validate = new Ajv2020({ validateFormats: false }).compile(
-      MOCKUP_SPEC_SCHEMA,
-    );
     expect(validate(specOf([compositionOf(cardOf(pill, "text"))]))).to.equal(
       true,
     );

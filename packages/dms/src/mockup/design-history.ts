@@ -36,6 +36,7 @@ import {
   type MockupVersionSummary,
   type MockupWriteGroup,
   newestVersionIn,
+  readNewestVersionIn,
   readVersionIn,
   readVersionsIn,
   recordIn,
@@ -173,10 +174,6 @@ function namedHashes(version: MockupVersion): string[] {
   return parsed.success ? Object.values(parsed.data.files) : [];
 }
 
-async function newestIn(directory: string): Promise<MockupVersion | undefined> {
-  return (await readVersionsIn(directory)).at(-1);
-}
-
 /** Records the files now on disk as a version by `disk` when they differ from the newest version's, and answers the newest. */
 async function keepIn(
   projectRoot: string,
@@ -184,7 +181,7 @@ async function keepIn(
   directory: string,
   files?: ReadonlyMap<string, Buffer>,
 ): Promise<MockupVersion> {
-  const newest = await newestIn(directory);
+  const newest = await readNewestVersionIn(directory);
   const recorded = await recordFiles(
     directory,
     files ?? replacing.get(directory) ?? currentFiles(projectRoot, system),

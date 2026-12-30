@@ -16,17 +16,13 @@ import type { MockupName } from "./model";
 /** The largest image a mockup keeps of its first page. */
 export const MAX_CAPTURE_BYTES = 4 * 1024 * 1024;
 
-interface CaptureFormat {
-  extension: string;
-  contentType: string;
-  matches: (bytes: Buffer) => boolean;
-}
-
 /** The formats a browser encodes a capture in: WebP, and PNG where it has no WebP encoder. */
-const CAPTURE_FORMATS: readonly CaptureFormat[] = [
+export const CAPTURE_FORMATS = [
   { extension: "webp", contentType: "image/webp", matches: isWebp },
   { extension: "png", contentType: "image/png", matches: isPng },
-];
+] as const;
+
+export type CaptureFormat = (typeof CAPTURE_FORMATS)[number];
 
 /** The colour schemes a card image is drawn in, one image each. */
 export const CARD_SCHEMES = ["light", "dark"] as const;
@@ -68,9 +64,6 @@ const recordSchema = z.object({
 type CaptureEntry = z.infer<typeof entrySchema>;
 
 type CaptureEntries = Partial<Record<CardScheme, CaptureEntry>>;
-
-/** What an upload records of the image it keeps: its first page, drawn with a design and a locale by a DMS version. */
-export type CaptureShows = CaptureEntry;
 
 /** The image a mockup keeps of its first page in one scheme. */
 export interface StoredCapture {
@@ -277,7 +270,7 @@ export async function writeCapture(
   name: MockupName,
   scheme: CardScheme,
   bytes: Buffer,
-  shown: CaptureShows,
+  shown: CaptureEntry,
 ): Promise<boolean> {
   const format = CAPTURE_FORMATS.find(({ matches }) => matches(bytes));
   if (!format) return false;

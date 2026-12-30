@@ -158,6 +158,13 @@ describe("[unit] mockup page extension anchors", () => {
   });
 });
 
+const UNREGISTERED_EXTENSIONS = specOf([
+  extension("tail-z", MEMBERS),
+  extension("tail-a", MEMBERS),
+  extension("after", MEMBERS, { after: "table" }),
+  extension("before", MEMBERS, { before: "table" }),
+]);
+
 describe("[unit] mockup page extension targets", () => {
   it("draws a page whose anchor the target lacks at the end and warns at its before or after, naming the target's blocks as the fix (fails when the page is dropped, the warning points elsewhere or the fix names no block)", () => {
     const result = compiled(
@@ -194,21 +201,19 @@ describe("[unit] mockup page extension targets", () => {
   });
 
   it("draws a target no running module registers as the extending pages alone, before group, after group, then the rest, and warns at each page's extends (fails when the pages vanish, the target's placeholder returns or the warning is missing)", () => {
-    const result = compiled(
-      specOf([
-        extension("tail", MEMBERS),
-        extension("after", MEMBERS, { after: "table" }),
-        extension("before", MEMBERS, { before: "table" }),
-      ]),
-      [],
-    );
+    const result = compiled(UNREGISTERED_EXTENSIONS, []);
 
-    expect(drawn(result)).to.deep.equal(["before", "after", "tail"]);
+    expect(drawn(result)).to.deep.equal([
+      "before",
+      "after",
+      "tail-a",
+      "tail-z",
+    ]);
     expect(result.pages[0]?.tree.some((node) => node.live)).to.equal(false);
     expect(
       result.warnings.map(({ path, message }) => ({ path, message })),
     ).to.deep.equal(
-      [0, 1, 2].map((index) => ({
+      [0, 1, 2, 3].map((index) => ({
         path: `/pages/${index}/extends`,
         message: `extends "${MEMBERS}", which no running module registers: the viewer draws the page's blocks alone`,
       })),

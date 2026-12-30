@@ -1,14 +1,10 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import type {
-  CategorySummary,
-  PageStructure,
-} from "@antelopejs/interface-dms-builder";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
 import { jsonObjectSchema, specSchema } from "../../../mockup";
-import { stubPages, structureOf } from "../../helpers/live-page";
+import { builtPage, CATEGORIES, stubPages } from "../../helpers/live-page";
 import {
   eventually,
   followEvents,
@@ -22,31 +18,6 @@ import {
 } from "../../helpers/mockup-routes";
 
 const SETTLE_MS = 100;
-
-const CATEGORIES: CategorySummary[] = [
-  { ref: "pages", displayName: "$menu.section.pages", section: true },
-  { ref: "sales", displayName: "Sales", section: true },
-];
-
-/** A built page of the app with id `id`, filed in `section` at `order` of its category. */
-function built(
-  ref: string,
-  id: string,
-  section: string,
-  order: number,
-): PageStructure {
-  const structure = structureOf(ref, [
-    {
-      name: "revenue",
-      type: "KpiCard",
-      config: { title: "Revenue", fetchUrl: "/api/books/revenue" },
-    },
-  ]);
-  return {
-    ...structure,
-    page: { ...structure.page, id, category: section, section, order },
-  };
-}
 
 /** A spec as the AI writes it: its own page, none of the app's. */
 const AI_SPEC = JSON.stringify({
@@ -66,9 +37,9 @@ const AI_SPEC = JSON.stringify({
 
 const live = stubPages(
   [
-    built("/orders", "orders", "sales", 1),
-    built("/reports", "reports", "pages", 1),
-    built("/home", "home", "pages", 0),
+    builtPage("/orders", "sales", 1, { id: "orders" }),
+    builtPage("/reports", "pages", 1, { id: "reports" }),
+    builtPage("/home", "pages", 0, { id: "home" }),
   ],
   undefined,
   CATEGORIES,

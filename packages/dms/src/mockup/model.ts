@@ -13,7 +13,12 @@ import {
 } from "./json";
 import { moduleIssues } from "./modules";
 import { specFixturesSchema } from "./tenancy";
-import { chromeIssues, dockSchema, topBarSchema } from "./chrome-model";
+import {
+  chromeIssues,
+  dockSchema,
+  duplicateIds,
+  topBarSchema,
+} from "./chrome-model";
 import { headerActionSchema } from "./header-action";
 import { liveRouteSchema, relativeRouteSchema } from "./route-patterns";
 
@@ -464,34 +469,19 @@ export const specSchema = z
       });
     checkParents(spec.pages, issue);
     checkCustomPages(spec.pages, issue);
-    const categories = new Set<string>();
-    spec.categories?.forEach((category, index) => {
-      if (categories.has(category.id)) {
-        issue(
-          ["categories", index, "id"],
-          `another category already has the id "${category.id}"`,
-          userText(
-            `Two categories share the id "${category.id}"`,
-            "Give one of them another id",
-          ),
-        );
-      }
-      categories.add(category.id);
-    });
-    const widgets = new Set<string>();
-    spec.sidebar?.widgets?.forEach((widget, index) => {
-      if (widgets.has(widget.id)) {
-        issue(
-          ["sidebar", "widgets", index, "id"],
-          `another sidebar widget already has the id "${widget.id}"`,
-          userText(
-            `Two widgets share the id "${widget.id}"`,
-            "Give one of them another id",
-          ),
-        );
-      }
-      widgets.add(widget.id);
-    });
+    duplicateIds(
+      spec.categories ?? [],
+      ["categories"],
+      "category",
+      issue,
+      "categories",
+    );
+    duplicateIds(
+      spec.sidebar?.widgets ?? [],
+      ["sidebar", "widgets"],
+      "sidebar widget",
+      issue,
+    );
     chromeIssues(spec, issue);
     for (const { path, message, title, hint } of [
       ...moduleIssues(spec.modules ?? [], spec.pages),
@@ -499,22 +489,12 @@ export const specSchema = z
     ]) {
       issue(path, message, { title, hint });
     }
+    const categories = new Set(spec.categories?.map(({ id }) => id));
     const known = categories.size
       ? `the categories are ${[...categories].join(", ")}`
       : "the spec has no categories";
-    const seen = new Set<string>();
+    duplicateIds(spec.pages, ["pages"], "page", issue);
     spec.pages.forEach((page, index) => {
-      if (seen.has(page.id)) {
-        issue(
-          ["pages", index, "id"],
-          `another page already has the id "${page.id}"`,
-          userText(
-            `Two pages share the id "${page.id}"`,
-            "Give one of them another id",
-          ),
-        );
-      }
-      seen.add(page.id);
       if (page.category !== undefined && !categories.has(page.category)) {
         issue(
           ["pages", index, "category"],

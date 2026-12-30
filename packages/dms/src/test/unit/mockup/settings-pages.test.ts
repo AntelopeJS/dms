@@ -1,4 +1,3 @@
-import Ajv2020 from "ajv/dist/2020";
 import { expect } from "chai";
 import {
   compileSpec,
@@ -12,14 +11,10 @@ import {
   livePages,
   registeredPage,
 } from "../../helpers/mockup-modules";
-import { MOCKUP_SPEC_SCHEMA } from "../../helpers/mockup-spec-schema";
+import { validateMockupSpec as validate } from "../../helpers/mockup-spec-schema";
 
 const NAME = mockupNameSchema.parse("settings");
 const MEMBERS = "settings.workspace.members";
-
-const validate = new Ajv2020({ validateFormats: false }).compile(
-  MOCKUP_SPEC_SCHEMA,
-);
 
 function page(id: string, extra: JsonObject = {}): JsonObject {
   return { id, title: id, tree: [], ...extra };

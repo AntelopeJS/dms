@@ -1,7 +1,6 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { availableParallelism, loadavg, tmpdir } from "node:os";
 import { join } from "node:path";
-import Ajv2020 from "ajv/dist/2020";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { ValidateBlockOptions } from "@antelopejs/interface-dms/base/block-types";
@@ -22,7 +21,7 @@ import {
 import { readDefinitions } from "../../../utils/named-compositions";
 import { MOCKUP_API, serveMockupRoutes } from "../../helpers/mockup-routes";
 import { parsed } from "../../helpers/mockup-issues";
-import { MOCKUP_SPEC_SCHEMA } from "../../helpers/mockup-spec-schema";
+import { validateMockupSpec as validate } from "../../helpers/mockup-spec-schema";
 
 const DESK = mockupNameSchema.parse("desk");
 /** How long a directory watch takes to start: fs.watch lost 3 of 30 writes made as it started, none of 60 made 20 ms later. */
@@ -231,7 +230,6 @@ describe("[unit] named compositions", () => {
 
   it("reads a spec that uses a named composition as version 1, valid against the published spec schema (fails when uses needs a new spec version or the schema refuses it)", () => {
     const read = parseSpec(JSON.stringify(shopSpec()));
-    const validate = new Ajv2020({ strict: false }).compile(MOCKUP_SPEC_SCHEMA);
 
     expect(read.ok).to.equal(true);
     expect(validate(shopSpec()), JSON.stringify(validate.errors)).to.equal(

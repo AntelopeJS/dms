@@ -27,6 +27,15 @@ export const jsonObjectSchema: z.ZodType<JsonObject> = z.record(
   jsonSchema,
 );
 
+const jsonRoundTrip = z.transform((value) =>
+  jsonObjectSchema.parse(JSON.parse(JSON.stringify(value))),
+);
+
+/** Serializes `value` through JSON and validates it as a {@link JsonObject}. */
+export function toJsonObject(value: unknown): JsonObject {
+  return jsonRoundTrip.parse(value);
+}
+
 /** Whether `value` is a JSON object: neither an array nor a scalar. */
 export function isJsonObject(value: Json | undefined): value is JsonObject {
   return value instanceof Object && !Array.isArray(value);
