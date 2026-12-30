@@ -363,12 +363,9 @@ describe("[unit] which compiles read the real settings", () => {
     const name = mockupNameSchema.parse("demo");
 
     const checked = await compileSpecWithModules(name, read.spec);
-    const drawn = await compileSpecWithModules(
-      name,
-      read.spec,
-      undefined,
-      loadForViewer,
-    );
+    const drawn = await compileSpecWithModules(name, read.spec, {
+      load: loadForViewer,
+    });
 
     expect(checked).to.not.have.property("settings");
     expect(drawn.settings?.menu.id).to.equal("settings");
@@ -429,12 +426,9 @@ describe("[unit] the real settings in a mockup's state", () => {
       }),
     );
     if (!read.ok) throw new Error(JSON.stringify(read.issues));
-    return compileSpecWithModules(
-      mockupNameSchema.parse("demo"),
-      read.spec,
-      undefined,
-      async () => context,
-    );
+    return compileSpecWithModules(mockupNameSchema.parse("demo"), read.spec, {
+      load: async () => context,
+    });
   }
 
   it("are carried from what the project registers into the state a viewer receives, and absent while no settings root is registered (fails when the viewer never learns the settings, or the state claims some a project lacks)", async () => {

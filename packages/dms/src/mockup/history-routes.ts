@@ -203,13 +203,10 @@ async function compileVersion(
       batches: new Map(),
     };
   }
-  const compiled = await compileSpecWithModules(
-    name,
-    read.spec,
-    undefined,
-    loadForViewer,
-    { definitions: definitionsOfVersion(version, definitions) },
-  );
+  const compiled = await compileSpecWithModules(name, read.spec, {
+    load: loadForViewer,
+    definitions: definitionsOfVersion(version, definitions),
+  });
   const source: BatchSource = {
     fixtures: compiled.fixtures,
     tenantFixtures: compiled.tenantFixtures,

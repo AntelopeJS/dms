@@ -8,6 +8,7 @@ import type { WiringReason } from "./apply-notes";
 import { TABLE_SOURCE_PICKED } from "./controller-blocks";
 import { fixtureKeyOf } from "./fixtures";
 import type { Json, JsonObject, MockupNode } from "./model";
+import { isJsonObject } from "./model";
 import { pageLinkTarget } from "./page-links";
 
 const ROUTE_KEY_SUFFIX = "Url";
@@ -24,10 +25,6 @@ export type LiveOptions =
     };
 
 type Routes = Readonly<Record<string, string>>;
-
-function isJsonObject(value: Json): value is JsonObject {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 /**
  * `value` as the live page holds it, or undefined when it reads data the page

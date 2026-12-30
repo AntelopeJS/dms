@@ -20,8 +20,8 @@ import { serializeTableViewViews } from "@antelopejs/interface-dms/base/table-vi
 import { TONES } from "@antelopejs/interface-dms/base/types/tone";
 import { isString } from "@antelopejs/interface-dms/utils/internal/type-check";
 import type { TabsChoice } from "@antelopejs/interface-dms-builder";
+import { badgeTabs } from "@antelopejs/interface-dms/base/internal/column-badges";
 import { z } from "zod";
-import { badgeTabs } from "./display-values";
 import type { MockupIssue } from "./model";
 import { badgeOf, type SpecColumn } from "./table-columns";
 import { userText } from "./warning-text";
@@ -450,7 +450,7 @@ class ColumnCheck {
       );
       return [];
     }
-    return badgeTabs(name, badge);
+    return badgeTabs(name, badge.items);
   }
 }
 

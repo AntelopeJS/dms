@@ -71,16 +71,13 @@ const statesOf = (run: Run | null | undefined): string | undefined =>
     .join(", ");
 
 describe("[unit] mockup routes: a build started in the Studio", () => {
-  const served = serveMockupRoutes(
-    SPEC,
-    undefined,
-    stubPages([
+  const served = serveMockupRoutes(SPEC, {
+    pages: stubPages([
       structureOf("/stock", [], "v2"),
       structureOf("/landing", [], "v2"),
     ]),
-    undefined,
-    true,
-  );
+    readsBuild: true,
+  });
   let owner: AxiosInstance;
   let mockups: string;
   let stream: FollowedStream | undefined;

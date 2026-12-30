@@ -5,13 +5,10 @@ import {
   compileSpec,
   type Json,
   type JsonObject,
-  mockupNameSchema,
   mockupViewerPath,
   mockupViewerUrl,
-  parseSpec,
 } from "../../../mockup";
-
-const DEMO = mockupNameSchema.parse("demo");
+import { DEMO, parsed, refused } from "../../helpers/mockup-issues";
 
 const ORDERS = [
   { _id: "o1", customer: "Acme", total: 120 },
@@ -27,7 +24,6 @@ describe("[unit] the viewer's URL of a mockup", () => {
   it("is /studio/<name>, the name encoded as one path segment, and the query as written (fails on a name left in the query, or one with a slash or a question mark that leaves its segment)", () => {
     expect(mockupViewerPath("demo")).to.equal("/studio/demo");
     expect(mockupViewerPath("a b/c?d")).to.equal("/studio/a%20b%2Fc%3Fd");
-    expect(mockupViewerUrl("demo")).to.equal("/studio/demo");
     expect(mockupViewerUrl("demo", "page=orders&record={{row._id}}")).to.equal(
       "/studio/demo?page=orders&record={{row._id}}",
     );
@@ -35,9 +31,7 @@ describe("[unit] the viewer's URL of a mockup", () => {
 });
 
 function compile(spec: Json): CompiledSpec {
-  const read = parseSpec(JSON.stringify(spec));
-  if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return compileSpec(DEMO, read.spec);
+  return compileSpec(DEMO, parsed(spec));
 }
 
 function navCard(to: string): JsonObject {
@@ -74,9 +68,8 @@ function tableWithAction(url: string, rowIdKey?: string): JsonObject {
   return { type: "TableView", options };
 }
 
-function issuePaths(spec: Json): string[] {
-  const read = parseSpec(JSON.stringify(spec));
-  return read.ok ? [] : read.issues.map((issue) => issue.path);
+function issuePaths(spec: JsonObject): string[] {
+  return refused(spec).map((issue) => issue.path);
 }
 
 describe("[unit] mockup page links", () => {

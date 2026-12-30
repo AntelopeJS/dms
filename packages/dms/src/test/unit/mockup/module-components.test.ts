@@ -1,16 +1,8 @@
-import { GetMetadata } from "@antelopejs/interface-core";
 import { RunWithModuleContext } from "@antelopejs/interface-core/modules";
 import { Card } from "@antelopejs/interface-dms/base/card";
 import { CustomComponent } from "@antelopejs/interface-dms/base/custom";
 import type { Component } from "@antelopejs/interface-dms/component";
-import {
-  internal as pageInternal,
-  type ModuleInfo,
-  PageController,
-  PageMetadata,
-  RegisterModule,
-} from "@antelopejs/interface-dms/page";
-import { moduleRootCategories } from "@antelopejs/interface-dms/page/internal/registry";
+import { internal as pageInternal } from "@antelopejs/interface-dms/page";
 import { expect } from "chai";
 import { readRegistrySnapshot } from "../../../implementations/dms/services";
 import {
@@ -23,7 +15,11 @@ import {
   stateParts,
 } from "../../../mockup";
 import { captureWarnings } from "../../helpers/logging";
-import { moduleContext, runningModule } from "../../helpers/mockup-modules";
+import {
+  moduleContext,
+  registerModule,
+  runningModule,
+} from "../../helpers/mockup-modules";
 
 /** The project's module, and the one the DMS registers as the AntelopeJS module `DMS_RUNTIME`. */
 const FLEET = "mcomp-fleet";
@@ -58,34 +54,6 @@ const EXTENDED = CustomComponent("McompFleetBanner").meta({
   level: "organism",
   sample: {},
 });
-
-/** Registers, as `owner`, the root `info` and one page filed under it that declares `components`; answers how to undo it. */
-async function registerModule(
-  owner: string,
-  info: ModuleInfo,
-  components: Record<string, Component>,
-): Promise<Array<() => void>> {
-  const undo: Array<() => void> = [];
-  await RunWithModuleContext({ module: owner }, async () => {
-    const root = RegisterModule(info);
-    undo.push(() => {
-      pageInternal.RegisterModule.unregister(info);
-      pageInternal.RegisterCategory.unregister(root);
-      moduleRootCategories.delete(info.id);
-    });
-    const page = PageController(`${info.id}-page`, {
-      displayName: info.title,
-      module: info.id,
-    });
-    const metadata = GetMetadata(page, PageMetadata);
-    for (const [key, component] of Object.entries(components)) {
-      metadata.SetComponent(key, component);
-    }
-    await metadata.Register();
-    undo.push(() => metadata.Dispose());
-  });
-  return undo;
-}
 
 /** Registers, as `OWNER`, an extension of a page no module registers, contributing `component`. */
 async function registerExtension(component: Component): Promise<() => void> {
@@ -276,15 +244,12 @@ describe("[unit] the custom components of the project's modules in a mockup's st
     return read.spec;
   })();
   const compile = (moduleComponents?: MockupModuleComponent[]) =>
-    compileSpecWithModules(
-      mockupNameSchema.parse("demo"),
-      spec,
-      undefined,
-      async () => ({
+    compileSpecWithModules(mockupNameSchema.parse("demo"), spec, {
+      load: async () => ({
         ...moduleContext(),
         ...(moduleComponents && { moduleComponents }),
       }),
-    );
+    });
   const vehicle: MockupModuleComponent = {
     componentName: "McompVehicleCard",
     module: FLEET,

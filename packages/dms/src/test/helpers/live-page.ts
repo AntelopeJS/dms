@@ -8,6 +8,9 @@ import type {
 } from "@antelopejs/interface-dms-builder";
 import type { LivePages, MockupNode } from "../../mockup";
 
+/** The design the listing reads: tests that keep no capture can pass any fingerprint. */
+export const noCaptureDesign = async () => "design";
+
 /** A block as a test writes it: its path is derived from where it sits. */
 export interface BlockDraft {
   name: string;

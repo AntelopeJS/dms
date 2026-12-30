@@ -21,6 +21,7 @@ import {
 } from "../../../mockup";
 import { readDefinitions } from "../../../utils/named-compositions";
 import { MOCKUP_API, serveMockupRoutes } from "../../helpers/mockup-routes";
+import { parsed } from "../../helpers/mockup-issues";
 import { MOCKUP_SPEC_SCHEMA } from "../../helpers/mockup-spec-schema";
 
 const DESK = mockupNameSchema.parse("desk");
@@ -121,9 +122,7 @@ function drawnOf(pages: unknown[]): string[] {
 }
 
 async function compiled(projectRoot: string, spec: JsonObject) {
-  const read = parseSpec(JSON.stringify(spec));
-  if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return compileSpec(DESK, read.spec, {
+  return compileSpec(DESK, parsed(spec), {
     definitions: await readDefinitions(projectRoot),
   });
 }

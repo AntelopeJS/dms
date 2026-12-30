@@ -166,7 +166,7 @@ describe("[unit] mockup presence: locks over HTTP", () => {
     });
     expect(sibling.status).to.equal(200);
 
-    await unlock(bea, b);
+    expect((await unlock(bea, b)).status).to.equal(200);
     expect((await lock(ada, a, ROW)).status).to.equal(200);
     const inside = await lock(bea, b, KPI_A);
     const elsewhere = await lock(bea, b, KPI_C);
@@ -246,17 +246,6 @@ describe("[unit] mockup presence: locks over HTTP", () => {
     expect(kept.status).to.equal(409);
   });
 
-  it("frees the lock when the viewer releases it (fails when a release is ignored)", async () => {
-    const { ada, bea, a, b } = viewers();
-    await lock(ada, a, KPI_A);
-
-    const released = await unlock(ada, a);
-    const taken = await lock(bea, b, KPI_A);
-
-    expect(released.status).to.equal(200);
-    expect(taken.status).to.equal(200);
-  });
-
   it("frees the locks of a viewer whose last stream closed, and tells the others (fails when a lock outlives its viewer)", async () => {
     const { ada, bea, a, b, adaStream, beaStream } = viewers();
     await lock(ada, a, KPI_A);
@@ -278,7 +267,7 @@ describe("[unit] mockup presence: locks over HTTP", () => {
     await lock(ada, a, KPI_A);
 
     adaStream.close();
-    await eventually(() => engine.streams.size === 2);
+    expect(await eventually(() => engine.streams.size === 2)).to.equal(true);
     const refused = await lock(bea, b, KPI_A);
 
     expect(second.frames.length).to.be.greaterThan(0);

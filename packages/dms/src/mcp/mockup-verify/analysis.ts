@@ -182,8 +182,6 @@ export async function prepareVerification(
   const compiled = await compileSpecWithModules(
     name,
     read.spec,
-    undefined,
-    undefined,
     await projectCompile(mockupsDir),
   );
   const pages = analyzePages(read.spec, compiled).filter(

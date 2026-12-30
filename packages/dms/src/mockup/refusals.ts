@@ -2,7 +2,9 @@ import { HTTPResult } from "@antelopejs/interface-api";
 import type { z } from "zod";
 import { type MockupName, parseMockupName } from "./model";
 
+export const HTTP_BAD_REQUEST = 400;
 const HTTP_NOT_FOUND = 404;
+export const HTTP_CONFLICT = 409;
 
 /** What a mockup route can fail to find, each with the translation key its 404 answers. */
 const NOT_FOUND_KEYS = {

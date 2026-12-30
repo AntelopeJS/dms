@@ -5,12 +5,9 @@ import {
   compileSpec,
   type Json,
   type JsonObject,
-  mockupNameSchema,
-  parseSpec,
 } from "../../../mockup";
 import { agentText } from "../../helpers/mockup";
-
-const DEMO = mockupNameSchema.parse("demo");
+import { DEMO, parsed } from "../../helpers/mockup-issues";
 
 const ORDERS = [
   { _id: "o1", customer: "Acme", total: 120 },
@@ -19,11 +16,8 @@ const ORDERS = [
 
 const RECORD = "/api/mockup/demo/pages/orders/fixtures/orders/record";
 
-function compile(pages: Json[]): CompiledSpec {
-  const read = parseSpec(JSON.stringify({ version: 1, pages }));
-  if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return compileSpec(DEMO, read.spec);
-}
+const compile = (pages: Json[]): CompiledSpec =>
+  compileSpec(DEMO, parsed({ version: 1, pages }));
 
 function ordersPage(options: JsonObject): JsonObject {
   return {
@@ -73,6 +67,17 @@ function formPage(id: string, mode?: string): JsonObject {
 const pageForm = (id: string): JsonObject => ({
   urlSlug: `page:${id}`,
   customPage: true,
+});
+
+const PAGE_FORMS_TABLE = ordersPage({
+  rowActions: { edit: true, details: true },
+  formContainer: {
+    type: "page",
+    pages: {
+      edit: pageForm("order-edit"),
+      details: pageForm("order"),
+    },
+  },
 });
 
 const fieldSchema = z
@@ -147,16 +152,7 @@ describe("[unit] mockup details forms", () => {
 
   it("reports a table's details page holding a ResourceForm not in view mode, and its edit page holding one in view mode, at the form's mode (fails when either is accepted)", () => {
     const compiled = compile([
-      ordersPage({
-        rowActions: { edit: true, details: true },
-        formContainer: {
-          type: "page",
-          pages: {
-            edit: pageForm("order-edit"),
-            details: pageForm("order"),
-          },
-        },
-      }),
+      PAGE_FORMS_TABLE,
       formPage("order"),
       formPage("order-edit", "view"),
     ]);
@@ -177,16 +173,7 @@ describe("[unit] mockup details forms", () => {
 
   it("accepts a details page in view mode and an edit page in edit mode (fails when the rule reports a right mode)", () => {
     const compiled = compile([
-      ordersPage({
-        rowActions: { edit: true, details: true },
-        formContainer: {
-          type: "page",
-          pages: {
-            edit: pageForm("order-edit"),
-            details: pageForm("order"),
-          },
-        },
-      }),
+      PAGE_FORMS_TABLE,
       formPage("order", "view"),
       formPage("order-edit", "edit"),
     ]);

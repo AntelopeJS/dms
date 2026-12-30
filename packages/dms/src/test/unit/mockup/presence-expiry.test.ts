@@ -19,8 +19,7 @@ import { serveMockupRoutes } from "../../helpers/mockup-routes";
 describe("[unit] mockup presence: a lock runs out when it was not renewed", () => {
   let now = 1_000_000;
   const served = serveMockupRoutes(JSON.stringify(SPEC), {
-    now: () => now,
-    sweepMs: 20,
+    clock: { now: () => now, sweepMs: 20 },
   });
   const streams: FollowedStream[] = [];
 

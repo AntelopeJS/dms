@@ -1,3 +1,14 @@
+import { GetMetadata } from "@antelopejs/interface-core";
+import { RunWithModuleContext } from "@antelopejs/interface-core/modules";
+import type { Component } from "@antelopejs/interface-dms/component";
+import {
+  internal as pageInternal,
+  type ModuleInfo,
+  PageController,
+  PageMetadata,
+  RegisterModule,
+} from "@antelopejs/interface-dms/page";
+import { moduleRootCategories } from "@antelopejs/interface-dms/page/internal/registry";
 import type { RegistrySnapshot } from "../../implementations/dms/services";
 import type { LiveChild, RegisteredPage } from "../../types";
 import { type ModuleContext, NO_MODULES } from "../../mockup";
@@ -193,4 +204,32 @@ export function livePages(
   ...pages: RegisteredPage[]
 ): ReadonlyMap<string, RegisteredPage> {
   return new Map(pages.map((page) => [page.id, page]));
+}
+
+/** Registers, as `owner`, the root `info` and one page filed under it that declares `components`; answers how to undo it. */
+export async function registerModule(
+  owner: string,
+  info: ModuleInfo,
+  components: Record<string, Component>,
+): Promise<Array<() => void>> {
+  const undo: Array<() => void> = [];
+  await RunWithModuleContext({ module: owner }, async () => {
+    const root = RegisterModule(info);
+    undo.push(() => {
+      pageInternal.RegisterModule.unregister(info);
+      pageInternal.RegisterCategory.unregister(root);
+      moduleRootCategories.delete(info.id);
+    });
+    const page = PageController(`${info.id}-page`, {
+      displayName: info.title,
+      module: info.id,
+    });
+    const metadata = GetMetadata(page, PageMetadata);
+    for (const [key, component] of Object.entries(components)) {
+      metadata.SetComponent(key, component);
+    }
+    await metadata.Register();
+    undo.push(() => metadata.Dispose());
+  });
+  return undo;
 }

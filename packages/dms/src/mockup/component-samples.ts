@@ -213,7 +213,6 @@ interface Refused {
 
 function compileOnePage(
   spec: string,
-  pageId: string,
   vocabulary: SketchVocabulary,
   moduleComponents?: ReadonlySet<string>,
 ): DrawnPage | Refused {
@@ -227,15 +226,14 @@ function compileOnePage(
     vocabulary,
     ...(moduleComponents && { moduleComponents }),
   });
-  const page = compiled.pages.find(({ id }) => id === pageId);
-  if (compiled.issues.length > 0 || !page || page.tree.length !== 1) {
+  if (compiled.issues.length > 0) {
     return {
-      reasons:
-        compiled.issues.length > 0
-          ? compiled.issues.map(({ path, message }) => `${path}: ${message}`)
-          : ["the page compiled to no single block"],
+      reasons: compiled.issues.map(
+        ({ path, message }) => `${path}: ${message}`,
+      ),
     };
   }
+  const [page] = compiled.pages;
   const { batch } = readBatch({ name: SAMPLES_MOCKUP }, compiled, page);
   return { tree: page.tree[0], fixtures: batch };
 }
@@ -247,11 +245,7 @@ function sampleOf(
   vocabulary: SketchVocabulary,
 ): ComponentSample | undefined {
   const { type } = descriptor;
-  const drawn = compileOnePage(
-    specOf(descriptor, tab, pageId),
-    pageId,
-    vocabulary,
-  );
+  const drawn = compileOnePage(specOf(descriptor, tab, pageId), vocabulary);
   if ("reasons" in drawn) return leaveOut(type, tab.id, drawn.reasons);
   return {
     kind: "block",
@@ -379,7 +373,6 @@ function componentSampleOf(
   }
   const drawn = compileOnePage(
     componentSpecOf(reusable, options.data, pageId),
-    pageId,
     vocabulary,
     new Set([componentName]),
   );

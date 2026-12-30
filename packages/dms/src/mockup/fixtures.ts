@@ -7,7 +7,7 @@ import type {
   MockupName,
   MockupNode,
 } from "./model";
-import { jsonObjectSchema } from "./model";
+import { jsonObjectSchema, jsonPointer } from "./model";
 import { type LinkScope, linkTo, pageLinkTarget } from "./page-links";
 import { userText } from "./warning-text";
 
@@ -96,23 +96,18 @@ const ROW_ID_KEYS = ["_id", "id"] as const;
 
 const rowIdSchema = z.union([z.string(), z.number()]);
 
-/** The id of `row`: its `_id`, else its `id`, as text. */
-function rowIdOf(row: JsonObject | undefined): string | undefined {
-  for (const key of ROW_ID_KEYS) {
-    const id = rowIdSchema.safeParse(row ? ownValue(row, key) : undefined);
-    if (id.success) return String(id.data);
-  }
-  return undefined;
-}
-
-/** The id of `row`, read at `key` when given, else as {@link rowIdOf} reads it. */
+/** The id of `row`, read at `key` when given, else its `_id` or `id`, as text. */
 export function rowIdAt(
   row: JsonObject | undefined,
   key?: string,
 ): string | undefined {
-  if (key === undefined) return rowIdOf(row);
-  const value = rowIdSchema.safeParse(row ? ownValue(row, key) : undefined);
-  return value.success ? String(value.data) : undefined;
+  for (const candidate of key === undefined ? ROW_ID_KEYS : [key]) {
+    const id = rowIdSchema.safeParse(
+      row ? ownValue(row, candidate) : undefined,
+    );
+    if (id.success) return String(id.data);
+  }
+  return undefined;
 }
 
 /** The row of `rows` whose id is `id`, read as {@link rowIdAt} reads it. */
@@ -300,12 +295,10 @@ export function rewriteObject(
   pointer: string,
   scope: FixtureScope,
 ): JsonObject {
-  const pointerOf = (key: string) =>
-    `${pointer}/${key.replaceAll("~", "~0").replaceAll("/", "~1")}`;
   return Object.fromEntries(
     Object.entries(object).map(([key, entry]) => [
       key,
-      rewriteFixtures(entry, pointerOf(key), scope),
+      rewriteFixtures(entry, `${pointer}${jsonPointer([key])}`, scope),
     ]),
   );
 }

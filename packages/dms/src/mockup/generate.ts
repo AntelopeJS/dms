@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { entityRows } from "./entities";
-import type { Json, JsonObject, MockupName } from "./model";
+import { isJsonObject, type Json, type JsonObject } from "./json";
+import type { MockupName } from "./model";
 import { userText } from "./warning-text";
 
 /** The key of a fixture value that asks the server for rows. */
@@ -117,12 +118,9 @@ export const generatedFixtureSchema = z
   .object({ [GENERATE_KEY]: generateSchema })
   .strict();
 
-const objectSchema = z.record(z.string(), z.unknown());
-
 /** Whether `value` is an object that holds {@link GENERATE_KEY}, well-formed or not. */
 export function holdsGenerate(value: Json): boolean {
-  const object = objectSchema.safeParse(value);
-  return object.success && Object.hasOwn(object.data, GENERATE_KEY);
+  return isJsonObject(value) && Object.hasOwn(value, GENERATE_KEY);
 }
 
 const FNV_OFFSET = 0x811c9dc5;
@@ -275,7 +273,7 @@ const WORDS = [
 const MIN_WORDS = 4;
 const EXTRA_WORDS = 5;
 
-const DAY_MS = 86_400_000;
+export const DAY_MS = 86_400_000;
 
 /** How many days back from today a generated date reaches. */
 export const DATE_SPAN_DAYS = 30;

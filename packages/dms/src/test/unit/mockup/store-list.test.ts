@@ -10,14 +10,12 @@ import {
   specSchema,
   updateAnnotation,
 } from "../../../mockup";
+import { noCaptureDesign } from "../../helpers/live-page";
 import {
   ACCEPTED_ROUTES,
   PADDED_TOKEN_ROUTES,
   REFUSED_ROUTES,
 } from "../../helpers/relative-routes";
-
-/** The design the listing reads: these tests keep no capture, so any fingerprint does. */
-const noCaptureDesign = async () => "design";
 
 const NAME = mockupNameSchema.parse("desk");
 

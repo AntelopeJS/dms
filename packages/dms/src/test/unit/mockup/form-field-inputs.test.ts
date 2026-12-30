@@ -9,22 +9,12 @@ import {
   type Json,
   type JsonObject,
   jsonObjectSchema,
-  mockupNameSchema,
-  parseSpec,
 } from "../../../mockup";
 import { agentText } from "../../helpers/mockup";
+import { DEMO, parsed, spec } from "../../helpers/mockup-issues";
 
-const DEMO = mockupNameSchema.parse("demo");
-
-function compile(tree: Json[], fixtures: Json = {}): CompiledSpec {
-  const spec = {
-    version: 1,
-    pages: [{ id: "home", title: "Home", fixtures, tree }],
-  };
-  const read = parseSpec(JSON.stringify(spec));
-  if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return compileSpec(DEMO, read.spec);
-}
+const compile = (tree: Json[], fixtures: JsonObject = {}): CompiledSpec =>
+  compileSpec(DEMO, parsed(spec(tree, fixtures)));
 
 const fieldsSchema = z.object({ fields: z.array(jsonObjectSchema) });
 
@@ -183,7 +173,7 @@ describe("a mockup form field written with an input", () => {
 
 describe("a mockup form reading a fixture", () => {
   const fetchUrlOf = (
-    fixtures: Json,
+    fixtures: JsonObject,
     type = "ResourceForm",
   ): Json | undefined =>
     compile(

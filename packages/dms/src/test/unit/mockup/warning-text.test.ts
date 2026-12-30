@@ -101,8 +101,7 @@ function modulesWarnings(
   return compileSpecWithModules(
     DEMO,
     read({ ...page([]), modules: ["media"] }),
-    undefined,
-    async () => context,
+    { load: async () => context },
   ).then(({ warnings }) => warnings);
 }
 

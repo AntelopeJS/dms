@@ -7,6 +7,7 @@ import type { AxiosInstance } from "axios";
 import { z } from "zod";
 import { closeMockupStreams, type MockupEngine } from "../../../mockup";
 import { getBaseUrl } from "../../helpers/http";
+import { eventually } from "../../helpers/mockup-events";
 import {
   MOCKUP_API as BASE,
   serveMockupRoutes,
@@ -305,9 +306,8 @@ describe("[unit] mockup routes: events", () => {
       received += chunk.toString("utf8");
     });
     response.resume();
-    const sawState = await waitFor(
-      () => received.includes("event: state\ndata: "),
-      CREATED_BUDGET_MS,
+    const sawState = await eventually(() =>
+      received.includes("event: state\ndata: "),
     );
 
     closeMockupStreams(engine);
@@ -331,9 +331,8 @@ describe("[unit] mockup routes: events", () => {
       JSON.stringify({ version: 1, title: "Fresh", pages: [] }),
     );
 
-    const seen = await waitFor(
-      () => frames.join("").includes("event: created"),
-      CREATED_BUDGET_MS,
+    const seen = await eventually(() =>
+      frames.join("").includes("event: created"),
     );
     request.destroy();
 
@@ -356,7 +355,7 @@ describe("[unit] mockup routes: events", () => {
         response.resume();
 
         mock.timers.tick(UNDICI_BODY_TIMEOUT_MS - 1);
-        const kept = await waitFor(() =>
+        const kept = await eventually(() =>
           frames.join("").includes(": keepalive\n\n"),
         );
         request.destroy();
@@ -376,7 +375,7 @@ describe("[unit] mockup routes: events", () => {
     expect(engine.streams.size).to.equal(2);
 
     clients.forEach(({ request }) => request.destroy());
-    const released = await waitFor(() => engine.streams.size === 0);
+    const released = await eventually(() => engine.streams.size === 0);
     await writeFile(join(base, "mockups", "desk", "spec.json"), SPEC);
 
     expect(released).to.equal(true);
@@ -413,18 +412,3 @@ function openEvents(path: string, token: string): Promise<OpenEvents> {
 }
 
 const UNDICI_BODY_TIMEOUT_MS = 300_000;
-const RELEASE_POLL_MS = 20;
-const RELEASE_BUDGET_MS = 1000;
-const CREATED_BUDGET_MS = 3000;
-
-/** Whether `condition` holds within `budget` ms, a second by default. */
-async function waitFor(
-  condition: () => boolean,
-  budget = RELEASE_BUDGET_MS,
-): Promise<boolean> {
-  const deadline = Date.now() + budget;
-  while (!condition() && Date.now() < deadline) {
-    await new Promise((resolve) => setTimeout(resolve, RELEASE_POLL_MS));
-  }
-  return condition();
-}

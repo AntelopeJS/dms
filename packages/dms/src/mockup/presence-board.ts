@@ -82,8 +82,7 @@ export class PresenceBoard {
    * is, with the viewer's own lock and viewer marked as `mine`. With a
    * `viewer`, the session counts as on the mockup until the returned function
    * is called, and a viewer id that another user holds follows without
-   * counting, and owns nothing. Calling the returned function again does
-   * nothing.
+   * counting, and owns nothing.
    */
   open(
     name: MockupName,
@@ -100,12 +99,7 @@ export class PresenceBoard {
       sent: JSON.stringify(snapshot),
     });
     listener(snapshot);
-    let isOpen = true;
-    return () => {
-      if (!isOpen) return;
-      isOpen = false;
-      this.leave(name, entry, listener, own);
-    };
+    return () => this.leave(name, entry, listener, own);
   }
 
   /** The viewer `id` when it is on `name` as `userId`. */

@@ -3,35 +3,26 @@ import { z } from "zod";
 import {
   type CompiledSpec,
   compileSpec,
-  type Json,
   type JsonObject,
-  mockupNameSchema,
-  parseSpec,
 } from "../../../mockup";
-
-const DEMO = mockupNameSchema.parse("demo");
+import { DEMO, parsed, spec } from "../../helpers/mockup-issues";
 
 const FIELDS = [
   { id: "name", label: "Name", type: "string" },
   { id: "email", label: "Email", type: "string" },
 ];
 
-function compile(form: JsonObject, fixtures: Json): CompiledSpec {
-  const spec: Json = {
-    version: 1,
-    pages: [
-      {
-        id: "home",
-        title: "Home",
-        description: "A form",
+function compile(form: JsonObject, fixtures: JsonObject): CompiledSpec {
+  return compileSpec(
+    DEMO,
+    parsed(
+      spec(
+        [{ type: "ResourceForm", options: { fields: FIELDS, ...form } }],
         fixtures,
-        tree: [{ type: "ResourceForm", options: { fields: FIELDS, ...form } }],
-      },
-    ],
-  };
-  const read = parseSpec(JSON.stringify(spec));
-  if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return compileSpec(DEMO, read.spec);
+        { description: "A form" },
+      ),
+    ),
+  );
 }
 
 const formSchema = z.object({

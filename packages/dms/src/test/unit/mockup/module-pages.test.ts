@@ -5,17 +5,15 @@ import {
   type Json,
   type JsonObject,
   compileModules,
-  mockupNameSchema,
   moduleStates,
   parseSpec,
 } from "../../../mockup";
+import { DEMO, parsed, refused as issuesOf } from "../../helpers/mockup-issues";
 import {
   moduleContext,
   SAAS_MODULE_ID,
   saasRegistry,
 } from "../../helpers/mockup-modules";
-
-const DEMO = mockupNameSchema.parse("demo");
 
 const FLEET: Json = { id: "fleet", title: "Fleet", icon: "i-ph-truck" };
 
@@ -25,11 +23,6 @@ function page(id: string, extra: JsonObject = {}): JsonObject {
 
 function specOf(modules: Json[], pages: JsonObject[]): JsonObject {
   return { version: 1, modules, pages };
-}
-
-function issuesOf(spec: JsonObject): Array<{ path: string; message: string }> {
-  const read = parseSpec(JSON.stringify(spec));
-  return read.ok ? [] : read.issues;
 }
 
 function pathsOf(spec: JsonObject): string[] {
@@ -45,11 +38,8 @@ function moduleIssuePathsOf(spec: JsonObject): string[] {
   );
 }
 
-function compiled(spec: JsonObject): CompiledSpec {
-  const read = parseSpec(JSON.stringify(spec));
-  if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return compileSpec(DEMO, read.spec);
-}
+const compiled = (spec: JsonObject): CompiledSpec =>
+  compileSpec(DEMO, parsed(spec));
 
 describe("[unit] mockup module pages", () => {
   it("accepts catalog modules, a custom module, a page of a module and a page that extends an existing one (fails when `module` or `extends` is an unknown key of a page)", () => {

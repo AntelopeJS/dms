@@ -1,5 +1,4 @@
 import { readFile, writeFile } from "node:fs/promises";
-import { get } from "node:http";
 import { join } from "node:path";
 import type {
   CategorySummary,
@@ -9,18 +8,19 @@ import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
 import { jsonObjectSchema, specSchema } from "../../../mockup";
-import { registerSession, unregisterSession } from "../../../realtime";
-import { getBaseUrl } from "../../helpers/http";
 import { stubPages, structureOf } from "../../helpers/live-page";
+import {
+  eventually,
+  followEvents,
+  openSession,
+  type RecordedSession,
+  SESSION_HEADER,
+} from "../../helpers/mockup-events";
 import {
   MOCKUP_API as BASE,
   serveMockupRoutes,
 } from "../../helpers/mockup-routes";
-import { userFixture } from "../../helpers/user-fixture";
 
-const SESSION_HEADER = "x-realtime-session";
-const POLL_MS = 20;
-const BUDGET_MS = 3000;
 const SETTLE_MS = 100;
 
 const CATEGORIES: CategorySummary[] = [
@@ -78,82 +78,18 @@ const live = stubPages(
 const addAttempts = (): number =>
   live.reads.filter((read) => read === "listCategories").length;
 
-async function eventually(condition: () => boolean): Promise<boolean> {
-  const deadline = Date.now() + BUDGET_MS;
-  while (!condition() && Date.now() < deadline) {
-    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
-  }
-  return condition();
-}
-
 /** The part of `GET :name/spec` that names who wrote the file. */
 const SpecAnswer = z.object({
   writtenBy: z.object({ name: z.string() }).optional(),
 });
 
-const FeedFrame = z.object({ type: z.string() });
-
-/** A realtime session, with the type of each feed frame it was sent. */
-interface RecordedSession {
-  id: string;
-  types: string[];
-}
-
-let sessionCount = 0;
-
-/** A realtime session of `userId`'s, with the feed frames it is sent. */
-function openSession(userId: string): RecordedSession {
-  sessionCount += 1;
-  const session: RecordedSession = {
-    id: `open-session-${sessionCount}`,
-    types: [],
-  };
-  registerSession(session.id, {
-    user: userFixture({ _id: userId }),
-    connectionId: "open-connection",
-    send: (eventName, data) => {
-      if (eventName === "feed") session.types.push(FeedFrame.parse(data).type);
-    },
-    close: async () => {
-      unregisterSession(session.id);
-    },
-  });
-  return session;
-}
-
-/** Opens `GET :name/events`, waits for its state frame, and closes it. */
-function readEventsStream(token: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    let received = "";
-    const request = get(
-      `${getBaseUrl()}${BASE}/desk/events`,
-      {
-        headers: {
-          "x-antelopejs-namespace": "default",
-          Authorization: `Bearer ${token}`,
-        },
-      },
-      (response) => {
-        response.on("data", (chunk: Buffer) => {
-          received += chunk.toString("utf8");
-          if (received.includes("event: state")) {
-            request.destroy();
-            resolve(received);
-          }
-        });
-      },
-    );
-    request.once("error", reject);
-  });
-}
-
 describe("[unit] mockup routes: opening a mockup adds the built pages its spec lacks", () => {
-  const served = serveMockupRoutes(AI_SPEC, undefined, live, undefined, true);
+  const served = serveMockupRoutes(AI_SPEC, { pages: live, readsBuild: true });
   let owner: AxiosInstance;
   let ownerId: string;
   let ownerToken: string;
   let specPath: string;
-  const sessions: string[] = [];
+  const sessions: RecordedSession[] = [];
 
   before(() => {
     let dir: string;
@@ -162,12 +98,12 @@ describe("[unit] mockup routes: opening a mockup adds the built pages its spec l
   });
 
   after(() => {
-    for (const id of sessions.splice(0)) unregisterSession(id);
+    for (const session of sessions.splice(0)) session.close();
   });
 
   const openOnFeed = (): Promise<RecordedSession> => {
     const session = openSession(ownerId);
-    sessions.push(session.id);
+    sessions.push(session);
     return owner
       .post(
         `${BASE}/desk/events/feed`,
@@ -186,11 +122,15 @@ describe("[unit] mockup routes: opening a mockup adds the built pages its spec l
 
   it("reads the mockup and its events stream without writing spec.json (fails when a GET adds the built pages)", async () => {
     const state = await owner.get(`${BASE}/desk`);
-    const stream = await readEventsStream(ownerToken);
+    const stream = await followEvents("desk", ownerToken);
+    const sawState = await eventually(() =>
+      stream.frames.some(({ event }) => event === "state"),
+    );
+    stream.close();
     await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
 
     expect(state.status).to.equal(200);
-    expect(stream).to.include("event: state");
+    expect(sawState).to.equal(true);
     expect(addAttempts()).to.equal(0);
     expect(await readFile(specPath, "utf8")).to.equal(AI_SPEC);
   });
@@ -198,12 +138,14 @@ describe("[unit] mockup routes: opening a mockup adds the built pages its spec l
   it("adds the built pages once when two tabs open the mockup through the feed together, and sends them on the feed as a patch (fails when opening the viewer adds none, or two opens add them twice)", async () => {
     const [first, second] = await Promise.all([openOnFeed(), openOnFeed()]);
     const added = await eventually(
-      () => addAttempts() === 2 && first.types.includes("patch"),
+      () =>
+        addAttempts() === 2 &&
+        first.frames.some(({ type }) => type === "patch"),
     );
 
     expect(added).to.equal(true);
-    expect(first.types[0]).to.equal("state");
-    expect(second.types[0]).to.equal("state");
+    expect(first.frames[0]?.type).to.equal("state");
+    expect(second.frames[0]?.type).to.equal("state");
     expect(await pageIdsOnDisk()).to.deep.equal([
       "clients",
       "home",

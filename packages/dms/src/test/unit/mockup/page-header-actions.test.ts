@@ -8,6 +8,7 @@ import {
 } from "../../../mockup";
 import { MOCKUP_SPEC_SCHEMA } from "../../helpers/mockup-spec-schema";
 import { agentText } from "../../helpers/mockup";
+import { parsed as parsedSpec } from "../../helpers/mockup-issues";
 
 const NAME = mockupNameSchema.parse("books");
 
@@ -55,8 +56,9 @@ describe("[unit] mockup header button targets and confirmations", () => {
   });
 
   it("opens the page a header button's target names in the viewer, and lists it among the page's links", () => {
-    const read = parseSpec(
-      JSON.stringify({
+    const state = compileSpec(
+      NAME,
+      parsedSpec({
         version: 1,
         pages: [
           {
@@ -76,8 +78,6 @@ describe("[unit] mockup header button targets and confirmations", () => {
         ],
       }),
     );
-    if (!read.ok) throw new Error("the spec did not parse");
-    const state = compileSpec(NAME, read.spec);
     expect(state.issues).to.deep.equal([]);
     const [books] = state.pages;
     expect(books?.headerActions).to.deep.equal([
@@ -92,13 +92,16 @@ describe("[unit] mockup header button targets and confirmations", () => {
   });
 
   it("reports a header button's target naming no page at its url", () => {
-    const read = parsed({
-      headerActions: [
-        { label: "Go", target: { type: "page", url: "page:nowhere" } },
-      ],
-    });
-    if (!read.ok) throw new Error("the spec did not parse");
-    const state = compileSpec(NAME, read.spec);
+    const state = compileSpec(
+      NAME,
+      parsedSpec(
+        specWith({
+          headerActions: [
+            { label: "Go", target: { type: "page", url: "page:nowhere" } },
+          ],
+        }),
+      ),
+    );
     expect(agentText(state.issues)).to.deep.equal([
       {
         path: "/pages/0/headerActions/0/target/url",

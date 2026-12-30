@@ -9,9 +9,11 @@ import {
 } from "./page-links";
 import { fixtureKeyOf } from "./fixtures";
 import {
-  nodesUnder,
   pageContainerSchema,
+  RESOURCE_FORM_TYPE,
   type SpecNode,
+  specNodes,
+  TABLE_TYPE,
 } from "./form-page-modes";
 import {
   type Json,
@@ -21,9 +23,6 @@ import {
   type MockupWarning,
 } from "./model";
 import { userText } from "./warning-text";
-
-const TABLE_TYPE = "TableView";
-const RESOURCE_FORM_TYPE = "ResourceForm";
 
 /** The form pages of a table a form of its entity may sit on. */
 const FORM_PAGES = ["new", "edit", "details"] as const;
@@ -104,11 +103,7 @@ function emptyEntityWarnings(spec: MockupSpec): MockupWarning[] {
 function unboundWriterWarnings(spec: MockupSpec): MockupWarning[] {
   if (Object.keys(spec.entities ?? {}).length === 0) return [];
   const pages: PagesById = new Map(spec.pages.map((page) => [page.id, page]));
-  const nodes = spec.pages.flatMap((page, index) =>
-    page.tree.flatMap((node, at) =>
-      nodesUnder(node, page.id, ["pages", index, "tree", at]),
-    ),
-  );
+  const nodes = specNodes(spec);
   const graph = pageGraph(spec.pages);
   const shown = rowPageEntities(pages, graph, nodes);
   return nodes.flatMap(({ node, page, path }) => {

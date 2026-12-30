@@ -19,19 +19,6 @@ const mockupsSchema = z.object({
   results: z.array(z.object({ name: z.string() })),
 });
 
-/** Mockup folders the file system refuses to read, each beside the readable `crm`. */
-const UNREADABLE: {
-  title: string;
-  make: (mockups: string) => Promise<void>;
-  clear: (mockups: string) => Promise<void>;
-}[] = [
-  {
-    title: "a plain file among the mockups (ENOTDIR)",
-    make: (mockups) => writeFile(join(mockups, "notes"), "todo"),
-    clear: (mockups) => rm(join(mockups, "notes")),
-  },
-];
-
 describe("[unit] the project's compositions and mockups beside a mockup that does not read as expected", () => {
   const served = serveMockupRoutes(
     JSON.stringify({ version: 1, title: "Shop", pages: [] }),
@@ -65,28 +52,20 @@ describe("[unit] the project's compositions and mockups beside a mockup that doe
     );
   });
 
-  for (const unreadable of UNREADABLE) {
-    it(`counts no use in ${unreadable.title} and keeps listing the rest, compositions and mockups alike (fails when one unreadable mockup answers 500)`, async () => {
-      await unreadable.make(mockups);
-      try {
-        const { data: uses }: { data: unknown } = await owner.get(
-          `${MOCKUP_API}-components`,
-        );
-        const { data: listed }: { data: unknown } = await owner.get(MOCKUP_API);
+  it("counts no use in a plain file among the mockups (ENOTDIR) and keeps listing the rest, compositions and mockups alike (fails when one unreadable mockup answers 500)", async () => {
+    const notes = join(mockups, "notes");
+    await writeFile(notes, "todo");
+    try {
+      const { data: listed }: { data: unknown } = await owner.get(MOCKUP_API);
 
-        expect(
-          usesSchema
-            .parse(uses)
-            .compositions.find(({ name }) => name === BANNER)?.usedIn,
-        ).to.deep.equal([{ mockup: "crm", places: 1 }]);
-        expect(
-          mockupsSchema.parse(listed).results.map(({ name }) => name),
-        ).to.include.members(["crm", "desk"]);
-      } finally {
-        await unreadable.clear(mockups);
-      }
-    });
-  }
+      expect(await usedIn()).to.deep.equal([{ mockup: "crm", places: 1 }]);
+      expect(
+        mockupsSchema.parse(listed).results.map(({ name }) => name),
+      ).to.include.members(["crm", "desk"]);
+    } finally {
+      await rm(notes);
+    }
+  });
 
   async function writePages(mockup: string, pages: unknown[]): Promise<void> {
     await mkdir(join(mockups, mockup), { recursive: true });

@@ -27,6 +27,11 @@ export const jsonObjectSchema: z.ZodType<JsonObject> = z.record(
   jsonSchema,
 );
 
+/** Whether `value` is a JSON object: neither an array nor a scalar. */
+export function isJsonObject(value: Json | undefined): value is JsonObject {
+  return value instanceof Object && !Array.isArray(value);
+}
+
 /** RFC 6901: the root is the empty string, `~` and `/` are escaped. */
 export function jsonPointer(path: readonly PropertyKey[]): string {
   return path

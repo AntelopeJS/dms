@@ -12,22 +12,19 @@ import {
   compileSpec,
   type Json,
   type JsonObject,
-  mockupNameSchema,
   parseSpec,
 } from "../../../mockup";
+import {
+  compiled as issuesOf,
+  DEMO,
+  parsed,
+} from "../../helpers/mockup-issues";
 import { MOCKUP_SPEC_SCHEMA } from "../../helpers/mockup-spec-schema";
 
-const DEMO = mockupNameSchema.parse("demo");
 const XSS = '<img src="x" onerror="window.__pwn = 1">';
 
 function specOf(tree: Json[]): JsonObject {
   return { version: 1, pages: [{ id: "home", title: "Home", tree }] };
-}
-
-function issuesOf(spec: JsonObject) {
-  const read = parseSpec(JSON.stringify(spec));
-  if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return compileSpec(DEMO, read.spec).issues;
 }
 
 function compositionOf(tree: Json): Json {
@@ -57,9 +54,7 @@ describe("[unit] mockup composition node", () => {
         { component: "DmsIconWell", props: { icon: "i-ph-crown" } },
       ],
     });
-    const read = parseSpec(JSON.stringify(specOf([compositionOf(tree)])));
-    if (!read.ok) throw new Error(JSON.stringify(read.issues));
-    const compiled = compileSpec(DEMO, read.spec);
+    const compiled = compileSpec(DEMO, parsed(specOf([compositionOf(tree)])));
     expect(compiled.issues).to.deep.equal([]);
     expect(compiled.pages[0].tree[0].options?.tree).to.deep.equal(tree);
   });

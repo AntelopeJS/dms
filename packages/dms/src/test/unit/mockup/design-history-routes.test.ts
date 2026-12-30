@@ -4,15 +4,12 @@ import { expect } from "chai";
 import { z } from "zod";
 import { getBuilderConfig, setBuilderConfig } from "../../../config";
 import { MOCKUP_DESIGN_API } from "../../../mockup";
-import {
-  createDesignFixture,
-  designPath,
-  destroyDesignFixture,
-  OP_TIMEOUT,
-} from "../builder/helpers/design-harness";
+import { designPath } from "../builder/helpers/design-harness";
 import { createMockup } from "../builder/helpers/design-systems-harness";
-import { ENGINE_DESIGN } from "../../helpers/design-engine";
-import { serveMockupRoutes } from "../../helpers/mockup-routes";
+import {
+  radiusUpdate as radius,
+  serveDesign as serveDesignBase,
+} from "../../helpers/design-engine";
 import {
   filesUnder,
   fixtureRoot,
@@ -23,17 +20,6 @@ import {
 } from "../../helpers/design-versions";
 
 const HISTORY = `${MOCKUP_DESIGN_API}/systems/default/history`;
-
-const radius = (rem: number) => ({
-  action: `Radius ${rem}rem`,
-  tokens: {
-    base: {
-      ui: {
-        radius: { $type: "dimension", $value: { value: rem, unit: "rem" } },
-      },
-    },
-  },
-});
 
 const versionList = z.object({
   system: z.object({ name: z.string(), platform: z.boolean() }),
@@ -81,23 +67,8 @@ const readAnswer = z.object({
   }),
 });
 
-function serveDesign(suite: Mocha.Suite | Mocha.Context) {
-  suite.timeout(OP_TIMEOUT);
-  const served = serveMockupRoutes(
-    JSON.stringify({ version: 1, pages: [] }),
-    undefined,
-    undefined,
-    ENGINE_DESIGN,
-  );
-  beforeEach(() => {
-    createDesignFixture();
-    createMockup("shop");
-  });
-  afterEach(() => {
-    destroyDesignFixture();
-  });
-  return (): AxiosInstance => served().owner;
-}
+const serveDesign = (suite: Mocha.Suite | Mocha.Context) =>
+  serveDesignBase(suite, () => createMockup("shop"));
 
 async function versionsOf(owner: AxiosInstance) {
   return versionList.parse((await owner.get(HISTORY)).data);

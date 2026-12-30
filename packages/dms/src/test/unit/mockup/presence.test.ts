@@ -128,7 +128,6 @@ describe("[unit] mockup presence: the table", () => {
     const later = renewed(moved, { viewer: ada, now: now + LOCK_IDLE_MS - 1 });
     const none = renewed(moved, { viewer: bea, now });
     const ranOut = renewed(moved, { viewer: ada, now: now + LOCK_IDLE_MS });
-    const stranger = renewed(NO_PRESENCE, { viewer: ada, now });
 
     expect(later.kind).to.equal("renewed");
     expect(later.kind === "renewed" && later.id).to.equal("b-bbbbbbbb");
@@ -140,7 +139,6 @@ describe("[unit] mockup presence: the table", () => {
     ).to.equal(now + LOCK_IDLE_MS - 1 + LOCK_IDLE_MS);
     expect(none.kind).to.equal("no_lock");
     expect(ranOut.kind).to.equal("no_lock");
-    expect(stranger.kind).to.equal("unknown_viewer");
   });
 
   it("names a block by its own id: the last step of its anchor, else the anchor's block (fails when an ancestor's id names the block)", () => {

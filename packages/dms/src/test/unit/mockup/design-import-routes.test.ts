@@ -2,15 +2,9 @@ import { existsSync } from "node:fs";
 import { expect } from "chai";
 import { z } from "zod";
 import { IMPORT_BODY_LIMIT, MOCKUP_DESIGN_API } from "../../../mockup";
-import {
-  createDesignFixture,
-  designPath,
-  destroyDesignFixture,
-  OP_TIMEOUT,
-} from "../builder/helpers/design-harness";
+import { designPath } from "../builder/helpers/design-harness";
 import { authorizedClient, registerUser } from "../../helpers/auth";
-import { ENGINE_DESIGN } from "../../helpers/design-engine";
-import { serveMockupRoutes } from "../../helpers/mockup-routes";
+import { serveDesign } from "../../helpers/design-engine";
 
 const IMPORT_API = `${MOCKUP_DESIGN_API}/import`;
 
@@ -101,29 +95,11 @@ const refusal = z.object({
   error: z.object({ code: z.string() }),
 });
 
-/** Serves the mockup routes over the builder's design operations for the enclosing suite, on a fresh project per test. */
-function serveDesign() {
-  const served = serveMockupRoutes(
-    JSON.stringify({ version: 1, pages: [] }),
-    undefined,
-    undefined,
-    ENGINE_DESIGN,
-  );
-  beforeEach(() => {
-    createDesignFixture();
-  });
-  afterEach(() => {
-    destroyDesignFixture();
-  });
-  return served;
-}
-
 describe("[unit] mockup design import route", function () {
-  this.timeout(OP_TIMEOUT);
-  const served = serveDesign();
+  const owner = serveDesign(this);
 
   it("reads a shadcn theme into the design it makes, compiled, and writes nothing", async () => {
-    const answer = await served().owner.post(IMPORT_API, tailwind(SHADCN));
+    const answer = await owner().post(IMPORT_API, tailwind(SHADCN));
 
     const { data } = importAnswer.parse(answer.data);
     expect(data.proposal.vocabulary).to.equal("shadcn");
@@ -135,11 +111,11 @@ describe("[unit] mockup design import route", function () {
   });
 
   it("keeps the project's brand and vision and replaces its roles and tokens", async () => {
-    const { owner } = served();
+    const client = owner();
     const { version } = designVersion.parse(
-      (await owner.get(MOCKUP_DESIGN_API)).data,
+      (await client.get(MOCKUP_DESIGN_API)).data,
     ).data.design;
-    await owner.patch(MOCKUP_DESIGN_API, {
+    await client.patch(MOCKUP_DESIGN_API, {
       action: "Name the brand and round the corners",
       theme: { brand: { name: "Harbor" }, roles: { secondary: "rose" } },
       vision: "Calm and precise.",
@@ -147,7 +123,7 @@ describe("[unit] mockup design import route", function () {
       expectedVersion: version,
     });
 
-    const answer = await owner.post(IMPORT_API, tailwind(SHADCN));
+    const answer = await client.post(IMPORT_API, tailwind(SHADCN));
 
     const { document } = importAnswer.parse(answer.data).data;
     expect(document.theme.brand).to.deep.equal({ name: "Harbor" });
@@ -160,7 +136,7 @@ describe("[unit] mockup design import route", function () {
   });
 
   it("places a row where the person maps it, and drops a role mapped away", async () => {
-    const answer = await served().owner.post(
+    const answer = await owner().post(
       IMPORT_API,
       tailwind(SHADCN, [
         { row: "--secondary", choice: "role:secondary" },
@@ -179,9 +155,9 @@ describe("[unit] mockup design import route", function () {
   });
 
   it("gives a role two rows were placed on to the one placed last, whatever their order in the file (fails when the later row of the file wins)", async () => {
-    const { owner } = served();
+    const client = owner();
     const primaryOf = async (...rows: string[]) => {
-      const answer = await owner.post(
+      const answer = await client.post(
         IMPORT_API,
         tailwind(
           SHADCN,
@@ -205,13 +181,13 @@ describe("[unit] mockup design import route", function () {
   });
 
   it("refuses a mapping of a row the import does not have, or to a place not offered", async () => {
-    const { owner } = served();
+    const client = owner();
 
-    const unknownRow = await owner.post(
+    const unknownRow = await client.post(
       IMPORT_API,
       tailwind(SHADCN, [{ row: "--nowhere", choice: "none" }]),
     );
-    const unknownPlace = await owner.post(
+    const unknownPlace = await client.post(
       IMPORT_API,
       tailwind(SHADCN, [{ row: "--muted", choice: "token:dms.anything" }]),
     );
@@ -223,7 +199,7 @@ describe("[unit] mockup design import route", function () {
   });
 
   it("says which increased-contrast values it leaves out of design/", async () => {
-    const answer = await served().owner.post(IMPORT_API, {
+    const answer = await owner().post(IMPORT_API, {
       format: "figma",
       files: [
         figmaMode("Light", "#222222"),
@@ -238,13 +214,12 @@ describe("[unit] mockup design import route", function () {
 });
 
 describe("[unit] mockup design import route limits", function () {
-  this.timeout(OP_TIMEOUT);
-  const served = serveDesign();
+  const owner = serveDesign(this);
 
   it("reads a source larger than the default body limit", async () => {
     const padding = `/* ${"x".repeat(3_000_000)} */\n`;
 
-    const answer = await served().owner.post(
+    const answer = await owner().post(
       IMPORT_API,
       tailwind(padding + SHADCN),
       LARGE,
@@ -270,7 +245,7 @@ describe("[unit] mockup design import route limits", function () {
   it("refuses a body nested deeper than the routes read, before parsing it", async () => {
     const deep = `${"[".repeat(5_000)}${"]".repeat(5_000)}`;
 
-    const answer = await served().owner.post(IMPORT_API, deep, {
+    const answer = await owner().post(IMPORT_API, deep, {
       headers: { "Content-Type": "application/json" },
     });
 
@@ -279,14 +254,14 @@ describe("[unit] mockup design import route limits", function () {
   });
 
   it("refuses a source over 16,000,000 characters, and two files for one Tailwind theme", async () => {
-    const { owner } = served();
+    const client = owner();
 
-    const long = await owner.post(
+    const long = await client.post(
       IMPORT_API,
       tailwind("a".repeat(16_000_001)),
       LARGE,
     );
-    const twoFiles = await owner.post(IMPORT_API, {
+    const twoFiles = await client.post(IMPORT_API, {
       format: "tailwind",
       files: [
         { name: "a.css", text: SHADCN },

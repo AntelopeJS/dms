@@ -3,11 +3,7 @@ import { authorizedClient, registerUser } from "../helpers/auth";
 import { resetDatabase } from "../helpers/db";
 
 const HTTP_NOT_FOUND = 404;
-const MOCKUP_ROUTES = [
-  "/api/mockup",
-  "/api/mockup/schema",
-  "/api/mockup/orders/annotations",
-];
+const MOCKUP_ROUTES = ["/api/mockup", "/api/mockup/schema"];
 
 describe("[integration] mockup routes outside development, as a deployed build starts the module", () => {
   beforeEach(resetDatabase);

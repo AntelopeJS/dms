@@ -19,7 +19,6 @@ import type {
   BuiltPageUnreadable,
   MockupBuiltLink,
   MockupBuiltRelation,
-  MockupLocalBlock,
   MockupPageDetail,
 } from "./state";
 
@@ -186,12 +185,6 @@ const PAGE_DETAILS: readonly MockupPageDetail[] = [
   "description",
 ];
 
-function byPointer(left: MockupLocalBlock, right: MockupLocalBlock): number {
-  return left.pointer.localeCompare(right.pointer, undefined, {
-    numeric: true,
-  });
-}
-
 /** The relation of a page that copies a built page, at `index` in the spec. */
 async function copyRelation(
   name: MockupName,
@@ -240,12 +233,9 @@ async function copyRelation(
     ? []
     : PAGE_DETAILS.filter((detail) => page[detail] !== built[detail]);
   const removed = builtChanged ? [] : diff.removed;
-  const local = [
-    ...diff.added.map((node) => localBlockOf("added", node)),
-    ...(builtChanged
-      ? []
-      : diff.changed.map((node) => localBlockOf("changed", node))),
-  ].sort(byPointer);
+  const local = builtChanged
+    ? diff.local.filter((block) => block.change === "added")
+    : diff.local;
   return {
     kind: "copy",
     ref,

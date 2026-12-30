@@ -5,11 +5,8 @@ import {
   compileSpec,
   type Json,
   type JsonObject,
-  mockupNameSchema,
-  parseSpec,
 } from "../../../mockup";
-
-const DEMO = mockupNameSchema.parse("demo");
+import { DEMO, parsed } from "../../helpers/mockup-issues";
 
 const ORDERS = [
   { _id: "o1", customer: "Acme", total: 120, status: "paid" },
@@ -54,9 +51,7 @@ function compile(options: JsonObject): CompiledSpec {
       },
     ],
   };
-  const read = parseSpec(JSON.stringify(spec));
-  if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return compileSpec(DEMO, read.spec);
+  return compileSpec(DEMO, parsed(spec));
 }
 
 const tableOptionsSchema = z.object({

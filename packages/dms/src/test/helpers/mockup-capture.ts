@@ -6,7 +6,7 @@ import { ENGINE_DESIGN } from "./design-engine";
 import {
   MOCKUP_API,
   type ServedMockups,
-  serveMockupRoutesWith,
+  serveMockupRoutes,
 } from "./mockup-routes";
 
 export const BASE = `${MOCKUP_API}/desk`;
@@ -83,8 +83,7 @@ export interface Running {
 
 /** Serves the mockup `desk`, whose design and DMS version the test sets through `running`. */
 export function serveCaptures(running: Running) {
-  return serveMockupRoutesWith({
-    spec: JSON.stringify(SPEC),
+  return serveMockupRoutes(JSON.stringify(SPEC), {
     design: designNamed(running),
     dmsVersion: () => running.dms,
   });

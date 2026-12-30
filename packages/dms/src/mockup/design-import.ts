@@ -25,6 +25,8 @@ import type {
   ValidationIssue,
 } from "@antelopejs/interface-dms-builder";
 import { z } from "zod";
+import { tokenFilePath } from "../implementations/dms-builder/engine/design-system-files";
+import { jsonObjectSchema } from "./json";
 
 /** The most characters an import reads, all files together: the importers refuse more before parsing. */
 export const MAX_IMPORT_CHARACTERS = 16_000_000;
@@ -143,9 +145,9 @@ function read(input: ImportInput): ImportProposal {
     case "figma":
       return importFigma(input.files);
     case "tailwind":
-      return importTailwind(first?.text ?? "");
+      return importTailwind(first.text);
     case "tokens-studio":
-      return importTokensStudio(first?.text ?? "");
+      return importTokensStudio(first.text);
   }
 }
 
@@ -213,25 +215,8 @@ export function mapProposal(
 }
 
 const BUILDER_THEME_FIELDS = new Set(["vision", "resolver"]);
-const TOKEN_FILES: Readonly<Record<DesignTokenFile, string>> = {
-  base: "tokens/base.tokens.json",
-  light: "tokens/light.tokens.json",
-  dark: "tokens/dark.tokens.json",
-};
 const INCREASED_FILE = "tokens/contrast-increased.tokens.json";
 const HELPER = /^\{(.+-hc)\}$/u;
-
-const designJson: z.ZodType<DesignJson> = z.lazy(() =>
-  z.union([
-    z.string(),
-    z.number(),
-    z.boolean(),
-    z.null(),
-    z.array(designJson),
-    z.record(z.string(), designJson),
-  ]),
-);
-const designObject = z.record(z.string(), designJson);
 
 function isObject(value: DesignJson | undefined): value is DesignJsonObject {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -239,7 +224,7 @@ function isObject(value: DesignJson | undefined): value is DesignJsonObject {
 
 function objectOf(files: DesignFiles, file: string): DesignJsonObject {
   return Object.hasOwn(files, file)
-    ? designObject.parse(JSON.parse(files[file] ?? "{}"))
+    ? jsonObjectSchema.parse(JSON.parse(files[file]))
     : {};
 }
 
@@ -252,7 +237,7 @@ function tokensOf(
     if (name.startsWith("$") || !isObject(node)) return [];
     const path = at === "" ? name : `${at}.${name}`;
     return "$value" in node
-      ? [{ path, value: node.$value ?? null }]
+      ? [{ path, value: node.$value }]
       : tokensOf(node, path);
   });
 }
@@ -263,8 +248,8 @@ function withoutToken(
   path: readonly string[],
 ): DesignJsonObject {
   const [name, ...rest] = path;
-  const node = name === undefined ? undefined : tree[name];
-  if (name === undefined || !isObject(node)) return tree;
+  const node = tree[name];
+  if (!isObject(node)) return tree;
   const others = Object.fromEntries(
     Object.entries(tree).filter(([key]) => key !== name),
   );
@@ -285,9 +270,9 @@ function documentOf(
     ),
   );
   const tokens: Record<DesignTokenFile, DesignJsonObject> = {
-    base: objectOf(files, TOKEN_FILES.base),
-    light: objectOf(files, TOKEN_FILES.light),
-    dark: objectOf(files, TOKEN_FILES.dark),
+    base: objectOf(files, tokenFilePath("base")),
+    light: objectOf(files, tokenFilePath("light")),
+    dark: objectOf(files, tokenFilePath("dark")),
   };
   const increased = tokensOf(objectOf(files, INCREASED_FILE));
   for (const { value } of increased) {

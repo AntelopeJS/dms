@@ -17,10 +17,11 @@ import {
   withExtensionBaselines,
 } from "../../../mockup";
 import { pagesBySlug } from "../../../utils";
-import { stubPages, structureOf } from "../../helpers/live-page";
-
-/** The design the listing reads: these tests keep no capture, so any fingerprint does. */
-const noCaptureDesign = async () => "design";
+import {
+  noCaptureDesign,
+  stubPages,
+  structureOf,
+} from "../../helpers/live-page";
 
 const NAME = mockupNameSchema.parse("desk");
 
@@ -485,33 +486,26 @@ describe("[unit] the version an extension is written against", () => {
   });
 
   it("records, when an extension is written, the version its built page has then, and keeps one it already records (fails when the write leaves the baseline out, or moves a recorded one)", async () => {
-    const written = await withExtensionBaselines(
-      {
-        version: 1,
-        pages: [
-          { id: "new-plus", title: "New", extends: "shop.orders", tree: [] },
-          {
-            id: "old-plus",
-            title: "Old",
-            extends: "shop.orders",
-            sourceVersion: "v0",
-            tree: [],
-          },
-          { id: "ghost-plus", title: "Ghost", extends: "shop.ghost", tree: [] },
-        ],
-      },
-      pages,
-    );
+    const input: JsonObject = {
+      version: 1,
+      pages: [
+        { id: "new-plus", title: "New", extends: "shop.orders", tree: [] },
+        {
+          id: "old-plus",
+          title: "Old",
+          extends: "shop.orders",
+          sourceVersion: "v0",
+          tree: [],
+        },
+        { id: "ghost-plus", title: "Ghost", extends: "shop.ghost", tree: [] },
+      ],
+    };
+    const written = await withExtensionBaselines(input, pages);
 
     expect(
       specSchema.parse(written).pages.map((page) => page.sourceVersion),
     ).to.deep.equal(["v1", "v0", undefined]);
-    expect(
-      await withExtensionBaselines({ version: 1, pages: [] }, undefined),
-    ).to.deep.equal({
-      version: 1,
-      pages: [],
-    });
+    expect(await withExtensionBaselines(input, undefined)).to.deep.equal(input);
   });
 });
 

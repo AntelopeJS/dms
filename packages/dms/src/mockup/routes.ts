@@ -39,7 +39,7 @@ import { loadStoreCatalog } from "../store";
 import { buildMockupSchema } from "./json-schema";
 import type { JsonObject, MockupName, MockupState } from "./model";
 import { MockupOwnerController } from "./owner-controller";
-import { nameOf, notFound } from "./refusals";
+import { HTTP_BAD_REQUEST, HTTP_CONFLICT, nameOf, notFound } from "./refusals";
 import { followOnFeed } from "./session-feeds";
 import { parseViewerId } from "./presence";
 import { PresenceBoard, type PresenceViewer } from "./presence-board";
@@ -70,13 +70,11 @@ import { registerManageRoutes } from "./manage-routes";
 import { registerSpecRoutes } from "./source-routes";
 import { addBuiltPages } from "./seed-pages";
 
-const HTTP_BAD_REQUEST = 400;
-const HTTP_CONFLICT = 409;
 const SSE_CONTENT_TYPE = "text/event-stream";
 const SSE_RECONNECT_MS = 1000;
 const SSE_HELLO = `retry: ${SSE_RECONNECT_MS}\n: connected\n\n`;
 
-/** The mockup files, the event streams open on them, who is on each mockup, the live pages a conversion reads, the built pages a save adds to a mockup, the images the Overview drew of their pages, and the design system the editor tunes. */
+/** The mockup files, the event streams open on them, who is on each mockup, the live pages a conversion reads, the built pages a save or opening in the Studio adds to a mockup, the images the Overview drew of their pages, and the design system the editor tunes. */
 export interface MockupEngine {
   store: MockupStore;
   streams: Set<PassThrough>;
@@ -190,14 +188,6 @@ function startAddingBuiltPages(
   );
 }
 
-function write(out: PassThrough, payload: string): void {
-  try {
-    out.write(payload);
-  } catch {
-    out.destroy();
-  }
-}
-
 /** Keeps the stream `out` alive, and calls `drop` once the caller of `route` loses the access it was opened with, until the returned function is called. */
 function keepOpen(
   route: MockupOwnerController,
@@ -289,10 +279,10 @@ export function registerMockupRoutes(engine: MockupEngine) {
         return;
       }
       engine.streams.add(out);
-      write(out, SSE_HELLO);
+      out.write(SSE_HELLO);
       stopTimers = keepOpen(this, out, drop);
       stop = await followMockup(engine, name, id && { id, ...owner }, (event) =>
-        write(out, formatEvent(event)),
+        out.write(formatEvent(event)),
       );
       if (!stop) out.end();
       else if (!open) stop();
@@ -391,11 +381,11 @@ function registerCreatedRoute(engine: MockupEngine) {
       }
       engine.streams.add(out);
       unsubscribe = await store.subscribeCreated((created) =>
-        write(out, formatCreated(created)),
+        out.write(formatCreated(created)),
       );
       if (!open) unsubscribe();
       else {
-        write(out, SSE_HELLO);
+        out.write(SSE_HELLO);
         stopTimers = keepOpen(this, out, drop);
       }
     }

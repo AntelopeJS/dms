@@ -7,10 +7,9 @@ import {
   compileSpec,
   type Json,
   type MockupIssue,
-  mockupNameSchema,
   MockupStore,
-  parseSpec,
 } from "../../../mockup";
+import { DEMO, parsed } from "../../helpers/mockup-issues";
 import { livePages, registeredPage } from "../../helpers/mockup-modules";
 import {
   answer,
@@ -19,8 +18,6 @@ import {
   useWorkspace,
   writeAnswerSchema,
 } from "../../helpers/mockup-mcp";
-
-const DEMO = mockupNameSchema.parse("demo");
 
 function onePage(tree: Json[], fixtures: Json = {}): Json {
   return {
@@ -36,9 +33,7 @@ function compile(
   spec: Json,
   live?: NonNullable<Parameters<typeof compileSpec>[2]>["live"],
 ): CompiledSpec {
-  const read = parseSpec(JSON.stringify(spec));
-  if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return compileSpec(DEMO, read.spec, { live });
+  return compileSpec(DEMO, parsed(spec), { live });
 }
 
 function pathsOf(issues: readonly Pick<MockupIssue, "path">[]): string[] {

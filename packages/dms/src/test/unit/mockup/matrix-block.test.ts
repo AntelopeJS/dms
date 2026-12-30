@@ -6,15 +6,12 @@ import {
   compileSpec,
   type Json,
   type JsonObject,
-  mockupNameSchema,
-  parseSpec,
 } from "../../../mockup";
+import { DEMO, parsed } from "../../helpers/mockup-issues";
 import {
   MOCKUP_API as BASE,
   serveMockupRoutes,
 } from "../../helpers/mockup-routes";
-
-const DEMO = mockupNameSchema.parse("demo");
 
 const ROWS = [
   { _id: "s1", store: "Lyon", size40: 12, size41: 8 },
@@ -52,11 +49,8 @@ function specOf(options: JsonObject): Json {
   };
 }
 
-function compile(options: JsonObject): CompiledSpec {
-  const read = parseSpec(JSON.stringify(specOf(options)));
-  if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return compileSpec(DEMO, read.spec);
-}
+const compile = (options: JsonObject): CompiledSpec =>
+  compileSpec(DEMO, parsed(specOf(options)));
 
 const matrixSchema = z.object({
   location: z.string(),
@@ -132,16 +126,19 @@ describe("[unit] mockup Matrix", () => {
   });
 
   it("refuses a fetchUrl that names no fixture, a column type no data type has and a key the grid lacks", () => {
-    const issues = compile({
-      fetchUrl: "/api/stock",
-      columns: { store: { type: "nonsense" } },
-      colour: "red",
-    }).issues.map(({ path }) => path);
-
-    expect(issues).to.include.members([
+    expect(
+      compile({ fetchUrl: "/api/stock", colour: "red" }).issues.map(
+        ({ path }) => path,
+      ),
+    ).to.include.members([
       "/pages/0/tree/0/options/fetchUrl",
       "/pages/0/tree/0/options",
     ]);
+    expect(
+      compile({ columns: { store: { type: "nonsense" } } }).issues.map(
+        ({ path }) => path,
+      ),
+    ).to.include("/pages/0/tree/0/options/columns/store/type");
   });
 });
 

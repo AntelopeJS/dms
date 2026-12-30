@@ -21,14 +21,9 @@ import {
   MOCKUP_DATA_DIR,
   agentText,
 } from "../../helpers/mockup";
+import { DEMO, parsed } from "../../helpers/mockup-issues";
 
-const DEMO = mockupNameSchema.parse("demo");
-
-function compile(spec: Json): CompiledSpec {
-  const read = parseSpec(JSON.stringify(spec));
-  if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return compileSpec(DEMO, read.spec);
-}
+const compile = (spec: Json): CompiledSpec => compileSpec(DEMO, parsed(spec));
 
 function onePage(tree: Json[], fixtures: Json = {}): Json {
   return { version: 1, pages: [{ id: "home", title: "Home", fixtures, tree }] };

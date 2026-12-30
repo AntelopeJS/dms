@@ -65,14 +65,14 @@ export function resourceForm(options: JsonObject = {}): JsonObject {
   };
 }
 
-export function parsed(input: JsonObject) {
+export function parsed(input: Json) {
   const read = parseSpec(JSON.stringify(input));
   if (!read.ok) throw new Error(JSON.stringify(read.issues));
   return read.spec;
 }
 
 /** The issues the compiler reports for `input`, which must parse. */
-export function compiled(input: JsonObject): MockupIssue[] {
+export function compiled(input: Json): MockupIssue[] {
   return compileSpec(DEMO, parsed(input)).issues;
 }
 
@@ -88,9 +88,9 @@ export function refused(input: JsonObject): MockupIssue[] {
 
 /** The issues of compiling `input` against the modules the unit tests run. */
 export function withModules(input: JsonObject): Promise<MockupIssue[]> {
-  return compileSpecWithModules(DEMO, parsed(input), undefined, async () =>
-    moduleContext(),
-  ).then(({ issues }) => issues);
+  return compileSpecWithModules(DEMO, parsed(input), {
+    load: async () => moduleContext(),
+  }).then(({ issues }) => issues);
 }
 
 export const customPage = (extra: JsonObject): JsonObject => ({

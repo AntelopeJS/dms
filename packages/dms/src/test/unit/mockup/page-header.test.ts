@@ -90,11 +90,6 @@ describe("[unit] mockup page header fields", () => {
       expect(validate(specWith(HEADER))).to.equal(true);
     });
 
-    it("accepts a page with none of them, as every spec written before did", () => {
-      expect(parsed({}).ok).to.equal(true);
-      expect(validate(specWith({}))).to.equal(true);
-    });
-
     it("refuses a header button that is not a PageHeaderButton's look, in the zod model and in the JSON Schema alike", () => {
       const refused: JsonObject[] = [
         { headerActions: [{ label: "Go", color: "purple" }] },

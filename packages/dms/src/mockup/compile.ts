@@ -159,36 +159,28 @@ export interface CompiledSpec {
 
 /** What {@link compileSpec} reads besides the spec; each field is optional. */
 export interface CompileSpecOptions {
-  /** Anchors the dates a `$generate` fixture makes up. Defaults to now. */
+  /** Anchors the dates a `$generate` fixture makes up: the last 30 days before it. Defaults to now. */
   now?: number;
-  /** The pages the project registers that the spec extends. */
+  /** The pages the project registers that the spec extends; a page it extends that `live` lacks is drawn from the extending pages alone. */
   live?: ReadonlyMap<string, RegisteredPage>;
   /** The named compositions its Composition blocks may use. */
   definitions?: CompositionDefinitions;
-  /** The ids of the catalog modules the project runs. */
+  /** The ids of the catalog modules the project runs: a page extending one of theirs is listed in the module's root, as one extending a module the spec lists is. */
   installed?: readonly string[];
-  /** The custom components a node may draw by its `componentName`, which the spec of a person may not: each is drawn on its options, with no block type behind it. */
+  /** The custom components a node may draw by its `componentName`, which the spec of a person may not: each is drawn on its options, with no block type behind it; without it, such a node is an unknown block. */
   moduleComponents?: ReadonlySet<string>;
   /** The vocabulary of the project's design system its sketches read. Defaults to the one `design/` holds now, read and compiled at each call. */
   vocabulary?: SketchVocabulary;
 }
 
 /**
- * Compiles a parsed spec against the block types registered now, leaving its
- * `modules` unread: see {@link compileSpecWithModules}. Lenient: a
- * node whose options break its schema, or whose type is unknown, is still
- * emitted, and its issues are listed. A sketch that reads a variable outside
- * the public variables of the project's design system, or writes a literal
- * colour, is drawn with a warning. `options.now` anchors the dates a
- * `$generate` fixture makes up: the last 30 days before it. `options.live`
- * holds the pages the project registers that the spec extends: a page it
- * extends that `live` lacks is drawn from the extending pages alone.
- * `options.definitions` holds the named compositions its Composition blocks may
- * use. `options.installed` holds the ids of the catalog modules the project
- * runs: a page extending one of theirs is listed in the module's root, as one
- * extending a module the spec lists is. `options.moduleComponents` names the
- * custom components a node may draw by its `componentName`; without it, such a
- * node is an unknown block.
+ * Compiles a parsed spec against the block types registered now, placing pages
+ * by its `modules` without checking them against the catalog or runtime: see
+ * {@link compileSpecWithModules}. Lenient: a node whose options break its
+ * schema, or whose type is unknown, is still emitted, and its issues are
+ * listed. A sketch that reads a variable outside the public variables of the
+ * project's design system, or writes a literal colour, is drawn with a
+ * warning.
  */
 export function compileSpec(
   name: MockupName,

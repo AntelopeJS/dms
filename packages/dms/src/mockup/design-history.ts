@@ -5,7 +5,6 @@ import type {
   DesignDocument,
   OpResult,
 } from "@antelopejs/interface-dms-builder";
-import { Logging } from "@antelopejs/interface-core/logging";
 import { z } from "zod";
 import { BUILDER_DISABLED_MESSAGE, isBuilderEnabled } from "../config";
 import {
@@ -28,6 +27,7 @@ import {
   readBlob,
   writeBlobs,
 } from "./design-blobs";
+import { keepingHistory } from "./keeping-history";
 import {
   type DesignUse,
   listVersionsIn,
@@ -43,8 +43,6 @@ import {
 import type { JsonObject } from "./model";
 import { queued } from "../utils";
 import { BACKEND_PHRASES, type SummaryPhrase } from "./summary-phrases";
-
-export type { DesignUse } from "./history";
 
 const filesSchema = z.object({
   files: z.record(z.string().min(1), blobHashSchema),
@@ -440,49 +438,22 @@ export function designUseReader(
   };
 }
 
-/**
- * Runs a step of the history of a design write that must never fail the
- * write: a history that cannot be read or written logs a warning, answers
- * undefined, and the write stands.
- */
-async function keepingDesignHistory<Result>(
-  system: DesignSystemName,
-  step: () => Result | Promise<Result>,
-): Promise<Result | undefined> {
-  try {
-    return await step();
-  } catch (error) {
-    Logging.Warn(
-      `[DMS] design system "${system}": its history could not be kept`,
-      error,
-    );
-    return undefined;
-  }
-}
-
-/**
- * Runs `run`, a write to the design system `system`, and once it landed
- * records it as {@link recordDesignWrite} does, with the files it replaced,
- * read before it ran. A refused write records nothing. The writes to one
- * system run one at a time. The history's lock is not held while `run` writes:
- * a read of the history meanwhile finds the files the write replaces. A
- * history that cannot be kept logs a warning: the write stands.
- */
 export function writeWithHistory<Result>(
   projectRoot: string,
   system: DesignSystemName,
   write: DesignWrite,
   run: () => Promise<OpResult<Result>>,
 ): Promise<OpResult<Result>> {
+  const subject = `design system "${system}"`;
   return inTurn(projectRoot, system, async (directory) => {
-    const before = await keepingDesignHistory(system, () =>
+    const before = await keepingHistory(subject, () =>
       currentFiles(projectRoot, system),
     );
     if (before) replacing.set(directory, before);
     try {
       const written = await run();
       if (written.ok) {
-        await keepingDesignHistory(system, () =>
+        await keepingHistory(subject, () =>
           recordDesignWrite(projectRoot, system, write, before),
         );
       }
@@ -498,11 +469,12 @@ async function newestSeq(
   projectRoot: string,
   system: DesignSystemName,
 ): Promise<number> {
-  const kept = await keepingDesignHistory(system, () =>
+  const subject = `design system "${system}"`;
+  const kept = await keepingHistory(subject, () =>
     keepDesign(projectRoot, system),
   );
   if (kept) return kept.seq;
-  const read = await keepingDesignHistory(system, () =>
+  const read = await keepingHistory(subject, () =>
     newestVersionIn(designHistoryDirectory(projectRoot, system)),
   );
   return read ?? 0;
@@ -525,7 +497,7 @@ export function designHistoryOperations(
     write: (system, write, run) =>
       writeWithHistory(projectRoot(), system, write, run),
     record: (system, write) =>
-      keepingDesignHistory(system, () =>
+      keepingHistory(`design system "${system}"`, () =>
         recordDesignWrite(projectRoot(), system, write),
       ),
     newest: (system) => newestSeq(projectRoot(), system),

@@ -11,22 +11,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect } from "chai";
 import { z } from "zod";
-import {
-  getBuilderConfig,
-  resolveProjectPath,
-  setBuilderConfig,
-} from "../../../config";
+import { getBuilderConfig, setBuilderConfig } from "../../../config";
 import {
   type CodeUsages,
   CodeUsageScanner,
   MAX_FILE_BYTES,
   templateUsages,
 } from "../../../implementations/dms-builder/engine/code-usages";
-import {
-  BUILDER_SYSTEMS,
-  designHistoryOperations,
-  MOCKUP_DESIGN_API,
-} from "../../../mockup";
+import { BUILDER_DESIGN, MOCKUP_DESIGN_API } from "../../../mockup";
 import { serveMockupRoutes } from "../../helpers/mockup-routes";
 import { itOnPosix } from "../../helpers/posix";
 
@@ -207,22 +199,9 @@ const FOUND: CodeUsages = {
 };
 
 describe("[unit] mockup design routes, code usages", () => {
-  const served = serveMockupRoutes(
-    JSON.stringify({ version: 1, pages: [] }),
-    undefined,
-    undefined,
-    {
-      get: () => Promise.reject(new Error("unused")),
-      update: () => Promise.reject(new Error("unused")),
-      preview: () => Promise.reject(new Error("unused")),
-      usages: () => Promise.resolve(FOUND),
-      compile: () => Promise.reject(new Error("unused")),
-      export: () => Promise.reject(new Error("unused")),
-      fingerprint: () => Promise.reject(new Error("unused")),
-      history: designHistoryOperations(resolveProjectPath),
-      systems: BUILDER_SYSTEMS,
-    },
-  );
+  const served = serveMockupRoutes(JSON.stringify({ version: 1, pages: [] }), {
+    design: { ...BUILDER_DESIGN, usages: () => Promise.resolve(FOUND) },
+  });
 
   it("answers the scan to the owner (fails when the route is not wired to the scan)", async () => {
     const answer = await served().owner.get(`${MOCKUP_DESIGN_API}/usages`);

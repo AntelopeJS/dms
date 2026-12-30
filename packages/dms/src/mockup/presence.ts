@@ -50,6 +50,7 @@ interface NodeLock {
   anchor: BlockAnchor;
   site: NodeSite;
   viewer: ViewerId;
+  name: string;
   /** The clock reading from which the lock no longer holds. */
   expiresAt: number;
 }
@@ -134,20 +135,12 @@ export function viewerOf(
   return known?.userId === userId ? known : undefined;
 }
 
-function sameLocks(
-  left: readonly NodeLock[],
-  right: readonly NodeLock[],
-): boolean {
-  return (
-    left.length === right.length &&
-    left.every((lock, index) => lock === right[index])
-  );
-}
-
-/** `table` without the locks that ran out at `now`; the table itself when none did. */
+/** `table` without the locks that ran out at `now`. */
 export function unexpired(table: MockupPresence, now: number): MockupPresence {
-  const locks = table.locks.filter((lock) => lock.expiresAt > now);
-  return sameLocks(locks, table.locks) ? table : { ...table, locks };
+  return {
+    ...table,
+    locks: table.locks.filter((lock) => lock.expiresAt > now),
+  };
 }
 
 /**
@@ -162,14 +155,13 @@ export function settled(
 ): MockupPresence {
   const live = unexpired(table, now);
   if (!tree) return live;
-  const locks = live.locks.flatMap((lock) => {
-    const site = locateBlock(tree, lock.anchor);
-    if (!site) return [];
-    return lock.site.page === site.page && lock.site.path === site.path
-      ? [lock]
-      : [{ ...lock, site }];
-  });
-  return sameLocks(locks, live.locks) ? live : { ...live, locks };
+  return {
+    ...live,
+    locks: live.locks.flatMap((lock) => {
+      const site = locateBlock(tree, lock.anchor);
+      return site ? [{ ...lock, site }] : [];
+    }),
+  };
 }
 
 /**
@@ -187,20 +179,20 @@ export function acquired(
   },
 ): Acquisition {
   const { viewer, anchor, tree, now } = request;
-  if (!table.viewers.has(viewer)) return { kind: "unknown_viewer" };
+  const holder = table.viewers.get(viewer);
+  if (!holder) return { kind: "unknown_viewer" };
   const site = locateBlock(tree, anchor);
   if (!site) return { kind: "no_node" };
   const current = settled(table, tree, now);
   const blocker = current.locks.find(
     (lock) => lock.viewer !== viewer && overlap(lock.site.path, site.path),
   );
-  if (blocker) {
-    return { kind: "held", by: table.viewers.get(blocker.viewer)?.name ?? "" };
-  }
+  if (blocker) return { kind: "held", by: blocker.name };
   const own: NodeLock = {
     anchor,
     site,
     viewer,
+    name: holder.name,
     expiresAt: now + LOCK_IDLE_MS,
   };
   return {
@@ -230,7 +222,6 @@ export function renewed(
   request: { viewer: ViewerId; now: number },
 ): Renewal {
   const { viewer, now } = request;
-  if (!table.viewers.has(viewer)) return { kind: "unknown_viewer" };
   const own = table.locks.find(
     (lock) => lock.viewer === viewer && lock.expiresAt > now,
   );
@@ -250,8 +241,10 @@ export function released(
   table: MockupPresence,
   viewer: ViewerId,
 ): MockupPresence {
-  const locks = table.locks.filter((lock) => lock.viewer !== viewer);
-  return sameLocks(locks, table.locks) ? table : { ...table, locks };
+  return {
+    ...table,
+    locks: table.locks.filter((lock) => lock.viewer !== viewer),
+  };
 }
 
 /** What a `presence` event sends for `table` to a stream of the viewer `own`, or to one that follows only. */
@@ -264,19 +257,12 @@ export function describe(
       name,
       mine: id === own,
     })),
-    locks: table.locks.flatMap((lock) => {
-      const holder = table.viewers.get(lock.viewer);
-      return holder
-        ? [
-            {
-              name: holder.name,
-              mine: lock.viewer === own,
-              page: lock.site.page,
-              path: lock.site.path,
-            },
-          ]
-        : [];
-    }),
+    locks: table.locks.map((lock) => ({
+      name: lock.name,
+      mine: lock.viewer === own,
+      page: lock.site.page,
+      path: lock.site.path,
+    })),
   };
 }
 
@@ -308,13 +294,12 @@ export function lockRefusals(
     ) {
       return [];
     }
-    const name = table.viewers.get(lock.viewer)?.name ?? "";
     return [
       {
         path: at.path,
-        message: `${name} is editing this block`,
+        message: `${lock.name} is editing this block`,
         ...userText(
-          `${name === "" ? "Someone" : name} is editing this block`,
+          `${lock.name} is editing this block`,
           "Wait for them to finish",
         ),
       },

@@ -1,15 +1,11 @@
 import { expect } from "chai";
-import {
-  compileSpec,
-  type Json,
-  mockupNameSchema,
-  parseSpec,
-} from "../../../mockup";
+import { type Json } from "../../../mockup";
 import {
   checkSketch,
   type SketchCheck,
   SKETCH_MAX_SOURCE,
 } from "../../../mockup/sketch";
+import { compiled, spec } from "../../helpers/mockup-issues";
 
 /** What one check may take on the slowest input the caps admit; parse5 took 13 s on the attribute input before the per-tag cap. */
 const CHECK_BOUND_MS = 2_000;
@@ -75,24 +71,8 @@ function timedRefusals(html: string): TimedCheck {
   };
 }
 
-const DEMO = mockupNameSchema.parse("demo");
-
-function issuePaths(options: Json): string[] {
-  const spec = {
-    version: 1,
-    pages: [
-      {
-        id: "home",
-        title: "Home",
-        fixtures: {},
-        tree: [{ type: "sketch", options }],
-      },
-    ],
-  };
-  const read = parseSpec(JSON.stringify(spec));
-  if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return compileSpec(DEMO, read.spec).issues.map((issue) => issue.path);
-}
+const issuePaths = (options: Json): string[] =>
+  compiled(spec([{ type: "sketch", options }], {})).map((issue) => issue.path);
 
 describe("Sketch size", () => {
   it("keeps a sketch whose html and css are exactly at the size cap", () => {

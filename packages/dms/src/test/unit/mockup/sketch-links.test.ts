@@ -5,13 +5,10 @@ import {
   compileSpec,
   type Json,
   type JsonObject,
-  mockupNameSchema,
-  parseSpec,
 } from "../../../mockup";
 import { sketchRefusals } from "../../../mockup/sketch";
 import { agentText } from "../../helpers/mockup";
-
-const DEMO = mockupNameSchema.parse("demo");
+import { DEMO, parsed } from "../../helpers/mockup-issues";
 
 const ORDERS = [
   { _id: "o1", customer: "Acme" },
@@ -19,9 +16,7 @@ const ORDERS = [
 ];
 
 function compile(pages: Json[]): CompiledSpec {
-  const read = parseSpec(JSON.stringify({ version: 1, pages }));
-  if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return compileSpec(DEMO, read.spec);
+  return compileSpec(DEMO, parsed({ version: 1, pages }));
 }
 
 function sketchPage(id: string, html: string, extra: JsonObject = {}): Json {

@@ -7,11 +7,11 @@ import {
   type JsonObject,
   type MockupIssue,
   mockupNameSchema,
-  parseSpec,
   TABLE_CAPTION_MESSAGE,
   writeSpec,
 } from "../../../mockup";
 import { agentText } from "../../helpers/mockup";
+import { parsed } from "../../helpers/mockup-issues";
 
 const NAME = mockupNameSchema.parse("shop");
 
@@ -41,11 +41,8 @@ function specOf(tree: JsonObject[], page: JsonObject = {}): JsonObject {
   };
 }
 
-function issuesOf(spec: JsonObject): MockupIssue[] {
-  const read = parseSpec(JSON.stringify(spec));
-  if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return compileSpec(NAME, read.spec).issues;
-}
+const issuesOf = (spec: JsonObject): MockupIssue[] =>
+  compileSpec(NAME, parsed(spec)).issues;
 
 describe("[unit] mockup table caption", () => {
   it("reports a table without a caption, at its options", () => {

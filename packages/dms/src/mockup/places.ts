@@ -22,7 +22,8 @@ export interface PlacedPage<Page extends MockupSpecPage> {
 /**
  * What the viewer draws once for the spec pages that extend one target: the
  * target's page, with the blocks of each of `pages` injected, in spec order.
- * The first of `pages` leads: its id, title and header are the page's.
+ * The first of `pages` leads: its id, route and header are the page's; its
+ * title is the target's when registered.
  */
 export interface PlacedExtension<Page extends MockupSpecPage> {
   kind: "extension";

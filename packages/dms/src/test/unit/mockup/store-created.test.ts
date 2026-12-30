@@ -3,11 +3,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect } from "chai";
 import { type MockupCreated, MockupStore } from "../../../mockup";
+import { eventually } from "../../helpers/mockup-events";
 import { itOnPosix } from "../../helpers/posix";
 
-const POLL_BUDGET_MS = 3000;
 const QUIET_MS = 1300;
-const POLL_STEP_MS = 25;
 const TEST_BUDGET_MS = 10_000;
 
 function spec(title: string): string {
@@ -22,14 +21,6 @@ function spec(title: string): string {
       },
     ],
   });
-}
-
-async function until(condition: () => boolean): Promise<boolean> {
-  const deadline = Date.now() + POLL_BUDGET_MS;
-  while (!condition() && Date.now() < deadline) {
-    await new Promise((resolve) => setTimeout(resolve, POLL_STEP_MS));
-  }
-  return condition();
 }
 
 function quiet(): Promise<void> {
@@ -73,7 +64,7 @@ describe("[unit] mockup store: created mockups", function () {
     await listen();
     await writeMockup(root, "orders", "Orders desk");
 
-    const seen = await until(() => created.length > 0);
+    const seen = await eventually(() => created.length > 0);
     await quiet();
 
     expect(seen).to.equal(true);
@@ -98,7 +89,7 @@ describe("[unit] mockup store: created mockups", function () {
 
     await writeFile(join(root, "late", "spec.json"), spec("Late"));
 
-    expect(await until(() => created.length === 1)).to.equal(true);
+    expect(await eventually(() => created.length === 1)).to.equal(true);
     expect(created[0]).to.deep.equal({ name: "late", title: "Late" });
   });
 
@@ -110,14 +101,14 @@ describe("[unit] mockup store: created mockups", function () {
 
     await writeMockup(empty, "first", "First");
 
-    expect(await until(() => created.length === 1)).to.equal(true);
+    expect(await eventually(() => created.length === 1)).to.equal(true);
     expect(created[0].name).to.equal("first");
   });
 
   it("sends a mockup once, and again when it is deleted and made anew", async () => {
     await listen();
     await writeMockup(root, "twice", "Twice");
-    expect(await until(() => created.length === 1)).to.equal(true);
+    expect(await eventually(() => created.length === 1)).to.equal(true);
     await quiet();
     expect(created).to.have.length(1);
 
@@ -125,7 +116,7 @@ describe("[unit] mockup store: created mockups", function () {
     await quiet();
     await writeMockup(root, "twice", "Twice");
 
-    expect(await until(() => created.length === 2)).to.equal(true);
+    expect(await eventually(() => created.length === 2)).to.equal(true);
   });
 
   it("stops sending to a listener that unsubscribed and reads nothing once the last has", async () => {
@@ -146,7 +137,7 @@ describe("[unit] mockup store: created mockups", function () {
     await writeMockup(root, "both", "Both");
 
     expect(
-      await until(() => created.length === 1 && second.length === 1),
+      await eventually(() => created.length === 1 && second.length === 1),
     ).to.equal(true);
   });
 
@@ -156,7 +147,7 @@ describe("[unit] mockup store: created mockups", function () {
 
     await writeMockup(root, "orders", "Orders desk");
 
-    expect(await until(() => created.length > 0)).to.equal(true);
+    expect(await eventually(() => created.length > 0)).to.equal(true);
     expect(created).to.deep.equal([{ name: "orders", title: "Orders desk" }]);
   });
 
@@ -169,7 +160,7 @@ describe("[unit] mockup store: created mockups", function () {
         await listen();
         await chmod(join(root, "desk"), 0);
         await writeMockup(root, "orders", "Orders desk");
-        const isSent = await until(() => created.length > 0);
+        const isSent = await eventually(() => created.length > 0);
         await chmod(join(root, "desk"), 0o700);
         await chmod(join(root, "locked"), 0o700);
         await quiet();

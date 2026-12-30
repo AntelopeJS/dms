@@ -4,8 +4,8 @@ import {
   compileSpec,
   type JsonObject,
   mockupNameSchema,
-  parseSpec,
 } from "../../../mockup";
+import { parsed, refused as issuesOf } from "../../helpers/mockup-issues";
 import { MOCKUP_SPEC_SCHEMA } from "../../helpers/mockup-spec-schema";
 
 const NAME = mockupNameSchema.parse("kiosk");
@@ -44,20 +44,13 @@ function specWith(
   return { version: 1, layouts, pages };
 }
 
-function issuesOf(spec: JsonObject): Array<{ path: string; message: string }> {
-  const read = parseSpec(JSON.stringify(spec));
-  return read.ok ? [] : read.issues;
-}
-
 function pathsOf(spec: JsonObject): string[] {
   return issuesOf(spec).map((issue) => issue.path);
 }
 
 /** The first page's layout once `layouts` is compiled, which must be a custom one, and the issues of the compile. */
 function compiled(layouts: JsonObject[]) {
-  const read = parseSpec(JSON.stringify(specWith(layouts)));
-  if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  const result = compileSpec(NAME, read.spec);
+  const result = compileSpec(NAME, parsed(specWith(layouts)));
   const layout = result.pages[0]?.layout;
   if (layout?.type !== "custom")
     throw new Error("the page has no custom layout");

@@ -1,15 +1,11 @@
 import { expect } from "chai";
-import {
-  compileSpec,
-  type Json,
-  type JsonObject,
-  type MockupIssue,
-  mockupNameSchema,
-  parseSpec,
-} from "../../../mockup";
+import { compileSpec, type Json, type JsonObject } from "../../../mockup";
 import { agentText } from "../../helpers/mockup";
-
-const DEMO = mockupNameSchema.parse("demo");
+import {
+  compiled as issuesOf,
+  DEMO,
+  parsed,
+} from "../../helpers/mockup-issues";
 
 const ORDER_FIELDS: JsonObject = {
   customerId: { type: "ref", to: "customers" },
@@ -26,12 +22,6 @@ function rows(entity: string, ...held: JsonObject[]): JsonObject {
 
 function specOf(entities: JsonObject, ...pages: JsonObject[]): JsonObject {
   return { version: 1, entities, pages };
-}
-
-function issuesOf(spec: Json): MockupIssue[] {
-  const read = parseSpec(JSON.stringify(spec));
-  if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return compileSpec(DEMO, read.spec).issues;
 }
 
 const CUSTOMERS: JsonObject = { fields: { name: { type: "string" } } };
@@ -301,9 +291,3 @@ describe("[unit] mockup entities: what the checks report of an entity's own rows
     ).to.deep.equal([]);
   });
 });
-
-function parsed(spec: Json) {
-  const read = parseSpec(JSON.stringify(spec));
-  if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return read.spec;
-}

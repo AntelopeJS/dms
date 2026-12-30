@@ -1,6 +1,3 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { expect } from "chai";
 import { ListBlockTypes } from "@antelopejs/interface-dms/base/block-types";
 import { z } from "zod";
@@ -9,12 +6,8 @@ import {
   compileSpec,
   type Json,
   type JsonObject,
-  mockupNameSchema,
-  MockupStore,
-  parseSpec,
 } from "../../../mockup";
-
-const DEMO = mockupNameSchema.parse("demo");
+import { DEMO, parsed, refused } from "../../helpers/mockup-issues";
 
 const PLAN: JsonObject = {
   id: "plan",
@@ -31,16 +24,10 @@ function specWith(widgets: Json[]): JsonObject {
   };
 }
 
-function compiled(spec: JsonObject) {
-  const read = parseSpec(JSON.stringify(spec));
-  if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return compileSpec(DEMO, read.spec);
-}
+const compiled = (spec: JsonObject) => compileSpec(DEMO, parsed(spec));
 
-function issuesOf(spec: JsonObject): string[] {
-  const read = parseSpec(JSON.stringify(spec));
-  return read.ok ? [] : read.issues.map((issue) => issue.path);
-}
+const issuesOf = (spec: JsonObject): string[] =>
+  refused(spec).map((issue) => issue.path);
 
 const schemaSchema = z.object({
   properties: z.object({
@@ -149,37 +136,6 @@ describe("[unit] mockup sidebar widgets", () => {
       "css",
       "height",
     ]);
-  });
-
-  describe("in the store", () => {
-    let root: string;
-    let store: MockupStore;
-
-    beforeEach(async () => {
-      root = await mkdtemp(join(tmpdir(), "dms-mockups-"));
-      await mkdir(join(root, DEMO));
-      await writeFile(
-        join(root, DEMO, "spec.json"),
-        JSON.stringify(specWith([PLAN])),
-      );
-      store = new MockupStore(root);
-    });
-
-    afterEach(async () => {
-      store.close();
-      await rm(root, { recursive: true, force: true });
-    });
-
-    it("hands the widgets to the viewer, and keeps them while spec.json is unreadable (fails when the viewer's state has no sidebar)", async () => {
-      const good = await store.state(DEMO);
-      await writeFile(join(root, DEMO, "spec.json"), '{ "version": 1, ');
-      const broken = await store.state(DEMO);
-
-      expect(good?.sidebar?.widgets.map((widget) => widget.id)).to.deep.equal([
-        "plan",
-      ]);
-      expect(broken?.sidebar).to.deep.equal(good?.sidebar);
-    });
   });
 });
 

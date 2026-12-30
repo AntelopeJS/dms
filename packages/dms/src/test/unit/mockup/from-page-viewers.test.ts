@@ -49,7 +49,7 @@ const refusalSchema = z.object({
 });
 
 describe("[unit] mockup: a page converted over a mockup a viewer holds a block of", () => {
-  const served = serveMockupRoutes(JSON.stringify(SPEC), undefined, LIVE);
+  const served = serveMockupRoutes(JSON.stringify(SPEC), { pages: LIVE });
 
   it("is refused while another viewer holds a block the conversion changes, naming the holder and leaving the file as it was, and written once the block is let go (fails when a replace from a page ignores the locks)", async () => {
     const { owner, ownerToken, dir } = served();

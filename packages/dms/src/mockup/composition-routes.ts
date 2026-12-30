@@ -31,9 +31,15 @@ import { projectRootOf } from "./files";
 import type { MockupVersionSummary } from "./history";
 import type { Json, JsonObject } from "./model";
 import { MockupOwnerController } from "./owner-controller";
-import { notFound, seqOf } from "./refusals";
+import {
+  checkParam,
+  HTTP_BAD_REQUEST,
+  HTTP_CONFLICT,
+  notFound,
+  seqOf,
+} from "./refusals";
 
-/** Where the history of a project's named compositions is served. */
+/** Where a project's named compositions, their conversion and their history are served. */
 export const COMPOSITION_API = `${MOCKUP_API}-components`;
 
 /** What `GET /api/mockup-components/:name/history` answers. */
@@ -84,9 +90,6 @@ function listed(
   };
 }
 
-const HTTP_BAD_REQUEST = 400;
-const HTTP_CONFLICT = 409;
-
 function refusalOf(refusal: ConvertRefusal): HTTPResult {
   if (refusal.refused === "invalid") {
     return new HTTPResult(HTTP_BAD_REQUEST, {
@@ -100,12 +103,6 @@ function refusalOf(refusal: ConvertRefusal): HTTPResult {
   );
 }
 
-function nameOf(raw: string): string {
-  const name = compositionNameSchema.safeParse(raw);
-  if (!name.success) throw notFound("composition");
-  return name.data;
-}
-
 /**
  * The routes of the named compositions: their list, the conversion of a
  * custom section into one (see {@link convertSection}), and a composition's own history,
@@ -117,7 +114,7 @@ function nameOf(raw: string): string {
 export function registerCompositionRoutes(mockupsDir: string) {
   const projectRoot = projectRootOf(mockupsDir);
 
-  class CompositionHistoryController extends Controller(
+  class CompositionController extends Controller(
     COMPOSITION_API,
     MockupOwnerController,
   ) {
@@ -156,7 +153,7 @@ export function registerCompositionRoutes(mockupsDir: string) {
       await this.assertOwner();
       const versions = await listDefinitionVersions(
         projectRoot,
-        nameOf(rawName),
+        checkParam(compositionNameSchema, rawName, "composition"),
       );
       if (!versions.length) throw notFound("composition");
       return { versions };
@@ -170,7 +167,7 @@ export function registerCompositionRoutes(mockupsDir: string) {
       await this.assertOwner();
       const version = await readDefinitionVersion(
         projectRoot,
-        nameOf(rawName),
+        checkParam(compositionNameSchema, rawName, "composition"),
         seqOf(rawSeq),
       );
       if (!version) throw notFound("version");
@@ -186,7 +183,7 @@ export function registerCompositionRoutes(mockupsDir: string) {
       await this.assertOwner();
       const restored = await restoreDefinition(
         projectRoot,
-        nameOf(rawName),
+        checkParam(compositionNameSchema, rawName, "composition"),
         seqOf(rawSeq),
       );
       if (!restored) throw notFound("version");
@@ -194,5 +191,5 @@ export function registerCompositionRoutes(mockupsDir: string) {
       return { seq, at, by, summary };
     }
   }
-  return CompositionHistoryController;
+  return CompositionController;
 }

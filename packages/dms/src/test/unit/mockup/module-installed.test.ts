@@ -58,12 +58,9 @@ function compile(
   context: ReturnType<typeof moduleContext>,
   pages: JsonObject[] = [HOME],
 ) {
-  return compileSpecWithModules(
-    DEMO,
-    specOf(modules, pages),
-    undefined,
-    async () => context,
-  );
+  return compileSpecWithModules(DEMO, specOf(modules, pages), {
+    load: async () => context,
+  });
 }
 
 function pageOf(

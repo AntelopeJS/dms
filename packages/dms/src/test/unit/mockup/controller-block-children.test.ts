@@ -2,23 +2,16 @@ import {
   type CompiledSpec,
   compileSpec,
   type Json,
-  mockupNameSchema,
-  parseSpec,
+  type JsonObject,
 } from "../../../mockup";
 import { expect } from "chai";
 import { agentText } from "../../helpers/mockup";
+import { DEMO, parsed, spec } from "../../helpers/mockup-issues";
 
-const DEMO = mockupNameSchema.parse("demo");
+const compile = (input: Json): CompiledSpec => compileSpec(DEMO, parsed(input));
 
-function compile(spec: Json): CompiledSpec {
-  const read = parseSpec(JSON.stringify(spec));
-  if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return compileSpec(DEMO, read.spec);
-}
-
-function onePage(tree: Json[], fixtures: Json): Json {
-  return { version: 1, pages: [{ id: "home", title: "Home", fixtures, tree }] };
-}
+const onePage = (tree: Json[], fixtures: JsonObject): JsonObject =>
+  spec(tree, fixtures);
 
 describe("[unit] mockup blocks built from a fixture: children", () => {
   it("reports a child of a table, a grid or a resource form, which draw none (fails when a block built from a fixture swallows its children)", () => {
