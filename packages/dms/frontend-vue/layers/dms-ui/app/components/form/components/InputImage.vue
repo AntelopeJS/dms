@@ -3,7 +3,7 @@ import { useFileDialog } from "@vueuse/core";
 import type { ImageItemValue } from "#dms-core/app/types/image";
 import { fieldErrorId } from "#dms-core/app/composables/useFieldErrors";
 import { FORM_FIELD_LOADING_KEY } from "../../../composables/form/types/field-loading";
-import type { PresignResponse } from "../../../composables/form/useUploadWithProgress";
+import { presignFileUpload } from "../../../composables/form/useUploadWithProgress";
 import { useKeyboardPlatform } from "../../../composables/global/keyboardPlatform";
 import {
   checkFileConstraints,
@@ -192,15 +192,11 @@ const runUpload = async (item: GalleryItem) => {
       item.status = "error";
       return;
     }
-    const presign = await $authFetch<PresignResponse>("/api/files/presign", {
-      method: "POST",
-      body: {
-        filename: uploadFile.name,
-        size: uploadFile.size,
-        mimetype: uploadFile.type,
-        uploadToken: props.uploadToken,
-      },
-    });
+    const presign = await presignFileUpload(
+      $authFetch,
+      uploadFile,
+      props.uploadToken,
+    );
 
     await uploadWithProgress(presign, uploadFile, (progress) => {
       item.progress = progress;

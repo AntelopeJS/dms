@@ -1,4 +1,4 @@
-import crypto, { randomUUID } from "node:crypto";
+import crypto from "node:crypto";
 import { HTTPResult } from "@antelopejs/interface-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import {
@@ -13,6 +13,7 @@ import {
   userTokenMac,
   verifyUserToken,
 } from "../../implementations/dms-auth/services";
+import { createUser } from "./invite-entry-fixtures";
 
 const TENANT_ID = "forged-claims-tenant";
 
@@ -98,21 +99,8 @@ export function resign(token: string, overrides: JwtPayload = {}): string {
 }
 
 /** Stores a validated owner for token tests to name. */
-export async function insertTokenUser(): Promise<User> {
-  const model = GetModel(UserModel);
-  const [id] = await model.insert({
-    email: `${randomUUID()}@forged-claims.test`,
-    name: "Forged claims test",
-    authKey: randomUUID(),
-    isValidated: true,
-    owner: true,
-    language: "en",
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  });
-  const created = await model.get(id);
-  if (!created) throw new Error("Failed to create forged-claims user");
-  return created;
+export function insertTokenUser(): Promise<User> {
+  return createUser();
 }
 
 /** How many HMACs `run` computed: the work verifying a token costs. */

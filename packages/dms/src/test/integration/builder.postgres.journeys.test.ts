@@ -6,11 +6,11 @@ import {
 import { expect } from "chai";
 import { Client } from "pg";
 import { z } from "zod";
-import { authorizedClient, registerUser } from "../helpers/auth";
 import {
   CardBody,
   compileApp,
   daysAgo,
+  ownerReader,
   pointsOf,
   saveOrderStatsQueries,
   SeriesBody,
@@ -29,7 +29,6 @@ import {
 } from "../unit/builder/helpers/database-servers";
 
 const OP_TIMEOUT = 120_000;
-const HTTP_OK = 200;
 const APP_MODULE = "builder-postgres-journeys-app";
 /**
  * The core picks a default database provider by sorting module ids, so this id sorts after the
@@ -120,12 +119,7 @@ async function loadAppOnPostgres(
 }
 
 async function read(route: string, params: Record<string, string>) {
-  const owner = authorizedClient(
-    (await registerUser({ owner: true })).accessToken,
-  );
-  const answer = await owner.get(route, { params });
-  expect(answer.status, JSON.stringify(answer.data)).to.equal(HTTP_OK);
-  return answer;
+  return (await ownerReader())(route, params);
 }
 
 suite(

@@ -1,5 +1,5 @@
 import {
-  type PresignResponse,
+  presignFileUpload,
   useUploadWithProgress,
 } from "#dms-ui/app/composables/form/useUploadWithProgress";
 import {
@@ -10,8 +10,6 @@ import {
   type ImageResizeBounds,
   resizeImageToBounds,
 } from "#dms-ui/app/utils/imageResize";
-
-const PRESIGN_URL = "/api/files/presign";
 
 /** Upload options the backend serialized for the avatar image field. */
 export interface AvatarFieldOptions {
@@ -56,15 +54,11 @@ export function useProfileAvatar(options: () => AvatarFieldOptions) {
     const prepared = await prepare(file);
     const maxSize = options().constraints?.maxSize;
     if (maxSize && prepared.size > maxSize) return { rejection: "size" };
-    const presign = await $authFetch<PresignResponse>(PRESIGN_URL, {
-      method: "POST",
-      body: {
-        filename: prepared.name,
-        size: prepared.size,
-        mimetype: prepared.type,
-        uploadToken: options().uploadToken,
-      },
-    });
+    const presign = await presignFileUpload(
+      $authFetch,
+      prepared,
+      options().uploadToken,
+    );
     await uploadWithProgress(presign, prepared, () => undefined);
     return { key: presign.resourceKey };
   }

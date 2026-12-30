@@ -4,8 +4,36 @@ export interface PresignResponse {
   headers: Record<string, string>;
 }
 
+const PRESIGN_URL = "/api/files/presign";
 const UPLOAD_SUCCESS_MIN = 200;
 const UPLOAD_SUCCESS_MAX = 300;
+
+interface PresignRequest {
+  method: "POST";
+  body: {
+    filename: string;
+    size: number;
+    mimetype: string;
+    uploadToken?: string;
+  };
+}
+
+/** Requests a presigned storage upload URL for `file`. */
+export function presignFileUpload(
+  authFetch: <T>(url: string, options: PresignRequest) => Promise<T>,
+  file: File,
+  uploadToken?: string,
+): Promise<PresignResponse> {
+  return authFetch<PresignResponse>(PRESIGN_URL, {
+    method: "POST",
+    body: {
+      filename: file.name,
+      size: file.size,
+      mimetype: file.type,
+      uploadToken,
+    },
+  });
+}
 
 /**
  * Request headers a browser refuses to let script set (Fetch standard,

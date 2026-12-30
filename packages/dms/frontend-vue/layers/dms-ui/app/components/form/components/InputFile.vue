@@ -4,7 +4,7 @@ import { isString } from "#dms-core/app/utils/type-check";
 import { safeLinkTarget } from "../../../build/utils/link";
 import { fieldErrorId } from "#dms-core/app/composables/useFieldErrors";
 import { FORM_FIELD_LOADING_KEY } from "../../../composables/form/types/field-loading";
-import type { PresignResponse } from "../../../composables/form/useUploadWithProgress";
+import { presignFileUpload } from "../../../composables/form/useUploadWithProgress";
 import {
   checkFileConstraints,
   type FileConstraintViolation,
@@ -105,15 +105,7 @@ const uploadFile = async (
   file: File,
   onProgress: (progress: number) => void,
 ): Promise<string> => {
-  const presign = await $authFetch<PresignResponse>("/api/files/presign", {
-    method: "POST",
-    body: {
-      filename: file.name,
-      size: file.size,
-      mimetype: file.type,
-      uploadToken: props.uploadToken,
-    },
-  });
+  const presign = await presignFileUpload($authFetch, file, props.uploadToken);
 
   await uploadWithProgress(presign, file, onProgress);
 
