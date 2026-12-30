@@ -1,4 +1,5 @@
 import { isBoolean, isString } from "../../../../dms-core/app/utils/type-check";
+import { isStringList } from "./componentAnatomy";
 import { isOptionalString, isRecord } from "./recordGuards";
 import {
   isMockupSettingsSection,
@@ -123,10 +124,6 @@ export type MockupPagePlace =
   | { kind: "module"; module: string }
   | { kind: "settings"; section?: MockupSettingsSection }
   | { kind: "extension"; target: string; menu: MockupExtensionMenu };
-
-function isStringList(value: unknown): value is string[] {
-  return Array.isArray(value) && value.every(isString);
-}
 
 function isModuleRoot(value: unknown): value is MockupModuleRoot {
   return (
@@ -266,13 +263,4 @@ export function isPagePlace(value: unknown): value is MockupPagePlace {
     isString(value.target) &&
     isExtensionMenu(value.menu)
   );
-}
-
-/** The module a page's place lists it under, none for a page of the app's menu or of Settings. */
-export function placeModule(place: MockupPagePlace): string | undefined {
-  if (place.kind === "module") return place.module;
-  if (place.kind !== "extension") return undefined;
-  return place.menu === "app" || place.menu === "settings"
-    ? undefined
-    : place.menu.module;
 }

@@ -1,6 +1,7 @@
 import type { JsonValue } from "../../../../dms-core/app/types/json";
 import { isNumber } from "../../../../dms-core/app/utils/type-check";
 import { PREVIEW_CHANNEL } from "./blockPreviewChannel";
+import { isFiniteNumber } from "./blockPreviewRects";
 
 /**
  * Iframe → parent: the pointer was pressed in the preview, with this button.
@@ -59,10 +60,6 @@ export function previewZoomMessage(
   zoom: Omit<PreviewZoomMessage, "channel" | "type">,
 ): PreviewZoomMessage {
   return { channel: PREVIEW_CHANNEL, type: "zoom", ...zoom };
-}
-
-function isFiniteNumber(value: JsonValue | undefined): value is number {
-  return isNumber(value) && Number.isFinite(value);
 }
 
 /** The `WheelEvent.deltaMode` values: pixels, lines, pages. */

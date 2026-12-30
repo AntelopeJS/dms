@@ -1,4 +1,5 @@
-import { isObject, isString } from "../../../../dms-core/app/utils/type-check";
+import { isString } from "../../../../dms-core/app/utils/type-check";
+import { isRecord } from "./recordGuards";
 
 /**
  * `auto` follows the operating system's `prefers-reduced-motion`; `on` and
@@ -38,12 +39,6 @@ const REDUCE_MOTION_PREFERENCES: ReduceMotionPreference[] = [
   "on",
   "off",
 ];
-
-function isRecord(
-  value: Parameters<typeof isObject>[0],
-): value is Record<string, unknown> {
-  return isObject(value) && value !== null && !Array.isArray(value);
-}
 
 /** The cookie as a value: already parsed, or the raw (URI-encoded) JSON. */
 function decodeCookieValue(

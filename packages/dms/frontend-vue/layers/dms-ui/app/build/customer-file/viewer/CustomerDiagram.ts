@@ -6,7 +6,7 @@ import {
   type SetupContext,
   watch,
 } from "vue";
-import type { PreviewRect } from "../../utils/blockPreviewMessages";
+import { rectStyle, type PreviewRect } from "../../utils/blockPreviewRects";
 import {
   framesBounds,
   frameTitleScale,
@@ -31,13 +31,6 @@ import { icon } from "./icons";
 import { useDiagramCamera } from "./useDiagramCamera";
 
 const HEAD_ID = "cf-arrow-head";
-
-const boxStyle = ({ x, y, width, height }: PreviewRect) => ({
-  left: `${x}px`,
-  top: `${y}px`,
-  width: `${width}px`,
-  height: `${height}px`,
-});
 
 /** The box around everything drawn: the zones reach past their pages. */
 function drawnBounds({ frames, sections }: Diagram): PreviewRect | undefined {
@@ -149,7 +142,7 @@ export const CustomerDiagram = defineComponent(
           key: id,
           type: "button",
           class: "cf-frame",
-          style: boxStyle(rect),
+          style: rectStyle(rect),
           "aria-label": fillText(props.texts.open_page, { title: page.title }),
           "data-page": id,
           onClick: () => emit("open", id),
@@ -191,7 +184,7 @@ export const CustomerDiagram = defineComponent(
           h("div", { class: "cf-world", style: world.value }, [
             props.diagram.sections.map(
               ({ zone }) =>
-                zone && h("div", { class: "cf-zone", style: boxStyle(zone) }),
+                zone && h("div", { class: "cf-zone", style: rectStyle(zone) }),
             ),
             arrowLines(props.diagram.arrows),
             props.diagram.frames.map(frame),

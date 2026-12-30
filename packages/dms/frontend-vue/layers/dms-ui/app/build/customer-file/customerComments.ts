@@ -1,6 +1,7 @@
 import type { JsonValue } from "../../../../dms-core/app/types/json";
 import { textDigest } from "../../../../dms-core/app/utils/textDigest";
 import { isNumber, isString } from "../../../../dms-core/app/utils/type-check";
+import { decodeBase64Url, encodeBase64Url } from "../utils/base64Url";
 import { isJsonValue, isObjectValue } from "../utils/json";
 import { OVERVIEW_FRAME_WIDTH } from "../utils/mockupOverview";
 
@@ -35,24 +36,9 @@ const CODE = /\[DMS-STUDIO-1\.([\w-]+)\.([\da-z]+)\]/g;
 /** What a mail client puts into a long line: spaces, line ends, the `>` of a quoted mail and the `=` of an encoded one. No code holds one of them. */
 const MAIL_NOISE = /[\s>=\u200B]/g;
 
-function base64Url(text: string): string {
-  const bytes = new TextEncoder().encode(text);
-  const binary = Array.from(bytes, (byte) => String.fromCharCode(byte));
-  return btoa(binary.join(""))
-    .replaceAll("+", "-")
-    .replaceAll("/", "_")
-    .replaceAll("=", "");
-}
-
-function textOf(encoded: string): string {
-  const binary = atob(encoded.replaceAll("-", "+").replaceAll("_", "/"));
-  const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
-  return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-}
-
 /** The code that carries `comments` in a mail or a text file, whole: {@link readComments} needs nothing else of the text around it. */
 export function commentsCode({ mockup, comments }: CustomerComments): string {
-  const payload = base64Url(
+  const payload = encodeBase64Url(
     JSON.stringify([
       mockup,
       comments.map(({ id, page, x, y, text }) => [id, page, x, y, text]),
@@ -87,7 +73,7 @@ export function parseComment(
 }
 
 function parsePayload(payload: string): CustomerComments | undefined {
-  const value: unknown = JSON.parse(textOf(payload));
+  const value: unknown = JSON.parse(decodeBase64Url(payload));
   if (!isJsonValue(value) || !Array.isArray(value)) return undefined;
   const [mockup, entries] = value;
   if (!isText(mockup, MAX_PAGE_ID_LENGTH) || !Array.isArray(entries)) {
@@ -97,13 +83,7 @@ function parsePayload(payload: string): CustomerComments | undefined {
     .map((entry) => {
       if (!Array.isArray(entry)) return undefined;
       const [id, page, x, y, text] = entry;
-      return parseComment({
-        id: id ?? null,
-        page: page ?? null,
-        x: x ?? null,
-        y: y ?? null,
-        text: text ?? null,
-      });
+      return parseComment({ id, page, x, y, text });
     })
     .filter((comment) => comment !== undefined);
   return comments.length === entries.length ? { mockup, comments } : undefined;

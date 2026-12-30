@@ -1,4 +1,4 @@
-import type { MockupAccess } from "./manage";
+import type { ConnectionAccess } from "./database/types";
 
 /** The slash command that starts the `dms-mockup` skill, which every request to the assistant leads with. */
 export const MOCKUP_SKILL_COMMAND = "/dms-mockup";
@@ -10,7 +10,7 @@ export type Translate = (key: string, named?: Record<string, string>) => string;
 export interface MockupPromptDatabase {
   /** The dms-database connection id. */
   connection: string;
-  access: MockupAccess;
+  access: ConnectionAccess;
   /** The relations the user ticked as screens of a connection made for this mockup; none for an existing one. */
   screens: readonly string[];
 }

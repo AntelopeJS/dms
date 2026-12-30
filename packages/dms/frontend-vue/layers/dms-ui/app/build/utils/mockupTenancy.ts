@@ -9,7 +9,7 @@ import {
   type JsonWritableObject,
 } from "./json";
 import { isString } from "../../../../dms-core/app/utils/type-check";
-import { mockupEndpoint } from "./mockup";
+import { mockupEndpoint, type MockupState } from "./mockup";
 import type { MockupEntityState } from "./mockupEntities";
 import type { MockupTenant } from "./mockupTenants";
 
@@ -129,12 +129,7 @@ export function hiddenRows(
  * that lists no tenant.
  */
 export function mockupWorkspace(
-  spec:
-    | {
-        tenants?: readonly MockupTenant[];
-        entities?: readonly MockupEntityState[];
-      }
-    | undefined,
+  spec: Pick<MockupState, "tenants" | "entities"> | undefined,
   tenant: string | undefined,
   page: string | undefined,
 ): PreviewWorkspace | undefined {
@@ -157,11 +152,9 @@ const DECLARED_WORKSPACE_ID = "declared";
  */
 export function mockupSidebarWorkspace(
   spec:
-    | {
-        tenants?: readonly MockupTenant[];
-        entities?: readonly MockupEntityState[];
-        sidebar?: { workspace?: { name: string; plan?: string } };
-      }
+    | (Pick<MockupState, "tenants" | "entities"> & {
+        sidebar?: Pick<NonNullable<MockupState["sidebar"]>, "workspace">;
+      })
     | undefined,
   tenant: string | undefined,
   page: string | undefined,

@@ -30,34 +30,31 @@ export interface PreviewMeasureMessage {
   type: "measure";
 }
 
+function isSignalMessage(
+  value: Parameters<typeof isRecord>[0],
+  type: "hello" | "dismiss" | "measure",
+): boolean {
+  return (
+    isRecord(value) && value.channel === PREVIEW_CHANNEL && value.type === type
+  );
+}
+
 export function isHelloMessage(
   value: Parameters<typeof isRecord>[0],
 ): value is PreviewHelloMessage {
-  return (
-    isRecord(value) &&
-    value.channel === PREVIEW_CHANNEL &&
-    value.type === "hello"
-  );
+  return isSignalMessage(value, "hello");
 }
 
 export function isDismissMessage(
   value: Parameters<typeof isRecord>[0],
 ): value is PreviewDismissMessage {
-  return (
-    isRecord(value) &&
-    value.channel === PREVIEW_CHANNEL &&
-    value.type === "dismiss"
-  );
+  return isSignalMessage(value, "dismiss");
 }
 
 export function isMeasureMessage(
   value: Parameters<typeof isRecord>[0],
 ): value is PreviewMeasureMessage {
-  return (
-    isRecord(value) &&
-    value.channel === PREVIEW_CHANNEL &&
-    value.type === "measure"
-  );
+  return isSignalMessage(value, "measure");
 }
 
 export function previewMeasureMessage(): PreviewMeasureMessage {

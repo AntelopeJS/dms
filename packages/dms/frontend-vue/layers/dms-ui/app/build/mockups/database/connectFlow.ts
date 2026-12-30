@@ -98,12 +98,10 @@ type Writing =
   | { kind: "known"; dmsDatabase?: string }
   | { kind: "new"; project: ProjectModules; driver: DriverPackage };
 
-/** A connection checked and waiting to be written: the only place the typed URL is held. */
+/** A connection checked and waiting to be written. */
 interface Pending {
   target: ConnectTarget;
-  url: string;
   writing: Writing;
-  access: DatabaseAccess;
 }
 
 const wait = (ms: number) =>
@@ -326,7 +324,6 @@ async function prepare(
   c: Connector,
   run: number,
   target: ConnectTarget,
-  url: string,
   access: DatabaseAccess,
 ): Promise<void> {
   const writing = await writingOf(c, target.engine, target.connection);
@@ -335,7 +332,7 @@ async function prepare(
     fail(c, run, writing);
     return;
   }
-  c.pending = { target, url, writing, access };
+  c.pending = { target, writing };
   if (access.canWrite) {
     settle(c, run, { kind: "choosing" });
     return;
@@ -363,7 +360,7 @@ async function connect(
   const access = await checked(c, engine, url);
   const failure = accessFailure(access);
   if (failure) fail(c, run, failure);
-  else if (isCurrent(c, run)) await prepare(c, run, target, url, access);
+  else if (isCurrent(c, run)) await prepare(c, run, target, access);
   return null;
 }
 

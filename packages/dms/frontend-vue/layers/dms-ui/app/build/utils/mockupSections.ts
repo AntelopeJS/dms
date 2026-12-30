@@ -42,8 +42,6 @@ export type MockupSectionEdit =
       index: number;
     };
 
-export type MockupSectionEditKind = MockupSectionEdit["kind"];
-
 /** A section and the pages listed under it, in order. */
 export interface MockupSection<Page> {
   /** The category it stands for; none for the default section. */
@@ -54,13 +52,9 @@ export interface MockupSection<Page> {
 const CATEGORY_ID_FALLBACK = "section";
 
 /**
- * The sidebar's sections, as the categories of the dashboard's menu group its
- * pages: the default section, which holds the pages without a category, then
- * each category of the spec in the menu's order.
- *
- * The pages under their sections: the default section first, then each
- * category in order, each holding its pages in the order given. A page that
- * names no category given is in the default section.
+ * The pages under their sections, as the dashboard's menu groups them: the
+ * default section first (pages without a category, or naming none listed),
+ * then each category in order, each holding its pages in the order given.
  */
 export function groupSections<Page>(
   categories: readonly MockupCategory[],

@@ -16,7 +16,7 @@ import {
   type JsonObject,
   type JsonWritable,
 } from "./json";
-import type { MockupSpecNode } from "./mockupSpec";
+import { freeId, isOptional, type MockupSpecNode } from "./mockupSpec";
 
 /** Presentation hints of one option (`BlockOptionUi`). */
 export interface MockupOptionUi {
@@ -93,13 +93,6 @@ export interface MockupCatalogSection {
   blocks: MockupBlockType[];
 }
 
-function isOptionalOf<Value extends JsonValue>(
-  value: JsonValue | undefined,
-  guard: (entry: JsonValue) => entry is Value,
-): value is Value | undefined {
-  return value === undefined || guard(value);
-}
-
 function isLabels(value: JsonValue): value is Record<string, string> {
   return isObjectValue(value) && Object.values(value).every(isString);
 }
@@ -109,12 +102,12 @@ function isOptionUi(value: JsonValue): value is JsonObject & MockupOptionUi {
   const strings = ["label", "widget", "group", "placeholder"];
   const numbers = ["order", "min", "max", "step"];
   return (
-    strings.every((key) => isOptionalOf(value[key], isString)) &&
-    numbers.every((key) => isOptionalOf(value[key], isNumber)) &&
-    isOptionalOf(value.hidden, isBoolean) &&
-    isOptionalOf(value.advanced, isBoolean) &&
-    isOptionalOf(value.valueLabels, isLabels) &&
-    isOptionalOf(value.blockTypes, isStringList)
+    strings.every((key) => isOptional(value[key], isString)) &&
+    numbers.every((key) => isOptional(value[key], isNumber)) &&
+    isOptional(value.hidden, isBoolean) &&
+    isOptional(value.advanced, isBoolean) &&
+    isOptional(value.valueLabels, isLabels) &&
+    isOptional(value.blockTypes, isStringList)
   );
 }
 
@@ -140,11 +133,11 @@ function isOptionSchema(
   return (
     isObjectValue(value) &&
     isString(value.type) &&
-    isOptionalOf(value.optional, isBoolean) &&
-    isOptionalOf(value.enum, isEnumList) &&
-    isOptionalOf(value.ui, isOptionUi) &&
-    isOptionalOf(value.items, isOptionSchema) &&
-    isOptionalOf(value.properties, isProperties)
+    isOptional(value.optional, isBoolean) &&
+    isOptional(value.enum, isEnumList) &&
+    isOptional(value.ui, isOptionUi) &&
+    isOptional(value.items, isOptionSchema) &&
+    isOptional(value.properties, isProperties)
   );
 }
 
@@ -171,11 +164,11 @@ function isMeta(
   return (
     isObjectValue(value) &&
     isString(value.name) &&
-    isOptionalOf(value.icon, isString) &&
-    isOptionalOf(value.description, isString) &&
-    isOptionalOf(value.group, isString) &&
+    isOptional(value.icon, isString) &&
+    isOptional(value.description, isString) &&
+    isOptional(value.group, isString) &&
     (value.level === undefined || isComponentLevel(value.level)) &&
-    isOptionalOf(value.madeOf, isStringList)
+    isOptional(value.madeOf, isStringList)
   );
 }
 
@@ -185,12 +178,12 @@ function isBlockType(value: JsonValue): value is JsonObject & MockupBlockType {
     isString(value.type) &&
     isString(value.componentName) &&
     isMeta(value.meta) &&
-    isOptionalOf(value.container, isBoolean) &&
-    isOptionalOf(value.allowedChildren, isStringList) &&
+    isOptional(value.container, isBoolean) &&
+    isOptional(value.allowedChildren, isStringList) &&
     isObjectValue(value.config) &&
     Object.values(value.config).every(isOptionSchema) &&
     isObjectValue(value.defaults) &&
-    isOptionalOf(value.initialChildren, isInitialChildList)
+    isOptional(value.initialChildren, isInitialChildList)
   );
 }
 
@@ -404,15 +397,6 @@ const STARTER_OPTIONS = new Map<string, JsonObject>([
   ],
 ]);
 
-/** `wanted`, or the first `<wanted>-<n>` the page has no fixture under. */
-function freshKey(fixtures: JsonObject, wanted: string): string {
-  let key = wanted;
-  for (let suffix = 2; Object.hasOwn(fixtures, key); suffix += 1) {
-    key = `${wanted}-${suffix}`;
-  }
-  return key;
-}
-
 function startingNode(
   block: MockupBlockType,
   scope: StarterScope,
@@ -428,7 +412,7 @@ function startingNode(
     if (Object.keys(options).length) node.options = options;
     return node;
   }
-  const key = freshKey(scope.fixtures, `${id}-data`);
+  const key = freeId(new Set(Object.keys(scope.fixtures)), `${id}-data`);
   scope.fixtures[key] = controller.sample;
   scope.added[key] = controller.sample;
   return {

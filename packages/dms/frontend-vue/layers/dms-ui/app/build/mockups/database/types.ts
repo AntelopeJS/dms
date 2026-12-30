@@ -6,11 +6,8 @@
  * @packageDocumentation
  */
 
+import type { JsonValue } from "#dms-core/app/types/json";
 import type { DatabaseEngine } from "./engines";
-
-/** A JSON value: what a route sends and what a project's configuration holds. */
-export type JsonValue =
-  string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
 /** What dms-database may do with a connection. */
 export type ConnectionAccess = "read" | "read-write";
@@ -21,9 +18,7 @@ export interface DatabaseConnection {
   /** What the project lets dms-database do with it; absent from a builder that does not say. */
   access?: ConnectionAccess;
   engine?: string;
-  version?: string;
   database?: string;
-  role?: string;
   error?: string;
 }
 
@@ -31,8 +26,6 @@ export interface DatabaseConnection {
 export interface DatabaseAccess {
   /** A server answered, even to refuse the sign-in. */
   reachable: boolean;
-  /** The round trip of the first query; absent when the account did not sign in. */
-  latencyMs?: number;
   canRead: boolean;
   canWrite: boolean;
   /** Why the database cannot be read; it never holds the URL or the password. */
@@ -56,7 +49,6 @@ export interface ProjectModules {
   /** The modules to pin to the own database, each importing `interface-database` without a pin. */
   databasePins: { module: string; provider: string }[];
   dmsDatabase?: string;
-  interfaceDatabase?: string;
   drivers: Partial<Record<DatabaseEngine, DriverPackage>>;
 }
 
@@ -116,7 +108,6 @@ export interface ProposedResource {
   relation: string;
   tableView: Proposed<boolean>;
   title: Proposed<string>;
-  rows?: number;
 }
 
 /** A question the analysis could not settle. */

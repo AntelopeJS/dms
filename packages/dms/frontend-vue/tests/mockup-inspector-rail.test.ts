@@ -3,7 +3,6 @@ import {
   blockSelectionName,
   INSPECTOR_RAIL_NAME_LIMIT,
   inspectorRailText,
-  variantSelectionName,
 } from "../layers/dms-ui/app/entries/utils/mockupInspectorRail";
 import type { MockupBlockType } from "../layers/dms-ui/app/entries/utils/mockupCatalog";
 import type { MockupSpecNode } from "../layers/dms-ui/app/entries/utils/mockupSpec";
@@ -98,9 +97,5 @@ describe("what the rails call a selection", () => {
     expect(
       blockSelectionName(node({ title: "Hero" }, "sketch"), catalog, "Sketch"),
     ).toBe("Hero");
-  });
-
-  it("calls an atom variant by the atom's name, a dot and the variant's (fails when the variant's name is dropped)", () => {
-    expect(variantSelectionName("Button", "Primary")).toBe("Button · Primary");
   });
 });

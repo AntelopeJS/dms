@@ -1038,8 +1038,6 @@
       "new_database_url_no_database": "The URL names no database.",
       "new_database_url_no_name": "The database name has no letter or digit to name the connection after.",
       "new_database_url_host": "The host is not one a driver can read.",
-      "new_database_url_port": "The port must be a number.",
-      "new_database_url_database": "The database name cannot hold ? or #.",
       "new_database_unreachable": "The database could not be reached.",
       "new_database_cannot_read": "The account cannot read the database.",
       "new_database_other_engine": "This project already has a {existing} connection. It holds one engine: remove that connection before connecting {requested}.",

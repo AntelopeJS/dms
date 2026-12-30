@@ -323,4 +323,15 @@ describe("what the search keeps of what was opened", () => {
     search.isOpen.value = false;
     expect(search.groups.value).toEqual([]);
   });
+
+  it("marks only the Used in group with ignoreFilter so the palette keeps rows that carry a page's name (fails when the search's own filter drops them)", async () => {
+    const { workbench } = fakeWorkbench();
+    const search = await mountSearch(workbench);
+    search.searchTerm.value = "kpi";
+    expect(
+      search.groups.value
+        .filter(({ ignoreFilter }) => ignoreFilter)
+        .map(({ id }) => id),
+    ).toEqual(["mockup-search-usedIn"]);
+  });
 });

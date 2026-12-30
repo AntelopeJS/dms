@@ -7,12 +7,13 @@ import {
 import { useMockupOwnAgentDraft } from "../composables/block-preview/useMockupOwnAgentDraft";
 import { MAX_TITLE_LENGTH, readQueryValue } from "../utils/mockup";
 import { mockupViewerPath, STUDIO_PATH } from "../utils/mockupLinks";
+import type { MockupPromptDatabase } from "./createPrompt";
 import MockupCreateDatabase from "./MockupCreateDatabase.vue";
 import MockupCreateFiles from "./MockupCreateFiles.vue";
 import MockupNewSummary from "./MockupNewSummary.vue";
 import { summarizeNewMockup } from "./newMockupSummary";
 import { proposeMockupTitle } from "./proposeMockupTitle";
-import { submitMockup, type MockupDatabaseChoice } from "./submitMockup";
+import { submitMockup } from "./submitMockup";
 
 /**
  * The page that creates a mockup, at `/studio/new`. It asks for what the
@@ -50,7 +51,7 @@ const linkedTitle = readQueryValue(route.query.title)?.slice(
 const description = ref(linkedDescription ?? "");
 const typedTitle = ref<string | undefined>(linkedTitle);
 const files = ref<File[]>([]);
-const database = ref<MockupDatabaseChoice>();
+const database = ref<MockupPromptDatabase>();
 const databaseTables = ref<number>();
 const isDatabasePending = ref(false);
 const isCreating = ref(false);
@@ -92,12 +93,8 @@ const summary = computed(() =>
 );
 
 const trimmed = computed(() => title.value.trim());
-const isWaitingForDatabase = computed(
-  () => hasAssistant.value && isDatabasePending.value,
-);
 const canSubmit = computed(
-  () =>
-    trimmed.value !== "" && !isCreating.value && !isWaitingForDatabase.value,
+  () => trimmed.value !== "" && !isCreating.value && !isDatabasePending.value,
 );
 
 /** Whether to send the assistant a request a link filled in. */
@@ -172,10 +169,9 @@ async function create(): Promise<void> {
             v-model:choice="database"
             v-model:pending="isDatabasePending"
             v-model:tables="databaseTables"
-            enabled
           />
           <p
-            v-if="isWaitingForDatabase"
+            v-if="isDatabasePending"
             class="text-muted text-xs"
             data-dms-mockup-new-database-pending
           >

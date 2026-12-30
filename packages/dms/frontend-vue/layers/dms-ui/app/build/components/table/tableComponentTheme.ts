@@ -31,6 +31,11 @@ const HEADER_SCROLL_SHADOW = "shadow-sm";
 const FIRST_HEAD_CELL_GUTTER = "first:ps-4.5 [th:empty:first-child+&]:ps-4";
 const FIRST_ROW_CELL_GUTTER = "first:ps-4.5 [td:empty:first-child+&]:ps-4";
 
+const PINNED_SLOTS = {
+  headCell: `${HEADER_MATCH_BG} sticky z-10`,
+  rowCell: `${COVER_BG} ${ROW_SELECTED_CELL_BG} ${ROW_EXPANDED_CELL_BG} ${ROW_OPEN_CELL_BG} group-data-[presence=true]:bg-elevated sticky z-10`,
+};
+
 const theme = tv({
   slots: {
     root: "flow-root overflow-hidden",
@@ -143,14 +148,8 @@ const theme = tv({
       },
     },
     pinned: {
-      left: {
-        headCell: `${HEADER_MATCH_BG} sticky z-10`,
-        rowCell: `${COVER_BG} ${ROW_SELECTED_CELL_BG} ${ROW_EXPANDED_CELL_BG} ${ROW_OPEN_CELL_BG} group-data-[presence=true]:bg-elevated sticky z-10`,
-      },
-      right: {
-        headCell: `${HEADER_MATCH_BG} sticky z-10`,
-        rowCell: `${COVER_BG} ${ROW_SELECTED_CELL_BG} ${ROW_EXPANDED_CELL_BG} ${ROW_OPEN_CELL_BG} group-data-[presence=true]:bg-elevated sticky z-10`,
-      },
+      left: PINNED_SLOTS,
+      right: PINNED_SLOTS,
     },
 
     density: {

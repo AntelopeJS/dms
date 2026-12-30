@@ -18,31 +18,26 @@ import {
   NO_DATABASE,
   useMockupCreateDatabase,
 } from "./useMockupCreateDatabase";
-import type { MockupDatabaseChoice } from "./submitMockup";
+import type { MockupPromptDatabase } from "./createPrompt";
 
 /**
  * The optional Database section of the create form: draw the mockup over no
  * database, over one the project already connects, or, in development, over a
  * new one connected here. A new one is checked live, written into the project,
  * analysed, and the screens the analysis proposes are listed to tick. The
- * section is absent while the builder's routes do not answer, and sends no
- * request while `enabled` is false. `choice` holds the database the create
- * request carries, and `pending` is true while a new database is not ready.
- * `tables` holds how many tables the analysis of a new database read, and is
- * undefined for any other choice: a connection that already existed is not
- * read here.
+ * section is absent while the builder's routes do not answer. `choice` holds
+ * the database the create request carries, and `pending` is true while a new
+ * database is not ready. `tables` holds how many tables the analysis of a new
+ * database read, and is undefined for any other choice: a connection that
+ * already existed is not read here.
  */
-const props = defineProps<{ enabled: boolean }>();
-const choice = defineModel<MockupDatabaseChoice | undefined>("choice");
+const choice = defineModel<MockupPromptDatabase | undefined>("choice");
 const pending = defineModel<boolean>("pending", { default: false });
 const tables = defineModel<number | undefined>("tables");
 
 const { t } = useI18n();
 const { $authFetch } = useAuthFetch();
-const section = useMockupCreateDatabase({
-  isEnabled: () => props.enabled,
-  fetch: $authFetch,
-});
+const section = useMockupCreateDatabase($authFetch);
 const { connect, source, access, ticked } = section;
 const { phase } = connect;
 
@@ -56,9 +51,7 @@ const sourceItems = computed(() => [
     label: [id, kind, database].filter(Boolean).join(" · "),
     value: existingSource(id),
   })),
-  ...(section.canConnectNew
-    ? [{ label: t("dms.mockup.new_database_new"), value: NEW_DATABASE }]
-    : []),
+  { label: t("dms.mockup.new_database_new"), value: NEW_DATABASE },
 ]);
 const engineItems = DATABASE_ENGINES.map((value) => ({
   label: ENGINES[value].label,

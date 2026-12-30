@@ -6,17 +6,10 @@ import type { AtomUsage } from "./mockupAtomUsage";
 import type { MockupBlockType } from "./mockupCatalog";
 import type { MockupModuleComponent } from "./mockupModuleComponents";
 
-export type { ComponentLevel } from "./componentAnatomy";
+export { COMPONENT_LEVELS, type ComponentLevel } from "./componentAnatomy";
 
 /** A column of the Components canvas: one per level, then the project's own. */
 export type CanvasLane = ComponentLevel | "project";
-
-export const CANVAS_LANES: readonly CanvasLane[] = [
-  "atom",
-  "molecule",
-  "organism",
-  "project",
-];
 
 /** What a card is: a design atom, a registered block type, a module's custom component, or a lane of the project's own. */
 export type CardKind = "atom" | "block" | "module" | "project";
@@ -89,10 +82,15 @@ export interface CanvasCards {
 const familyOf = (id: string): RegistryFamily | undefined =>
   REGISTRY_FAMILIES.find((family) => family.id === id);
 
-const atom = (id: string, icon: string, source: string): ComponentCard => ({
+const laneCard = (
+  lane: "atom" | "project",
+  id: string,
+  icon: string,
+  source: string,
+): ComponentCard => ({
   id,
-  kind: "atom",
-  lane: "atom",
+  kind: lane,
+  lane,
   icon,
   title: { key: `dms.mockup.design_system.card_${id}` },
   source,
@@ -101,37 +99,31 @@ const atom = (id: string, icon: string, source: string): ComponentCard => ({
   blocks: [],
 });
 
-const project = (id: string, icon: string, source: string): ComponentCard => ({
-  id,
-  kind: "project",
-  lane: "project",
-  icon,
-  title: { key: `dms.mockup.design_system.card_${id}` },
-  source,
-  parts: [],
-  blocks: [],
-});
-
 /** The atoms of the closed list of D14 and the public `Dms*` atoms the blocks render, which a `madeOf` names by atom. */
 const ATOM_CARDS: readonly ComponentCard[] = [
-  atom("buttons", "i-ph-cursor-click", "UButton"),
-  atom("inputs", "i-ph-textbox", "FormComponents"),
-  atom("badges", "i-ph-seal", "UBadge"),
-  atom("statuses", "i-ph-tag", "DmsStatusPill"),
-  atom("tabs", "i-ph-tabs", "TableTabs · UTabs"),
-  atom("segmented", "i-ph-toggle-left", "DmsSegmentedControl"),
-  atom("cards", "i-ph-cards", "DmsCardPanel"),
-  atom("sidebar", "i-ph-sidebar-simple", "DmsSidebar"),
-  atom("nav", "i-ph-list-bullets", "DmsNavItem"),
-  atom("iconWell", "i-ph-shapes", "DmsIconWell"),
-  atom("surface", "i-ph-square-half", "DmsCardPanel · UButton · UInput"),
-  atom("charts", "i-ph-chart-bar", "DmsChartBlock"),
-  atom("tables", "i-ph-table", "DmsGridTable"),
+  laneCard("atom", "buttons", "i-ph-cursor-click", "UButton"),
+  laneCard("atom", "inputs", "i-ph-textbox", "FormComponents"),
+  laneCard("atom", "badges", "i-ph-seal", "UBadge"),
+  laneCard("atom", "statuses", "i-ph-tag", "DmsStatusPill"),
+  laneCard("atom", "tabs", "i-ph-tabs", "TableTabs · UTabs"),
+  laneCard("atom", "segmented", "i-ph-toggle-left", "DmsSegmentedControl"),
+  laneCard("atom", "cards", "i-ph-cards", "DmsCardPanel"),
+  laneCard("atom", "sidebar", "i-ph-sidebar-simple", "DmsSidebar"),
+  laneCard("atom", "nav", "i-ph-list-bullets", "DmsNavItem"),
+  laneCard("atom", "iconWell", "i-ph-shapes", "DmsIconWell"),
+  laneCard(
+    "atom",
+    "surface",
+    "i-ph-square-half",
+    "DmsCardPanel · UButton · UInput",
+  ),
+  laneCard("atom", "charts", "i-ph-chart-bar", "DmsChartBlock"),
+  laneCard("atom", "tables", "i-ph-table", "DmsGridTable"),
 ];
 
 const PROJECT_CARDS: readonly ComponentCard[] = [
-  project("compositions", "i-ph-stack", "Composition"),
-  project("to_create", "i-ph-sparkle", "sketch"),
+  laneCard("project", "compositions", "i-ph-stack", "Composition"),
+  laneCard("project", "to_create", "i-ph-sparkle", "sketch"),
 ];
 
 /** The block type whose card also draws a registry family, which the KPI's variants are tuned on. */

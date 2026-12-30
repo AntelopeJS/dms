@@ -5,7 +5,6 @@ import {
   focusOf,
   isolatedTables,
   layOutTables,
-  positionOf,
   relationEdges,
   TABLE_WIDTH,
   tableHeight,
@@ -45,7 +44,7 @@ function table(
 type Positions = ReturnType<typeof layOutTables>;
 
 function at(positions: Positions, name: string) {
-  const found = positionOf(positions, name);
+  const found = positions.get(name);
   if (!found) throw new Error(`${name} was not placed`);
   return found;
 }
@@ -130,7 +129,7 @@ describe("the layout of the tables", () => {
 
     const positions = layOutTables(tables);
 
-    expect(Object.keys(positions).sort()).toEqual(
+    expect([...positions.keys()].sort()).toEqual(
       tables.map((placed) => placed.name).sort(),
     );
     expect(overlapping(positions, tables)).toEqual([]);
@@ -146,7 +145,7 @@ describe("the layout of the tables", () => {
 
     const positions = layOutTables(tables);
 
-    expect(Object.keys(positions).sort()).toEqual(["a", "b", "c", "tree"]);
+    expect([...positions.keys()].sort()).toEqual(["a", "b", "c", "tree"]);
     expect(overlapping(positions, tables)).toEqual([]);
     expect(at(positions, "a").x).toBeLessThan(at(positions, "b").x);
     expect(at(positions, "b").x).toBeLessThan(at(positions, "c").x);
@@ -185,15 +184,15 @@ describe("the layout of the tables", () => {
     const positions = layOutTables(tables);
 
     for (const placed of tables) {
-      expect(positionOf(positions, placed.name)).toBeDefined();
+      expect(positions.get(placed.name)).toBeDefined();
     }
     expect(overlapping(positions, tables)).toEqual([]);
-    expect(positionOf(positions, "missing")).toBeUndefined();
-    expect(positionOf(positions, "hasOwnProperty")).toBeUndefined();
+    expect(positions.get("missing")).toBeUndefined();
+    expect(positions.get("hasOwnProperty")).toBeUndefined();
   });
 
   it("places no table when there is none (fails when an empty schema throws)", () => {
-    expect(layOutTables([])).toEqual({});
+    expect(layOutTables([])).toEqual(new Map());
   });
 });
 
@@ -252,10 +251,13 @@ describe("the edges of the relations", () => {
   });
 
   it("leaves by the left side and enters by the right one when the target sits left of the source (fails when the sides are always right to left)", () => {
-    const edges = relationEdges([customers, orders], {
-      orders: { x: 400, y: 0 },
-      customers: { x: 0, y: 0 },
-    });
+    const edges = relationEdges(
+      [customers, orders],
+      new Map([
+        ["orders", { x: 400, y: 0 }],
+        ["customers", { x: 0, y: 0 }],
+      ]),
+    );
 
     expect(edges[0]).toMatchObject({
       sourceHandle: "customerId::left::source",
@@ -504,7 +506,7 @@ describe("the tables an isolation leaves", () => {
     const shown = isolatedTables(tables, "orders");
     const positions = layOutTables(shown);
 
-    expect(Object.keys(positions).sort()).toEqual([
+    expect([...positions.keys()].sort()).toEqual([
       "customers",
       "invoices",
       "orders",

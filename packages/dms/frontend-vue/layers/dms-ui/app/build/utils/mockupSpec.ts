@@ -7,7 +7,6 @@ import {
 } from "./previewHeader";
 import {
   isJsonObject,
-  isJsonValue,
   isObjectValue,
   type JsonObject,
   type JsonWritable,
@@ -37,8 +36,6 @@ export interface MockupSpecPage {
  * `mockups/<name>/spec.json` as the editor reads and writes it: the spec as
  * written, `fixture:` references and every field the editor does not know
  * kept as they are.
- *
- * The whole spec, as written.
  */
 export interface MockupSpecDocument {
   pages: MockupSpecPage[];
@@ -92,7 +89,8 @@ export function authoredId(node: MockupSpecNode): string | undefined {
     : node.id;
 }
 
-function isOptional<Value extends JsonValue>(
+/** Whether `value` is absent or satisfies `guard`. */
+export function isOptional<Value extends JsonValue>(
   value: JsonValue | undefined,
   guard: (entry: JsonValue) => entry is Value,
 ): value is Value | undefined {
@@ -162,11 +160,6 @@ function isWrittenNode(value: JsonValue): value is JsonObject & MockupSpecNode {
     (value.children === undefined ||
       (Array.isArray(value.children) && value.children.every(isWrittenNode)))
   );
-}
-
-/** Whether `value` is JSON, and a node whose known fields have their types, at every depth. */
-export function isMockupSpecNode(value: unknown): value is MockupSpecNode {
-  return isJsonValue(value) && isWrittenNode(value);
 }
 
 function isMockupSpecPage(
@@ -354,16 +347,26 @@ export function pointerOfId(
   return others.length === 0 ? only : undefined;
 }
 
-/** The pointer of each node of `spec` whose id is `id`, in document order. */
-export function pointersOfId(spec: MockupSpecDocument, id: string): string[] {
-  const found: string[] = [];
+/** The spec pointer of each node of a spec, in document order. */
+export type NodePointers = ReadonlyMap<MockupSpecNode, string>;
+
+/** The spec pointer of every node of `spec`, in document order. */
+export function pointersOf(spec: MockupSpecDocument): NodePointers {
+  const pointers = new Map<MockupSpecNode, string>();
   const walk = (nodes: readonly MockupSpecNode[], pointer: string): void => {
     nodes.forEach((node, index) => {
       const at = `${pointer}/${index}`;
-      if (node.id === id) found.push(at);
+      pointers.set(node, at);
       walk(node.children ?? [], `${at}/children`);
     });
   };
   spec.pages.forEach((page, index) => walk(page.tree, `/pages/${index}/tree`));
-  return found;
+  return pointers;
+}
+
+/** The pointer of each node of `spec` whose id is `id`, in document order. */
+export function pointersOfId(spec: MockupSpecDocument, id: string): string[] {
+  return [...pointersOf(spec)].flatMap(([node, pointer]) =>
+    node.id === id ? [pointer] : [],
+  );
 }

@@ -242,11 +242,11 @@ export function useMockupSearch(
   const groups = computed((): CommandPaletteGroup[] =>
     isOpen.value
       ? mockupSearchGroups(entries.value, recents.value, searchTerm.value).map(
-          ({ id, entries: found, answersTerm }) =>
+          ({ id, entries: found }) =>
             hideSearchTextMatches({
               id: `mockup-search-${id}`,
               label: t(`${GROUP_KEY}${id}`),
-              ignoreFilter: answersTerm,
+              ignoreFilter: id === "usedIn",
               items: found.map((entry) => itemOf(entry, select)),
             }),
         )

@@ -329,12 +329,20 @@ function pageTheme(
   return isPreviewTheme(page.options.theme) ? page.options.theme : scheme;
 }
 
-function renderIn(
-  scheme: PreviewTheme,
+/**
+ * What the preview draws for a page of the mockup: `tree`, the page's own or
+ * its live one, in `fixed`, the only mode of the mockup's design system, else
+ * the page's theme, else the canvas's `scheme`, and its locale,
+ * inside `navigation`, under the page header its spec writes, in the page's
+ * layout, its blocks' `{{params.X}}` tokens filled with `params`, and the
+ * page's URL query `query`.
+ */
+export function mockupPageRender(
   page: MockupPageState,
   tree: PreviewNode[],
   navigation: PreviewNavigation,
-  { params, query, fixed }: RenderInputs,
+  scheme: PreviewTheme,
+  { params, query, fixed }: RenderInputs = {},
 ): PreviewRenderMessage {
   return previewRenderMessage({
     ...(params && { params }),
@@ -352,24 +360,6 @@ function renderIn(
     },
     ...(page.layout && { pageLayout: page.layout }),
   });
-}
-
-/**
- * What the preview draws for a page of the mockup: `tree`, the page's own or
- * its live one, in `fixed`, the only mode of the mockup's design system, else
- * the page's theme, else the canvas's `scheme`, and its locale,
- * inside `navigation`, under the page header its spec writes, in the page's
- * layout, its blocks' `{{params.X}}` tokens filled with `params`, and the
- * page's URL query `query`.
- */
-export function mockupPageRender(
-  page: MockupPageState,
-  tree: PreviewNode[],
-  navigation: PreviewNavigation,
-  scheme: PreviewTheme,
-  inputs: RenderInputs = {},
-): PreviewRenderMessage {
-  return renderIn(scheme, page, tree, navigation, inputs);
 }
 
 /**

@@ -6,6 +6,7 @@ import type {
 import { logoTiles } from "./designLogos";
 import { previewLogos } from "./previewLogos";
 import {
+  answerParser,
   type CompiledValues,
   DESIGN_API,
   type DesignDocument,
@@ -13,7 +14,6 @@ import {
   type DesignScheme,
   designDocumentSchema,
   designPreviewSchema,
-  designRefusalSchema,
   type DesignSystemRef,
 } from "./designSystem";
 import type { DesignLogoSlot } from "./designSystemEdits";
@@ -77,35 +77,11 @@ export function parseDesignVersionList(
 /** A version of a design system with what it compiles to: what the canvas draws while it is previewed. */
 export type DesignVersion = z.infer<typeof versionSchema>["data"];
 
-/** What `GET .../history/:seq` answered: the version, or why it was refused. */
-export type DesignVersionAnswer =
-  | { ok: true; data: DesignVersion }
-  | { ok: false; error: z.infer<typeof designRefusalSchema>["error"] };
-
 /** The answer of `GET .../history/:seq`, or undefined when it is not one. */
-export function parseDesignVersion(
-  answer: unknown,
-): DesignVersionAnswer | undefined {
-  const parsed = z
-    .union([versionSchema, designRefusalSchema])
-    .safeParse(answer);
-  return parsed.success ? parsed.data : undefined;
-}
-
-/** What `POST .../restore` answered: the number of the version it made, or why it was refused. */
-export type DesignRestoreAnswer =
-  | { ok: true; data: { seq: number } }
-  | { ok: false; error: z.infer<typeof designRefusalSchema>["error"] };
+export const parseDesignVersion = answerParser(versionSchema);
 
 /** The answer of `POST .../restore`, or undefined when it is not one. */
-export function parseDesignRestore(
-  answer: unknown,
-): DesignRestoreAnswer | undefined {
-  const parsed = z
-    .union([restoredSchema, designRefusalSchema])
-    .safeParse(answer);
-  return parsed.success ? parsed.data : undefined;
-}
+export const parseDesignRestore = answerParser(restoredSchema);
 
 /**
  * A past version of a design system, as the canvas draws it in place of the

@@ -1,6 +1,7 @@
 import type { MockupModule, MockupPageState } from "./mockup";
 import type { MockupAnnotation } from "./mockupAnnotations";
 import {
+  BUILT_STATUS_LOOK,
   localBlockLabel,
   type MockupBuiltRelation,
   type MockupBuiltStatus,
@@ -45,18 +46,8 @@ export const BUILD_CHANGE_LOOK: Readonly<
     { icon: string; text: string; badge: string; outline: string }
   >
 > = {
-  added: {
-    icon: "i-ph-plus-bold",
-    text: "text-success",
-    badge: "bg-success text-inverted",
-    outline: "border-success",
-  },
-  changed: {
-    icon: "i-ph-pencil-simple-fill",
-    text: "text-info",
-    badge: "bg-info text-inverted",
-    outline: "border-info",
-  },
+  added: BUILT_STATUS_LOOK.to_create,
+  changed: BUILT_STATUS_LOOK.edited_locally,
   removed: {
     icon: "i-ph-minus-bold",
     text: "text-error",

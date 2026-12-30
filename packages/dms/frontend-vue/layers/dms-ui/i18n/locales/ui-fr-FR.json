@@ -1038,8 +1038,6 @@
       "new_database_url_no_database": "L’URL ne nomme aucune base de données.",
       "new_database_url_no_name": "Le nom de la base de données n’a ni lettre ni chiffre pour nommer la connexion.",
       "new_database_url_host": "L’hôte n’est pas lisible par un driver.",
-      "new_database_url_port": "Le port doit être un nombre.",
-      "new_database_url_database": "Le nom de la base de données ne peut pas contenir ? ni #.",
       "new_database_unreachable": "La base de données est injoignable.",
       "new_database_cannot_read": "Le compte ne peut pas lire la base de données.",
       "new_database_other_engine": "Ce projet a déjà une connexion {existing}. Il ne gère qu’un moteur : retirez cette connexion avant de connecter {requested}.",

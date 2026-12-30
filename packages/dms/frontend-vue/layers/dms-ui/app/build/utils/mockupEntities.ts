@@ -15,7 +15,6 @@ export const MOCKUP_FIELD_TYPES = [
   "ref",
 ] as const;
 
-/** A field type of an entity. */
 export type MockupFieldType = (typeof MOCKUP_FIELD_TYPES)[number];
 
 export interface MockupEntityField {

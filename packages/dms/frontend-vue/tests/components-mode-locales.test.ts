@@ -7,7 +7,7 @@ import {
 } from "../layers/dms-ui/app/entries/utils/designComponents";
 import {
   buildCanvasCards,
-  CANVAS_LANES,
+  COMPONENT_LEVELS,
 } from "../layers/dms-ui/app/entries/utils/designComposition";
 import { REGISTRY_FAMILIES } from "../layers/dms-ui/app/entries/utils/designRegistry";
 import { DESIGN_ROLES } from "../layers/dms-ui/app/entries/utils/designSystem";
@@ -45,7 +45,7 @@ const KEYS: readonly string[] = [
   ...buildCanvasCards([], []).list.flatMap((card) =>
     "key" in card.title ? [card.title.key] : [],
   ),
-  ...CANVAS_LANES.flatMap((lane) => [
+  ...[...COMPONENT_LEVELS, "project"].flatMap((lane) => [
     `${K}.lane_${lane}`,
     `${K}.level_${lane}`,
   ]),

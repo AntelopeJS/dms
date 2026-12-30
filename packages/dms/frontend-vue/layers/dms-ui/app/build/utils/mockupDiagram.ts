@@ -1,11 +1,6 @@
 import { MarkerType, Position, type Edge } from "@vue-flow/core";
 import type { ExplorerColumn, ExplorerTable } from "./mockupSchema";
 
-function compareNames(a: string, b: string): number {
-  if (a === b) return 0;
-  return a < b ? -1 : 1;
-}
-
 /** The width of a table's node, in pixels. */
 export const TABLE_WIDTH = 232;
 
@@ -55,15 +50,7 @@ export interface TablePosition {
 }
 
 /** Where each table's node sits, by table name. */
-export type TablePositions = Record<string, TablePosition>;
-
-/** Where `name`'s node sits in `positions`, or undefined for a table that was not placed, whatever name it has. */
-export function positionOf(
-  positions: Readonly<TablePositions>,
-  name: string,
-): TablePosition | undefined {
-  return Object.hasOwn(positions, name) ? positions[name] : undefined;
-}
+export type TablePositions = ReadonlyMap<string, TablePosition>;
 
 /** A relation column of a table, with the table it points at. */
 interface Relation {
@@ -109,7 +96,7 @@ function groupsOf(relations: readonly Relation[]): string[][] {
   }
   const seen = new Set<string>();
   const groups: string[][] = [];
-  for (const start of [...linked.keys()].sort(compareNames)) {
+  for (const start of [...linked.keys()].sort()) {
     if (seen.has(start)) continue;
     const group: string[] = [];
     const pending = [start];
@@ -122,7 +109,7 @@ function groupsOf(relations: readonly Relation[]): string[][] {
         pending.push(next);
       }
     }
-    groups.push(group.sort(compareNames));
+    groups.push(group.sort());
   }
   return groups;
 }
@@ -236,9 +223,9 @@ export function layOutTables(tables: readonly ExplorerTable[]): TablePositions {
   }
   const isolated = tables
     .filter((table) => !positions.has(table.name))
-    .sort((a, b) => compareNames(a.name, b.name));
+    .sort((a, b) => (a.name < b.name ? -1 : 1));
   placeGrid(isolated, top, positions);
-  return Object.fromEntries(positions);
+  return positions;
 }
 
 /** The sides a relation's two ends leave and enter their nodes by. */
@@ -336,14 +323,14 @@ export type RelationFocus = "active" | "faded";
  */
 export function relationEdges(
   tables: readonly ExplorerTable[],
-  positions: Readonly<TablePositions>,
+  positions: TablePositions,
   open?: string,
 ): Edge[] {
   const focus = focusOf(tables, open);
   return relationsOf(tables).map(({ source, column, target }) => {
     const { leaving, entering } = sidesOf(
-      positionOf(positions, source.name),
-      positionOf(positions, target.name),
+      positions.get(source.name),
+      positions.get(target.name),
     );
     const attached = source.name === open || target.name === open;
     return {

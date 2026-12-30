@@ -50,8 +50,3 @@ export function blockSelectionName(
     ? sketchName
     : blockName(node, catalog);
 }
-
-/** What the Components inspector's rail calls a selected atom variant: the atom's name, then the variant's. */
-export function variantSelectionName(atom: string, variant: string): string {
-  return `${atom} · ${variant}`;
-}

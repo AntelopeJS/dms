@@ -33,6 +33,7 @@ import {
 } from "./mockupModules";
 import {
   isOptionalFooterPlacement,
+  isOptionalList,
   isOptionalString,
   isRecord,
 } from "./recordGuards";
@@ -51,35 +52,20 @@ export { MOCKUP_FIELD_TYPES } from "./mockupEntities";
 export const MAX_TITLE_LENGTH = 120;
 export type {
   MockupMenuNode,
-  MockupRegisteredBlock,
   MockupRegisteredPage,
   MockupSettings,
 } from "./mockupSettings";
 export type {
   MockupCustomModule,
-  MockupExtensionMenu,
   MockupInstalledModule,
   MockupMissingModule,
   MockupModule,
-  MockupModuleExtension,
-  MockupModulePage,
-  MockupModuleRoot,
-  MockupModuleSetting,
-  MockupPagePlace,
 } from "./mockupModules";
 export { isMockupModules, providesTenancy } from "./mockupModules";
 export type { MockupModuleComponent } from "./mockupModuleComponents";
-export type {
-  MockupSidebar,
-  MockupSidebarWidget,
-  MockupSidebarWorkspace,
-} from "./mockupSidebar";
+export type { MockupSidebarWidget } from "./mockupSidebar";
 export * from "./mockupApi";
-export type {
-  MockupEntityField,
-  MockupEntityState,
-  MockupFieldType,
-} from "./mockupEntities";
+export type { MockupEntityState } from "./mockupEntities";
 
 /** A problem in `spec.json`, at a JSON pointer into it (`""` is the whole file). */
 export interface MockupIssue {
@@ -109,13 +95,6 @@ export interface MockupPageOptions {
   theme?: string;
   locale?: string;
   padding?: boolean;
-}
-
-export interface MockupLivePage {
-  /** Its builder ref, the page "Build it" updates. */
-  ref: string;
-  /** The version of the live page the spec page records: the live page is out of sync once its own version moves on. */
-  version: string;
 }
 
 /** A section of the sidebar: a category of the dashboard's menu, its pages under its header. */
@@ -382,13 +361,6 @@ function hasValidParts(value: Parameters<typeof isObject>[0]): boolean {
     isOptionalList(value.moduleComponents, isModuleComponent) &&
     isOptionalList(value.absentModules, isString)
   );
-}
-
-function isOptionalList(
-  value: Parameters<typeof isObject>[0],
-  isItem: (item: Parameters<typeof isObject>[0]) => boolean,
-): boolean {
-  return value === undefined || (Array.isArray(value) && value.every(isItem));
 }
 
 function isMockupState(

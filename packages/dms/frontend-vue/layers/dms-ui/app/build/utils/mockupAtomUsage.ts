@@ -1,7 +1,7 @@
 import type { JsonValue } from "../../../../dms-core/app/types/json";
 import { isString } from "../../../../dms-core/app/utils/type-check";
 import { z } from "zod";
-import { type AtomName, atomKey } from "./atomKey";
+import type { AtomName } from "./atomKey";
 import { isJsonObject } from "./json";
 import {
   builtByOf,
@@ -211,18 +211,6 @@ export function withConvertedSketches(
     pending.push({ name, props: {}, atoms: [], pending: true, usedIn: [] });
   });
   return pending.length ? [...listed, ...pending] : listed;
-}
-
-/** The usages of each atom variant, by `atomKey`. */
-export function usagesByKey(
-  usages: readonly AtomUsage[],
-): Map<string, AtomUsage[]> {
-  const byKey = new Map<string, AtomUsage[]>();
-  for (const usage of usages) {
-    const key = atomKey(usage.atom, usage.variant);
-    byKey.set(key, [...(byKey.get(key) ?? []), usage]);
-  }
-  return byKey;
 }
 
 const CODE_ATOMS = [

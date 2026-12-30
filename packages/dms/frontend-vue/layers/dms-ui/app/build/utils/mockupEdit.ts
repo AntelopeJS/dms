@@ -166,20 +166,11 @@ function withOption(
   key: string,
   value: JsonValue | undefined,
 ): MockupSpecNode {
-  const current = node.options ?? {};
-  const entries = Object.entries(current).flatMap(
-    ([name, entry]): Array<[string, JsonValue]> => {
-      if (name !== key) return [[name, entry]];
-      return value === undefined ? [] : [[name, value]];
-    },
-  );
-  if (!Object.hasOwn(current, key) && value !== undefined) {
-    entries.push([key, value]);
-  }
+  const { [key]: _removed, ...kept } = node.options ?? {};
+  const options =
+    value === undefined ? kept : { ...node.options, [key]: value };
   const { options: _previous, ...rest } = node;
-  return entries.length
-    ? { ...rest, options: Object.fromEntries(entries) }
-    : rest;
+  return Object.keys(options).length ? { ...rest, options } : rest;
 }
 
 interface Located {
@@ -222,17 +213,6 @@ function targetSteps(
   return located.address.steps;
 }
 
-function listAt(
-  spec: MockupSpecDocument,
-  page: number,
-  steps: readonly number[],
-): MockupSpecNode[] {
-  const entry = spec.pages[page];
-  if (!entry) return [];
-  if (!steps.length) return entry.tree;
-  return nodeAtAddress(spec, { page, steps: [...steps] })?.children ?? [];
-}
-
 function insertNode(
   spec: MockupSpecDocument,
   page: number,
@@ -240,7 +220,8 @@ function insertNode(
   index: number,
   node: MockupSpecNode,
 ): MockupEditResult {
-  const list = listAt(spec, page, steps);
+  const entry = spec.pages[page];
+  const list = (entry && siblingsAt(entry, [...steps, 0])) ?? [];
   const at = Math.max(0, Math.min(index, list.length));
   const placed = withFreeId(node, list);
   return {
@@ -417,18 +398,12 @@ function withHeader(
   edit: Extract<MockupEdit, { kind: "updatePage" }>,
 ): MockupSpecPage {
   let next: MockupSpecPage = { ...page };
-  for (const field of ["icon", "description"] as const) {
+  for (const field of ["icon", "description", "headerActions"] as const) {
     const value = edit[field];
     if (value === undefined) continue;
-    if (value === "") {
-      const { [field]: _removed, ...rest } = next;
-      next = rest;
-    } else next[field] = value;
-  }
-  if (edit.headerActions !== undefined) {
-    if (edit.headerActions.length) next.headerActions = edit.headerActions;
+    if (value.length) next = { ...next, [field]: value };
     else {
-      const { headerActions: _removed, ...rest } = next;
+      const { [field]: _removed, ...rest } = next;
       next = rest;
     }
   }

@@ -1,8 +1,5 @@
-import { isNumber, isObject } from "../../../../dms-core/app/utils/type-check";
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return isObject(value) && value !== null && !Array.isArray(value);
-}
+import { isNumber } from "../../../../dms-core/app/utils/type-check";
+import { isRecord } from "./recordGuards";
 
 /** The HTTP status a failed request carries, wherever the fetch client puts it; undefined for a failure that is no response. */
 export function fetchStatus(cause: unknown): number | undefined {

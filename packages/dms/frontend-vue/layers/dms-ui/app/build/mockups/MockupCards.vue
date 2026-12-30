@@ -70,10 +70,6 @@ onMounted(() => {
   return releaseVanishedMockupCaptures($authFetch);
 });
 
-function labelOf(mockup: MockupSummary): string {
-  return mockup.title || mockup.name;
-}
-
 function newMockup(): void {
   void router.push(STUDIO_NEW_PATH);
 }
@@ -122,7 +118,7 @@ async function duplicate(mockup: MockupSummary): Promise<void> {
 
 async function remove(mockup: MockupSummary): Promise<void> {
   const isConfirmed = await confirm({
-    title: t("dms.mockup.delete_title", { name: labelOf(mockup) }),
+    title: t("dms.mockup.delete_title", { name: mockup.title || mockup.name }),
     description: t("dms.mockup.delete_description"),
     icon: "i-lucide-trash-2",
     color: "error",

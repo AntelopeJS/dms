@@ -48,7 +48,6 @@ import {
 import { useCardTitle } from "../../../../composables/block-preview/useCardTitle";
 import { useInspectorRail } from "../../../../composables/block-preview/useInspectorRail";
 import { variantLabel } from "../../../../utils/designComponents";
-import { variantSelectionName } from "../../../../utils/mockupInspectorRail";
 import {
   type AtomUsage,
   compositionPlaces,
@@ -234,10 +233,7 @@ const selectionName = computed(() => {
   const title = titleOfCard(selectionCard(selected));
   const variant = selected.variant;
   if (!variant || title === undefined) return title;
-  return variantSelectionName(
-    title,
-    variantLabel(variant.atom, variant.variant, t, te),
-  );
+  return `${title} · ${variantLabel(variant.atom, variant.variant, t, te)}`;
 });
 const rail = computed(() => railOf(selectionName.value));
 const isCanvasCard = (id: string) =>

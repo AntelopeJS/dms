@@ -1,10 +1,7 @@
-import {
-  isNumber,
-  isObject,
-  isString,
-} from "../../../../dms-core/app/utils/type-check";
+import { isNumber, isString } from "../../../../dms-core/app/utils/type-check";
 import { mockupEndpoint, parseMockupState, type MockupState } from "./mockup";
 import { parseAnnotations, type MockupAnnotation } from "./mockupAnnotations";
+import { isRecord } from "./recordGuards";
 
 /** Who wrote a version of a mockup: the AI's tools, this viewer, or an edit of the file. */
 export type MockupVersionAuthor = "ai" | "you" | "disk";
@@ -73,18 +70,12 @@ export function mockupHistoryEndpoint(name: string, suffix = ""): string {
   return mockupEndpoint(name, `/history${suffix}`);
 }
 
-function isRecord(
-  value: Parameters<typeof isObject>[0],
-): value is Record<string, unknown> {
-  return isObject(value) && value !== null && !Array.isArray(value);
-}
-
 function isAuthor(value: unknown): value is MockupVersionAuthor {
   return value === "ai" || value === "you" || value === "disk";
 }
 
 function isPageCounts(
-  value: Parameters<typeof isObject>[0],
+  value: Parameters<typeof isRecord>[0],
 ): value is MockupVersionPageCounts {
   return (
     isRecord(value) &&
@@ -95,7 +86,7 @@ function isPageCounts(
 }
 
 function isDesign(
-  value: Parameters<typeof isObject>[0],
+  value: Parameters<typeof isRecord>[0],
 ): value is MockupVersionDesign {
   return (
     isRecord(value) &&
@@ -117,7 +108,7 @@ function isPhrase(value: unknown): value is SummaryPhrase {
 }
 
 function isSummary(
-  value: Parameters<typeof isObject>[0],
+  value: Parameters<typeof isRecord>[0],
 ): value is MockupVersionSummary {
   return (
     isRecord(value) &&
@@ -133,7 +124,7 @@ function isSummary(
 }
 
 function isListEntry(
-  value: Parameters<typeof isObject>[0],
+  value: Parameters<typeof isRecord>[0],
 ): value is MockupVersionListEntry {
   return (
     isRecord(value) &&
@@ -145,7 +136,7 @@ function isListEntry(
 
 /** The versions of a `{ versions }` answer, newest first, or undefined when it is not one. */
 export function parseVersionList(
-  value: Parameters<typeof isObject>[0],
+  value: Parameters<typeof isRecord>[0],
 ): MockupVersionListEntry[] | undefined {
   if (!isRecord(value) || !Array.isArray(value.versions)) return undefined;
   return value.versions.every(isListEntry) ? value.versions : undefined;
@@ -153,7 +144,7 @@ export function parseVersionList(
 
 /** The version a `GET .../history/:seq` answers, or undefined when the answer is not one. */
 export function parseVersion(
-  value: Parameters<typeof isObject>[0],
+  value: Parameters<typeof isRecord>[0],
 ): MockupVersion | undefined {
   if (!isRecord(value) || !isSummary(value)) return undefined;
   const state = parseMockupState(value.state);
@@ -169,7 +160,7 @@ export type MockupRestoreAnswer = { ok: true } | { ok: false; message: string };
 
 /** The answer of `POST .../restore`, or undefined when it is not one. */
 export function parseRestore(
-  value: Parameters<typeof isObject>[0],
+  value: Parameters<typeof isRecord>[0],
 ): MockupRestoreAnswer | undefined {
   if (!isRecord(value)) return undefined;
   if (value.ok === true) return { ok: true };
@@ -184,7 +175,7 @@ export function parseRestore(
 
 /** The answer of `DELETE .../history/:seq`: whether the version is gone. */
 export function parseDeletion(
-  value: Parameters<typeof isObject>[0],
+  value: Parameters<typeof isRecord>[0],
 ): boolean | undefined {
   if (!isRecord(value)) return undefined;
   return value.ok === true ? true : value.ok === false ? false : undefined;

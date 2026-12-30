@@ -35,10 +35,7 @@ function drawNode(value: unknown, lookup: ComponentLookup): VNode {
   const read = compositionNodeSchema.safeParse(value);
   if (!read.success) {
     const name = namedNode.safeParse(value).data?.component ?? "node";
-    const [issue] = read.error.issues;
-    return drawIssue(
-      issue ? compositionIssueOf(name, issue) : { key: "invalid_node", name },
-    );
+    return drawIssue(compositionIssueOf(name, read.error.issues[0]));
   }
   const { component, props = {}, children, slots = {} } = read.data;
   const filled = Object.entries({

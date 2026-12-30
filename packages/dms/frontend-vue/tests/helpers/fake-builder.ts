@@ -28,7 +28,6 @@ export const URL_TYPED = `postgres://app:${PASSWORD}@db.example.com:5432/shop`;
 
 const ACCESS: DatabaseAccess = {
   reachable: true,
-  latencyMs: 12,
   canRead: true,
   canWrite: false,
 };
@@ -39,7 +38,6 @@ const PROJECT: ProjectModules = {
   ownDatabase: "mongodb",
   databasePins: [{ module: "mailer", provider: "mongodb" }],
   dmsDatabase: "dms-database",
-  interfaceDatabase: "0.5.0",
   drivers: { postgres: { package: "@antelopejs/postgres", version: "^0.5.0" } },
 };
 

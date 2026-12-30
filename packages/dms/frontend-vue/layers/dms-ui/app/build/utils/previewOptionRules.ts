@@ -1,5 +1,6 @@
-import { isObject, isString } from "../../../../dms-core/app/utils/type-check";
+import { isString } from "../../../../dms-core/app/utils/type-check";
 import { MOCKUP_ROUTES, SITE_API_ROUTES } from "./previewFixturesOnly";
+import { isRecord } from "./recordGuards";
 import { startsWithUrlToken, withEmptyTokens } from "./urlVariables";
 
 const RELATIVE_PATH_PATTERN = /^\/(?![/\\])\P{Cc}*$/u;
@@ -15,12 +16,6 @@ export interface OptionRule {
   /** Matches the option keys the rule applies to. */
   key: RegExp;
   isAllowed: (value: string) => boolean;
-}
-
-function isRecord(
-  value: Parameters<typeof isObject>[0],
-): value is Record<string, unknown> {
-  return isObject(value) && value !== null && !Array.isArray(value);
 }
 
 /**

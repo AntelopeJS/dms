@@ -21,6 +21,19 @@ export function rectStyle(rect: PreviewRect) {
   };
 }
 
+/** Whether `point` sits inside `rect`, edges included. */
+export function containsPoint(
+  rect: PreviewRect,
+  point: { x: number; y: number },
+): boolean {
+  return (
+    point.x >= rect.x &&
+    point.x <= rect.x + rect.width &&
+    point.y >= rect.y &&
+    point.y <= rect.y + rect.height
+  );
+}
+
 /** How a text is drawn, so an input laid over it reads the same. */
 export interface PreviewFont {
   family: string;
@@ -46,7 +59,8 @@ export interface PreviewItemRect extends BlockItemAddress {
   rect: PreviewRect;
 }
 
-function isFiniteNumber(value: JsonValue | undefined): value is number {
+/** Whether `value` is a finite number. */
+export function isFiniteNumber(value: JsonValue | undefined): value is number {
   return isNumber(value) && Number.isFinite(value);
 }
 

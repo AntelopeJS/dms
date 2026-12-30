@@ -47,11 +47,7 @@ export function layoutVersionGraph(
     const from = parent ?? versions[index + 1]?.seq;
     const parentLane = from === undefined ? undefined : laneOf.get(from);
     const parentRow = from === undefined ? undefined : rowOf.get(from);
-    if (
-      parentLane !== undefined &&
-      from !== undefined &&
-      lanes[parentLane].tip === from
-    ) {
+    if (parentLane !== undefined && lanes[parentLane].tip === from) {
       laneOf.set(seq, parentLane);
       Object.assign(lanes[parentLane], { top: index, tip: seq });
       continue;

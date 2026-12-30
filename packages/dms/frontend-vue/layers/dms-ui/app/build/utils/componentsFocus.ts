@@ -96,12 +96,10 @@ function sibling(place: FocusPlace, by: number): FocusPlace | undefined {
   if (!step || !ids || ids.length < 2) return undefined;
   const index = ids.indexOf(step.id);
   const id = ids[(index + by + ids.length) % ids.length];
-  return id === undefined
-    ? undefined
-    : {
-        trail: [...place.trail.slice(0, place.at), { id, siblings: ids }],
-        at: place.at,
-      };
+  return {
+    trail: [...place.trail.slice(0, place.at), { id, siblings: ids }],
+    at: place.at,
+  };
 }
 
 /**

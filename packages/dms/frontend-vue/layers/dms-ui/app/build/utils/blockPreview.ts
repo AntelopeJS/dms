@@ -8,11 +8,11 @@
  */
 
 import {
-  isObject,
   isString,
   isBoolean,
   isNumber,
 } from "../../../../dms-core/app/utils/type-check";
+import { decodeBase64Url, encodeBase64Url } from "./base64Url";
 import {
   isJsonWritable,
   isWritableObject,
@@ -20,6 +20,7 @@ import {
   type JsonWritable,
   type JsonWritableObject,
 } from "./json";
+import { isOptionalString, isRecord } from "./recordGuards";
 import { unsafeKeyOf, unsafePartKey } from "./renderSafety";
 import { LIVE_API_PREFIX } from "./previewFixturesOnly";
 import {
@@ -161,17 +162,6 @@ export const PREVIEW_THEMES: readonly PreviewTheme[] = ["light", "dark"];
 /** What every layout path of a preview tree starts with: `block-<root index>`. */
 export const PREVIEW_ROOT_ID_PREFIX = "block-";
 const ROUTE_SOURCE_OPTION = "source";
-const BASE64_PADDING_LENGTH = 4;
-
-function isRecord(
-  value: Parameters<typeof isObject>[0],
-): value is Record<string, unknown> {
-  return isObject(value) && value !== null && !Array.isArray(value);
-}
-
-function isOptionalString(value: Parameters<typeof isString>[0]): boolean {
-  return value === undefined || isString(value);
-}
 
 /** Whether `value` is the mark of a real block: its page, the API path of that page and the block's key. */
 export function isPreviewLive(value: JsonWritable | undefined): boolean {
@@ -226,21 +216,9 @@ function isPreviewState(value: unknown): value is PreviewState {
   );
 }
 
-function bytesToBinary(bytes: Uint8Array): string {
-  return Array.from(bytes, (byte) => String.fromCharCode(byte)).join("");
-}
-
-function binaryToBytes(binary: string): Uint8Array {
-  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
-}
-
 /** The `?state=` value carrying `state`: base64url of its UTF-8 JSON. */
 export function encodePreviewState(state: PreviewState): string {
-  const bytes = new TextEncoder().encode(JSON.stringify(state));
-  return btoa(bytesToBinary(bytes))
-    .replaceAll("+", "-")
-    .replaceAll("/", "_")
-    .replace(/=+$/, "");
+  return encodeBase64Url(JSON.stringify(state));
 }
 
 function withoutLiveChild(node: PreviewChildNode): PreviewChildNode {
@@ -269,13 +247,7 @@ export function withoutLiveNodes(tree: PreviewTree): PreviewTree {
  */
 export function decodePreviewState(param: string): PreviewState | undefined {
   try {
-    const base64 = param.replaceAll("-", "+").replaceAll("_", "/");
-    const padded = base64.padEnd(
-      Math.ceil(base64.length / BASE64_PADDING_LENGTH) * BASE64_PADDING_LENGTH,
-      "=",
-    );
-    const json = new TextDecoder().decode(binaryToBytes(atob(padded)));
-    const state: unknown = JSON.parse(json);
+    const state: unknown = JSON.parse(decodeBase64Url(param));
     return isPreviewState(state)
       ? { ...state, tree: withoutLiveNodes(state.tree) }
       : undefined;

@@ -165,11 +165,16 @@ const writtenSchema = z.object({
 /** What a design compiles to, as the design routes answer it. */
 export const designPreviewSchema = z.object({
   values: schemeValues,
+  /** The same values at increased contrast, when the route compiles them. */
   increasedContrast: schemeValues.optional(),
   colors: roleColors.optional(),
+  /** The color modes the design supports, light before dark. */
   colorModes: colorModesSchema,
+  /** The rules of the design's atom settings, scoped to the editor's design surfaces. */
   componentsCss: z.string(),
+  /** What the design's atom settings add to the Nuxt UI `ui` app config, by key. */
   ui: atomUiSchema,
+  /** The files the update would write, as a preview answers them. */
   document: designDocumentSchema.optional(),
 });
 const previewSchema = z.object({
@@ -217,6 +222,15 @@ export interface DesignSnapshot {
 
 export type DesignAnswer<T> =
   { ok: true; data: T } | { ok: false; error: DesignRefusal };
+
+/** Builds a parser for an `{ ok: true, data }` response matching `schema`, or a design refusal. */
+export function answerParser<T>(schema: z.ZodType<{ ok: true; data: T }>) {
+  const union = z.union([schema, designRefusalSchema]);
+  return (answer: unknown): DesignAnswer<T> | undefined => {
+    const parsed = union.safeParse(answer);
+    return parsed.success ? parsed.data : undefined;
+  };
+}
 
 /** What `GET /api/mockup-design` answered, or undefined when it is not shaped like an answer. */
 export function parseDesignAnswer(
@@ -284,14 +298,7 @@ export function parseSystems(
 const createdSchema = z.object({ ok: z.literal(true), data: systemSchema });
 
 /** What `POST /systems` answered: the system it made, whose name may be the next free one, or why it was refused. */
-export function parseCreatedSystem(
-  answer: unknown,
-): DesignAnswer<DesignSystemInfo> | undefined {
-  const parsed = z
-    .union([createdSchema, designRefusalSchema])
-    .safeParse(answer);
-  return parsed.success ? parsed.data : undefined;
-}
+export const parseCreatedSystem = answerParser(createdSchema);
 
 const usesSchema = z.object({
   mockups: z.array(z.string()),
@@ -337,40 +344,13 @@ export function parseSystemDeletion(
 }
 
 /** What a write answered: the new version, or why it was refused. */
-export function parseWritten(
-  answer: unknown,
-): DesignAnswer<{ version: string }> | undefined {
-  const parsed = z
-    .union([writtenSchema, designRefusalSchema])
-    .safeParse(answer);
-  return parsed.success ? parsed.data : undefined;
-}
+export const parseWritten = answerParser(writtenSchema);
 
 /** What a design compiles to: its values in each scheme, and the palette of each role when the route says. */
-export interface DesignPreview {
-  values: DesignValues;
-  /** The same values at increased contrast, when the route compiles them. */
-  increasedContrast?: DesignValues;
-  colors?: Partial<Record<DesignRole, string>>;
-  /** The color modes the design supports, light before dark. */
-  colorModes: readonly DesignScheme[];
-  /** The rules of the design's atom settings, scoped to the editor's design surfaces. */
-  componentsCss: string;
-  /** What the design's atom settings add to the Nuxt UI `ui` app config, by key. */
-  ui: PreviewAtoms["ui"];
-  /** The files the update would write, as a preview answers them. */
-  document?: DesignDocument;
-}
+export type DesignPreview = z.infer<typeof designPreviewSchema>;
 
 /** What a preview answered: the values and the surface rules the change compiles to, or why it was refused. */
-export function parsePreview(
-  answer: unknown,
-): DesignAnswer<DesignPreview> | undefined {
-  const parsed = z
-    .union([previewSchema, designRefusalSchema])
-    .safeParse(answer);
-  return parsed.success ? parsed.data : undefined;
-}
+export const parsePreview = answerParser(previewSchema);
 
 /** A palette the dev server made from one colour: its tokens by step, the step that holds the colour, and the colour it started from as `#rrggbb`. */
 export type DesignPaletteTokens = z.infer<typeof paletteSchema>;
@@ -428,12 +408,7 @@ export type DesignExportFormat = (typeof DESIGN_EXPORT_FORMATS)[number];
 export type DesignExportFiles = z.infer<typeof exportSchema>["data"];
 
 /** What `GET /api/mockup-design/export` answered, or why it refused. */
-export function parseExport(
-  answer: unknown,
-): DesignAnswer<DesignExportFiles> | undefined {
-  const parsed = z.union([exportSchema, designRefusalSchema]).safeParse(answer);
-  return parsed.success ? parsed.data : undefined;
-}
+export const parseExport = answerParser(exportSchema);
 
 /** A file to save: its name, text and media type. */
 export interface DesignExportFile {

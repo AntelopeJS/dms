@@ -371,13 +371,6 @@ describe("the groups the search lists", () => {
     const typed = mockupSearchGroups(entries, recents, "zzz");
     expect(typed.some(({ id }) => id === "usedIn")).toBe(false);
   });
-
-  it("marks the Used in rows as already answering the term, and no other group (fails when the search's own filter drops rows that carry a page's name)", () => {
-    const groups = mockupSearchGroups(mockupSearchIndex(source()), [], "kpi");
-    expect(
-      groups.filter(({ answersTerm }) => answersTerm).map(({ id }) => id),
-    ).toEqual(["usedIn"]);
-  });
 });
 
 describe("the search shortcut", () => {

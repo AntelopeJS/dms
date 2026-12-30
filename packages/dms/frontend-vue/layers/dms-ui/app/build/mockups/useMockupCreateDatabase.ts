@@ -1,13 +1,12 @@
 import { computed, onScopeDispose, ref, shallowRef, watch } from "vue";
 import { detach } from "../composables/detach";
+import type { MockupPromptDatabase } from "./createPrompt";
 import { createDatabaseApi, type DatabaseFetch } from "./database/api";
 import {
   useDatabaseConnect,
-  type ConnectOptions,
   type DatabaseConnect,
 } from "./database/connectFlow";
 import type { ConnectionAccess, DatabaseConnection } from "./database/types";
-import type { MockupDatabaseChoice } from "./submitMockup";
 
 /** The `source` of a form that draws the mockup over no database. */
 export const NO_DATABASE = "none";
@@ -19,8 +18,6 @@ const EXISTING_PREFIX = "existing:";
 export interface MockupDatabaseSection {
   /** The section is offered: development, and the builder answered its connections. */
   isShown: Readonly<Ref<boolean>>;
-  /** A new database may be connected: only in development. */
-  canConnectNew: boolean;
   /** The project's connections that answer, to draw the mockup over. */
   connections: Readonly<Ref<readonly DatabaseConnection[]>>;
   /** {@link NO_DATABASE}, {@link NEW_DATABASE}, or a connection of the project as `existing:<id>`. */
@@ -31,7 +28,7 @@ export interface MockupDatabaseSection {
   /** The relations ticked as screens of a connection made for the mockup. */
   ticked: Ref<readonly string[]>;
   /** What the create request and the prompt carry; `undefined` for no database, or while a new one is not ready. */
-  choice: Readonly<Ref<MockupDatabaseChoice | undefined>>;
+  choice: Readonly<Ref<MockupPromptDatabase | undefined>>;
   /** A new database was chosen and is not ready: Create waits for it. */
   isPending: Readonly<Ref<boolean>>;
 }
@@ -44,63 +41,35 @@ export function existingSource(id: string): string {
 /**
  * The state of the Database section of the create form: the project's
  * connections to draw the mockup over, or a new database to connect, with the
- * screens the analysis proposes and the user ticks. While `isEnabled` is
- * false, or outside development, it sends no request at all and shows
- * nothing. A builder that does not answer the connections list (it is not
- * installed, or its routes are off) hides the section. Closing the form
- * (`isEnabled` going false) forgets what was chosen.
+ * screens the analysis proposes and the user ticks. Outside development, it
+ * sends no request at all and shows nothing. A builder that does not answer
+ * the connections list (it is not installed, or its routes are off) hides the
+ * section.
  */
-export function useMockupCreateDatabase(options: {
-  isEnabled: () => boolean;
-  fetch: DatabaseFetch;
-  /** Whether this is a development build; a test sets it. */
-  isDevelopment?: boolean;
-  connect?: ConnectOptions;
-}): MockupDatabaseSection {
-  const { isEnabled, fetch, isDevelopment = import.meta.env.DEV } = options;
+export function useMockupCreateDatabase(
+  fetch: DatabaseFetch,
+): MockupDatabaseSection {
   const api = createDatabaseApi(fetch);
-  const connect = useDatabaseConnect(api, options.connect);
+  const connect = useDatabaseConnect(api);
   const isShown = ref(false);
   const connections = shallowRef<readonly DatabaseConnection[]>([]);
   const source = ref(NO_DATABASE);
   const access = ref<ConnectionAccess>("read");
   const ticked = ref<readonly string[]>([]);
-  let loads = 0;
+  let isDisposed = false;
 
   async function load(): Promise<void> {
-    loads += 1;
-    const current = loads;
     try {
       const answered = await api.connections();
-      if (current !== loads) return;
+      if (isDisposed) return;
       connections.value = answered.filter(({ error }) => error === undefined);
       isShown.value = true;
     } catch {
-      if (current !== loads) return;
-      connections.value = [];
-      isShown.value = false;
+      return;
     }
   }
 
-  function forget(): void {
-    loads += 1;
-    isShown.value = false;
-    connections.value = [];
-    source.value = NO_DATABASE;
-    access.value = "read";
-    ticked.value = [];
-    connect.reset();
-  }
-
-  watch(
-    isEnabled,
-    (isOpen) => {
-      if (!isDevelopment) return;
-      if (isOpen) detach(load());
-      else forget();
-    },
-    { immediate: true },
-  );
+  if (import.meta.env.DEV) detach(load());
   watch(source, (next, previous) => {
     if (previous === NEW_DATABASE && next !== NEW_DATABASE) connect.reset();
   });
@@ -112,10 +81,10 @@ export function useMockupCreateDatabase(options: {
     }
   });
   onScopeDispose(() => {
-    loads += 1;
+    isDisposed = true;
   });
 
-  const choice = computed((): MockupDatabaseChoice | undefined => {
+  const choice = computed((): MockupPromptDatabase | undefined => {
     const current = source.value;
     if (current.startsWith(EXISTING_PREFIX)) {
       const connection = current.slice(EXISTING_PREFIX.length);
@@ -137,7 +106,6 @@ export function useMockupCreateDatabase(options: {
 
   return {
     isShown,
-    canConnectNew: isDevelopment,
     connections,
     source,
     access,

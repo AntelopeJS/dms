@@ -3,10 +3,12 @@ import type { JsonObject } from "./json";
 import type { MockupHistory } from "./mockupHistory";
 import {
   nodeAt,
+  pointersOf,
   pointersOfId,
   type MockupSpecDocument,
   type MockupSpecNode,
   type MockupSpecPage,
+  type NodePointers,
 } from "./mockupSpec";
 
 interface Placed {
@@ -19,25 +21,10 @@ interface Stamp extends Placed {
   id: string;
 }
 
-type Pointers = ReadonlyMap<MockupSpecNode, string>;
-
 /** What taking a stamp leaves: the history with the ids, and the base it was stamped on with them. */
 export interface StampedHistory {
   history: MockupHistory<MockupSpecDocument>;
   written: MockupSpecDocument;
-}
-
-function pointersOf(spec: MockupSpecDocument): Pointers {
-  const pointers = new Map<MockupSpecNode, string>();
-  const walk = (nodes: MockupSpecNode[], pointer: string): void => {
-    nodes.forEach((node, index) => {
-      const at = `${pointer}/${index}`;
-      pointers.set(node, at);
-      walk(node.children ?? [], `${at}/children`);
-    });
-  };
-  spec.pages.forEach((page, index) => walk(page.tree, `/pages/${index}/tree`));
-  return pointers;
 }
 
 /** The ids `file` adds to nodes of `base` that had none, when that is all it changes. */
@@ -105,8 +92,8 @@ function holdsPartOf(node: MockupSpecNode, origin: MockupSpecNode): boolean {
  */
 function counterpart(
   origin: Placed,
-  from: Pointers,
-  to: Pointers,
+  from: NodePointers,
+  to: NodePointers,
 ): Placed | undefined {
   const kept = to.get(origin.node);
   if (kept !== undefined) return { pointer: kept, node: origin.node };
@@ -146,7 +133,7 @@ export function movedPointer(
 
 /** The node that is the block `first` of step `start` in each step outward, both ways, up to the first step without it. */
 function followed(
-  steps: readonly Pointers[],
+  steps: readonly NodePointers[],
   start: number,
   first: Placed,
 ): MockupSpecNode[] {

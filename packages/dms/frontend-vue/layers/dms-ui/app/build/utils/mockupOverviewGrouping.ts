@@ -65,7 +65,6 @@ export function layoutOverview(
   const roots: MockupPageState[] = [];
   for (const group of pageGroups(grouping, content)) {
     const [root] = group;
-    if (!root) continue;
     roots.push(root);
     groups.set(
       root.id,

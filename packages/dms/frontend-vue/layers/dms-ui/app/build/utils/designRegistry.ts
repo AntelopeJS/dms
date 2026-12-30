@@ -1,13 +1,7 @@
 import type { AtomName } from "./atomKey";
 import { INPUT_FAMILIES, type InputRow } from "./designInputRows";
 
-export {
-  INPUT_FAMILIES,
-  INPUT_ROWS,
-  type InputFamily,
-  type InputFamilyId,
-  type InputRow,
-} from "./designInputRows";
+export { INPUT_FAMILIES, INPUT_ROWS } from "./designInputRows";
 
 /** One variant of a public atom, as the Design system tab draws it. */
 export interface RegistryVariant {
