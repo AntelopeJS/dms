@@ -83,3 +83,109 @@ describe("[unit] mcp event stream — heartbeat", () => {
     ).to.have.length.greaterThan(1);
   });
 });
+
+describe("[unit] mcp event stream — lifecycle", () => {
+  it("answers 202 Accepted without opening a stream when the tool returns undefined", async () => {
+    const result = await streamedAnswer(() => Promise.resolve(undefined), {
+      canElicit: false,
+      canStream: true,
+      showsUserContent: false,
+      signal: new AbortController().signal,
+      heartbeatMs: HEARTBEAT_MS,
+    });
+
+    expect(result.isStream()).to.equal(false);
+    expect(result.getStatus()).to.equal(202);
+  });
+
+  it("writes the answer and ends the stream when the tool opens the stream and settles immediately", async () => {
+    const result = await streamedAnswer(
+      (channel) => {
+        channel.send({ jsonrpc: "2.0", id: "ask", method: "ping" });
+        return Promise.resolve(ANSWER);
+      },
+      {
+        canElicit: true,
+        canStream: true,
+        showsUserContent: false,
+        signal: new AbortController().signal,
+        heartbeatMs: HEARTBEAT_MS,
+      },
+    );
+    const text = await streamed(result.getWriteStream());
+
+    expect(result.isStream()).to.equal(true);
+    const events = text.split("\n\n").filter((block) => block !== "");
+    expect(events[0]).to.include('"method":"ping"');
+    expect(events.at(-1)).to.include(JSON.stringify(ANSWER));
+  });
+
+  it("ends an opened stream with no message event when the tool returns undefined", async () => {
+    const result = await streamedAnswer(
+      async (channel) => {
+        channel.open();
+        await new Promise((resolve) => setImmediate(resolve));
+        return undefined;
+      },
+      {
+        canElicit: false,
+        canStream: true,
+        showsUserContent: false,
+        signal: new AbortController().signal,
+        heartbeatMs: HEARTBEAT_MS,
+      },
+    );
+    const text = await streamed(result.getWriteStream());
+
+    expect(result.isStream()).to.equal(true);
+    expect(text).to.include(": open\n\n");
+    expect(text).to.not.include("event: message");
+  });
+
+  it("ends an opened stream cleanly when the tool rejects after opening it", async () => {
+    const result = await streamedAnswer(
+      async (channel) => {
+        channel.open();
+        await new Promise((resolve) => setImmediate(resolve));
+        throw new Error("boom after open");
+      },
+      {
+        canElicit: false,
+        canStream: true,
+        showsUserContent: false,
+        signal: new AbortController().signal,
+        heartbeatMs: HEARTBEAT_MS,
+      },
+    );
+    const text = await streamed(result.getWriteStream());
+
+    expect(result.isStream()).to.equal(true);
+    expect(text).to.include(": open\n\n");
+    expect(text).to.not.include("event: message");
+  });
+
+  it("rejects with the tool's error when it fails before opening a stream", async () => {
+    let caught: unknown;
+    try {
+      await streamedAnswer(
+        async () => {
+          throw new Error("boom before open");
+        },
+        {
+          canElicit: false,
+          canStream: true,
+          showsUserContent: false,
+          signal: new AbortController().signal,
+          heartbeatMs: HEARTBEAT_MS,
+        },
+      );
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).to.be.instanceOf(Error);
+    expect(caught instanceof Error ? caught.message : "").to.equal(
+      "boom before open",
+    );
+  });
+});

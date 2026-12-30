@@ -64,6 +64,7 @@ function locatorOf(page: Page, find: () => Element[]): Locator {
     innerText: async () => one().textContent ?? "",
     isVisible: async () => find().some(isShown),
     isEnabled: async () => isEnabled(one()),
+    boundingBox: async () => find()[0]?.getBoundingClientRect() ?? null,
     evaluateAll: async <R, A>(
       read: (elements: Element[], ...args: A[]) => R,
       ...args: A[]

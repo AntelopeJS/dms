@@ -79,6 +79,12 @@ export interface Locator {
   innerText(options?: { timeout: number }): Promise<string>;
   isVisible(): Promise<boolean>;
   isEnabled(): Promise<boolean>;
+  boundingBox(): Promise<{
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  } | null>;
   evaluateAll<R>(fn: (elements: Element[]) => R): Promise<R>;
   evaluateAll<R, A>(fn: (elements: Element[], arg: A) => R, arg: A): Promise<R>;
   /** A PNG of the element; `style` is a stylesheet applied while it is taken. */

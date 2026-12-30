@@ -1,5 +1,5 @@
-import type { JsonValue } from "@antelopejs/interface-dms/json";
-import { JsonObjectSchema, JsonValueSchema } from "./json";
+import { canonicalJson } from "./actions/canonical";
+import { JsonValueSchema } from "./json";
 import {
   type McpToolResult,
   textResult,
@@ -19,20 +19,10 @@ export type ToolCallValue =
   | readonly ToolCallValue[]
   | { readonly [key: string]: ToolCallValue };
 
-function sortKeys(_key: string, inner: JsonValue): JsonValue {
-  if (Array.isArray(inner)) return inner;
-  const object = JsonObjectSchema.safeParse(inner);
-  if (!object.success) return inner;
-  return Object.fromEntries(
-    Object.entries(object.data).sort(([a], [b]) => a.localeCompare(b)),
-  );
-}
-
 function canonical(call: ToolCallValue): string {
-  const json = JsonValueSchema.parse(
-    JSON.parse(JSON.stringify(call) ?? "null"),
+  return canonicalJson(
+    JsonValueSchema.parse(JSON.parse(JSON.stringify(call) ?? "null")),
   );
-  return JSON.stringify(json, sortKeys);
 }
 
 /**

@@ -278,7 +278,7 @@ interface ServedComponent {
  * A component and every one under it, each named by the path of ids leading
  * to it. The chart in a card is left out: it draws the card's own answer.
  */
-function* withDescendants(
+export function* withDescendants(
   id: string,
   entry: unknown,
 ): Generator<ServedComponent> {

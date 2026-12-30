@@ -3,7 +3,7 @@ import { TABLE_VIEW_COMPONENT_NAME } from "@antelopejs/interface-dms/component-o
 import { z } from "zod";
 import { type JsonObject, JsonObjectSchema } from "../json";
 import type { ExcludedFields } from "../data/exclusions";
-import type { PageLayoutSchema } from "../data/layouts";
+import { type PageLayoutSchema, withDescendants } from "../data/layouts";
 import { DESTRUCTIVE_TONE, PAGE_TOKEN, ROW_TOKEN } from "./constants";
 import {
   encryptedFieldsOf,
@@ -407,40 +407,6 @@ function tableActions(
   );
 }
 
-const ChildSchema = z.object({ id: z.string(), component: z.unknown() });
-const ComponentSchema = z.looseObject({
-  componentName: z.unknown().optional(),
-  options: z.unknown().optional(),
-  children: z.unknown().optional(),
-});
-
-interface Collected {
-  page: string;
-  excluded: ExcludedFields;
-  actions: CatalogueAction[];
-}
-
-function collect(
-  into: Collected,
-  id: string,
-  component: z.infer<typeof ComponentSchema>,
-): void {
-  if (component.componentName === TABLE_VIEW_COMPONENT_NAME) {
-    const options = TableOptionsSchema.safeParse(component.options);
-    if (options.success) {
-      into.actions.push(
-        ...tableActions(into.page, id, options.data, into.excluded),
-      );
-    }
-  }
-  const children = z.array(ChildSchema).safeParse(component.children);
-  if (!children.success) return;
-  for (const child of children.data) {
-    const nested = ComponentSchema.safeParse(child.component);
-    if (nested.success) collect(into, `${id}.${child.id}`, nested.data);
-  }
-}
-
 /**
  * The v1 actions of a page layout served to the member: built-in add, edit,
  * archive and restore their table grants, and custom row actions with an
@@ -454,10 +420,13 @@ export function catalogueOf(
   layout: z.infer<typeof PageLayoutSchema>,
   excluded: ExcludedFields,
 ): CatalogueAction[] {
-  const into: Collected = { page, excluded, actions: [] };
-  for (const [id, entry] of Object.entries(layout.components)) {
-    const component = ComponentSchema.safeParse(entry);
-    if (component.success) collect(into, id, component.data);
-  }
-  return into.actions;
+  return Object.entries(layout.components)
+    .flatMap(([id, entry]) => [...withDescendants(id, entry)])
+    .flatMap(({ id, component }) => {
+      if (component.componentName !== TABLE_VIEW_COMPONENT_NAME) return [];
+      const options = TableOptionsSchema.safeParse(component.options);
+      return options.success
+        ? tableActions(page, id, options.data, excluded)
+        : [];
+    });
 }

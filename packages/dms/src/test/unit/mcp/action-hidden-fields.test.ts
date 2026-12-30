@@ -79,6 +79,53 @@ describe("[unit] the actions an agent may propose", () => {
       `${PAGE}#content.table#edit`,
     ]);
   });
+
+  it("walks nested children across top-level components in order and skips non-table or malformed entries", () => {
+    const tableA = layoutOf({
+      rowActions: { add: true },
+    }).components.content;
+    const tableB = layoutOf({
+      location: "/api/orders",
+      rowActions: { edit: true },
+    }).components.content;
+    const layout = {
+      components: {
+        ignored: null,
+        main: {
+          componentName: "Tabs",
+          children: [
+            {
+              id: "first",
+              component: {
+                componentName: "Section",
+                children: [
+                  { id: "customers", component: tableA },
+                  { id: "bad", component: "not-an-object" },
+                ],
+              },
+            },
+            {
+              id: "broken-table",
+              component: {
+                componentName: TABLE_VIEW_COMPONENT_NAME,
+                options: { notALocation: true },
+              },
+            },
+          ],
+        },
+        side: {
+          componentName: "Panel",
+          children: [{ id: "orders", component: tableB }],
+        },
+      },
+    };
+    expect(
+      catalogueOf(PAGE, layout, NOTHING_EXCLUDED).map((action) => action.id),
+    ).to.deep.equal([
+      `${PAGE}#main.first.customers#add`,
+      `${PAGE}#side.orders#edit`,
+    ]);
+  });
 });
 
 describe("[unit] dashboard actions leave out the fields hidden from AI", () => {
