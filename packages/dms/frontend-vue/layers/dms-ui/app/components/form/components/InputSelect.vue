@@ -8,6 +8,7 @@
   "
 >
 import { useForwardPropsEmits } from "reka-ui";
+import { get } from "@nuxt/ui/runtime/utils/index.js";
 import { FIELD_TRIGGER_ICON } from "../../../build/utils/fieldTrigger";
 import { uiColorVar } from "../../../build/utils/tone";
 import type {
@@ -72,6 +73,12 @@ const selectedItem = computed<ColoredSelectItem | undefined>(() => {
 
 const colorVar = (color?: string) => ({ color: uiColorVar(color) });
 
+/** An object is named by its `labelKey`; a plain item is its own label. */
+const itemLabel = (item: unknown) =>
+  typeof item === "object" && item !== null
+    ? get(item, props.labelKey ?? "label")
+    : item;
+
 function handleUpdateModelValue(value: SelectModelValue) {
   const shouldDeselect =
     props.deselectable && !props.multiple && value === props.modelValue;
@@ -107,7 +114,7 @@ function handleUpdateModelValue(value: SelectModelValue) {
           :style="colorVar(selectedItem.iconColor)"
         />
         <span class="truncate" :style="colorVar(selectedItem.textColor)">
-          {{ selectedItem.label }}
+          {{ itemLabel(selectedItem) }}
         </span>
       </span>
     </template>
@@ -123,7 +130,7 @@ function handleUpdateModelValue(value: SelectModelValue) {
 
     <template v-if="!slots['item-label']" #item-label="{ item }">
       <span :style="colorVar(item.textColor)">
-        {{ item.label }}
+        {{ itemLabel(item) }}
       </span>
     </template>
   </USelect>
