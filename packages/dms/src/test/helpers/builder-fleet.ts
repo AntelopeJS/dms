@@ -2,15 +2,13 @@ import { RegisterSchema } from "@antelopejs/interface-database-decorators";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { expect } from "chai";
 import { z } from "zod";
-import { authorizedClient, registerUser } from "./auth";
-import { daysAgo, savedQueryRoute } from "./builder-orders";
+import { daysAgo, ownerReader, savedQueryRoute } from "./builder-orders";
 import type { BuilderSession } from "./builder-session";
 import { callTool } from "./mcp-bridge-process";
 import { parseBody } from "./parse-body";
 
 /** The fleet resource's own schema, registered once the app is loaded, since the DMS registers its core schema once, at its start. */
 const FLEET_SCHEMA = "builder-journeys-fleet";
-const HTTP_OK = 200;
 
 const PreviewSchema = z.object({
   ok: z.literal(true),
@@ -116,14 +114,7 @@ export async function servesARatioKpi(
   await runApp();
   await RegisterSchema(FLEET_SCHEMA);
 
-  const owner = authorizedClient(
-    (await registerUser({ owner: true })).accessToken,
-  );
-  const read = async (route: string, params: Record<string, string> = {}) => {
-    const answer = await owner.get(route, { params });
-    expect(answer.status, JSON.stringify(answer.data)).to.equal(HTTP_OK);
-    return answer;
-  };
+  const read = await ownerReader();
   const compared = parseBody(
     KpiBody,
     await read(routes.period, {

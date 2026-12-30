@@ -4,9 +4,12 @@ import { join } from "node:path";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { expect } from "chai";
 import { z } from "zod";
+import { ownerClient } from "./auth";
 import { type BridgeProcess, callTool } from "./mcp-bridge-process";
+import type { BodyResponse } from "./parse-body";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const HTTP_OK = 200;
 
 const SavedSchema = z.object({
   ok: z.literal(true),
@@ -159,4 +162,27 @@ export function pointsOf(body: z.infer<typeof SeriesBody>): string {
 /** The sum of every point a card's series holds. */
 export function totalOf(series: z.infer<typeof CardBody>["series"]): number {
   return series.flatMap(({ data }) => data).reduce((sum, { y }) => sum + y, 0);
+}
+
+/** Sends a GET request to `route` with `params` and asserts HTTP 200. */
+export async function getOk(
+  client: {
+    get(
+      url: string,
+      config?: { params?: Record<string, string> },
+    ): Promise<BodyResponse>;
+  },
+  route: string,
+  params: Record<string, string> = {},
+): Promise<BodyResponse> {
+  const answer = await client.get(route, { params });
+  expect(answer.status, JSON.stringify(answer.data)).to.equal(HTTP_OK);
+  return answer;
+}
+
+/** Returns a GET helper bound to a newly signed-in owner that asserts HTTP 200. */
+export async function ownerReader() {
+  const owner = await ownerClient();
+  return (route: string, params: Record<string, string> = {}) =>
+    getOk(owner, route, params);
 }

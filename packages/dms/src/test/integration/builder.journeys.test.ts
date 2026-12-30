@@ -7,11 +7,11 @@ import {
 } from "@antelopejs/interface-core/modules";
 import { expect } from "chai";
 import { z } from "zod";
-import { authorizedClient, registerUser } from "../helpers/auth";
 import {
   CardBody,
   compileApp,
   daysAgo,
+  ownerReader,
   pointsOf,
   saveOrderStatsQueries,
   SeriesBody,
@@ -27,7 +27,6 @@ const HELD = /^builder_delete_page was not run: no one has confirmed it yet\./;
 const APP_MODULE = "builder-journeys-app";
 /** The order resource's own schema, registered once the app is loaded, since the DMS registers its core schema once, at its start. */
 const ORDER_SCHEMA = "builder-journeys";
-const HTTP_OK = 200;
 
 const ListedPagesSchema = z.object({
   pages: z.array(
@@ -154,14 +153,7 @@ describe("[integration] builder journeys: the app the builder writes, compiled a
     await runApp();
     await RegisterSchema(ORDER_SCHEMA);
 
-    const owner = authorizedClient(
-      (await registerUser({ owner: true })).accessToken,
-    );
-    const read = async (route: string, params: Record<string, string>) => {
-      const answer = await owner.get(route, { params });
-      expect(answer.status, JSON.stringify(answer.data)).to.equal(HTTP_OK);
-      return answer;
-    };
+    const read = await ownerReader();
     const ranged = await read(seriesRoute, {
       from: daysAgo(50),
       to: daysAgo(20),
