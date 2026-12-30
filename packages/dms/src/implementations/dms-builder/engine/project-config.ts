@@ -17,11 +17,14 @@ import {
 import { keepComments } from "./kept-comments";
 import { hasUnreadableMember, shorthandNamed } from "./literal-overrides";
 import { literalString, propertyKey } from "./constant-value";
-import { configObject } from "./modules";
+import { configObject, propertyNamed } from "./modules";
+import { propertyKey as keyText } from "./paths";
 import { indentationText, resolveProjectRoot } from "./project";
-import { keyText, literalText } from "./project-config-text";
+import { literalText } from "./project-config-text";
 import type { Scaffold } from "./project-scaffold";
 import { isPlainObject } from "./plain-object";
+
+export { propertyNamed };
 
 export const ENV_OVERRIDES = "envOverrides";
 export const MODULES = "modules";
@@ -59,17 +62,6 @@ export class StepRefusal extends Error {}
 
 export function refuse(message: string): never {
   throw new StepRefusal(message);
-}
-
-/** The property JavaScript keeps for `name`: the last one written. */
-export function propertyNamed(
-  owner: ObjectLiteralExpression,
-  name: string,
-): PropertyAssignment | undefined {
-  return owner
-    .getProperties()
-    .filter(Node.isPropertyAssignment)
-    .findLast((property) => propertyKey(property.getNameNode()) === name);
 }
 
 /**

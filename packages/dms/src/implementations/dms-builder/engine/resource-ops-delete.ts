@@ -1,5 +1,4 @@
 import { mappedConnectionOfFile } from "./mapped-modules";
-import fs from "node:fs";
 import path from "node:path";
 import type {
   DeleteResourceOpts,
@@ -42,7 +41,7 @@ import {
 } from "./value";
 import { keepFieldComments } from "./kept-comments";
 import { pruningOrphans } from "./options-patch";
-import { findImporters, Transaction } from "./writable";
+import { findImporters, removeIfEmpty, Transaction } from "./writable";
 import {
   commit,
   duplicate,
@@ -127,7 +126,7 @@ export async function deleteResource(
   if (!result.ok) {
     return result;
   }
-  removeEmptyDir(path.dirname(record.databaseFile));
+  removeIfEmpty(path.dirname(record.databaseFile));
   if (mapped) {
     return {
       ...result,
@@ -159,12 +158,6 @@ export async function deleteResource(
       },
     ],
   };
-}
-
-function removeEmptyDir(dir: string): void {
-  if (fs.existsSync(dir) && fs.readdirSync(dir).length === 0) {
-    fs.rmdirSync(dir);
-  }
 }
 
 function applyFieldImports(

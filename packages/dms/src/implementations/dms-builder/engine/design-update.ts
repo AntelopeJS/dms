@@ -60,7 +60,7 @@ const designUpdateSchema = z.strictObject({
   migrateThemeLayer: z.literal(true).optional(),
 });
 
-function pointerOf(path: readonly PropertyKey[]): string {
+export function pointerOf(path: readonly PropertyKey[]): string {
   return path.map((segment) => `/${String(segment)}`).join("");
 }
 

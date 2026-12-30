@@ -4,7 +4,7 @@ import type { ColumnDescription } from "@antelopejs/interface-database-catalog";
  * The declaration each native type of a document source reads as, by the names the MongoDB and
  * RethinkDB providers write in `native`: their `$type` and `typeOf` names.
  */
-const READINGS = new Map<string, string>([
+export const DOCUMENT_TYPE_READINGS: ReadonlyMap<string, string> = new Map([
   ["objectId", "string"],
   ["uuid", "string"],
   ["string", "string"],
@@ -35,7 +35,7 @@ export function MixedTypeDeclarations(column: ColumnDescription): string[] {
     return [];
   }
   const declarations = shares.flatMap((share) => {
-    const declared = READINGS.get(SHARE.exec(share)?.[1] ?? "");
+    const declared = DOCUMENT_TYPE_READINGS.get(SHARE.exec(share)?.[1] ?? "");
     return declared ? [declared] : [];
   });
   return [...new Set(declarations)];

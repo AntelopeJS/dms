@@ -170,9 +170,6 @@ export function addQuery(
   if (isError<AddQueryData>(context)) {
     return context;
   }
-  if (!findResourceRecord(input.resource)) {
-    return notFound<AddQueryData>(input.resource);
-  }
   const stale = checkVersion(context.sourceFile, opts);
   if (stale) {
     return stale;

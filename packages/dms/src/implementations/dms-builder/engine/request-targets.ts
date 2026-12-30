@@ -1,3 +1,4 @@
+import { jsonPointer } from "../../../utils/json-pointer";
 import { ownValue } from "../../../utils/own-value";
 import { isDeepStrictEqual } from "node:util";
 import type {
@@ -156,10 +157,6 @@ function plainOptions(config: ConfigObject | undefined): ConfigObject {
   return parsed.success ? parsed.data : {};
 }
 
-function pointerTo(pointer: string, key: string): string {
-  return `${pointer}/${key.replaceAll("~", "~0").replaceAll("/", "~1")}`;
-}
-
 function urlTargets(
   value: ConfigValue,
   pointer: string,
@@ -174,13 +171,13 @@ function urlTargets(
   const own = URL_RULES.filter(
     (rule) => holds(value, rule.key) && rule.applies(value),
   ).map((rule) => ({
-    pointer: pointerTo(pointer, rule.key),
+    pointer: `${pointer}${jsonPointer([rule.key])}`,
     url: ownValue(value, rule.key),
     rule,
     owner,
   }));
   const nested = Object.entries(value).flatMap(([key, member]) =>
-    urlTargets(member, pointerTo(pointer, key), [...owner, key]),
+    urlTargets(member, `${pointer}${jsonPointer([key])}`, [...owner, key]),
   );
   return [...own, ...nested];
 }

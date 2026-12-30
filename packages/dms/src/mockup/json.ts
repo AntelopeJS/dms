@@ -41,15 +41,7 @@ export function isJsonObject(value: Json | undefined): value is JsonObject {
   return value instanceof Object && !Array.isArray(value);
 }
 
-/** RFC 6901: the root is the empty string, `~` and `/` are escaped. */
-export function jsonPointer(path: readonly PropertyKey[]): string {
-  return path
-    .map(
-      (segment) =>
-        `/${String(segment).replaceAll("~", "~0").replaceAll("/", "~1")}`,
-    )
-    .join("");
-}
+export { jsonPointer } from "../utils/json-pointer";
 
 /** The segments of an RFC 6901 pointer, unescaped: none for the root. */
 export function pointerSegments(pointer: string): string[] {

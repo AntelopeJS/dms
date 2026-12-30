@@ -1,6 +1,5 @@
 import { PALETTE_STEPS, type Role, ROLES } from "@antelopejs/dms-design";
 import type {
-  DesignJson,
   DesignUpdate,
   MutationOpts,
 } from "@antelopejs/interface-dms-builder";
@@ -9,20 +8,7 @@ import {
   componentsDescription,
   PRESET_LOOKS,
 } from "../../../utils/design-context";
-import { PRESET_IDS } from "./design-update";
-
-const DESIGN_JSON: z.ZodType<DesignJson> = z.lazy(() =>
-  z.union([
-    z.string(),
-    z.number(),
-    z.boolean(),
-    z.null(),
-    z.array(DESIGN_JSON),
-    z.record(z.string(), DESIGN_JSON),
-  ]),
-);
-
-const DESIGN_OBJECT = z.record(z.string(), DESIGN_JSON);
+import { jsonObjectSchema, PRESET_IDS } from "./design-update";
 
 const PALETTE = z.string().nullable().optional();
 
@@ -130,14 +116,15 @@ const THEME_PATCH = z
       })
       .nullable()
       .optional(),
-    components: DESIGN_OBJECT.nullable()
+    components: jsonObjectSchema
+      .nullable()
       .optional()
       .describe(componentsDescription()),
   })
   .optional()
   .describe("A merge patch over `document.theme`.");
 
-const TOKEN_PATCH = DESIGN_OBJECT.optional();
+const TOKEN_PATCH = jsonObjectSchema.optional();
 
 const LOGO_UPLOAD = z.strictObject({
   slot: z.enum(["default", "collapsed", "email", "favicon"]),
@@ -207,7 +194,7 @@ export function designUpdateArgs({
   return [
     theme === undefined
       ? update
-      : { ...update, theme: DESIGN_OBJECT.parse(theme) },
+      : { ...update, theme: jsonObjectSchema.parse(theme) },
     expectedVersion === undefined ? undefined : { expectedVersion },
   ];
 }

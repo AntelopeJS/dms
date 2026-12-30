@@ -35,7 +35,7 @@ export function heldAt(
   if (hides(owner, key)) {
     return "unreadable";
   }
-  const existing = propertyNamed(owner, key);
+  const existing = propertyNamed(owner, key)?.getInitializer();
   if (existing === undefined) {
     return "replace";
   }

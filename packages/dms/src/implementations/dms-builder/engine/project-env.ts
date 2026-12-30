@@ -45,7 +45,8 @@ function overriddenVariables(configPath: string): Set<string> {
     fs.readFileSync(configPath, "utf8"),
   );
   const root = configObject(file);
-  const overrides = root && propertyNamed(root, ENV_OVERRIDES);
+  const overrides =
+    root && propertyNamed(root, ENV_OVERRIDES)?.getInitializer();
   if (!Node.isObjectLiteralExpression(overrides)) {
     return new Set();
   }
