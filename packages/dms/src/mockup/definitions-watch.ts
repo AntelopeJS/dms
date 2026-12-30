@@ -6,7 +6,7 @@ import {
 } from "../utils/named-compositions";
 import { detach } from "./detach";
 import { DirectoryWatch } from "./directory-watch";
-import { keepingHistory } from "./history";
+import { keepingHistory } from "./keeping-history";
 
 /** How long a burst of writes to one definition is waited out before it is read. */
 const SETTLE_MS = 40;

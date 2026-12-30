@@ -22,7 +22,7 @@ import { detach } from "./detach";
 import { batchOf, type FixtureBatchAnswer, fixtureOf } from "./fixture-batch";
 import { parseSpec } from "./parse-spec";
 import { type Clock, startOfDay } from "./generate";
-import { keepingHistory } from "./history";
+import { keepingHistory } from "./keeping-history";
 import { readBuildRun } from "./build-run";
 import {
   ANNOTATIONS_FILE,

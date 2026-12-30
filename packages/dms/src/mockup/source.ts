@@ -27,7 +27,6 @@ import {
 import {
   amendNewest,
   type DesignUse,
-  keepingHistory,
   type MockupVersion,
   newestVersion,
   type RecordOptions,
@@ -35,6 +34,7 @@ import {
   recordVersion,
   removeHistory,
 } from "./history";
+import { keepingHistory } from "./keeping-history";
 import type {
   Json,
   JsonObject,

@@ -27,9 +27,9 @@ import {
   readBlob,
   writeBlobs,
 } from "./design-blobs";
+import { keepingHistory } from "./keeping-history";
 import {
   type DesignUse,
-  keepingHistory,
   listVersionsIn,
   type MockupAuthor,
   type MockupVersion,
