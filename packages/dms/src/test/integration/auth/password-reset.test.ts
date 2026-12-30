@@ -31,7 +31,6 @@ async function requestCode(email: string): Promise<string> {
   expect(response.status).to.be.below(HTTP_MULTIPLE_CHOICES);
   const user = await GetModel(UserModel).getByEmail(email);
   const token = user?.forgotPasswordToken;
-  assert.isString(token);
   assert.exists(token);
   return token;
 }

@@ -18,7 +18,11 @@ import { CheckTenantAccess } from "@antelopejs/interface-dms/tenant-access";
 import { loadMemberPermissions } from "@antelopejs/interface-dms/internal/member-permissions";
 import { gateAllowsSurface } from "@antelopejs/interface-dms/internal/tenant-access";
 import { isOwnerOnly } from "@antelopejs/interface-dms/page";
-import { categoriesByFullId } from "./state";
+import {
+  categoriesByFullId,
+  ERROR_UNAUTHORIZED,
+  HTTP_FORBIDDEN,
+} from "./state";
 import type {
   RequestAccessContext,
   AccessContext,
@@ -26,9 +30,7 @@ import type {
 } from "./types";
 
 const HTTP_UNAUTHORIZED = 401;
-const HTTP_FORBIDDEN = 403;
 const ERROR_UNAUTHENTICATED = "$dms.refusals.auth.authentication_required";
-const ERROR_UNAUTHORIZED = "error.unauthorized";
 
 /**
  * Whether `fullId` is a platform page: a module's, owner-only, listing the
@@ -176,6 +178,18 @@ export async function assertPlatformOwner(
   assert(isOwner, HTTP_FORBIDDEN, ERROR_UNAUTHORIZED);
 }
 
+export function buildUngatedAccessContext(
+  access: AccessContext,
+): RequestAccessContext {
+  return {
+    gated: access,
+    ungated: access,
+    client: access,
+    gateDenied: false,
+    entryAccess: new Map(),
+  };
+}
+
 /**
  * What the caller may open in the tenant. A signed-in user who is not its
  * member reads it as a visitor does, unless they are a platform owner.
@@ -190,18 +204,11 @@ export async function buildAccessContext(
     user &&
     (await loadMemberPermissions(user, tenantId, { memberModel, roleModel }));
   if (!permissions) {
-    const anonymous: AccessContext = {
+    return buildUngatedAccessContext({
       permissions: new Set(),
       isOwner: false,
       isAuthenticated: false,
-    };
-    return {
-      gated: anonymous,
-      ungated: anonymous,
-      client: anonymous,
-      gateDenied: false,
-      entryAccess: new Map(),
-    };
+    });
   }
   const ungated: AccessContext = {
     permissions,
@@ -211,13 +218,7 @@ export async function buildAccessContext(
 
   const access = await CheckTenantAccess(user._id, tenantId);
   if (access.allowed) {
-    return {
-      gated: ungated,
-      ungated,
-      client: ungated,
-      gateDenied: false,
-      entryAccess: new Map(),
-    };
+    return buildUngatedAccessContext(ungated);
   }
   return buildDeniedAccessContext(ungated);
 }

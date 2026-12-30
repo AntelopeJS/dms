@@ -55,7 +55,7 @@ export interface MemberPrincipal extends RequestPrincipal {
   client?: string;
 }
 
-function hashOf(token: string): string {
+export function hashOf(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 

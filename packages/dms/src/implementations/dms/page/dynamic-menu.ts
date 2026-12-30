@@ -5,7 +5,6 @@ import type { User } from "@antelopejs/interface-dms/auth/db";
 import type {
   DynamicMenuProviderInfo,
   DynamicMenuItem,
-  PageInfo,
 } from "@antelopejs/interface-dms/page";
 import { withResolverTimeout } from "../resolver-timeout";
 import { ownValue, pagesBySlug } from "../../../utils";
@@ -144,10 +143,9 @@ export function mergeDynamicChildren(
 ) {
   const merged = { ...children };
 
-  const category = findNavigationEntryByFullId(categoryFullId);
   for (const node of dynamicChildren) {
     if (ownValue(merged, node.id)) {
-      const source = nodeProviders.get(node) ?? category;
+      const source = nodeProviders.get(node);
       if (source) {
         warnOnceFor(
           source,
@@ -177,7 +175,7 @@ export async function resolveDynamicChildren(
   );
   for (const [index, provider] of providers.entries()) {
     const nodes = perProvider[index];
-    if (!nodes || nodes.length === 0) continue;
+    if (nodes.length === 0) continue;
     const existing = resolved.get(provider.categoryFullId);
     if (existing) {
       existing.push(...nodes);
@@ -290,7 +288,6 @@ const MAX_DYNAMIC_MENU_DEPTH = 3;
 interface DynamicWalk {
   provider: DynamicMenuProviderInfo;
   context: RequestAccessContext;
-  targetAccess: Map<string, boolean>;
 }
 
 interface DynamicLevel {
@@ -304,7 +301,7 @@ export function buildDynamicNodes(
   context: RequestAccessContext,
 ): Promise<SiteLayoutTree[]> {
   return buildDynamicLevel(
-    { provider, context, targetAccess: new Map() },
+    { provider, context },
     { parentFullId: provider.categoryFullId, depth: 1 },
     items,
   );
@@ -315,13 +312,13 @@ async function buildDynamicLevel(
   level: DynamicLevel,
   items: readonly DynamicMenuItem[],
 ): Promise<SiteLayoutTree[]> {
-  const { provider, context, targetAccess } = walk;
+  const { provider, context } = walk;
   const nodes: SiteLayoutTree[] = [];
   for (const item of items) {
     const resolved = resolveEntryTarget(provider, item);
     if (!resolved) continue;
     const { target } = resolved;
-    if (!(await isTargetPageReachable(target, context, targetAccess))) {
+    if (!(await computeEntryAccess(target, context))) {
       continue;
     }
     if (
@@ -344,18 +341,6 @@ export function clientHoldsPermission(
 ): boolean {
   const { permissions } = context.client;
   return GrantsEveryPermission(permissions) || permissions.has(permissionId);
-}
-
-export async function isTargetPageReachable(
-  target: PageInfo,
-  context: RequestAccessContext,
-  cache: Map<string, boolean>,
-): Promise<boolean> {
-  const cached = cache.get(target.fullSlug);
-  if (cached !== undefined) return cached;
-  const reachable = await computeEntryAccess(target, context);
-  cache.set(target.fullSlug, reachable);
-  return reachable;
 }
 
 export async function buildDynamicNode(

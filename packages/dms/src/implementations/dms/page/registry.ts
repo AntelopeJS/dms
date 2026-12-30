@@ -167,11 +167,10 @@ export function addToTree(newPageInfo: PageInfo | CategoryInfo) {
 
   const lastPart = parts[parts.length - 1];
   const existingChildren = currentLevel[lastPart]?.children || {};
-  const existingChildrenOrders = currentLevel[lastPart]?.childrenOrders || [];
   currentLevel[lastPart] = {
     ...newPageInfo,
     children: existingChildren,
-    childrenOrders: existingChildrenOrders,
+    childrenOrders: [],
   };
 
   updateChildrenOrders(navigationTree);
@@ -218,7 +217,6 @@ export function GetMenuOrder(): Map<string, number> {
   const visit = (node: SiteLayoutTree): void => {
     for (const key of node.childrenOrders) {
       const child = node.children[key];
-      if (!child) continue;
       if (!isContainerWithoutEntry(child)) {
         const permissionId = resolvePagePermissionId(
           child.permission,

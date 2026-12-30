@@ -27,6 +27,7 @@ import { securitySchema } from "../../../validation";
 import { hasPassword } from "./current-password";
 import { methodsOf, proveIdentity } from "./identity-proof";
 import { assertEmailAvailable } from "./profile-helpers";
+import type { SuccessResult } from "./two-factor-operations";
 
 const HTTP_BAD_REQUEST = 400;
 const HTTP_TOO_MANY_REQUESTS = 429;
@@ -43,10 +44,6 @@ const TOO_MANY_ATTEMPTS = "error.email_change_too_many_attempts";
 export interface EmailChangeRequested {
   /** The address waiting for its code. */
   pendingEmail: string;
-}
-
-export interface EmailChangeCancelled {
-  success: true;
 }
 
 function codeLifetimeHours(): number {
@@ -185,9 +182,7 @@ export async function confirmEmailChange(
 }
 
 /** Drops the pending change; the account keeps its address. */
-export async function cancelEmailChange(
-  user: User,
-): Promise<EmailChangeCancelled> {
+export async function cancelEmailChange(user: User): Promise<SuccessResult> {
   await GetModel(UserEmailChangesModel).close(user._id);
   return { success: true };
 }

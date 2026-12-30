@@ -44,6 +44,49 @@ function serializeColumnDisplay(display?: ColumnOptions["display"]) {
   return columns[0].display;
 }
 
+type Display = NonNullable<ColumnOptions["display"]>;
+type IdentityOptions = ConstructorParameters<
+  typeof DefaultDisplays.IdentityDisplay
+>[0];
+type DurationOptionsArg = ConstructorParameters<
+  typeof DefaultDisplays.DurationDisplay
+>[0];
+
+export const columnDisplayTypeChecks: [
+  IsAssignable<DefaultDisplays.IdentityDisplay, Display>,
+  IsAssignable<{ type: "identity"; options: Record<never, never> }, Display>,
+  IsAssignable<{ avatarField: "photo" }, IdentityOptions>,
+  IsAssignable<{ avatar: "photo" }, IdentityOptions>,
+  IsAssignable<{ avatarFrame: "square" }, IdentityOptions>,
+  IsAssignable<{ avatarFrame: "oval" }, IdentityOptions>,
+  IsAssignable<{ format: "ms" }, DurationOptionsArg>,
+  IsAssignable<{ format: "seconds" }, DurationOptionsArg>,
+  IsAssignable<{ label: "it"; variant: "outline" }, DefaultDisplays.PillItem>,
+  IsAssignable<{ label: "it"; variant: "dashed" }, DefaultDisplays.PillItem>,
+  IsAssignable<
+    { doneField: "done"; totalField: "total" },
+    DefaultDisplays.ProgressDisplayOptions
+  >,
+  IsAssignable<{ doneField: "done" }, DefaultDisplays.ProgressDisplayOptions>,
+  IsAssignable<{ text: "Late"; tone: "error" }, CellSublineValue>,
+  IsAssignable<{ text: "Late"; tone: "danger" }, CellSublineValue>,
+] = [
+  true,
+  false,
+  true,
+  false,
+  true,
+  false,
+  true,
+  false,
+  true,
+  false,
+  true,
+  false,
+  true,
+  false,
+];
+
 describe("[unit] interfaces/dms-base — column displays", () => {
   it("serializes a built-in display to its frontend id and options", () => {
     expect(
@@ -88,39 +131,6 @@ describe("[unit] interfaces/dms-base — column displays", () => {
     expect(() => serializeColumnDisplay(new UnregisteredDisplay())).to.throw(
       /UnregisteredDisplay is not registered/,
     );
-  });
-
-  it("types a column's display as a display instance, typed options included", () => {
-    type Display = NonNullable<ColumnOptions["display"]>;
-    type IdentityOptions = ConstructorParameters<
-      typeof DefaultDisplays.IdentityDisplay
-    >[0];
-    type DurationOptions = ConstructorParameters<
-      typeof DefaultDisplays.DurationDisplay
-    >[0];
-    const answers: [
-      IsAssignable<DefaultDisplays.IdentityDisplay, Display>,
-      IsAssignable<
-        { type: "identity"; options: Record<never, never> },
-        Display
-      >,
-      IsAssignable<{ avatarField: "photo" }, IdentityOptions>,
-      IsAssignable<{ avatar: "photo" }, IdentityOptions>,
-      IsAssignable<{ avatarFrame: "square" }, IdentityOptions>,
-      IsAssignable<{ avatarFrame: "oval" }, IdentityOptions>,
-      IsAssignable<{ format: "ms" }, DurationOptions>,
-      IsAssignable<{ format: "seconds" }, DurationOptions>,
-    ] = [true, false, true, false, true, false, true, false];
-    expect(answers).to.deep.equal([
-      true,
-      false,
-      true,
-      false,
-      true,
-      false,
-      true,
-      false,
-    ]);
   });
 });
 
@@ -192,26 +202,7 @@ describe("[unit] interfaces/dms-base — column displays, metric displays", () =
       { label: "fr", tone: "success", variant: "soft" },
       { label: "de", variant: "outline" },
     ];
-    const answers: [
-      IsAssignable<
-        { label: "it"; variant: "outline" },
-        DefaultDisplays.PillItem
-      >,
-      IsAssignable<
-        { label: "it"; variant: "dashed" },
-        DefaultDisplays.PillItem
-      >,
-      IsAssignable<
-        { doneField: "done"; totalField: "total" },
-        DefaultDisplays.ProgressDisplayOptions
-      >,
-      IsAssignable<
-        { doneField: "done" },
-        DefaultDisplays.ProgressDisplayOptions
-      >,
-    ] = [true, false, true, false];
     expect(locales).to.have.length(3);
-    expect(answers).to.deep.equal([true, false, true, false]);
   });
 });
 
@@ -283,12 +274,7 @@ describe("[unit] interfaces/dms-base — column displays, sub-lines", () => {
         tone: "error",
       },
     ];
-    const answers: [
-      IsAssignable<{ text: "Late"; tone: "error" }, CellSublineValue>,
-      IsAssignable<{ text: "Late"; tone: "danger" }, CellSublineValue>,
-    ] = [true, false];
     expect(sublines).to.have.length(3);
-    expect(answers).to.deep.equal([true, false]);
   });
 
   it("serializes no display to nothing", () => {

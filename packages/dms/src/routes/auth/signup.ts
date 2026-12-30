@@ -94,7 +94,7 @@ async function upsertSignupUser(
   userModel: UserModel,
   existingUser: Awaited<ReturnType<UserModel["getByEmail"]>>,
   row: User,
-): Promise<NonNullable<Awaited<ReturnType<UserModel["get"]>>>> {
+): Promise<string> {
   let userId: string | undefined;
   if (existingUser) {
     row._id = existingUser._id;
@@ -106,10 +106,7 @@ async function upsertSignupUser(
   }
 
   assert(userId, 500, `New user not created : \n`);
-
-  const user = await userModel.get(userId);
-  assert(user, 500, `New user not found : \nID:${userId}`);
-  return user;
+  return userId;
 }
 
 /**
@@ -173,16 +170,16 @@ export async function signup(
     lang,
     invite: existingInvite,
   });
-  const user = await inAddressTurn(
+  const userId = await inAddressTurn(
     email,
     () => resolveOverwritableAccount(userModel, email, existingInvite),
     (existingUser) => upsertSignupUser(userModel, existingUser, row),
   );
 
-  await consumeInvite(userModel, user._id, resolvedInvite);
+  await consumeInvite(userModel, userId, resolvedInvite);
 
-  const refreshedUser = await userModel.get(user._id);
-  assert(refreshedUser, 500, `New user not found : \nID:${user._id}`);
+  const refreshedUser = await userModel.get(userId);
+  assert(refreshedUser, 500, `New user not found : \nID:${userId}`);
 
   await announceRegistration(userModel, refreshedUser, tenantId);
   await rememberSignInDevice(refreshedUser._id, userAgent, origin);

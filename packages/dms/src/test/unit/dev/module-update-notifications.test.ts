@@ -1,12 +1,8 @@
 import { tmpdir } from "node:os";
 import { setTimeout as delay } from "node:timers/promises";
 import { expect } from "chai";
-import {
-  findOutdatedModules,
-  formatModuleList,
-  isUpToDate,
-} from "../../../dev";
-import { runNpm } from "../../../store";
+import { findOutdatedModules, formatModuleList } from "../../../dev";
+import { isRangeBehind, runNpm } from "../../../store";
 import { itOnPosix } from "../../helpers/posix";
 import { recordNpm, type RecordingNpm } from "../../helpers/recording-npm";
 
@@ -37,34 +33,34 @@ const viewStorePackage = (name: string) =>
   });
 
 describe("[unit] dev/module-update-notifications", () => {
-  describe("isUpToDate", () => {
+  describe("isRangeBehind", () => {
     it("treats an identical spec and latest as up to date", () => {
-      expect(isUpToDate("1.2.3", "1.2.3")).to.equal(true);
+      expect(isRangeBehind("1.2.3", "1.2.3")).to.equal(false);
     });
 
     it("treats a latest inside a caret range as up to date", () => {
-      expect(isUpToDate("^1.2.0", "1.9.4")).to.equal(true);
+      expect(isRangeBehind("1.9.4", "^1.2.0")).to.equal(false);
     });
 
     it("flags a latest outside a caret range", () => {
-      expect(isUpToDate("^1.2.0", "2.0.0")).to.equal(false);
+      expect(isRangeBehind("2.0.0", "^1.2.0")).to.equal(true);
     });
 
     it("flags a latest outside a tilde range", () => {
-      expect(isUpToDate("~1.2.0", "1.3.0")).to.equal(false);
+      expect(isRangeBehind("1.3.0", "~1.2.0")).to.equal(true);
     });
 
     it("flags a newer latest against an exact spec", () => {
-      expect(isUpToDate("1.2.3", "1.2.4")).to.equal(false);
+      expect(isRangeBehind("1.2.4", "1.2.3")).to.equal(true);
     });
 
     it("ignores non-semver specs such as dist-tags", () => {
-      expect(isUpToDate("beta", "2.0.0")).to.equal(true);
+      expect(isRangeBehind("2.0.0", "beta")).to.equal(false);
     });
 
     it("offers no release older than the range (fails when any release outside the range counts as an update)", () => {
-      expect(isUpToDate("^2.0.0-beta.1", "1.9.0")).to.equal(true);
-      expect(isUpToDate("^1.0.0 || ^3.0.0", "2.0.0")).to.equal(true);
+      expect(isRangeBehind("1.9.0", "^2.0.0-beta.1")).to.equal(false);
+      expect(isRangeBehind("2.0.0", "^1.0.0 || ^3.0.0")).to.equal(false);
     });
   });
 

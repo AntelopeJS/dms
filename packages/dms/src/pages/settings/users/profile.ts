@@ -31,7 +31,6 @@ import * as z from "zod";
 import { type AccountExport, AccountExportThrottle } from "./account-data";
 import {
   type AccountDeletionImpact,
-  type AccountDeletionResult,
   loadAccountExport,
   loadDeletionImpact,
   requestAccountDeletion,
@@ -52,8 +51,8 @@ import {
   AVATAR_STORAGE_PATH,
   avatarAttachmentFields,
   HTTP_BAD_REQUEST,
-  type UpdateProfileInput,
 } from "./profile-helpers";
+import type { SuccessResult } from "./two-factor-operations";
 import { isObject } from "@antelopejs/interface-dms/utils/internal/type-check";
 
 const PROFILE_URL = pageRoutePath("/settings/user/profile");
@@ -244,7 +243,7 @@ export class ProfileSettingsController extends PageController("profile", {
   }
 
   private async writeProfile(
-    { name, email, language, avatar }: UpdateProfileInput,
+    { name, email, language, avatar }: z.infer<typeof updateProfileInput>,
     userModel: UserModel,
   ): Promise<void> {
     assert(
@@ -295,7 +294,7 @@ export class ProfileSettingsController extends PageController("profile", {
     @AuthUserWithPermission(ProfileSettingsController.accountDataComponent)
     user: User,
     @JSONBody() body: unknown,
-  ): Promise<AccountDeletionResult> {
+  ): Promise<SuccessResult> {
     return requestAccountDeletion(
       user,
       assertValidation(body, (value) => accountDeletionSchema.parse(value)),

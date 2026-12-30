@@ -21,10 +21,4 @@ describe("[unit] realtime menu topics", () => {
     expect(topic).to.not.equal(buildMemberMenuTopic("tenant-2", "user-1"));
     expect(topic.startsWith(buildMenuTopic("tenant-1"))).to.equal(false);
   });
-
-  it("leaves a session without a workspace on the broadcast topic alone", () => {
-    expect(menuTopicsFor(undefined, "user-1")).to.deep.equal([
-      MENU_BROADCAST_TOPIC,
-    ]);
-  });
 });

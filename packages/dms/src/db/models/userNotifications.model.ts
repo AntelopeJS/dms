@@ -126,22 +126,13 @@ export class UserNotificationsModel extends BasicDataModel(
       query = query.slice(offset, offset + limit);
     }
 
-    return query
-      .run()
-      .then((results) =>
-        results
-          .map((r) => UserNotificationsModel.fromDatabase(r))
-          .filter((n): n is UserNotification => n !== undefined),
-      );
+    const results = await query.run();
+    return results.flatMap(visibleInstance);
   }
 
   /** Totals behind the All and Unread tabs of the inbox. */
   async countFeed(userId: string): Promise<UserNotificationCounts> {
-    const [all, unread] = await Promise.all([
-      this.countVisible(userId),
-      this.countUnread(userId),
-    ]);
-    return { all, unread };
+    return this.countFilteredFeed(userId, {});
   }
 
   /**
@@ -158,9 +149,7 @@ export class UserNotificationsModel extends BasicDataModel(
       .orderBy("createdAt", "desc")
       .slice(offset, limit)
       .run();
-    return rows
-      .map((row) => UserNotificationsModel.fromDatabase(row))
-      .filter((row): row is UserNotification => row !== undefined);
+    return rows.flatMap(visibleInstance);
   }
 
   /** The All and Unread totals of the feed `filter` narrows, its read state aside. */
@@ -204,39 +193,16 @@ export class UserNotificationsModel extends BasicDataModel(
     return { messageKeys, subjects: [...subjects.values()] };
   }
 
-  async getUnreadByUserId(
-    userId: string,
-    limit?: number,
-  ): Promise<UserNotification[]> {
-    let query = this.unreadFeed(userId).orderBy("createdAt", "desc");
-
-    if (limit) {
-      query = query.slice(0, limit);
-    }
-
-    return query
-      .run()
-      .then((results) =>
-        results
-          .map((r) => UserNotificationsModel.fromDatabase(r))
-          .filter((n): n is UserNotification => n !== undefined),
-      );
-  }
-
   async getBySubject(
     categoryId: string,
     subjectId: string,
   ): Promise<UserNotification[]> {
-    return this.table
+    const results = await this.table
       .filter((row) => row.key("categoryId").eq(categoryId))
       .filter((row) => row.key("isDismissed").ne(true))
       .filter((row) => row.key("subjectId").eq(subjectId))
-      .run()
-      .then((results) =>
-        results
-          .map((r) => UserNotificationsModel.fromDatabase(r))
-          .filter((n): n is UserNotification => n !== undefined),
-      );
+      .run();
+    return results.flatMap(visibleInstance);
   }
 
   /**
@@ -257,9 +223,7 @@ export class UserNotificationsModel extends BasicDataModel(
       feed = feed.filter((row) => row.key("params").key(key).eq(value));
     }
     const rows = await feed.orderBy("createdAt", "desc").run();
-    return rows
-      .map((row) => UserNotificationsModel.fromDatabase(row))
-      .filter((row): row is UserNotification => row !== undefined);
+    return rows.flatMap(visibleInstance);
   }
 
   async countVisible(userId: string): Promise<number> {

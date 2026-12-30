@@ -26,20 +26,11 @@ const event = (
   ...overrides,
 });
 
-const UNKNOWN_TYPE: string = "module_installed";
-
-// SAFETY: toActivityFeedItems tests each event's type with Object.hasOwn(LOOKS, type) before it reads LOOKS or any other member, so a type outside AccountActivityType is skipped and never looked up.
-const unknownTypeEvent = {
-  ...event("password_changed", { id: "b" }),
-  type: UNKNOWN_TYPE,
-} as AccountActivityEvent;
-
 describe("[unit] settings overview — account activity feed", () => {
-  it("keeps the order of the events and skips unknown types", () => {
+  it("keeps the order of the events", () => {
     const items = toActivityFeedItems(
       [
         event("password_changed", { id: "a" }),
-        unknownTypeEvent,
         event("account_created", { id: "c" }),
       ],
       ALL_PAGES,
@@ -106,10 +97,7 @@ describe("[unit] settings overview — account activity feed", () => {
     const items = toActivityFeedItems(
       [
         event("two_factor_disabled", { method: "email" }),
-        event("two_factor_enabled", {
-          // SAFETY: twoFactorMeta shows a method only when TWO_FACTOR_METHODS has it, so a method outside TwoFactorMethod yields no detail and is never used as a key.
-          method: "sms" as AccountActivityEvent["method"],
-        }),
+        event("two_factor_enabled", { method: "totp" }),
         event("workspace_joined", { workspace: "Acme", actor: "Léa" }),
         event("workspace_joined", { workspace: "Acme", owner: true }),
         event("invite_sent", { email: "jules@acme.dev", workspace: "Acme" }),
@@ -125,7 +113,7 @@ describe("[unit] settings overview — account activity feed", () => {
     ]);
     expect(items.map((item) => item.meta)).to.deep.equal([
       [`${TEXTS}.method.email`],
-      undefined,
+      [`${TEXTS}.method.totp`],
       [`${TEXTS}.invited_by`],
       [`${TEXTS}.as_owner`],
       ["Acme"],

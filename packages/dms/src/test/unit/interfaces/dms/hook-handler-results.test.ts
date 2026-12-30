@@ -11,6 +11,11 @@ import type { IsAssignable } from "../../../helpers/type-checks";
 
 type MemberAddedHandler = HookHandler<Hook.MEMBER_ADDED>;
 
+export const exportHookResultChecks: [
+  IsAssignable<() => number, HookHandler<Hook.TENANT_DATA_EXPORT>>,
+  IsAssignable<() => void, HookHandler<Hook.TENANT_DATA_EXPORT>>,
+] = [false, true];
+
 const PAYLOAD: MemberHookPayload = {
   tenantId: "results-tenant",
   userId: "results-user",
@@ -54,13 +59,5 @@ describe("[unit] interfaces/dms/hooks — handler results", () => {
       "async with a result",
       "sync with a result",
     ]);
-  });
-
-  it("keeps checking the result of a hook that has one", () => {
-    const answers: [
-      IsAssignable<() => number, HookHandler<Hook.TENANT_DATA_EXPORT>>,
-      IsAssignable<() => void, HookHandler<Hook.TENANT_DATA_EXPORT>>,
-    ] = [false, true];
-    expect(answers).to.deep.equal([false, true]);
   });
 });

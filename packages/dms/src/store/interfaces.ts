@@ -1,7 +1,12 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
-import { createLookupCache, type Freshness } from "./cache";
+import {
+  createLookupCache,
+  DEFAULT_LOOKUP_LIFETIMES,
+  type Freshness,
+} from "./cache";
+import { PACKAGE_SOURCE_TYPE } from "./declarations";
 import { ownValue } from "../utils/own-value";
 import { npmPackageSchema } from "../validation";
 import { npmView } from "./registry";
@@ -23,12 +28,8 @@ const INTERFACES_REGISTRY_URL =
 const MANIFEST_FILE = "manifest.json";
 /** The core implements this one itself: no module ever lists it. */
 const CORE_INTERFACE = "@antelopejs/interface-core";
-const PACKAGE_SOURCE_TYPE = "package";
 const PACKAGE_JSON = "package.json";
 const FETCH_TIMEOUT_MS = 10_000;
-const HOUR_MS = 60 * 60 * 1000;
-const FAILED_LOOKUP_MS = 5 * 60 * 1000;
-const LIFETIMES = { found: HOUR_MS, failed: FAILED_LOOKUP_MS };
 /** Interface packages carry `interface-` in their name by convention. */
 const INTERFACE_NAME_PATTERN = /(^|\/)interface-/;
 
@@ -77,8 +78,10 @@ const ModulePackageSchema = z.object({
   antelopeJs: AntelopeManifestSchema.optional().catch(undefined),
 });
 
-const registryDocuments = createLookupCache<unknown>(LIFETIMES);
-const interfaceKinds = createLookupCache<InterfaceKind>(LIFETIMES);
+const registryDocuments = createLookupCache<unknown>(DEFAULT_LOOKUP_LIFETIMES);
+const interfaceKinds = createLookupCache<InterfaceKind>(
+  DEFAULT_LOOKUP_LIFETIMES,
+);
 
 /**
  * How the core treats an unresolved dependency: `required` blocks loading,
@@ -253,9 +256,7 @@ export async function findMissingInterfaces(
   return Promise.all(
     missing.map(async (interfacePackage) => ({
       interfacePackage,
-      candidates: await findImplementations(interfacePackage, freshness).catch(
-        () => [],
-      ),
+      candidates: await findImplementations(interfacePackage, freshness),
     })),
   );
 }

@@ -22,12 +22,12 @@ type IsExact<A, B> =
 
 type Collected<H extends Hook> = Awaited<ReturnType<typeof CollectHooks<H>>>;
 
-const exportCollectsContributions: IsExact<
+export const exportCollectsContributions: IsExact<
   Collected<Hook.TENANT_DATA_EXPORT>,
   Array<TenantDataExportContribution | void>
 > = true;
 
-const eventCollectsWhateverHandlersReturn: IsExact<
+export const eventCollectsWhateverHandlersReturn: IsExact<
   Collected<Hook.MEMBER_ADDED>,
   unknown[]
 > = true;
@@ -40,13 +40,6 @@ const MEMBER = {
 const WRITTEN_ROWS = 3;
 
 describe("[unit] interfaces/dms/hooks — collected results", () => {
-  it("types what CollectHooks gathers by the hook, not as the hook's declared result", () => {
-    expect([
-      exportCollectsContributions,
-      eventCollectsWhateverHandlersReturn,
-    ]).to.deep.equal([true, true]);
-  });
-
   it("gathers the value each handler of an event hook returned, failures skipped", async () => {
     const before = await CollectHooks(Hook.MEMBER_ADDED, MEMBER);
     const rows = () => WRITTEN_ROWS;

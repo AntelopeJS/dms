@@ -11,6 +11,7 @@ import type {
 import {
   actionTenantId,
   asStep,
+  isoDate,
   requireTenant,
   tenantExists,
 } from "./action-support";
@@ -44,12 +45,6 @@ type GetUserOutput = {
   isTenantOwner?: boolean;
   roleIds?: string[];
 };
-
-function isoDate(value: Date | string | null | undefined): string | undefined {
-  if (!value) return undefined;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
-}
 
 async function findUser(input: GetUserInput): Promise<User | undefined> {
   const users = GetModel(UserModel);

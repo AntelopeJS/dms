@@ -1,9 +1,12 @@
 import { z } from "zod";
-import { createLookupCache, type Freshness } from "./cache";
+import {
+  createLookupCache,
+  DEFAULT_LOOKUP_LIFETIMES,
+  type Freshness,
+} from "./cache";
 import { runNpm } from "./npm";
 import type { PackageRelease } from "./types";
 
-const RELEASE_LIFETIMES = { found: 60 * 60 * 1000, failed: 5 * 60 * 1000 };
 const NPM_VIEW_TIMEOUT_MS = 30_000;
 const LATEST_TAG = "latest";
 export const INTERFACE_PACKAGE = "@antelopejs/interface-dms";
@@ -19,7 +22,7 @@ const ReleaseViewSchema = z.object({
     .catch(undefined),
 });
 
-const releases = createLookupCache<PackageRelease>(RELEASE_LIFETIMES);
+const releases = createLookupCache<PackageRelease>(DEFAULT_LOOKUP_LIFETIMES);
 
 /**
  * `npm view <spec> <fields> --json`, run in the project so its npm

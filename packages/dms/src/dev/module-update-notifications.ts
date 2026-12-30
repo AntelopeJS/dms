@@ -9,9 +9,8 @@ import {
   SystemCategory,
 } from "@antelopejs/interface-dms/notifications";
 import type { NotificationSubjectInfo } from "@antelopejs/interface-dms/notifications/types";
-import { gtr, validRange } from "semver";
 import { z } from "zod";
-import { npmView } from "../store";
+import { isRangeBehind, npmView } from "../store";
 import { runInBatches } from "../utils/run-in-batches/index";
 
 const CHECK_INTERVAL_MS = 60 * 60 * 1000;
@@ -60,17 +59,6 @@ function ensureUpdatesSubject(): NotificationSubjectInfo {
   return updatesSubject;
 }
 
-export function isUpToDate(currentSpec: string, latest: string): boolean {
-  if (currentSpec === latest) {
-    return true;
-  }
-  const range = validRange(currentSpec);
-  if (range === null) {
-    return true;
-  }
-  return !gtr(latest, range);
-}
-
 export function formatModuleList(outdated: OutdatedModule[]): string {
   return outdated
     .map((module) => `${module.package} ${module.current} → ${module.latest}`)
@@ -105,7 +93,7 @@ export async function findOutdatedModules(
       z.string(),
       signal,
     );
-    if (latest === undefined || isUpToDate(source.version, latest)) return;
+    if (latest === undefined || !isRangeBehind(latest, source.version)) return;
     outdated.push({
       package: source.package,
       current: source.version,

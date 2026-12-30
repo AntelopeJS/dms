@@ -2,10 +2,7 @@ import type {
   JsonSchema,
   TriggerType,
 } from "@antelopejs/interface-dms-automation";
-import {
-  currentProcedureOrigin,
-  getAutomationInterface,
-} from "./automation-interface";
+import { currentProcedureOrigin } from "./automation-interface";
 import {
   type AutomationEventName,
   type AutomationEventPayload,
@@ -40,6 +37,7 @@ const removeListener = (
 /** The settings every configurable DMS event trigger may read. */
 interface EventTriggerConfig {
   tenantId?: string;
+  location?: string;
   includeAutomationWrites?: boolean;
   reasons?: string[];
   includeOwnership?: boolean;
@@ -134,7 +132,6 @@ function createEventTrigger<E extends AutomationEventName>(
       properties: titledProperties(outputProperties),
     },
     async activate(config, emit) {
-      await getAutomationInterface();
       const settings = config ?? {};
       const listener = (payload: AutomationEventPayload<E>) => {
         const origin = currentProcedureOrigin();
@@ -167,50 +164,32 @@ function createRecordTrigger(spec: {
   event: RecordEventName;
   texts: string;
   icon: string;
-}): TriggerType<(EventTriggerConfig & { location?: string }) | undefined> {
-  return {
-    id: spec.event,
-    name: nodeText(`triggers.${spec.texts}`, "name"),
-    description: nodeText(`triggers.${spec.texts}`, "description"),
-    icon: spec.icon,
-    cluster: "replicated",
-    configSchema: {
-      type: "object",
-      properties: titledProperties({
-        location: {
-          type: "string",
-          maxLength: 512,
-          description: fieldHint("triggers.record", "location"),
-        },
-        ...tenantConfigProperty(),
-      }),
+}): TriggerType<EventTriggerConfig | undefined> {
+  return createEventTrigger({
+    ...spec,
+    configProperties: {
+      location: {
+        type: "string",
+        maxLength: 512,
+        description: fieldHint("triggers.record", "location"),
+      },
+      ...tenantConfigProperty(),
     },
-    outputSchema: {
-      type: "object",
-      properties: titledProperties({
-        tenantId: TENANT_ID_PROPERTY,
-        location: STRING,
-        ids: STRINGS,
-        deliveryId: STRING,
-        actorId: STRING,
-        actorName: STRING,
-        at: AT_PROPERTY,
-      }),
+    filter: (config, payload) => {
+      const location = trimmed(config.location);
+      return (
+        (!location || payload.location === location) &&
+        tenantFilter(config, payload)
+      );
     },
-    async activate(config, emit) {
-      await getAutomationInterface();
-      const settings = config ?? {};
-      const location = trimmed(settings.location);
-      const listener = (payload: AutomationEventPayload<RecordEventName>) => {
-        if (location && payload.location !== location) return;
-        if (!tenantFilter(settings, payload)) return;
-        emit(payload, currentProcedureOrigin());
-      };
-      listenersFor(spec.event).add(listener);
-      return listener;
+    outputProperties: {
+      location: STRING,
+      ids: STRINGS,
+      deliveryId: STRING,
+      actorId: STRING,
+      actorName: STRING,
     },
-    deactivate: removeListener(spec.event),
-  };
+  });
 }
 
 export const TRIGGERS: TriggerType[] = [

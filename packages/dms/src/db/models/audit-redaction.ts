@@ -1,3 +1,4 @@
+import { DefaultDataCompareTypes } from "@antelopejs/interface-dms/base/data-types/compare-types";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import type { AuditPrincipal } from "@antelopejs/interface-dms/internal/audit-principal";
 import {
@@ -56,8 +57,6 @@ export type AuditValues = Pick<
 /** A name of one character stands for too many other things to search for. */
 const SHORTEST_NAME = 2;
 const FLAGS = "giu";
-/** What a pattern read with the `u` flag takes only escaped. */
-const SYNTAX_CHARACTERS = /[.*+?^${}()|[\]\\/]/g;
 const WORD = String.raw`[\p{L}\p{N}]`;
 /** Neither inside a word, nor a part of an address or a host: `jane` is not in `jane.doe@x.test`. */
 const NAME_START = String.raw`(?<!${WORD}|${WORD}[._@+\-])`;
@@ -67,9 +66,7 @@ const EMAIL_END = String.raw`(?![\p{L}\p{N}_\-]|\.${WORD})`;
 
 type Redact = (text: string) => string;
 
-function literal(text: string): string {
-  return text.replace(SYNTAX_CHARACTERS, "\\$&");
-}
+const { escapeRegex: literal } = DefaultDataCompareTypes;
 
 function redactorOf(patterns: string[]): Redact {
   if (patterns.length === 0) return (text) => text;

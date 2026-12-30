@@ -90,8 +90,7 @@ function isNonEmptyString(
  * collapse every such login onto one deterministic row.
  */
 function requireAccountId(value: number | string | undefined): string {
-  const isUsable =
-    isNonEmptyString(value) || (isNumber(value) && Number.isFinite(value));
+  const isUsable = isNonEmptyString(value) || isNumber(value);
   assert(isUsable, HTTP_BAD_GATEWAY, IDENTITY_MALFORMED_MESSAGE);
   return String(value);
 }

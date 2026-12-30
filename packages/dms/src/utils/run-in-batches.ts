@@ -10,7 +10,6 @@ export async function runInBatches<T>(
   batchSize: number,
   worker: (item: T) => Promise<void>,
 ): Promise<void> {
-  if (batchSize < 1) throw new RangeError("Batch size must be positive.");
   let nextIndex = 0;
   const runWorker = async (): Promise<void> => {
     while (nextIndex < items.length) {

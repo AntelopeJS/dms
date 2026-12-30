@@ -2,6 +2,7 @@ import {
   ValueProxy,
   type ValueProxyOrValue,
 } from "@antelopejs/interface-database";
+import { DefaultDataCompareTypes } from "@antelopejs/interface-dms/base/data-types/compare-types";
 import type { UserNotification } from "../tables";
 
 /** Longest search the inbox accepts, in characters. */
@@ -21,7 +22,6 @@ const MESSAGE_KEY_MARKER = "$";
 const MESSAGE_KEY_PATTERN = /^[\w.-]+$/;
 
 const ID_PATTERN = /^[\w.:-]{1,100}$/;
-const REGEX_SPECIAL_CHARACTERS = /[.*+?^${}()|[\]\\/-]/g;
 const WHITESPACE_RUN = /\s+/g;
 
 const MACHINE_VALUE = String.raw`[0-9a-f]{8}-[0-9a-f]{4}-|\d{10,}$`;
@@ -127,17 +127,13 @@ export function isFilteredFeed(filter: NotificationFeedFilter): boolean {
   return isNarrowedFeed(filter) || !!filter.readState;
 }
 
-export function escapeRegex(text: string): string {
-  return text.replace(REGEX_SPECIAL_CHARACTERS, "\\$&");
-}
-
 /**
  * Case-insensitive "contains" over a param value (a name, an email, a
  * device). Machine values no one reads are skipped: ids (UUIDs) and time
  * stamps (ten digits or more).
  */
 export function paramValuePattern(text: string): string {
-  return `(?i)^(?!${MACHINE_VALUE})[\\s\\S]*?${escapeRegex(text)}`;
+  return `(?i)^(?!${MACHINE_VALUE})[\\s\\S]*?${DefaultDataCompareTypes.escapeRegex(text)}`;
 }
 
 /**
@@ -146,7 +142,7 @@ export function paramValuePattern(text: string): string {
  * matched through {@link messageKeysPattern} instead.
  */
 export function rawTextPattern(text: string): string {
-  return `(?i)^(?![$])[\\s\\S]*?${escapeRegex(text)}`;
+  return `(?i)^(?![$])[\\s\\S]*?${DefaultDataCompareTypes.escapeRegex(text)}`;
 }
 
 /** The stored values (`$key`) of the message keys `keys`. */

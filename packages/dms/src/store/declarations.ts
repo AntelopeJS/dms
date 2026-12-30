@@ -18,12 +18,14 @@ import {
 } from "../utils/load-project-config";
 import type { StoreCatalogEntry, StoreDeclaration } from "./types";
 
-const PACKAGE_SOURCE_TYPE = "package" as const;
+export const PACKAGE_SOURCE_TYPE = "package" as const;
 
-interface PackageSource {
+export interface PackageSource {
   type: string;
   package?: string;
   version?: string;
+  /** A git source's repository URL. */
+  remote?: string;
 }
 
 function packageSource(

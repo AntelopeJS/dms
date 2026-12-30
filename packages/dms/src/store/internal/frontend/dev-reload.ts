@@ -53,14 +53,6 @@ function formatSseMessage(type: ReloadType): string {
   return `event: reload\ndata: {"type":"${type}"}\n\n`;
 }
 
-function writeToClient(stream: PassThrough, payload: string): void {
-  try {
-    stream.write(payload);
-  } catch {
-    clients.delete(stream);
-  }
-}
-
 function runBroadcast(): void {
   broadcastTimer = null;
   if (clients.size === 0 && listeners.size === 0) return;
@@ -68,14 +60,10 @@ function runBroadcast(): void {
   const type: ReloadType = slugProvider().length === 0 ? "error" : "resync";
   const payload = formatSseMessage(type);
   for (const stream of clients) {
-    writeToClient(stream, payload);
+    stream.write(payload);
   }
   for (const listener of listeners) {
-    try {
-      listener(type);
-    } catch {
-      listeners.delete(listener);
-    }
+    listener(type);
   }
 }
 
@@ -110,7 +98,7 @@ export function closeDevReloadStreams(): void {
 
 function registerClient(stream: PassThrough): void {
   clients.add(stream);
-  writeToClient(stream, SSE_HELLO_PAYLOAD);
+  stream.write(SSE_HELLO_PAYLOAD);
 }
 
 function removeClient(stream: PassThrough): void {

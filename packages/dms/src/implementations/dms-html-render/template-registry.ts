@@ -17,10 +17,6 @@ export function GetHtmlTemplate(key: string): HtmlTemplateInfo | undefined {
   return templateRegistry.get(key);
 }
 
-export function GetAllHtmlTemplates() {
-  const result: Record<string, HtmlTemplateInfo> = {};
-  for (const [key, info] of templateRegistry) {
-    result[key] = info;
-  }
-  return result;
+export function GetAllHtmlTemplates(): Record<string, HtmlTemplateInfo> {
+  return Object.fromEntries(templateRegistry);
 }

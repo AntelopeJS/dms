@@ -8,7 +8,6 @@ import {
 import { CORE_SCHEMA_NAME } from "@antelopejs/interface-dms/constants";
 import { User } from "@antelopejs/interface-dms/auth/db/tables/users.table";
 import { SignInAttemptKind } from "../../types";
-export { SignInAttemptKind } from "../../types";
 
 export const signInAttemptsTableName = "sign_in_attempts";
 

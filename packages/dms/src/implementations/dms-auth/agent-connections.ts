@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { AI_ACT_PERMISSION_ID } from "@antelopejs/interface-dms/ai";
@@ -17,6 +17,7 @@ import {
 import type { AgentConnection } from "../../db/tables";
 import {
   belongsToTenant,
+  hashOf,
   issueConnectionMemberToken,
   revokeMemberTokenIf,
 } from "./member-tokens";
@@ -73,10 +74,6 @@ export interface AgentRefreshRequest {
   scope?: MemberTokenScope;
 }
 
-function hashOf(token: string): string {
-  return createHash("sha256").update(token).digest("hex");
-}
-
 function newRefreshToken(connectionId: string): string {
   return `${REFRESH_TOKEN_PREFIX}${connectionId}${REFRESH_TOKEN_SEPARATOR}${randomBytes(SECRET_BYTES).toString("base64url")}`;
 }
@@ -127,19 +124,33 @@ async function touchClient(clientId: string, now: Date): Promise<void> {
   await GetModel(OAuthClientModel).update(clientId, { lastUsedAt: now });
 }
 
-async function accessTokenFor(
+async function issueAgentTokens(
   connection: Pick<
     AgentConnection,
-    "_id" | "userId" | "tenantId" | "scope" | "clientName"
+    "_id" | "userId" | "tenantId" | "clientName"
   >,
+  scope: MemberTokenScope,
+  refreshToken: string,
   now: Date,
-): Promise<string> {
-  const { token } = await issueConnectionMemberToken(
-    connection,
+): Promise<IssuedAgentTokens> {
+  const { token: accessToken } = await issueConnectionMemberToken(
+    {
+      _id: connection._id,
+      userId: connection.userId,
+      tenantId: connection.tenantId,
+      clientName: connection.clientName,
+      scope,
+    },
     AGENT_ACCESS_TOKEN_TTL_MS,
     now,
   );
-  return token;
+  return {
+    connectionId: connection._id,
+    accessToken,
+    refreshToken,
+    expiresIn: AGENT_ACCESS_TOKEN_TTL_MS / 1000,
+    scope,
+  };
 }
 
 /**
@@ -162,13 +173,12 @@ export async function openAgentConnection(
   };
   await GetModel(AgentConnectionModel).insert(connection);
   await touchClient(grant.clientId, now);
-  return {
-    connectionId,
-    accessToken: await accessTokenFor({ _id: connectionId, ...grant }, now),
+  return issueAgentTokens(
+    { _id: connectionId, ...grant },
+    grant.scope,
     refreshToken,
-    expiresIn: AGENT_ACCESS_TOKEN_TTL_MS / 1000,
-    scope: grant.scope,
-  };
+    now,
+  );
 }
 
 /** Deletes the connection and every access token it issued: they stop working at once. */
@@ -257,22 +267,7 @@ export async function refreshAgentConnection(
   );
   if (!rotated) return undefined;
   await touchClient(connection.clientId, now);
-  return {
-    connectionId,
-    accessToken: await accessTokenFor(
-      {
-        _id: connectionId,
-        userId: connection.userId,
-        tenantId: connection.tenantId,
-        clientName: connection.clientName,
-        scope,
-      },
-      now,
-    ),
-    refreshToken,
-    expiresIn: AGENT_ACCESS_TOKEN_TTL_MS / 1000,
-    scope,
-  };
+  return issueAgentTokens(connection, scope, refreshToken, now);
 }
 
 /**

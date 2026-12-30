@@ -12,6 +12,7 @@ import {
 import { backupCodeUsedTone, LOW_BACKUP_CODES } from "./notification-tones";
 import { countryDisplayName } from "./sign-in-country";
 import type { SignInDevice } from "./sign-in-devices";
+import type { TwoFactorMethod } from "./two-factor-codes";
 
 function securityTemplate(
   messageId: string,
@@ -80,8 +81,6 @@ const templates = {
   },
 } satisfies Record<string, NotificationTemplate>;
 
-const TWO_FACTOR_METHODS: readonly string[] = ["totp", "email"];
-const DEFAULT_TWO_FACTOR_METHOD = "totp";
 const TWO_FACTOR_STATES = {
   enabled: { icon: "i-ph-shield-check", tone: "success" },
   disabled: { icon: "i-ph-shield-warning", tone: "warning" },
@@ -89,13 +88,10 @@ const TWO_FACTOR_STATES = {
 
 function twoFactorTemplate(
   state: keyof typeof TWO_FACTOR_STATES,
-  method: string,
+  method: TwoFactorMethod,
 ): NotificationTemplate {
-  const safeMethod = TWO_FACTOR_METHODS.includes(method)
-    ? method
-    : DEFAULT_TWO_FACTOR_METHOD;
   const { icon, tone } = TWO_FACTOR_STATES[state];
-  return securityTemplate(`two_factor_${state}_${safeMethod}`, icon, tone);
+  return securityTemplate(`two_factor_${state}_${method}`, icon, tone);
 }
 
 /** The title naming the device, as precisely as the user agent allows. */
@@ -180,14 +176,14 @@ export function notifyEmailChanged(
 
 export function notifyTwoFactorEnabled(
   userId: string,
-  method: string,
+  method: TwoFactorMethod,
 ): Promise<void> {
   return emitNotification(userId, twoFactorTemplate("enabled", method));
 }
 
 export function notifyTwoFactorDisabled(
   userId: string,
-  method: string,
+  method: TwoFactorMethod,
 ): Promise<void> {
   return emitNotification(userId, twoFactorTemplate("disabled", method));
 }

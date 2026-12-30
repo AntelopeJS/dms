@@ -1,7 +1,6 @@
 import { runAsAutomation } from "@antelopejs/interface-dms/audit-trail";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { Send } from "@antelopejs/interface-email";
-import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import { TenantMemberModel } from "@antelopejs/interface-dms/db";
 import {
   GenerateHtml,
@@ -15,7 +14,7 @@ import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import type { ActionType } from "@antelopejs/interface-dms-automation";
 import { getAuthConfig } from "../config";
 import { emailSubjectLine } from "../utils";
-import { asStep, requireTenant } from "./action-support";
+import { actionTenantId, asStep, requireTenant } from "./action-support";
 import { fieldHint, nodeText, titledProperties } from "./i18n";
 import { sendNotificationAction } from "./send-notification";
 import { TENANT_ACTIONS } from "./tenants";
@@ -238,7 +237,7 @@ const inviteUserAction: ActionType<InviteUserInput, InviteUserOutput> = {
   },
 
   async dryRun(input, ctx) {
-    const tenantId = input.tenantId?.trim() || DEFAULT_TENANT_ID;
+    const tenantId = actionTenantId(input.tenantId);
     await requireTenant(INVITE_USER_ACTION_ID, tenantId);
     const existing = await existingMembership(input.email, tenantId);
     if (existing.member) {
@@ -253,7 +252,7 @@ const inviteUserAction: ActionType<InviteUserInput, InviteUserOutput> = {
     return { kind: "invited" };
   },
   async execute(input, ctx) {
-    const tenantId = input.tenantId?.trim() || DEFAULT_TENANT_ID;
+    const tenantId = actionTenantId(input.tenantId);
     await requireTenant(INVITE_USER_ACTION_ID, tenantId);
     const existing = await existingMembership(input.email, tenantId);
     if (existing.member) {

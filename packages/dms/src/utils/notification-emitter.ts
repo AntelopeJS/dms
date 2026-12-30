@@ -57,10 +57,6 @@ export async function emitNotification(
     descriptionKey = "description",
   } = delivery;
   try {
-    const sendOptions =
-      delivery.idempotencyKey === undefined
-        ? {}
-        : { idempotencyKey: delivery.idempotencyKey };
     await Notification()
       .icon(template.icon)
       .title(messageKey(template.messageId, titleKey))
@@ -70,7 +66,7 @@ export async function emitNotification(
       .tone(template.tone)
       .params(params)
       .build()
-      .toUser(userId, sendOptions);
+      .toUser(userId, { idempotencyKey: delivery.idempotencyKey });
   } catch (error) {
     Logging.Error(
       `[DMS] Failed to send notification "${template.messageId}" to "${userId}": ${String(error)}`,

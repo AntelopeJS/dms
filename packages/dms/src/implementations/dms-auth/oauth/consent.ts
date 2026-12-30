@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { HTTPResult } from "@antelopejs/interface-api";
 import type { MemberTokenScope } from "@antelopejs/interface-dms/auth";
 import type { User } from "@antelopejs/interface-dms/auth/db";
@@ -8,6 +8,7 @@ import { TenantMemberModel, TenantModel } from "@antelopejs/interface-dms/db";
 import { OAuthAuthorizationModel, OAuthClientModel } from "../../../db/models";
 import type { OAuthAuthorization } from "../../../db/tables";
 import { mayGrantWrite } from "../agent-connections";
+import { hashOf } from "../member-tokens";
 import { authorizationResponseUrl } from "./authorize";
 import { clientIdHostOf } from "./client-id-url";
 import { redirectHostOf } from "./redirect-uri";
@@ -58,10 +59,6 @@ export interface ConsentApproval {
 /** Where the browser goes once the member answered. */
 export interface ConsentAnswer {
   redirectTo: string;
-}
-
-export function codeHashOf(code: string): string {
-  return createHash("sha256").update(code).digest("hex");
 }
 
 async function pendingRequest(
@@ -153,7 +150,7 @@ export async function approveConsent(
     userId: String(user._id),
     tenantId: approval.tenantId,
     scope: approval.scope,
-    codeHash: codeHashOf(code),
+    codeHash: hashOf(code),
     expiresAt: new Date(now.getTime() + AUTHORIZATION_CODE_TTL_MS),
   });
   if (!answered) throw new HTTPResult(HTTP_NOT_FOUND, REQUEST_GONE);

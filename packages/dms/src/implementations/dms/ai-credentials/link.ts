@@ -1,6 +1,6 @@
-import { timingSafeEqual } from "node:crypto";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { MemberAiCredentialModel } from "../../../db";
+import { hashesMatch } from "../../../utils";
 import {
   authorizationUrl,
   createAuthorization,
@@ -107,12 +107,6 @@ export async function startCodexSignIn(
   );
 }
 
-function sameState(expected: string, given: string | null): boolean {
-  const a = Buffer.from(expected);
-  const b = Buffer.from(given ?? "");
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-
 function callbackOf(pastedUrl: string): URL {
   try {
     return new URL(pastedUrl.trim());
@@ -155,7 +149,7 @@ export async function finishCodexSignIn(
       "The sign-in took too long. Start it again.",
     );
   }
-  if (!sameState(pending.state, callback.searchParams.get("state"))) {
+  if (!hashesMatch(pending.state, callback.searchParams.get("state") ?? "")) {
     throw new AiCredentialRefusal(
       "state-mismatch",
       "The address belongs to another sign-in. Start it again.",

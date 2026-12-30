@@ -27,7 +27,6 @@ import type {
   AuthResponse,
   PasswordResetResponse,
   TenantAssignmentRequiredResponse,
-  TwoFactorRequiredResponse,
 } from "./auth/types";
 
 export class AuthController extends Controller("/api/auth") {
@@ -90,11 +89,7 @@ export class AuthController extends Controller("/api/auth") {
   }
 
   @Post("/login")
-  login(
-    @JSONBody() body: unknown,
-  ): Promise<
-    AuthResponse | TwoFactorRequiredResponse | TenantAssignmentRequiredResponse
-  > {
+  login(@JSONBody() body: unknown): Promise<LoginOutcome> {
     return authRoutes.login(
       this.userModel,
       this.sessionModel,

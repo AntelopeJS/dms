@@ -17,6 +17,7 @@ import { TenantScopedModel } from "@antelopejs/interface-dms/tenant-scoped-model
 import { AuthRawUser } from "@antelopejs/interface-dms/auth";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import { fireAndForget } from "@antelopejs/interface-dms/utils/fire-and-forget";
+import { z } from "zod";
 import { belongsToTenant } from "../implementations/dms-auth/services";
 import { isPlatformPage, userCanAccessPage } from "../implementations/dms/page";
 import { extractSessionClaims } from "../pages/account";
@@ -102,28 +103,16 @@ export interface RealtimeRequester {
   tenantId: string;
 }
 
-interface PresenceRequestBody {
-  pageId?: string;
-  topic?: string;
-  key?: string;
-}
-
 const buildActor = (user: User): PresenceActor => ({
   id: user._id,
   displayName: user.name || user.email,
 });
 
-const isValidPresenceBody = (
-  body: unknown,
-): body is { pageId: string; topic: string; key: string } => {
-  if (!body || typeof body !== "object") return false;
-  const candidate: PresenceRequestBody = body;
-  return (
-    typeof candidate.pageId === "string" &&
-    typeof candidate.topic === "string" &&
-    typeof candidate.key === "string"
-  );
-};
+const presenceBodySchema = z.object({
+  pageId: z.string(),
+  topic: z.string(),
+  key: z.string(),
+});
 
 export const menuTopicsFor = (
   tenantId: string | undefined,
@@ -444,26 +433,28 @@ export class RealtimeController extends Controller(REALTIME_BASE) {
     @AuthRawUser() user: User,
   ): Promise<RealtimeAck> {
     const sessionId = requestSessionId(ctx);
-    if (!sessionId || !isValidPresenceBody(body)) return { ok: false };
-    if (!getPageTopics(body.pageId).has(body.topic)) return { ok: false };
+    const parsed = presenceBodySchema.safeParse(body);
+    if (!sessionId || !parsed.success) return { ok: false };
+    const { pageId, topic, key } = parsed.data;
+    if (!getPageTopics(pageId).has(topic)) return { ok: false };
     const tenantId = getRequestTenantId(ctx);
     const canAccess = await userCanAccessPage(
       user,
-      body.pageId,
+      pageId,
       memberModel,
       roleModel,
       tenantId,
     );
     if (!canAccess) return { ok: false };
     if (
-      !(await ensureSessionOnPage(sessionId, body.pageId, {
+      !(await ensureSessionOnPage(sessionId, pageId, {
         userId: user._id,
         tenantId,
       }))
     ) {
       return { ok: false };
     }
-    await getPresenceTracker().acquire(sessionId, body.topic, body.key, {
+    await getPresenceTracker().acquire(sessionId, topic, key, {
       actor: buildActor(user),
       tenantId,
     });
@@ -479,22 +470,19 @@ export class RealtimeController extends Controller(REALTIME_BASE) {
     @AuthRawUser() user: User,
   ): Promise<RealtimeAck> {
     const sessionId = requestSessionId(ctx);
-    if (!sessionId || !isValidPresenceBody(body)) return { ok: false };
-    if (!getPageTopics(body.pageId).has(body.topic)) return { ok: false };
+    const parsed = presenceBodySchema.safeParse(body);
+    if (!sessionId || !parsed.success) return { ok: false };
+    const { pageId, topic, key } = parsed.data;
+    if (!getPageTopics(pageId).has(topic)) return { ok: false };
     const canAccess = await userCanAccessPage(
       user,
-      body.pageId,
+      pageId,
       memberModel,
       roleModel,
       getRequestTenantId(ctx),
     );
     if (!canAccess) return { ok: false };
-    await getPresenceTracker().release(
-      sessionId,
-      body.topic,
-      body.key,
-      user._id,
-    );
+    await getPresenceTracker().release(sessionId, topic, key, user._id);
     return { ok: true };
   }
 }

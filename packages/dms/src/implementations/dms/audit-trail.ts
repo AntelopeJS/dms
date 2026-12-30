@@ -24,12 +24,7 @@ export async function RecordAuditEvent(event: AuditEvent): Promise<void> {
 }
 
 export async function RecordAuditEvents(events: AuditEvent[]): Promise<void> {
-  const byTenant = new Map<string, AuditEvent[]>();
-  for (const event of events) {
-    const tenantEvents = byTenant.get(event.tenantId) ?? [];
-    tenantEvents.push(event);
-    byTenant.set(event.tenantId, tenantEvents);
-  }
+  const byTenant = Map.groupBy(events, (event) => event.tenantId);
   await Promise.all(
     [...byTenant].map(([tenantId, tenantEvents]) =>
       new AuditEventModel(tenantId).appendAll(tenantEvents),

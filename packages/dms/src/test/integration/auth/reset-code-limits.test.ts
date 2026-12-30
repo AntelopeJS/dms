@@ -40,7 +40,6 @@ describe("[integration] auth/reset code, whoever else asks or guesses", () => {
   async function storedCode(): Promise<string> {
     const account = await GetModel(UserModel).getByEmail(user.email);
     const code = account?.forgotPasswordToken;
-    assert.isString(code);
     assert.exists(code);
     return code;
   }

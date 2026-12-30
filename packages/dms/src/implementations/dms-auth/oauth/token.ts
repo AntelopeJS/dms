@@ -4,7 +4,7 @@ import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import { isString } from "@antelopejs/interface-dms/utils/internal/type-check";
 import { OAuthAuthorizationModel, OAuthClientModel } from "../../../db/models";
 import type { OAuthAuthorization } from "../../../db/tables";
-import { belongsToTenant } from "../member-tokens";
+import { belongsToTenant, hashOf } from "../member-tokens";
 import {
   grantableScope,
   type IssuedAgentTokens,
@@ -12,7 +12,7 @@ import {
   refreshAgentConnection,
   revokeAgentConnection,
 } from "../agent-connections";
-import { CODE_SEPARATOR, codeHashOf } from "./consent";
+import { CODE_SEPARATOR } from "./consent";
 import { namesThisResource } from "./endpoints";
 import { noStore, oauthError } from "./http";
 import { verifiesChallenge } from "./pkce";
@@ -51,7 +51,7 @@ async function authorizationOfCode(
   );
   if (
     !authorization?.answered ||
-    authorization.codeHash !== codeHashOf(code) ||
+    authorization.codeHash !== hashOf(code) ||
     authorization.expiresAt.getTime() <= now.getTime()
   ) {
     return undefined;

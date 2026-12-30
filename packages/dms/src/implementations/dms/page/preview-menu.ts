@@ -25,6 +25,7 @@ import type {
 } from "./types";
 import {
   buildDeniedAccessContext,
+  buildUngatedAccessContext,
   computeEntryAccess,
   buildAccessContext,
 } from "./access";
@@ -54,13 +55,7 @@ export function buildPreviewAccessContext(
     isAuthenticated: true,
   };
   if (!real.gateDenied) {
-    return {
-      gated: preview,
-      ungated: preview,
-      client: preview,
-      gateDenied: false,
-      entryAccess: new Map(),
-    };
+    return buildUngatedAccessContext(preview);
   }
   return buildDeniedAccessContext(preview);
 }

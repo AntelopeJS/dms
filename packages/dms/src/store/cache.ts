@@ -4,6 +4,12 @@ export interface CacheLifetimes {
   failed: number;
 }
 
+export const FAILED_LOOKUP_MS = 5 * 60 * 1000;
+export const DEFAULT_LOOKUP_LIFETIMES: CacheLifetimes = {
+  found: 60 * 60 * 1000,
+  failed: FAILED_LOOKUP_MS,
+};
+
 interface CachedValue<T> {
   fetchedAt: number;
   value: T | undefined;

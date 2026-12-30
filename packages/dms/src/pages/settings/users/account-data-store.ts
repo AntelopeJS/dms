@@ -9,7 +9,6 @@ import {
 } from "@antelopejs/interface-dms/auth/db";
 import {
   RoleModel,
-  type TenantMember,
   TenantMemberModel,
   TenantModel,
   type UserInvite,
@@ -52,14 +51,11 @@ import {
   findDeletionBlockers,
   isDeletionConfirmed,
 } from "./account-data";
+import type { SuccessResult } from "./two-factor-operations";
 
 const HTTP_CONFLICT = 409;
 const DATA_I18N = "$page.settings.profile.data";
 const LAST_OWNER_ERROR = `${DATA_I18N}.delete_error_last_owner`;
-
-export interface AccountDeletionResult {
-  success: true;
-}
 
 /** What deleting the account removes, for the confirmation to list. */
 export interface AccountDeletionImpact {
@@ -87,9 +83,24 @@ export async function roleNamesOf(
   return roles.map((role) => role.name);
 }
 
-async function tenantNames(tenantIds: string[]): Promise<Map<string, string>> {
+export async function tenantNames(
+  tenantIds: string[],
+): Promise<Map<string, string>> {
   const tenants = await GetModel(TenantModel).getMany(tenantIds);
   return new Map(tenants.map((tenant) => [tenant._id, tenant.name]));
+}
+
+/** Refuses with 409 when excluding `excludedUserIds` leaves `tenantId` with no owner. */
+export async function assertTenantHasOtherOwner(
+  tenantId: string,
+  excludedUserIds: string[],
+  message: string,
+): Promise<void> {
+  const remaining = await GetModel(
+    TenantMemberModel,
+    tenantId,
+  ).countOwnersExcluding(excludedUserIds);
+  assert(remaining > 0, HTTP_CONFLICT, message);
 }
 
 /** The user's memberships in every tenant, with role names and co-owners. */
@@ -220,31 +231,14 @@ export async function loadDeletionImpact(
   };
 }
 
-async function assertTenantKeepsAnOwner(
-  userId: string,
-  tenantId: string,
-  member: TenantMember,
-): Promise<void> {
-  if (!member.isTenantOwner) return;
-  const otherOwners = await GetModel(
-    TenantMemberModel,
-    tenantId,
-  ).countOwnersExcluding([userId]);
-  assert(otherOwners > 0, HTTP_CONFLICT, LAST_OWNER_ERROR);
-}
-
-/**
- * Leaves one tenant the way removing a member does, hooks included, with the
- * exports the user started there. A tenant holding a lifecycle barrier
- * refuses it, which stops the account deletion. The membership goes last: it
- * is what makes a deletion cut here leave the tenant again, hooks included.
- */
 async function leaveTenant(userId: string, tenantId: string): Promise<void> {
   const memberModel = GetModel(TenantMemberModel, tenantId);
   await changeTenantMembers(tenantId, async () => {
     const member = await memberModel.getByUser(userId);
     if (!member) return { changes: [], write: async () => undefined };
-    await assertTenantKeepsAnOwner(userId, tenantId, member);
+    if (member.isTenantOwner) {
+      await assertTenantHasOtherOwner(tenantId, [userId], LAST_OWNER_ERROR);
+    }
     return {
       changes: [describeMemberRemoval(member)],
       write: async () => {
@@ -404,7 +398,7 @@ export async function requireStoredUser(user: User): Promise<User> {
 export async function requestAccountDeletion(
   user: User,
   input: ReturnType<typeof accountDeletionSchema.parse>,
-): Promise<AccountDeletionResult> {
+): Promise<SuccessResult> {
   const userModel = GetModel(UserModel);
   const stored = await requireStoredUser(user);
   assert(

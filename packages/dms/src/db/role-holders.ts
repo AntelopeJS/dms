@@ -20,8 +20,8 @@ function pendingInvitesGrantingRole(
   roleId: string,
   now: Date,
 ) {
-  return model.table.filter((row) =>
-    row.key("roles_ids", []).includes(roleId).and(row.key("expiresAt").gt(now)),
+  return invitesGrantingRole(model, roleId).filter((row) =>
+    row.key("expiresAt").gt(now),
   );
 }
 

@@ -36,7 +36,7 @@ export interface InviteLinkResponse {
   url: string;
 }
 
-async function loadPendingInvite(
+export async function loadPendingInvite(
   tenantId: string,
   inviteId: string,
 ): Promise<UserInvite> {

@@ -31,8 +31,6 @@ const DEVICE_ICONS = {
   tablet: "i-ph-device-tablet",
 } satisfies Record<string, string>;
 
-const TWO_FACTOR_METHODS = new Set(["totp", "email"]);
-
 interface EventLook {
   icon: string;
   tone: Tone;
@@ -148,9 +146,6 @@ const named = (
     ? text(`event.${key}`, { [param]: value })
     : text(`event.${key}_unnamed`);
 
-const isKnownType = (type: string): type is AccountActivityType =>
-  Object.hasOwn(LOOKS, type);
-
 const devicePart = (value: string | undefined): string => {
   const part = (value ?? "").trim();
   return part.toLowerCase() === UNKNOWN_PART ? "" : part;
@@ -196,11 +191,7 @@ function workspaceJoinedMeta(event: AccountActivityEvent): MetaEntry {
 }
 
 function twoFactorMeta(event: AccountActivityEvent): MetaEntry[] {
-  return [
-    !!event.method &&
-      TWO_FACTOR_METHODS.has(event.method) &&
-      text(`method.${event.method}`),
-  ];
+  return [!!event.method && text(`method.${event.method}`)];
 }
 
 const META: Partial<
@@ -257,8 +248,7 @@ export function toActivityFeedItems(
   events: readonly AccountActivityEvent[],
   routes: ActivityPageRoutes,
 ): ActivityFeedItem[] {
-  return events.flatMap((event) => {
-    if (!isKnownType(event.type)) return [];
+  return events.map((event) => {
     const look = LOOKS[event.type];
     const route = ownValue(routes, look.pageId);
     const { title, meta, params } = textsOf(event.type, event);
@@ -272,6 +262,6 @@ export function toActivityFeedItems(
     if (meta.length) item.meta = meta;
     if (Object.keys(params).length) item.params = params;
     if (route) item.to = look.anchor ? `${route}#${look.anchor}` : route;
-    return [item];
+    return item;
   });
 }

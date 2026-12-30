@@ -251,7 +251,6 @@ const OpeningRowAction = z.object({
   rowActions: z.object({ custom: z.array(Opening) }),
 });
 const OpeningButton = z.object({ customButtons: z.array(Opening) });
-const OpeningCustomButton = z.object({ customButtons: z.array(Opening) });
 const OpeningEventAction = z.object({ eventActions: z.array(Opening) });
 const Adding = z.object({ rowActions: z.object({ add: z.unknown() }) });
 
@@ -297,7 +296,7 @@ const CASES: EmbeddedCase[] = [
     action: defined(plannerRooms.getAction("add")),
     label: "$dms.table.action_add",
     served: (layout) =>
-      opened(component(layout, "planner", OpeningCustomButton).customButtons),
+      opened(component(layout, "planner", OpeningButton).customButtons),
     offers: adds,
   },
   {
