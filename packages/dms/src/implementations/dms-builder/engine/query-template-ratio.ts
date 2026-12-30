@@ -12,7 +12,6 @@ import type {
   ResourceFieldStructure,
   ValidationIssue,
 } from "@antelopejs/interface-dms-builder";
-import { describeValue } from "./describe-value";
 import { literalString } from "./constant-value";
 import { isPlainObject } from "./plain-object";
 import {
@@ -25,7 +24,7 @@ import {
 import { planFilters, PERCENT_HELPER, type ScalarPlan } from "./query-plan";
 import {
   aggregateMeasure,
-  checkField,
+  checkNumericField,
   issue,
   type ParamBindings,
   type ParsedParams,
@@ -81,18 +80,7 @@ function checkMeasure(
   if (side.op !== "sum") {
     return [issue(`${pointer}/op`, `op must be one of ${SIDE_OPS.join(", ")}`)];
   }
-  const resolved = checkField(fields, side.field, `${pointer}/field`);
-  if ("pointer" in resolved) {
-    return [resolved];
-  }
-  return resolved.ts === "number"
-    ? []
-    : [
-        issue(
-          `${pointer}/field`,
-          `field ${describeValue(side.field)} is not numeric; sum needs a number field`,
-        ),
-      ];
+  return checkNumericField(fields, side.field, `${pointer}/field`, "sum");
 }
 
 function checkSide(

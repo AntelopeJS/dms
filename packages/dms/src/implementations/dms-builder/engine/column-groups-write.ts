@@ -11,12 +11,10 @@ import {
   columnGroupSchema,
 } from "./column-groups";
 import { ensureNamedImport } from "./emit";
-import { commit, invalidConfig, notFound } from "./ops";
+import { commit, invalidConfig } from "./ops";
 import { pruningOrphans } from "./options-patch";
 import { TABLE_VIEW_MODULE } from "./resource-emit";
-import { findResourceRecord } from "./resource-index";
-import { openResource } from "./resource-ops";
-import { checkVersion } from "./resource-guards";
+import { openResourceForWrite } from "./resource-ops";
 import { createImportCollector, serializeValue } from "./value";
 import { Transaction } from "./writable";
 
@@ -66,20 +64,11 @@ export function configureColumnGroups(
   groups: ColumnGroupsPatch,
   opts?: MutationOpts,
 ): OpResult {
-  const record = findResourceRecord(ref);
-  const opened = record && openResource(record);
-  if (!opened) {
-    return notFound(ref);
+  const checked = openResourceForWrite(ref, opts);
+  if ("ok" in checked) {
+    return checked;
   }
-  const stale = checkVersion(
-    ref,
-    opened.databaseFile,
-    opened.dataApiFile,
-    opts,
-  );
-  if (stale) {
-    return stale;
-  }
+  const { opened } = checked;
   const refusal = groupsRefusal(groups);
   if (refusal) {
     return invalidConfig(refusal);

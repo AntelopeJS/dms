@@ -9,14 +9,11 @@ import type {
 } from "@antelopejs/interface-dms-builder";
 import type { RelationDescription } from "@antelopejs/interface-database-catalog";
 import { z } from "zod";
+import { relationName } from "./analysis-input";
 import { type TabsPlanning, plannedTabs } from "./column-display";
 import { MappingRefusal } from "./mapping-refusal";
 
 const ID_COLUMN = "_id";
-
-function relationName(description: RelationDescription): string {
-  return `${description.schema}.${description.name}`;
-}
 
 /**
  * The label a relation's columns are shown by, as the generated code can read it: a single-column

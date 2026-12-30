@@ -15,7 +15,7 @@ import {
   type MethodDeclaration,
   type SourceFile,
 } from "ts-morph";
-import { duplicate, invalidConfig, opaque } from "./ops";
+import { duplicate, invalidConfig, invalidIssues, opaque } from "./ops";
 import { isIdentifier } from "./paths";
 import { canonicalBody } from "./query-chain";
 import { emitPlan } from "./query-plan";
@@ -82,10 +82,6 @@ export interface OpenModel {
   databaseFile: SourceFile;
   modelClass: ClassDeclaration;
   record: ResourceRecord;
-}
-
-function invalidIssues<T = void>(issues: ValidationIssue[]): OpResult<T> {
-  return { ok: false, error: { code: "invalid_config", issues } };
 }
 
 export function openModel(record: ResourceRecord): OpenModel | undefined {
@@ -159,7 +155,7 @@ export function isMethodUsed(
   method: MethodDeclaration,
 ): boolean {
   return (
-    modelMethodCallers(resource, method.getName()).length > 0 ||
+    hasModelMethodCaller(resource, method.getName()) ||
     method.findReferencesAsNodes().some((node) => node.getParent() !== method)
   );
 }
@@ -231,19 +227,9 @@ export function resolveModelTarget(
   return { name: writable, reuse: false };
 }
 
-interface RouteMethodBinding {
-  page: string;
-  route: string;
-  methods: string[];
-}
-
-/**
- * Every query route bound to a resource, paired with the model methods it calls —
- * a parsed route's single target, or an opaque route's body-scanned methods.
- */
-function resourceQueryRoutes(resource: string): RouteMethodBinding[] {
+/** Whether any query route on any page calls a given resource's model method. */
+function hasModelMethodCaller(resource: string, modelMethod: string): boolean {
   const project = getWritableProject();
-  const bindings: RouteMethodBinding[] = [];
   for (const record of listPageRecords()) {
     const sourceFile = project.getSourceFile(record.filepath);
     const pageClass = sourceFile && findPageClass(sourceFile, record.id);
@@ -252,27 +238,15 @@ function resourceQueryRoutes(resource: string): RouteMethodBinding[] {
     }
     for (const route of findQueryRoutes(pageClass)) {
       const binding = routeModelBinding(route.method);
-      if (binding?.resource !== resource) {
-        continue;
+      if (
+        binding?.resource === resource &&
+        binding.methods.includes(modelMethod)
+      ) {
+        return true;
       }
-      bindings.push({
-        page: record.ref,
-        route: route.name,
-        methods: binding.methods,
-      });
     }
   }
-  return bindings;
-}
-
-/** Every query route, on any page, bound to a given resource's model method. */
-function modelMethodCallers(
-  resource: string,
-  modelMethod: string,
-): { page: string; route: string }[] {
-  return resourceQueryRoutes(resource)
-    .filter((binding) => binding.methods.includes(modelMethod))
-    .map((binding) => ({ page: binding.page, route: binding.route }));
+  return false;
 }
 
 /**

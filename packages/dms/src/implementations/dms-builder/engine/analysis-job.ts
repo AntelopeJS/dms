@@ -23,7 +23,7 @@ import { type CatalogConnection, catalogOf } from "./catalog-connection";
 import { boundModulesSentence } from "./database-connection";
 import { excludedRelationsOf } from "./mapped-modules";
 import { targetModule } from "./modules";
-import { invalidConfig, notFound } from "./ops";
+import { invalidConfig, notFound, succeeded } from "./ops";
 import { mappedRecordsOf } from "./resource-index";
 import { runInBatches } from "../../../utils/run-in-batches/index";
 
@@ -329,11 +329,7 @@ function run(
 }
 
 function snapshot(job: AnalysisState): OpResult<AnalysisState> {
-  return {
-    ok: true,
-    data: { ...job, progress: { ...job.progress } },
-    changes: [],
-  };
+  return succeeded({ ...job, progress: { ...job.progress } });
 }
 
 /**

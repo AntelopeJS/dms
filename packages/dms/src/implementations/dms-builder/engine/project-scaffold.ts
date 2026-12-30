@@ -264,7 +264,7 @@ function rebasedSpec(spec: string, from: string, to: string): string {
 
 /** `target` as a path spec names it from `to`: `./` or `../` first, with `/` separators. */
 function relativeTarget(to: string, target: string): string {
-  const relative = path.relative(to, target).split(path.sep).join("/");
+  const relative = posixRelative(to, target);
   return relative.startsWith("../") ? relative : `./${relative}`;
 }
 
@@ -480,11 +480,6 @@ export function localSource(root: string): LocalSource {
     installCommand: ["pnpm install --ignore-workspace", "pnpm run build"],
     reloadCommand: ["pnpm exec tsc"],
   };
-}
-
-/** Refuses a step on a local module folder, with the reason the caller is told. */
-export function refuseFolder(message: string): never {
-  throw new ScaffoldRefusal(message);
 }
 
 export function isScaffoldRefusal(error: unknown): error is ScaffoldRefusal {

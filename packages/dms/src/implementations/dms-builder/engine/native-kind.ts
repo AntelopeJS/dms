@@ -2,11 +2,7 @@ import type { MoneyUnit } from "@antelopejs/interface-dms/base/types/money";
 
 const NATIVE_KINDS: [RegExp, string][] = [
   [
-    /^(smallint|integer|int|bigint|int[248]|(small|big)?serial|serial[248]|numeric|decimal|real|double precision|float[48])$/,
-    "number",
-  ],
-  [
-    /^(tinyint|smallint|mediumint|int|integer|bigint|decimal|dec|numeric|fixed|float|double|real)( (un)?signed)?( zerofill)?$/,
+    /^(tinyint|smallint|mediumint|int|integer|bigint|int[248]|(small|big)?serial|serial[248]|decimal|dec|numeric|fixed|float|float[48]|double|double precision|real)( (un)?signed)?( zerofill)?$/,
     "number",
   ],
   [

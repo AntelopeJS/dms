@@ -9,6 +9,7 @@ import { propertyKey } from "./paths";
 import { indentationText, resolveProjectRoot } from "./project";
 import { type EmitContext, inlineOrBlock, serializeValue } from "./value";
 import { assertOneTabsSource } from "./tabs-sources";
+import { importBindings } from "./writable";
 
 /** Past this, a formatter breaks an import across lines; so does the builder. */
 const IMPORT_LINE_LIMIT = 80;
@@ -101,21 +102,12 @@ function namedImportsFrom(
 }
 
 function importedNames(sourceFile: SourceFile): Set<string> {
-  const names = new Set<string>();
-  for (const decl of sourceFile.getImportDeclarations()) {
-    const def = decl.getDefaultImport();
-    if (def) {
-      names.add(def.getText());
-    }
-    const namespace = decl.getNamespaceImport();
-    if (namespace) {
-      names.add(namespace.getText());
-    }
-    for (const named of decl.getNamedImports()) {
-      names.add(named.getAliasNode()?.getText() ?? named.getName());
-    }
-  }
-  return names;
+  return new Set(
+    sourceFile
+      .getImportDeclarations()
+      .flatMap(importBindings)
+      .map((binding) => binding.getText()),
+  );
 }
 
 /**
@@ -228,6 +220,15 @@ export function applyImportRef(sourceFile: SourceFile, ref: ImportRef): void {
   ensureNamedImport(sourceFile, ref.name, specifier);
 }
 
+export function applyImportRefs(
+  sourceFile: SourceFile,
+  refs: Iterable<ImportRef>,
+): void {
+  for (const ref of refs) {
+    applyImportRef(sourceFile, ref);
+  }
+}
+
 export function relativeModule(fromFile: string, toFile: string): string {
   const rel = path
     .relative(path.dirname(fromFile), toFile)
@@ -278,15 +279,6 @@ export function childArgText(
   const entries = slot === undefined ? {} : { slot };
   const metaText = objectText({ ...entries, ...meta }, ctx);
   return `${JSON.stringify(id)}, ${valueText}${metaText ? `, ${metaText}` : ""}`;
-}
-
-/** The lowercase words of an identifier, split at case changes and punctuation. */
-export function words(value: string): string[] {
-  return value
-    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-    .split(/[^A-Za-z0-9]+/)
-    .filter((part) => part.length > 0)
-    .map((part) => part.toLowerCase());
 }
 
 export function pascalCase(value: string): string {

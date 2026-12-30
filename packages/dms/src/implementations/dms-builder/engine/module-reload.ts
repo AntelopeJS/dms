@@ -1,6 +1,6 @@
-import path from "node:path";
 import { Events, GetModuleInfo } from "@antelopejs/interface-core";
 import type { FileChange, OpWarning } from "@antelopejs/interface-dms-builder";
+import { isInsideFolder } from "./file-paths";
 
 const RELOAD_TIMEOUT_MS = 60_000;
 const MS_PER_SECOND = 1000;
@@ -121,12 +121,5 @@ export function setModuleReloadForTests(next?: ReloadWatcher): void {
 
 /** Whether any of `changes` is a file under the module rooted at `root`. */
 export function changesModule(changes: FileChange[], root: string): boolean {
-  return changes.some((change) => {
-    const relative = path.relative(root, change.path);
-    return (
-      relative !== "" &&
-      !relative.startsWith("..") &&
-      !path.isAbsolute(relative)
-    );
-  });
+  return changes.some((change) => isInsideFolder(root, change.path));
 }

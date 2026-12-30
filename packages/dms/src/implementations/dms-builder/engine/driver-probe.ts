@@ -1,26 +1,14 @@
 import path from "node:path";
 import type { ProbeConfig } from "@antelopejs/interface-database-catalog";
 import type { DatabaseEngine } from "@antelopejs/interface-dms-builder";
-import { z } from "zod";
 import { driverPackageName, replacedDriverPackage } from "./driver-packages";
 import { resolveProjectRoot } from "./project";
-
-const ProbeConfigSchema = z.object({
-  url: z.string(),
-  timeoutMs: z.number(),
-  signal: z.instanceof(AbortSignal),
-}) satisfies z.ZodType<ProbeConfig>;
-
-const ProbeExport = z.function({
-  input: [ProbeConfigSchema],
-  output: z.promise(z.unknown()),
-});
 
 /**
  * A driver's `probe` as the check loads it: its answer is read by `ReadProbeAnswer`, since the
  * driver is loaded at runtime from wherever the project installs it.
  */
-export type LoadedProbe = z.infer<typeof ProbeExport>;
+export type LoadedProbe = (config: ProbeConfig) => Promise<object | void>;
 
 const ENGINE_LABELS: ReadonlyMap<DatabaseEngine, string> = new Map<
   DatabaseEngine,

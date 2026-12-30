@@ -340,13 +340,11 @@ function extendsAPageAndPreviewsQueries(): void {
   });
 
   it("puts a KPI row above a mapped table and survives a remap", async () => {
-    const [row] = [
-      {
-        name: "kpis",
-        type: "GridRow",
-        children: [kpi("revenue", "Revenue", "sum")],
-      },
-    ];
+    const row = {
+      name: "kpis",
+      type: "GridRow",
+      children: [kpi("revenue", "Revenue", "sum")],
+    };
     const page = (await ListPages()).find(
       (entry) => entry.id === "shop-orders",
     );

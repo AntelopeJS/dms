@@ -8,7 +8,6 @@ import {
   type ObjectLiteralExpression,
 } from "ts-morph";
 import { connectionAccess } from "./connection-access-config";
-import { CATALOG_INTERFACE, DATABASE_INTERFACE } from "./interface-ids";
 import {
   hasUnreadableMember,
   hides,
@@ -26,13 +25,13 @@ import {
   refuseUnreadable,
   StepRefusal,
 } from "./project-config";
-import { literalString, propertyKey } from "./constant-value";
-import { writtenModules } from "./project-config-readers";
+import { literalString, propertyKey, scalarLiteral } from "./constant-value";
+import {
+  DATABASE_SOURCE_INTERFACES,
+  writtenModules,
+} from "./project-config-readers";
+import { isString } from "./scalar-guards";
 
-const DATABASE_INTERFACES: ReadonlySet<string> = new Set([
-  DATABASE_INTERFACE,
-  CATALOG_INTERFACE,
-]);
 const BINDING_KEYS = ["interface", "source", "id"] as const;
 
 type Binding = Pick<EntryConnection, "interface" | "source" | "id">;
@@ -89,10 +88,7 @@ function pinsOf(overrides: ObjectLiteralExpression, module: string): Binding[] {
 
 /** Every binding of `module`'s entry, refused where one is held in a way the builder cannot read. */
 function bindingsOf(module: string, entry: Node | undefined): Binding[] {
-  if (
-    Node.isStringLiteral(entry) ||
-    Node.isNoSubstitutionTemplateLiteral(entry)
-  ) {
+  if (entry !== undefined && isString(scalarLiteral(entry)?.value)) {
     return [];
   }
   if (!isPlainObjectLiteral(entry)) {
@@ -164,7 +160,7 @@ export function entryConnections(module: string): OpResult<EntryConnection[]> {
     return {
       ok: true,
       data: bindingsOf(module, written[1])
-        .filter((binding) => DATABASE_INTERFACES.has(binding.interface))
+        .filter((binding) => DATABASE_SOURCE_INTERFACES.has(binding.interface))
         .map(withAccess),
       changes: [],
     };

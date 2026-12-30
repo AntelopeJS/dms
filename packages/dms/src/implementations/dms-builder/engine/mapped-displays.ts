@@ -12,7 +12,7 @@ import { displayOfDataType } from "./column-display";
 import { presentationOf } from "./column-presentation";
 import { isString } from "./scalar-guards";
 import { isPlainObject } from "./plain-object";
-import { TABLE_BLOCK } from "./map-resources-pages";
+import { pageName, TABLE_BLOCK } from "./map-resources-pages";
 import { buildPageStructure } from "./page-structure";
 import type { ResourceRecord } from "./resource-index";
 import { buildResourceStructure } from "./resource-structure";
@@ -38,11 +38,7 @@ export function propertyName(text: string): string {
 
 /** The id a mapping gives the page of a relation: its schema's folder and its own. */
 function pageNameOf(record: ResourceRecord): string {
-  const folder = path.dirname(record.databaseFile);
-  return path
-    .relative(path.dirname(path.dirname(folder)), folder)
-    .split(path.sep)
-    .join("-");
+  return pageName(path.dirname(record.databaseFile));
 }
 
 /** Whether a page holds the TableView block a mapping writes, bound to the resource `ref`. */

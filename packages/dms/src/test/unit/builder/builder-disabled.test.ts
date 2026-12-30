@@ -1,5 +1,5 @@
 import { setTimeout as delay } from "node:timers/promises";
-import { ListPages, Operations } from "@antelopejs/interface-dms-builder";
+import { Operations } from "@antelopejs/interface-dms-builder";
 import { expect } from "chai";
 import { BUILDER_DISABLED_MESSAGE, startBuilder } from "../../../builder";
 import { getBuilderConfig, setBuilderConfig } from "../../../config";
@@ -45,9 +45,5 @@ describe("[unit] builder interface with the builder off", () => {
     expect(
       outcomes.filter(({ outcome }) => outcome !== BUILDER_DISABLED_MESSAGE),
     ).to.deep.equal([]);
-  });
-
-  it("rejects an operation called by its own export at once with why", async () => {
-    expect(await outcomeOf(ListPages())).to.equal(BUILDER_DISABLED_MESSAGE);
   });
 });

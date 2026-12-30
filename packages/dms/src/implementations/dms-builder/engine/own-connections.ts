@@ -32,8 +32,7 @@ export function moduleConnections(
 
 /** The builder's own connections to an interface it declares. */
 export function ownConnections(interfaceId: string): InterfaceConnection[] {
-  const lookup = () => GetInterfaceInstances(interfaceId);
   return OWN_MODULE === undefined
-    ? lookup()
-    : RunWithResponsibleModule(OWN_MODULE, lookup);
+    ? GetInterfaceInstances(interfaceId)
+    : moduleConnections(OWN_MODULE, interfaceId);
 }

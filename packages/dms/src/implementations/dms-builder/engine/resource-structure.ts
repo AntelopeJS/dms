@@ -31,11 +31,12 @@ import {
 } from "./guards";
 import { contentVersion } from "./page-structure";
 import {
-  isPresentationKey,
+  PRESENTATION_KEYS,
   readPresentationOption,
 } from "./column-presentation";
 import { columnGroupsOf } from "./column-groups";
 import { findReferencedResource, findResourceRecord } from "./resource-index";
+import { isOneOf } from "./scalar-guards";
 
 const KNOWN_DECORATORS = new Set([
   "Searchable",
@@ -80,6 +81,24 @@ function writtenKey(property: PropertyAssignment): string {
   return propertyKey(name);
 }
 
+function readObjectLiteral(
+  node: ObjectLiteralExpression,
+  readValue: (node: Node) => LiteralValue,
+): LiteralObject {
+  const result: LiteralObject = {};
+  for (const property of node.getProperties()) {
+    if (!Node.isPropertyAssignment(property)) {
+      throw new OpaqueFieldError("non-literal object member");
+    }
+    const initializer = property.getInitializer();
+    if (!initializer) {
+      throw new OpaqueFieldError("missing initializer");
+    }
+    result[writtenKey(property)] = readValue(initializer);
+  }
+  return result;
+}
+
 function literalToValue(node: Node): LiteralValue {
   const scalar = literalScalar(node);
   if (scalar !== undefined) {
@@ -89,18 +108,7 @@ function literalToValue(node: Node): LiteralValue {
     return node.getElements().map((element) => literalToValue(element));
   }
   if (Node.isObjectLiteralExpression(node)) {
-    const result: LiteralObject = {};
-    for (const prop of node.getProperties()) {
-      if (!Node.isPropertyAssignment(prop)) {
-        throw new OpaqueFieldError("non-literal object member");
-      }
-      const initializer = prop.getInitializer();
-      if (!initializer) {
-        throw new OpaqueFieldError("missing initializer");
-      }
-      result[writtenKey(prop)] = literalToValue(initializer);
-    }
-    return result;
+    return readObjectLiteral(node, literalToValue);
   }
   if (Node.isIdentifier(node)) {
     const found = findReferencedResource(node);
@@ -128,18 +136,7 @@ function tolerantValue(node: Node): LiteralValue {
     }
   }
   if (Node.isObjectLiteralExpression(node)) {
-    const result: LiteralObject = {};
-    for (const property of node.getProperties()) {
-      if (!Node.isPropertyAssignment(property)) {
-        throw new OpaqueFieldError("non-literal object member");
-      }
-      const initializer = property.getInitializer();
-      if (!initializer) {
-        throw new OpaqueFieldError("missing initializer");
-      }
-      result[writtenKey(property)] = tolerantValue(initializer);
-    }
-    return result;
+    return readObjectLiteral(node, tolerantValue);
   }
   if (Node.isArrayLiteralExpression(node)) {
     return node.getElements().map((element) => tolerantValue(element));
@@ -234,7 +231,7 @@ function readColumnOptions(
     if (ASPECT_COLUMN_OPTIONS.get(key)?.(initializer) !== undefined) {
       continue;
     }
-    const read = isPresentationKey(key)
+    const read = isOneOf(PRESENTATION_KEYS, key)
       ? readPresentationOption(key, initializer, literalToValue)
       : undefined;
     if (read) {

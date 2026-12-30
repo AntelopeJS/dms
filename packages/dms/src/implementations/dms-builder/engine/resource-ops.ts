@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type {
   CreateResourceInput,
+  MutationOpts,
   OpResult,
   OpWarning,
   ResourceFiles,
@@ -43,8 +44,10 @@ import {
   invalidConfig,
   invalidValue,
   moduleError,
+  notFound,
   unsupported,
 } from "./ops";
+import { checkVersion } from "./resource-guards";
 import { InvalidValueError } from "./value";
 import { openWritableProject, Transaction } from "./writable";
 import { describeValue } from "./describe-value";
@@ -74,6 +77,33 @@ export function openResource(record: ResourceRecord): OpenResource | undefined {
     return undefined;
   }
   return { project, databaseFile, dataApiFile, tableClass, dataApiClass };
+}
+
+export interface CheckedResource {
+  record: ResourceRecord;
+  opened: OpenResource;
+}
+
+export function openResourceForWrite(
+  ref: string,
+  opts?: MutationOpts,
+  notFoundRef = ref,
+): CheckedResource | OpResult<never> {
+  const record = findResourceRecord(ref);
+  const opened = record && openResource(record);
+  if (!record || !opened) {
+    return notFound<never>(notFoundRef);
+  }
+  const stale = checkVersion(
+    ref,
+    opened.databaseFile,
+    opened.dataApiFile,
+    opts,
+  );
+  if (stale) {
+    return stale;
+  }
+  return { record, opened };
 }
 
 export function parseFieldPath(
@@ -219,19 +249,16 @@ function heldTableRefusal(
  */
 export function createResource(
   input: CreateResourceInput,
-): OpResult<{ ref: ResourceRef; files: ResourceFiles }> {
+): OpResult<CreateData> {
   const className = resourceClassName(input.name);
   if (!input.name || !className) {
-    return invalidConfig<{ ref: ResourceRef; files: ResourceFiles }>(
+    return invalidConfig<CreateData>(
       "resource name must contain at least one alphanumeric character",
     );
   }
   const ref = resourceRef(input.name);
   if (findResourceRecord(ref)) {
-    return duplicate<{ ref: ResourceRef; files: ResourceFiles }>(
-      input.name,
-      "resource",
-    );
+    return duplicate<CreateData>(input.name, "resource");
   }
   for (const field of input.fields) {
     const reserved = reservedFieldError(field.name);
@@ -240,9 +267,7 @@ export function createResource(
     }
     const refusal = presentationRefusal(field);
     if (refusal) {
-      return invalidConfig<{ ref: ResourceRef; files: ResourceFiles }>(
-        `${field.name}: ${refusal}`,
-      );
+      return invalidConfig<CreateData>(`${field.name}: ${refusal}`);
     }
     const badgeRefusal = badgeToneRefusal(
       field.name,
@@ -250,14 +275,12 @@ export function createResource(
       field.display,
     );
     if (badgeRefusal) {
-      return invalidConfig<{ ref: ResourceRef; files: ResourceFiles }>(
-        badgeRefusal,
-      );
+      return invalidConfig<CreateData>(badgeRefusal);
     }
   }
   if (input.routes) {
     if (input.routes.length === 0) {
-      return invalidConfig<{ ref: ResourceRef; files: ResourceFiles }>(
+      return invalidConfig<CreateData>(
         "routes must list at least one route, or be omitted for all routes",
       );
     }
@@ -265,7 +288,7 @@ export function createResource(
       (route) => !isResourceRoute(route),
     );
     if (invalidIndex !== -1) {
-      return invalidConfig<{ ref: ResourceRef; files: ResourceFiles }>(
+      return invalidConfig<CreateData>(
         `unknown route ${describeValue(input.routes[invalidIndex])}; valid routes: list, get, create, edit, delete, select, archive, export`,
       );
     }
@@ -277,10 +300,7 @@ export function createResource(
   }
   const { folder, files, barrel, moduleSpecifier } = placement;
   if (fs.existsSync(folder)) {
-    return duplicate<{ ref: ResourceRef; files: ResourceFiles }>(
-      input.name,
-      "resource",
-    );
+    return duplicate<CreateData>(input.name, "resource");
   }
   const names = resourceNames(input.name);
   const heldTable = heldTableRefusal(input, names.tableName);

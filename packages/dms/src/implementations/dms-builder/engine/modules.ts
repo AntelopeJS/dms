@@ -122,19 +122,24 @@ interface CachedModules {
 
 let cached: CachedModules | undefined;
 
+function modulesObject(
+  configPath: string | undefined,
+): ObjectLiteralExpression | undefined {
+  if (!configPath) {
+    return undefined;
+  }
+  const file = new Project().addSourceFileAtPath(configPath);
+  const config = configObject(file);
+  const object = config && propertyNamed(config, "modules");
+  return Node.isObjectLiteralExpression(object) ? object : undefined;
+}
+
 function readModules(
   projectRoot: string,
   configPath: string | undefined,
 ): ModuleRoot[] {
-  if (!configPath) {
-    return [];
-  }
-  const file = new Project({
-    useInMemoryFileSystem: false,
-  }).addSourceFileAtPath(configPath);
-  const config = configObject(file);
-  const object = config && propertyNamed(config, "modules");
-  if (!Node.isObjectLiteralExpression(object)) {
+  const object = modulesObject(configPath);
+  if (!object) {
     return [];
   }
   const roots: ModuleRoot[] = [];
@@ -157,14 +162,8 @@ function readModules(
 
 /** The ids of every module the configuration lists, whatever their source. */
 export function configuredModuleIds(): string[] {
-  const configPath = findConfigFile();
-  if (!configPath) {
-    return [];
-  }
-  const file = new Project().addSourceFileAtPath(configPath);
-  const config = configObject(file);
-  const object = config && propertyNamed(config, "modules");
-  if (!Node.isObjectLiteralExpression(object)) {
+  const object = modulesObject(findConfigFile());
+  if (!object) {
     return [];
   }
   return object

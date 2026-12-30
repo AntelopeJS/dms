@@ -66,9 +66,10 @@ describe("mapping with approved page removals: a mapping that removes a page onl
 
   it("refuses and writes nothing when the page was recreated after the preview", async () => {
     expectOk(await MapResources(countries(false)), "remove the page first");
-    const previewed = await PreviewMapResources(countries(false));
-    expectOk(previewed, "PreviewMapResources");
-    const approved = previewed.ok ? previewed.data.pagesToRemove : ["unset"];
+    const approved = expectOk(
+      await PreviewMapResources(countries(false)),
+      "PreviewMapResources",
+    ).pagesToRemove;
     expect(approved).to.deep.equal([]);
     expectOk(await MapResources(countries(true)), "the page comes back");
     const before = await pageIds();

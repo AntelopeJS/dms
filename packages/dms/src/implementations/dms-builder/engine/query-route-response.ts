@@ -5,6 +5,7 @@ import type {
 import { type CallExpression, type MethodDeclaration, Node } from "ts-morph";
 import { literalString, optionMember } from "./constant-value";
 import { getObjectProperty } from "./literals";
+import { returnedExpression } from "./query-chain";
 import {
   COMPARISON_PARAMETERS,
   outputForResponseKey,
@@ -49,19 +50,7 @@ function modelCallOf(call: CallExpression): CallExpression {
 export function unwrapReturnedCall(
   method: MethodDeclaration,
 ): UnwrappedResponse | undefined {
-  const body = method.getBody();
-  if (!body || !Node.isBlock(body)) {
-    return undefined;
-  }
-  const statements = body.getStatements();
-  if (statements.length !== 1) {
-    return undefined;
-  }
-  const [statement] = statements;
-  if (!Node.isReturnStatement(statement)) {
-    return undefined;
-  }
-  const returned = statement.getExpression();
+  const returned = returnedExpression(method);
   if (!returned) {
     return undefined;
   }

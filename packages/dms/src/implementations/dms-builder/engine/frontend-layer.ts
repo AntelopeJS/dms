@@ -6,6 +6,7 @@ import type {
 } from "@antelopejs/interface-dms-builder";
 import { z } from "zod";
 import { attachRollbackErrors, FileBatch } from "./file-batch";
+import { posixRelative } from "./file-paths";
 import { isLayerDeclared, readManifest } from "./layer-declaration";
 import { ENTRY_FILE, SCAFFOLD_ENTRY_SOURCE } from "./layer-entry";
 import { declareLayer } from "./layer-registration";
@@ -130,10 +131,10 @@ function declareAndWrite(
   const transaction = new Transaction(project);
   const declaration = declareLayer(project, transaction, barrel, root, {
     name: layer.name,
-    runtimeRelativePath: path
-      .relative(runtimeDirectory(root, barrel.getFilePath()), layer.sourcePath)
-      .split(path.sep)
-      .join("/"),
+    runtimeRelativePath: posixRelative(
+      runtimeDirectory(root, barrel.getFilePath()),
+      layer.sourcePath,
+    ),
   });
   if (!declaration.ok) {
     transaction.rollback();

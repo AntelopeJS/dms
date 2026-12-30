@@ -25,7 +25,7 @@ import { objectLiteralToValue } from "./config-literal";
 import { literalString, type NamedConstant } from "./constant-value";
 import { patchSourceOptions } from "./source-options";
 import {
-  applyImportRef,
+  applyImportRefs,
   blockCallText,
   childArgText,
   importSpecifier,
@@ -34,13 +34,12 @@ import { keepComments } from "./kept-comments";
 import { getExtendsCall } from "./literals";
 import { applyPatch, optionsPatch } from "./options-patch";
 import {
-  checkVersion,
   commit,
   invalidConfig,
   invalidValue,
   isError,
   notFound,
-  openPage,
+  openPageClass,
   unsupported,
 } from "./ops";
 import { pageVersion } from "./page-structure";
@@ -417,18 +416,11 @@ export function setPageBlocks(
   draft: PageDraft,
   opts?: MutationOpts,
 ): OpResult<{ version: string }> {
-  const context = openPage(ref);
+  const context = openPageClass(ref, opts);
   if (isError(context)) {
     return context;
   }
-  const stale = checkVersion(context.sourceFile, opts);
-  if (stale) {
-    return stale;
-  }
-  const cls = findPageClass(context.sourceFile, context.page.id);
-  if (!cls) {
-    return notFound<{ version: string }>(ref);
-  }
+  const { cls } = context;
   const originals = collectOriginals(
     cls,
     buildPageBlocks({ ...context.page, classNode: cls }),
@@ -475,9 +467,7 @@ export function setPageBlocks(
       `Cannot emit "${shadowed}": that name belongs to another binding. Rename it in source before adding this option or block`,
     );
   }
-  for (const importRef of imports) {
-    applyImportRef(context.sourceFile, importRef);
-  }
+  applyImportRefs(context.sourceFile, imports);
   const written = findPageClass(context.sourceFile, context.page.id);
   const refusal = written && checkAccess(written);
   if (!written || refusal) {

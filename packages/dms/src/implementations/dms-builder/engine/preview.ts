@@ -403,7 +403,6 @@ function withoutUnfinishedEntries(
 /** What the preview walks: the paths it had to stand in for. */
 interface PreviewContext {
   degraded: BlockPath[];
-  pageRef: string;
 }
 
 /**
@@ -551,7 +550,7 @@ export async function previewLayout(
     return notFound<PageLayoutPreview>(ref);
   }
   const components: Record<string, ComponentPreview> = {};
-  const context: PreviewContext = { degraded: [], pageRef: ref };
+  const context: PreviewContext = { degraded: [] };
   for (const block of draft.blocks) {
     const builder = instantiateBlock(block, `${ref}#${block.name}`, context);
     components[block.name] = await builder.serialize();

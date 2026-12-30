@@ -31,13 +31,6 @@ export const PRESENTATION_KEYS = [
 
 type PresentationKey = (typeof PRESENTATION_KEYS)[number];
 
-const PRESENTATION_KEY_SET: ReadonlySet<string> = new Set(PRESENTATION_KEYS);
-
-/** Whether `key` is an `@Column` option a presentation models. */
-export function isPresentationKey(key: string): key is PresentationKey {
-  return PRESENTATION_KEY_SET.has(key);
-}
-
 /** The `@Column` text of a cell display: `new DefaultDisplays.<Class>(options)`. */
 function displayText(display: CellDisplay, ctx: EmitContext): string {
   const entry = CELL_DISPLAYS.get(display.type);

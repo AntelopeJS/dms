@@ -15,7 +15,6 @@ export interface Face {
   weight: number;
   url: string;
   family?: string;
-  style?: string;
 }
 
 export function stylesheet(family: string, faces: Face[]): string {
@@ -24,7 +23,7 @@ export function stylesheet(family: string, faces: Face[]): string {
       (face) => `/* ${face.subset} */
 @font-face {
   font-family: '${face.family ?? family}';
-  font-style: ${face.style ?? "normal"};
+  font-style: normal;
   font-weight: ${face.weight};
   font-display: swap;
   src: url(${face.url}) format('woff2');

@@ -1,5 +1,6 @@
 import {
   type CallExpression,
+  type ImportSpecifier,
   Node,
   type SourceFile,
   SyntaxKind,
@@ -44,20 +45,23 @@ const JOIN: NamedImport = {
   fallback: "joinEnvPath",
 };
 
-function importsUnaliased(file: SourceFile, wanted: NamedImport): boolean {
+function namedImportsFrom(
+  file: SourceFile,
+  modules: readonly string[],
+): ImportSpecifier[] {
   return file
     .getImportDeclarations()
     .filter((declaration) =>
-      wanted.aliases.includes(declaration.getModuleSpecifierValue()),
+      modules.includes(declaration.getModuleSpecifierValue()),
     )
-    .some((declaration) =>
-      declaration
-        .getNamedImports()
-        .some(
-          (specifier) =>
-            specifier.getName() === wanted.name && !specifier.getAliasNode(),
-        ),
-    );
+    .flatMap((declaration) => declaration.getNamedImports());
+}
+
+function importsUnaliased(file: SourceFile, wanted: NamedImport): boolean {
+  return namedImportsFrom(file, wanted.aliases).some(
+    (specifier) =>
+      specifier.getName() === wanted.name && !specifier.getAliasNode(),
+  );
 }
 
 function usesName(file: SourceFile, name: string): boolean {
@@ -96,20 +100,11 @@ function declaredValue(file: SourceFile, name: string): Node | undefined {
 function joinsPath(file: SourceFile, name: string): boolean {
   return (
     PATH_JOINS.has(name) ||
-    file
-      .getImportDeclarations()
-      .filter((declaration) =>
-        JOIN.aliases.includes(declaration.getModuleSpecifierValue()),
-      )
-      .some((declaration) =>
-        declaration
-          .getNamedImports()
-          .some(
-            (specifier) =>
-              PATH_JOINS.has(specifier.getName()) &&
-              specifier.getAliasNode()?.getText() === name,
-          ),
-      )
+    namedImportsFrom(file, JOIN.aliases).some(
+      (specifier) =>
+        PATH_JOINS.has(specifier.getName()) &&
+        specifier.getAliasNode()?.getText() === name,
+    )
   );
 }
 

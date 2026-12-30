@@ -6,6 +6,7 @@ import type {
   MapResourcesInput,
   OpWarning,
 } from "@antelopejs/interface-dms-builder";
+import { relationName } from "./analysis-input";
 import type { DisplayDefaults } from "./display-defaults";
 import { pageOf } from "./mapped-displays";
 import { MappingRefusal, refuse } from "./mapping-refusal";
@@ -27,7 +28,6 @@ import {
   describedAs,
   namesFor,
   plannedFields,
-  relationName,
 } from "./map-resources-plan";
 import { plannedPage } from "./planned-page";
 import type { ResourceNames } from "./resource-emit";

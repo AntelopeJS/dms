@@ -18,6 +18,7 @@ import { moneyUnitOfNative } from "./native-kind";
 import { words } from "./name-words";
 import { isCurrencyCode, type PriceCurrency } from "./price-currency";
 import { isPlainObject } from "./plain-object";
+import { isString } from "./scalar-guards";
 
 const BADGE_MIN_VALUES = 2;
 const BADGE_MAX_VALUES = 10;
@@ -83,14 +84,9 @@ export interface ChosenDisplay {
   rule: "D1" | "D2";
 }
 
-/** Whether a value is text, as a JSON body or a profile holds it. */
-function isText(value: unknown): value is string {
-  return Object.prototype.toString.call(value) === "[object String]";
-}
-
 function stringValues(categories: ProposedCategory[]): string[] | undefined {
   const values = categories.map((category) => category.value);
-  return values.every(isText) ? values : undefined;
+  return values.every(isString) ? values : undefined;
 }
 
 /**
@@ -242,7 +238,7 @@ export function displayDataType(
 }
 
 function isTone(value: unknown): value is DisplayTone {
-  return isText(value) && TONES.has(value);
+  return isString(value) && TONES.has(value);
 }
 
 /** An item of a select's config as the controller's code holds it, or whatever else it holds. */
@@ -254,7 +250,7 @@ interface StoredItem {
 
 function badgeItemOf(entry: StoredItem | null): BadgeItem | undefined {
   const { value, label, textColor } = entry ?? {};
-  return isText(value) && isText(label) && isTone(textColor)
+  return isString(value) && isString(label) && isTone(textColor)
     ? { value, label, tone: textColor }
     : undefined;
 }
@@ -262,7 +258,7 @@ function badgeItemOf(entry: StoredItem | null): BadgeItem | undefined {
 /** Whether a DataType's config reads its select items from the column it names. */
 function readsItemsFrom(config: DataTypeValue["config"]): boolean {
   const itemsFrom = config?.itemsFrom;
-  return isPlainObject(itemsFrom) && isText(itemsFrom.column);
+  return isPlainObject(itemsFrom) && isString(itemsFrom.column);
 }
 
 /**

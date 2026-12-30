@@ -1,22 +1,18 @@
 import type {
   BlockNode,
-  ConfigObject,
   ConfigValue,
   TableViewSettings,
 } from "@antelopejs/interface-dms-builder";
+import { isLiteralObject } from "./guards";
 import type { configureBlock } from "./ops";
 import type { Check } from "./table-view-checks";
 
 type Config = NonNullable<BlockNode["config"]>;
 type Patch = Parameters<typeof configureBlock>[1];
 
-export function isRecord(value: ConfigValue): value is ConfigObject {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 /** The options a display holds now: none when the table does not offer it. */
 export function optionsOf(display: ConfigValue | undefined): Config {
-  return display !== undefined && isRecord(display) ? display : {};
+  return display !== undefined && isLiteralObject(display) ? display : {};
 }
 
 /** The options that name a display the table offers, each with the setting that replaces it. */

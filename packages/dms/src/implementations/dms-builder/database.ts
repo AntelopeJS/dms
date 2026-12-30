@@ -20,7 +20,7 @@ import {
 import {
   connectionDetails,
   connectionWiring,
-  isConnectionRefusal,
+  readingConfig,
   setConnectionUrl,
 } from "./engine/database-connection";
 import { removeDatabaseConnection } from "./engine/database-connection-remove";
@@ -37,24 +37,8 @@ import {
   resolvedInterfaceDatabase,
 } from "./engine/driver-packages";
 import { configuredModuleIds } from "./engine/modules";
-import { invalidConfig, notFound } from "./engine/ops";
+import { notFound, succeeded } from "./engine/ops";
 import { ownModuleId } from "./engine/own-connections";
-
-function succeeded<T>(data: T): OpResult<T> {
-  return { ok: true, data, changes: [] };
-}
-
-/** Runs a read of the configuration, answering a refusal it throws as `invalid_config`. */
-function readingConfig<T>(read: () => OpResult<T>): OpResult<T> {
-  try {
-    return read();
-  } catch (error) {
-    if (isConnectionRefusal(error)) {
-      return invalidConfig<T>(error.message);
-    }
-    throw error;
-  }
-}
 
 async function connectionEntry(id: string): Promise<CatalogConnectionEntry> {
   try {
@@ -132,7 +116,7 @@ export async function RemoveDatabaseConnection(
   connection: string,
   opts?: ProjectConfigOpts,
 ): Promise<OpResult<ProjectConfigResult>> {
-  return removeDatabaseConnection(connection, { dryRun: opts?.dryRun });
+  return removeDatabaseConnection(connection, opts);
 }
 
 export async function SetDatabaseConnectionUrl(

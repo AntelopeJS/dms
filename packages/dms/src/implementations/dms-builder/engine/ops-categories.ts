@@ -15,7 +15,7 @@ import {
   switchSection,
 } from "./category-section";
 import {
-  applyImportRef,
+  applyImportRefs,
   importStatement,
   reflowImportOf,
   relativeModule,
@@ -252,9 +252,7 @@ export function configureCategory(
     }
     throw error;
   }
-  for (const importRef of imports) {
-    applyImportRef(opened.sourceFile, importRef);
-  }
+  applyImportRefs(opened.sourceFile, imports);
   return commit(transaction, { ref: target.ref });
 }
 

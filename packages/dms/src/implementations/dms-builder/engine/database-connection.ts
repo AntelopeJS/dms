@@ -529,19 +529,26 @@ function writeConnectionUrl(
   return { ok: true, data: { variable }, changes: configured.changes };
 }
 
+/** Runs a read of the configuration, answering a refusal it throws as `invalid_config`. */
+export function readingConfig<T>(read: () => OpResult<T>): OpResult<T> {
+  try {
+    return read();
+  } catch (error) {
+    if (isConnectionRefusal(error)) {
+      return invalidConfig<T>(error.message);
+    }
+    throw error;
+  }
+}
+
 /**
  * Whether the configuration loads `.env` already. One that does not, from a project connected
  * before the builder wrote that code, gets it with the new URL, which would otherwise never reach
  * it; one that does is not written, so the project is not restarted.
  */
 function loadsEnvAlready(): OpResult<boolean> {
-  try {
+  return readingConfig(() => {
     const draft = openConfig();
     return { ok: true, data: !draft || loadsEnvFile(draft.file), changes: [] };
-  } catch (error) {
-    if (isConnectionRefusal(error)) {
-      return invalidConfig<boolean>(error.message);
-    }
-    throw error;
-  }
+  });
 }

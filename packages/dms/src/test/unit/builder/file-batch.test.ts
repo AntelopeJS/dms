@@ -13,11 +13,6 @@ function at(relative: string): string {
   return path.join(directory, relative);
 }
 
-/** Every file and directory under the test directory, relative to it. */
-function tree(): string[] {
-  return directoryTree(directory);
-}
-
 /**
  * Run `body` with `fs.renameSync` throwing on the calls `fails` picks, by the
  * path renamed to and how many times that path was renamed to before.
@@ -81,7 +76,7 @@ describe("file batch", () => {
       "create",
       "modify",
     ]);
-    expect(tree()).to.deep.equal([
+    expect(directoryTree(directory)).to.deep.equal([
       "kept.txt",
       "new",
       "new/deep",
@@ -97,7 +92,7 @@ describe("file batch", () => {
     batch.stageWrite(at("kept.txt/under/c.txt"), "c");
     const error = thrown(() => batch.flush());
     expect(error).to.have.property("code", "ENOTDIR");
-    expect(tree()).to.deep.equal(["kept.txt"]);
+    expect(directoryTree(directory)).to.deep.equal(["kept.txt"]);
     expect(fileText(at("kept.txt"))).to.equal(BEFORE);
   });
 
@@ -110,7 +105,7 @@ describe("file batch", () => {
     batch.stageWrite(at("kept.txt/under/c.txt"), "c");
     fs.chmodSync(at("kept.txt"), 0);
     const error = thrown(() => batch.flush());
-    expect(tree()).to.deep.equal(["kept.txt"]);
+    expect(directoryTree(directory)).to.deep.equal(["kept.txt"]);
     fs.chmodSync(at("kept.txt"), 0o600);
     expect(fileText(at("kept.txt"))).to.equal(BEFORE);
     expect(error).to.have.property("code", "EACCES");
@@ -140,7 +135,9 @@ describe("file batch", () => {
     expect(error).to.equal(writeFailure);
     expect(error).to.have.deep.property("rollbackErrors", [restoreFailure]);
     expect(pathExists(at("new"))).to.equal(false);
-    expect(tree().filter((name) => name.endsWith(".tmp"))).to.deep.equal([]);
+    expect(
+      directoryTree(directory).filter((name) => name.endsWith(".tmp")),
+    ).to.deep.equal([]);
   });
 
   it("puts back a flushed batch when its caller's next step fails", () => {
@@ -150,7 +147,7 @@ describe("file batch", () => {
     batch.flush();
     expect(pathExists(at("kept.txt"))).to.equal(false);
     expect(batch.rollback()).to.deep.equal([]);
-    expect(tree()).to.deep.equal(["kept.txt"]);
+    expect(directoryTree(directory)).to.deep.equal(["kept.txt"]);
     expect(fileText(at("kept.txt"))).to.equal(BEFORE);
   });
 });

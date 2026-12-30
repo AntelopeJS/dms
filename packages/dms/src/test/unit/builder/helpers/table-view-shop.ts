@@ -214,9 +214,9 @@ export async function ordersFlag(
     (resource) => resource.tableName === "orders",
   );
   expect(orders, "the orders resource").to.not.equal(undefined);
-  const structure = await GetResourceStructure(defined(orders).ref);
-  expectOk(structure, "GetResourceStructure");
-  return structure.ok
-    ? structure.data.fields.find((field) => field.name === column)?.[flag]
-    : undefined;
+  const structure = expectOk(
+    await GetResourceStructure(defined(orders).ref),
+    "GetResourceStructure",
+  );
+  return structure.fields.find((field) => field.name === column)?.[flag];
 }

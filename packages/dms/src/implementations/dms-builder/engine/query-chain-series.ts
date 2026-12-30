@@ -68,12 +68,17 @@ interface GroupMapper {
   y: Node;
 }
 
-function readGroupMapper(node: Node | undefined): GroupMapper | undefined {
+function readObjectArrow(
+  node: Node | undefined,
+  paramCount: number,
+):
+  | { params: string[]; properties: Map<string, Node>; count: number }
+  | undefined {
   if (!node || !Node.isArrowFunction(node)) {
     return undefined;
   }
   const params = node.getParameters();
-  if (params.length !== 2) {
+  if (params.length !== paramCount) {
     return undefined;
   }
   const body = node.getBody();
@@ -83,12 +88,9 @@ function readGroupMapper(node: Node | undefined): GroupMapper | undefined {
   if (!Node.isObjectLiteralExpression(object)) {
     return undefined;
   }
-  const properties = object.getProperties();
-  if (properties.length !== 2) {
-    return undefined;
-  }
-  const byName = new Map<string, Node>();
-  for (const property of properties) {
+  const members = object.getProperties();
+  const properties = new Map<string, Node>();
+  for (const property of members) {
     if (!Node.isPropertyAssignment(property)) {
       return undefined;
     }
@@ -96,16 +98,28 @@ function readGroupMapper(node: Node | undefined): GroupMapper | undefined {
     if (!initializer) {
       return undefined;
     }
-    byName.set(property.getName(), initializer);
+    properties.set(property.getName(), initializer);
   }
-  const x = byName.get("x");
-  const y = byName.get("y");
+  return {
+    params: params.map((param) => param.getName()),
+    properties,
+    count: members.length,
+  };
+}
+
+function readGroupMapper(node: Node | undefined): GroupMapper | undefined {
+  const arrow = readObjectArrow(node, 2);
+  if (!arrow || arrow.count !== 2) {
+    return undefined;
+  }
+  const x = arrow.properties.get("x");
+  const y = arrow.properties.get("y");
   if (!x || !y) {
     return undefined;
   }
   return {
-    streamParam: params[0].getName(),
-    groupParam: params[1].getName(),
+    streamParam: arrow.params[0],
+    groupParam: arrow.params[1],
     x,
     y,
   };
@@ -159,36 +173,19 @@ interface Projection {
  * what a month looks like.
  */
 function readProjection(node: Node | undefined): Projection | undefined {
-  if (!node || !Node.isArrowFunction(node)) {
+  const arrow = readObjectArrow(node, 1);
+  if (!arrow) {
     return undefined;
   }
-  const params = node.getParameters();
-  if (params.length !== 1) {
-    return undefined;
-  }
-  const row = params[0].getName();
-  const body = node.getBody();
-  const object = Node.isParenthesizedExpression(body)
-    ? body.getExpression()
-    : body;
-  if (!Node.isObjectLiteralExpression(object)) {
-    return undefined;
-  }
+  const [row] = arrow.params;
   let periodText: string | undefined;
   let measured: string | undefined;
-  for (const property of object.getProperties()) {
-    if (!Node.isPropertyAssignment(property)) {
-      return undefined;
-    }
-    const initializer = property.getInitializer();
-    if (!initializer) {
-      return undefined;
-    }
-    if (property.getName() === "bucket") {
+  for (const [name, initializer] of arrow.properties) {
+    if (name === "bucket") {
       periodText = initializer.getText();
       continue;
     }
-    if (property.getName() !== "value") {
+    if (name !== "value") {
       return undefined;
     }
     measured = readProjectedField(initializer, row);

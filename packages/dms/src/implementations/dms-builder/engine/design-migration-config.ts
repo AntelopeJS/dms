@@ -1,16 +1,12 @@
 import { PALETTE_STEPS, ROLES, type Role } from "@antelopejs/dms-design";
-import {
-  Node,
-  type ObjectLiteralExpression,
-  type PropertyAssignment,
-  type SourceFile,
-} from "ts-morph";
+import { Node, type ObjectLiteralExpression, type SourceFile } from "ts-morph";
 import type {
   KeptThemeValue,
   MovedThemeValue,
 } from "@antelopejs/interface-dms-builder";
 import { literalString, propertyKey } from "./constant-value";
 import { exportedObject } from "./design-legacy-logos";
+import { propertyNamed } from "./project-config";
 
 const TAILWIND_PALETTES = new Set(
   "slate gray zinc neutral stone red orange amber yellow lime green emerald teal cyan sky blue indigo violet purple fuchsia pink rose taupe mauve mist olive".split(
@@ -52,18 +48,6 @@ function nameOf(property: Node): string | undefined {
   return propertyKey(property.getNameNode());
 }
 
-function assignment(
-  object: ObjectLiteralExpression,
-  key: string,
-): PropertyAssignment | undefined {
-  return object
-    .getProperties()
-    .find(
-      (property): property is PropertyAssignment =>
-        Node.isPropertyAssignment(property) && nameOf(property) === key,
-    );
-}
-
 function hasSpread(object: ObjectLiteralExpression): boolean {
   return object
     .getProperties()
@@ -71,7 +55,7 @@ function hasSpread(object: ObjectLiteralExpression): boolean {
 }
 
 function removeIfEmpty(parent: ObjectLiteralExpression, key: string): void {
-  const property = assignment(parent, key);
+  const property = propertyNamed(parent, key);
   const value = property?.getInitializer();
   if (
     Node.isObjectLiteralExpression(value) &&
@@ -119,9 +103,9 @@ export function migrateColors(
       ],
     };
   }
-  const ui = assignment(config, "ui")?.getInitializer();
+  const ui = propertyNamed(config, "ui")?.getInitializer();
   const colors = Node.isObjectLiteralExpression(ui)
-    ? assignment(ui, "colors")?.getInitializer()
+    ? propertyNamed(ui, "colors")?.getInitializer()
     : undefined;
   if (!Node.isObjectLiteralExpression(colors)) {
     return {

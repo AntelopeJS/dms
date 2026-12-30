@@ -50,8 +50,10 @@ async function categoryMeta(ref = REF) {
   const category = (await ListCategories()).find(
     (summary) => summary.ref === ref,
   );
-  expect(category, ref).to.not.equal(undefined);
-  return category ?? { ref, displayName: "" };
+  if (!category) {
+    throw new Error(`missing category ${ref}`);
+  }
+  return category;
 }
 
 describe("category options written as constants: the builder reads the values they hold, and writes back only an option whose value the editor changed", () => {

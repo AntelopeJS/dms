@@ -3,7 +3,8 @@ import type {
   FieldSpec,
   ResourceRoute,
 } from "@antelopejs/interface-dms-builder";
-import { pascalCase, words } from "./emit";
+import { pascalCase } from "./emit";
+import { words } from "./name-words";
 import { identifierFrom } from "./paths";
 
 export const CORE_SCHEMA_NAME_VALUE = "dms-core";

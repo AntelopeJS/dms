@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { FileChange } from "@antelopejs/interface-dms-builder";
 import { type FileContent, toBytes, writeFileAtomically } from "./atomic-write";
-import { diffText } from "./writable";
+import { diffText, removeIfEmpty } from "./writable";
 
 interface FileSnapshot {
   path: string;
@@ -39,16 +39,6 @@ function makeDirectory(directory: string): string[] {
   }
   created.unshift(outermost);
   return created;
-}
-
-/**
- * Removes `directory` when it holds nothing. A directory something else added
- * to since stays.
- */
-export function removeIfEmpty(directory: string): void {
-  try {
-    fs.rmdirSync(directory);
-  } catch {}
 }
 
 function restore(snapshot: FileSnapshot): void {

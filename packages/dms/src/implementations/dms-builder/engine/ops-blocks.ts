@@ -10,9 +10,9 @@ import type {
   PageRef,
 } from "@antelopejs/interface-dms-builder";
 import { Node, type SourceFile } from "ts-morph";
-import { resolveBlockTarget } from "./block-target";
+import { resolveBlockTarget, staticProperty } from "./block-target";
 import { ContainerChildren } from "./chain-parts";
-import { applyImportRef } from "./emit";
+import { applyImportRefs } from "./emit";
 import { getExtendsCall } from "./literals";
 import { literalString } from "./constant-value";
 import { parseBlockPath } from "./paths";
@@ -40,7 +40,6 @@ import {
 } from "./source-index";
 import { createImportCollector, InvalidValueError } from "./value";
 import {
-  findPageClass,
   getWritableProject,
   openWritableProject,
   resolveRootBarrel,
@@ -48,7 +47,6 @@ import {
 } from "./writable";
 import { applyPatch, optionsPatch, pruningOrphans } from "./options-patch";
 import {
-  checkVersion,
   clampIndex,
   commit,
   duplicate,
@@ -58,7 +56,7 @@ import {
   isError,
   notFound,
   opaque,
-  openPage,
+  openPageClass,
   resolveContainer,
   unsupported,
 } from "./ops";
@@ -67,28 +65,15 @@ export function removeBlock(targetPath: string, opts?: MutationOpts): OpResult {
   if (!parsed) {
     return notFound(targetPath);
   }
-  const context = openPage(parsed.pageRef);
+  const context = openPageClass(parsed.pageRef, opts);
   if (isError(context)) {
     return context;
   }
-  const stale = checkVersion(context.sourceFile, opts);
-  if (stale) {
-    return stale;
-  }
-  const cls = findPageClass(context.sourceFile, context.page.id);
-  if (!cls) {
-    return notFound(parsed.pageRef);
-  }
+  const { cls } = context;
   const transaction = new Transaction(context.sourceFile.getProject());
   transaction.track(context.sourceFile);
   if (parsed.segments.length === 1) {
-    const prop = cls
-      .getStaticProperties()
-      .find(
-        (candidate) =>
-          Node.isPropertyDeclaration(candidate) &&
-          candidate.getName() === parsed.segments[0],
-      );
+    const prop = staticProperty(cls, parsed.segments[0]);
     if (!prop) {
       return notFound(targetPath);
     }
@@ -126,18 +111,11 @@ export function moveBlock(
       "moveBlock v1 supports moving a child block into a container",
     );
   }
-  const context = openPage(parsed.pageRef);
+  const context = openPageClass(parsed.pageRef, opts);
   if (isError(context)) {
     return context;
   }
-  const stale = checkVersion(context.sourceFile, opts);
-  if (stale) {
-    return stale;
-  }
-  const cls = findPageClass(context.sourceFile, context.page.id);
-  if (!cls) {
-    return notFound(parsed.pageRef);
-  }
+  const { cls } = context;
   const sourceParentSegments = parsed.segments.slice(0, -1);
   const childId = parsed.segments[parsed.segments.length - 1];
   const source = resolveBlockTarget(cls, sourceParentSegments);
@@ -366,9 +344,7 @@ export function stagePage(
   transaction.track(placement.barrel);
   const sourceFile = project.createSourceFile(placement.filepath, text);
   transaction.track(sourceFile, true);
-  for (const importRef of imports) {
-    applyImportRef(sourceFile, importRef);
-  }
+  applyImportRefs(sourceFile, imports);
   placement.wire();
   return { ref, filepath: placement.filepath, sourceFile };
 }
@@ -407,18 +383,11 @@ export function configurePage(
   patch: Partial<EditablePageMeta>,
   opts?: MutationOpts,
 ): OpResult<{ ref: string; version: string }> {
-  const context = openPage(ref);
+  const context = openPageClass(ref, opts);
   if (isError(context)) {
     return context;
   }
-  const stale = checkVersion(context.sourceFile, opts);
-  if (stale) {
-    return stale;
-  }
-  const cls = findPageClass(context.sourceFile, context.page.id);
-  if (!cls) {
-    return notFound(ref);
-  }
+  const { cls } = context;
   const call = getExtendsCall(cls);
   const optionsArg = call?.getArguments()[1];
   if (!optionsArg || !Node.isObjectLiteralExpression(optionsArg)) {
@@ -453,9 +422,7 @@ export function configurePage(
     }
     throw error;
   }
-  for (const importRef of imports) {
-    applyImportRef(context.sourceFile, importRef);
-  }
+  applyImportRefs(context.sourceFile, imports);
   const written = move
     ? applyCategoryMove(
         project,

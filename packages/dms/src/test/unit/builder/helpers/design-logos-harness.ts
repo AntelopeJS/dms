@@ -56,10 +56,6 @@ export function createLogoProject(): LogoProject {
   };
 }
 
-export function stagedText(bytes: Buffer): string {
-  return bytes.toString("utf8");
-}
-
 export function upload(
   slot: LogoUpload["slot"],
   mode: LogoUpload["mode"],

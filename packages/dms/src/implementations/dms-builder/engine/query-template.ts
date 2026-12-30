@@ -281,6 +281,26 @@ export function checkField(
   return types ?? issue(pointer, `field "${name}" has no resolvable DataType`);
 }
 
+export function checkNumericField(
+  fields: ResourceFieldStructure[],
+  name: ConfigValue,
+  pointer: string,
+  operator: string,
+): ValidationIssue[] {
+  const resolved = checkField(fields, name, pointer);
+  if ("pointer" in resolved) {
+    return [resolved];
+  }
+  return resolved.ts === "number"
+    ? []
+    : [
+        issue(
+          pointer,
+          `field ${describeValue(name)} is not numeric; ${operator} needs a number field`,
+        ),
+      ];
+}
+
 function literalMatchesType(value: Scalar, ts: string): boolean {
   if (ts === "number") return isNumber(value);
   if (ts === "boolean") return isBoolean(value);

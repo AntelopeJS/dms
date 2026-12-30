@@ -11,12 +11,11 @@ import { seriesTemplate } from "./query-template-series";
 import { checkFilters, whereSchema } from "./query-where";
 import { planFilters } from "./query-plan";
 import { readChain, whereParams } from "./query-chain";
-import { describeValue } from "./describe-value";
 import { isOneOf } from "./scalar-guards";
 import {
   AGGREGATE_OPS,
   aggregateMeasure,
-  checkField,
+  checkNumericField,
   issue,
   QueryTemplate,
   registerQueryTemplate,
@@ -87,17 +86,9 @@ function aggregateTemplate(): QueryTemplate {
           issue("/op", `op must be one of ${[...AGGREGATE_OPS].join(", ")}`),
         );
       }
-      const resolved = checkField(fields, params.field, "/field");
-      if ("pointer" in resolved) {
-        issues.push(resolved);
-      } else if (resolved.ts !== "number") {
-        issues.push(
-          issue(
-            "/field",
-            `field ${describeValue(params.field)} is not numeric; aggregate needs a number field`,
-          ),
-        );
-      }
+      issues.push(
+        ...checkNumericField(fields, params.field, "/field", "aggregate"),
+      );
       return issues;
     },
     plan: (params) => ({

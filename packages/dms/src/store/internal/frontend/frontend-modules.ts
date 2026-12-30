@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { z } from "zod";
-import { dirname, isAbsolute, join, relative } from "node:path";
+import { dirname, join } from "node:path";
 import type { RequestContext } from "@antelopejs/interface-api";
 import { assert } from "@antelopejs/interface-api-util";
 import { GetRuntimeInfo } from "@antelopejs/interface-core/runtime";
@@ -43,7 +43,7 @@ import {
 } from "./manifest";
 import { isStoreOperationRunning } from "../../activity";
 import { warnOnceFor } from "./warn-once";
-import { ownValue } from "../../../utils";
+import { isInside, ownValue } from "../../../utils";
 import {
   copyPublicEndpoints,
   resolvePublicEndpoints,
@@ -254,15 +254,10 @@ export function frontendModuleVersions(): Map<string, string | undefined> {
   );
 }
 
-function isInsideFolder(candidate: string, folder: string): boolean {
-  const relativePath = relative(folder, candidate);
-  return !relativePath.startsWith("..") && !isAbsolute(relativePath);
-}
-
 /** Names of the frontend modules whose sources live under `folder`. */
 export function frontendModuleNamesUnder(folder: string): string[] {
   return Object.values(modules)
-    .filter((module) => isInsideFolder(module.path, folder))
+    .filter((module) => isInside(folder, module.path))
     .map((module) => module.name);
 }
 
@@ -276,7 +271,7 @@ export function frontendModuleNamesUnder(folder: string): string[] {
  */
 export function removeFrontendModulesUnder(folder: string): string[] {
   const removed = Object.entries(modules).filter(([, module]) =>
-    isInsideFolder(module.path, folder),
+    isInside(folder, module.path),
   );
   for (const [identity] of removed) {
     delete modules[identity];

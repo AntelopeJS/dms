@@ -6,6 +6,7 @@ import {
   type FontSubset,
   HOSTED_FONTS,
   type HostedFont,
+  leadingFontFamilies,
 } from "@antelopejs/dms-design";
 import { FONT_DIRECTORY } from "./design-system-files";
 import { isString } from "./scalar-guards";
@@ -39,19 +40,9 @@ export interface DownloadedFontFile {
   bytes: Buffer;
 }
 
-function leadingFamily(stack: readonly string[]): string[] {
-  return stack.slice(0, 1).map((family) => family.toLowerCase());
-}
-
 export function hostedFontsOf(project: DesignSource | undefined): HostedFont[] {
   const families = new Set(
-    (project?.layers ?? []).flatMap((layer) =>
-      layer.tokens.flatMap(({ value }) =>
-        value.kind === "literal" && value.type === "fontFamily"
-          ? leadingFamily(value.literal)
-          : [],
-      ),
-    ),
+    leadingFontFamilies(project).map(({ family }) => family.toLowerCase()),
   );
   return HOSTED_FONTS.filter((font) => families.has(font.family.toLowerCase()));
 }
@@ -213,19 +204,24 @@ function fontFailure(
   return `${file.font.family}: ${path.basename(file.sourceUrl)} ${problem}. Update the design again once the network is back, or pick another font`;
 }
 
+export function fontFileNames(designDirectory: string): string[] {
+  const directory = fontDirectory(designDirectory);
+  return fs.existsSync(directory) ? fs.readdirSync(directory) : [];
+}
+
 export function orphanedFontFiles(
   fonts: HostedFont[],
   designDirectory: string,
 ): string[] {
-  const directory = fontDirectory(designDirectory);
-  if (!fs.existsSync(directory)) {
+  const names = fontFileNames(designDirectory);
+  if (names.length === 0) {
     return [];
   }
+  const directory = fontDirectory(designDirectory);
   const kept = new Set(
     fontFiles(fonts, designDirectory).map((file) => file.filePath),
   );
-  return fs
-    .readdirSync(directory)
+  return names
     .filter((name) => OWNED_FONT_FILE.test(name))
     .map((name) => path.join(directory, name))
     .filter((filePath) => !kept.has(filePath));

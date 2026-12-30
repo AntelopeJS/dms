@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { IndentationText, Project, type SourceFile, ts } from "ts-morph";
-import { posixRelative } from "./file-paths";
+import { ancestors, posixRelative } from "./file-paths";
 import { isNumber } from "./scalar-guards";
 import { isPlainObject } from "./plain-object";
 
@@ -34,18 +34,13 @@ const UNCHECKED_PATTERNS = [
 ];
 
 function findTsConfig(rootDir: string): string | undefined {
-  let current = rootDir;
-  while (true) {
+  for (const current of ancestors(rootDir)) {
     const candidate = path.join(current, "tsconfig.json");
     if (fs.existsSync(candidate)) {
       return candidate;
     }
-    const parent = path.dirname(current);
-    if (parent === current) {
-      return undefined;
-    }
-    current = parent;
   }
+  return undefined;
 }
 
 /**
@@ -162,8 +157,7 @@ function sectionCovers(section: string, file: string): boolean {
  * prettier resolve theirs by walking up, so this does too.
  */
 function findUpwards(rootDir: string, names: string[]): string | undefined {
-  let current = path.resolve(rootDir);
-  for (;;) {
+  for (const current of ancestors(path.resolve(rootDir))) {
     for (const name of names) {
       const candidate = path.join(current, name);
       if (fs.existsSync(candidate)) {
@@ -173,12 +167,8 @@ function findUpwards(rootDir: string, names: string[]): string | undefined {
     if (fs.existsSync(path.join(current, ".git"))) {
       return undefined;
     }
-    const parent = path.dirname(current);
-    if (parent === current) {
-      return undefined;
-    }
-    current = parent;
   }
+  return undefined;
 }
 
 /**

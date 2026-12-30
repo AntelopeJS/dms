@@ -112,21 +112,19 @@ describe("design/ files theme.json does not name", function () {
     destroyDesignFixture();
   });
 
-  function expectKeptByUpdate(files: Record<string, string>) {
-    return async () => {
-      const design = expectOk(await GetDesign(), "GetDesign");
-      expect(design.editable).to.equal(false);
-      for (const file of Object.keys(files)) {
-        expect(!design.editable && design.reason).to.contain(file);
-      }
-      const result = await UpdateDesign(
-        update({ theme: { roles: { primary: "violet" } } }),
-      );
-      expect(errorOf(result)).to.have.property("code", "unsupported");
-      for (const [file, text] of Object.entries(files)) {
-        expect(readDesignFile(file)).to.equal(text);
-      }
-    };
+  async function expectKeptByUpdate(files: Record<string, string>) {
+    const design = expectOk(await GetDesign(), "GetDesign");
+    expect(design.editable).to.equal(false);
+    for (const file of Object.keys(files)) {
+      expect(!design.editable && design.reason).to.contain(file);
+    }
+    const result = await UpdateDesign(
+      update({ theme: { roles: { primary: "violet" } } }),
+    );
+    expect(errorOf(result)).to.have.property("code", "unsupported");
+    for (const [file, text] of Object.entries(files)) {
+      expect(readDesignFile(file)).to.equal(text);
+    }
   }
 
   it("keeps a vision and a token file written by hand before theme.json", async () => {
@@ -136,7 +134,7 @@ describe("design/ files theme.json does not name", function () {
     await expectKeptByUpdate({
       "vision.md": VISION,
       "tokens/base.tokens.json": BASE_TOKENS,
-    })();
+    });
     expect(designFileNames()).to.deep.equal(["tokens", "vision.md"]);
   });
 
@@ -145,7 +143,7 @@ describe("design/ files theme.json does not name", function () {
     const theme = `${JSON.stringify({ roles: { primary: "dms" } })}\n`;
     writeDesignFile("theme.json", theme);
     writeDesignFile("vision.md", VISION);
-    await expectKeptByUpdate({ "theme.json": theme, "vision.md": VISION })();
+    await expectKeptByUpdate({ "theme.json": theme, "vision.md": VISION });
   });
 });
 

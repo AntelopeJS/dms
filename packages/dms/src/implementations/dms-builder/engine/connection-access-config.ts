@@ -4,7 +4,11 @@ import {
   type CoreModule,
   loadProjectConfig,
 } from "../../../utils/load-project-config";
-import { localPackageName } from "./dms-database";
+import {
+  DMS_DATABASE_ID,
+  DMS_DATABASE_PACKAGE,
+  localPackageName,
+} from "./dms-database";
 import { findConfigFile } from "./modules";
 import { resolveProjectRoot } from "./project";
 import { isString } from "./scalar-guards";
@@ -36,8 +40,6 @@ const ResolutionSchema = z.discriminatedUnion("kind", [
 /** The project configuration as core loads it for an operation, or why it could not. */
 type Resolution = z.infer<typeof ResolutionSchema>;
 
-const DMS_DATABASE_ID = "dms-database";
-const DMS_DATABASE_PACKAGE = "@antelopejs/dms-database";
 const CORE_PACKAGE = "@antelopejs/core";
 
 /** What the builder reads from a thrown value. */
@@ -110,29 +112,23 @@ export async function withConnectionAccess<T>(
   return operationAccess.run(resolution, work);
 }
 
-/** The parts of a loaded module entry the access is read from; other members pass through. */
-const ModuleEntrySchema = z
-  .object({
-    source: z
-      .object({
-        type: z.string().optional(),
-        package: z.string().optional(),
-        path: z.string().optional(),
-      })
-      .passthrough()
-      .optional(),
-    config: z
-      .object({
-        externalConnections: z.record(z.string(), z.unknown()).optional(),
-      })
-      .passthrough()
-      .optional(),
-  })
-  .passthrough();
+/** The parts of a loaded module entry the access is read from. */
+const ModuleEntrySchema = z.object({
+  source: z
+    .object({
+      type: z.string().optional(),
+      package: z.string().optional(),
+      path: z.string().optional(),
+    })
+    .optional(),
+  config: z
+    .object({
+      externalConnections: z.record(z.string(), z.unknown()).optional(),
+    })
+    .optional(),
+});
 
-const ConnectionSettingSchema = z
-  .object({ access: z.unknown().optional() })
-  .passthrough();
+const ConnectionSettingSchema = z.object({ access: z.unknown().optional() });
 
 type ModuleEntry = z.infer<typeof ModuleEntrySchema>;
 

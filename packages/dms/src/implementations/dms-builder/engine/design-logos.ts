@@ -28,9 +28,6 @@ import { BRAND_DIRECTORY } from "./design-system-files";
 import { isInsideFolder } from "./file-paths";
 import { isString } from "./scalar-guards";
 
-export type { LogoPaths } from "./design-legacy-logos";
-export { BRAND_DIRECTORY };
-
 const OWNED_DESIGN_LOGO = new RegExp(`^${BRAND_DIRECTORY}/${OWNED_LOGO_NAME}$`);
 
 const PATH_SEGMENT = /^[\w.-]+$/;

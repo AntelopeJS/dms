@@ -110,9 +110,6 @@ const ROW_WRITING_FORMS = [
   { mode: "edit", verb: "edits" },
 ] as const;
 
-/** A block refused because it would write rows of a table mapped from a read-only connection. */
-class ReadOnlyConnectionError extends InvalidValueError {}
-
 function servesWrites(record: ResourceRecord): boolean {
   return (
     record.routes === undefined ||
@@ -178,7 +175,7 @@ function assertBound(
 ): void {
   const refusal = record && boundRefusal(type, record, form, added);
   if (refusal) {
-    throw new ReadOnlyConnectionError(refusal);
+    throw new InvalidValueError(refusal);
   }
 }
 
