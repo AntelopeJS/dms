@@ -247,13 +247,6 @@ function splitTopLevel(text: string): string[] {
   return parts;
 }
 
-const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
-
-/** A property name as a class declares it: bare where it can be, quoted otherwise. */
-function propertyName(name: string): string {
-  return IDENTIFIER.test(name) ? name : JSON.stringify(name);
-}
-
 /** A field's declaration in the Table class, the symbols it needs and what it warns of. */
 export interface TableFieldText {
   text: string;
@@ -305,7 +298,7 @@ export function tableFieldText(
   return {
     text: fieldDeclaration(
       kept.decorators,
-      `${propertyName(field.name)}${optional}: ${db.ts}`,
+      `${propertyKey(field.name)}${optional}: ${db.ts}`,
     ),
     symbols: kept.symbols,
     warnings: fallbackWarning(field, db),
@@ -401,7 +394,7 @@ export function dataApiFieldText(
   return {
     text: fieldDeclaration(
       kept.decorators,
-      `${propertyName(field.name)}: ${ts}`,
+      `${propertyKey(field.name)}: ${ts}`,
     ),
     symbols: kept.symbols,
   };

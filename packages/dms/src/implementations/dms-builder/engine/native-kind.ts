@@ -1,4 +1,5 @@
 import type { MoneyUnit } from "@antelopejs/interface-dms/base/types/money";
+import { DOCUMENT_TYPE_READINGS } from "./mixed-types";
 
 const NATIVE_KINDS: [RegExp, string][] = [
   [
@@ -11,22 +12,6 @@ const NATIVE_KINDS: [RegExp, string][] = [
   ],
 ];
 
-/**
- * The kinds of a document source's sampled types, by the names the MongoDB and RethinkDB catalogs
- * write: an ObjectId or a uuid is addressed by its text, so it compares with text.
- */
-const DOCUMENT_KINDS = new Map<string, string>([
-  ["string", "text"],
-  ["STRING", "text"],
-  ["objectId", "text"],
-  ["uuid", "text"],
-  ["int", "number"],
-  ["long", "number"],
-  ["double", "number"],
-  ["decimal", "number"],
-  ["NUMBER", "number"],
-]);
-
 /** A document source's `native`: sampled types with their shares, the dominant first. */
 const SAMPLED_SHARE = /^(\S+) \d+%/;
 
@@ -38,7 +23,7 @@ const SAMPLED_SHARE = /^(\S+) \d+%/;
 export function nativeKind(native: string): string {
   const sampled = SAMPLED_SHARE.exec(native)?.[1];
   if (sampled !== undefined) {
-    return DOCUMENT_KINDS.get(sampled) ?? sampled;
+    return DOCUMENT_TYPE_READINGS.get(sampled) ?? sampled;
   }
   const base = native
     .toLowerCase()

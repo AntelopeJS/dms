@@ -5,7 +5,6 @@ import {
   isTokenDelim,
   isTokenDimension,
   isTokenFunction,
-  isTokenHash,
   isTokenIdent,
   isTokenNumber,
   isTokenOpenParen,
@@ -14,7 +13,11 @@ import {
   isTokenString,
   isTokenWhitespace,
 } from "@csstools/css-tokenizer";
-import type { TokenType } from "@antelopejs/dms-design";
+import {
+  type ColorValue,
+  parseCssColor,
+  type TokenType,
+} from "@antelopejs/dms-design";
 import type {
   DesignJson,
   DesignJsonObject,
@@ -39,12 +42,6 @@ const VALUE_FUNCTIONS = new Set([
   "oklab",
   "cubic-bezier",
 ]);
-
-const SIX_DECIMALS = 1_000_000;
-
-function rounded(value: number): number {
-  return Math.round(value * SIX_DECIMALS) / SIX_DECIMALS;
-}
 
 function functionName(token: CSSToken): string | undefined {
   return isTokenFunction(token) ? token[4].value.toLowerCase() : undefined;
@@ -90,212 +87,54 @@ function onlyPart(text: string): Part | undefined {
   return all.length === 1 && first?.length === 1 ? first[0] : undefined;
 }
 
-interface Numeric {
-  readonly value: number;
-  readonly unit: string;
-}
-
-function numeric(token: CSSToken): Numeric | undefined {
-  if (isTokenNumber(token)) return { value: token[4].value, unit: "" };
-  if (isTokenPercentage(token)) return { value: token[4].value, unit: "%" };
-  if (isTokenDimension(token)) {
-    return { value: token[4].value, unit: token[4].unit.toLowerCase() };
+function outOfRange(token: CSSToken, max: number): boolean {
+  if (isTokenPercentage(token)) {
+    return token[4].value < 0 || token[4].value > 100;
   }
-  return undefined;
+  return isTokenNumber(token) && (token[4].value < 0 || token[4].value > max);
 }
 
-function functionArguments(
-  part: Part,
-): { channels: Numeric[]; alpha: Numeric | undefined } | undefined {
-  const values: Numeric[] = [];
-  let slash = -1;
-  for (const token of part.slice(1, -1)) {
-    if (
-      isTokenWhitespace(token) ||
-      isTokenComment(token) ||
-      isTokenComma(token)
-    )
-      continue;
-    if (isTokenDelim(token) && token[4].value === "/") {
-      slash = values.length;
-      continue;
-    }
-    const value = numeric(token);
-    if (value === undefined) return undefined;
-    values.push(value);
-  }
-  if (slash >= 0) {
-    return slash === 3 && values.length === 4
-      ? { channels: values.slice(0, 3), alpha: values[3] }
-      : undefined;
-  }
-  if (values.length === 3) return { channels: values, alpha: undefined };
-  return values.length === 4
-    ? { channels: values.slice(0, 3), alpha: values[3] }
-    : undefined;
+function hasClampedArgument(part: Part): boolean {
+  const [first] = part;
+  if (first === undefined || !isTokenFunction(first)) return false;
+  const args = part
+    .slice(1, -1)
+    .filter(
+      (token) =>
+        !isTokenWhitespace(token) &&
+        !isTokenComment(token) &&
+        !isTokenComma(token),
+    );
+  const name = functionName(first);
+  const slash = args.findIndex(
+    (token) => isTokenDelim(token) && token[4].value === "/",
+  );
+  const alpha =
+    slash >= 0
+      ? args[slash + 1]
+      : name !== "color" && args.length === 4
+        ? args[3]
+        : undefined;
+  if (alpha !== undefined && outOfRange(alpha, 1)) return true;
+  if (name !== "rgb" && name !== "rgba") return false;
+  const channels = slash >= 0 ? args.slice(0, slash) : args.slice(0, 3);
+  return channels.some((token) => outOfRange(token, 255));
 }
 
-function upTo(value: number | undefined, most: number): number | undefined {
-  return value !== undefined && value >= 0 && value <= most ? value : undefined;
-}
-
-function unitInterval(value: Numeric, percentScale = 100): number | undefined {
-  if (value.unit === "%") return value.value / percentScale;
-  return value.unit === "" ? value.value : undefined;
-}
-
-function hue(value: Numeric): number | undefined {
-  if (value.unit !== "" && value.unit !== "deg") return undefined;
-  const degrees = value.value;
-  return degrees >= 0 && degrees < 360
-    ? degrees
-    : ((degrees % 360) + 360) % 360;
-}
-
-function percent(value: Numeric): number | undefined {
-  return value.unit === "%" || value.unit === "" ? value.value : undefined;
-}
-
-function rgbChannel(value: Numeric): number | undefined {
-  if (value.unit === "%") return value.value / 100;
-  return value.unit === "" ? value.value / 255 : undefined;
-}
-
-function hexDigits(component: number): string {
-  return Math.round(component * 255)
-    .toString(16)
-    .padStart(2, "0");
-}
-
-function color(
-  colorSpace: string,
-  components: readonly number[],
-  alpha: number,
-): DesignJsonObject {
-  const value: DesignJsonObject = { colorSpace, components: [...components] };
-  if (alpha !== 1) value.alpha = alpha;
+function colorValue(parsed: ColorValue): DesignJsonObject {
+  const value: DesignJsonObject = {
+    colorSpace: parsed.colorSpace,
+    components: [...parsed.components],
+  };
+  if (parsed.alpha !== undefined) value.alpha = parsed.alpha;
+  if (parsed.hex !== undefined) value.hex = parsed.hex;
   return value;
 }
-
-function srgb(
-  red: number,
-  green: number,
-  blue: number,
-  alpha: number,
-): DesignJsonObject | undefined {
-  const components = [red, green, blue];
-  if (
-    components.some((channel) => channel < 0 || channel > 1) ||
-    alpha < 0 ||
-    alpha > 1
-  ) {
-    return undefined;
-  }
-  const exact = components.map(rounded);
-  const value = color("srgb", exact, rounded(alpha));
-  value.hex = `#${exact.map(hexDigits).join("")}`;
-  return value;
-}
-
-function hexColor(digits: string): DesignJsonObject | undefined {
-  if (!/^(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/iu.test(digits))
-    return undefined;
-  const full = digits.length <= 4 ? digits.replaceAll(/./gu, "$&$&") : digits;
-  const [red = 0, green = 0, blue = 0, alpha = 255] = [0, 2, 4, 6]
-    .filter((index) => index < full.length)
-    .map((index) => Number.parseInt(full.slice(index, index + 2), 16));
-  return srgb(red / 255, green / 255, blue / 255, alpha / 255);
-}
-
-const NAMED_COLORS = new Map<string, string>([
-  ["black", "000000"],
-  ["white", "ffffff"],
-  ["transparent", "00000000"],
-]);
-
-function alphaOf(value: Numeric | undefined): number | undefined {
-  return value === undefined ? 1 : upTo(unitInterval(value), 1);
-}
-
-type ColorReader = (
-  channels: Numeric[],
-  alpha: number,
-) => DesignJsonObject | undefined;
-
-const COLOR_FUNCTIONS: ReadonlyMap<string, ColorReader> = new Map<
-  string,
-  ColorReader
->([
-  [
-    "rgb",
-    ([r, g, b], alpha) => {
-      const red = r === undefined ? undefined : rgbChannel(r);
-      const green = g === undefined ? undefined : rgbChannel(g);
-      const blue = b === undefined ? undefined : rgbChannel(b);
-      return red === undefined || green === undefined || blue === undefined
-        ? undefined
-        : srgb(red, green, blue, alpha);
-    },
-  ],
-  [
-    "hsl",
-    ([h, s, l], alpha) => {
-      const angle = h === undefined ? undefined : hue(h);
-      const saturation = s === undefined ? undefined : upTo(percent(s), 100);
-      const lightness = l === undefined ? undefined : upTo(percent(l), 100);
-      if (
-        angle === undefined ||
-        saturation === undefined ||
-        lightness === undefined
-      )
-        return undefined;
-      return color("hsl", [angle, saturation, lightness], alpha);
-    },
-  ],
-  [
-    "oklch",
-    ([l, c, h], alpha) => {
-      const lightness = l === undefined ? undefined : upTo(unitInterval(l), 1);
-      const chroma =
-        c === undefined ? undefined : upTo(unitInterval(c, 250), Infinity);
-      const angle = h === undefined ? undefined : hue(h);
-      if (
-        lightness === undefined ||
-        chroma === undefined ||
-        angle === undefined
-      )
-        return undefined;
-      return color("oklch", [lightness, chroma, angle], alpha);
-    },
-  ],
-  [
-    "oklab",
-    ([l, a, b], alpha) => {
-      const lightness = l === undefined ? undefined : upTo(unitInterval(l), 1);
-      const green = a === undefined ? undefined : unitInterval(a, 250);
-      const blue = b === undefined ? undefined : unitInterval(b, 250);
-      if (lightness === undefined || green === undefined || blue === undefined)
-        return undefined;
-      return color("oklab", [lightness, green, blue], alpha);
-    },
-  ],
-]);
 
 function colorOfPart(part: Part): DesignJsonObject | undefined {
-  const [first] = part;
-  if (first === undefined) return undefined;
-  if (part.length === 1 && isTokenHash(first)) return hexColor(first[4].value);
-  if (part.length === 1 && isTokenIdent(first)) {
-    const hex = NAMED_COLORS.get(first[4].value.toLowerCase());
-    return hex === undefined ? undefined : hexColor(hex);
-  }
-  const name = functionName(first)?.replace(/a$/u, "");
-  const reader = name === undefined ? undefined : COLOR_FUNCTIONS.get(name);
-  const args = reader === undefined ? undefined : functionArguments(part);
-  const alpha = args === undefined ? undefined : alphaOf(args.alpha);
-  return reader === undefined || args === undefined || alpha === undefined
-    ? undefined
-    : reader(args.channels, alpha);
+  if (part.length === 0 || hasClampedArgument(part)) return undefined;
+  const parsed = parseCssColor(part.map((token) => token[1]).join(""));
+  return parsed === undefined ? undefined : colorValue(parsed);
 }
 
 function lengthOf(part: Part): DesignJsonObject | undefined {

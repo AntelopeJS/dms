@@ -8,19 +8,18 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { ImplementInterface } from "@antelopejs/interface-core";
+import * as Builder from "@antelopejs/interface-dms-builder";
 import { expect } from "chai";
+import * as implementation from "../../../implementations/dms-builder";
 import {
   AddBlock,
   CreateCategory,
   CreatePage,
-  GetPageStructure,
-  GetResourceStructure,
-  ListCategories,
-  ListPages,
 } from "../../../implementations/dms-builder";
 import {
+  BUILDER_PAGES,
   editPageAsMockup,
-  type LivePages,
   MockupStore,
   type MockupSpec,
   mockupNameSchema,
@@ -35,12 +34,6 @@ import {
 } from "./harness";
 
 const OP_TIMEOUT = 60_000;
-const BUILDER: LivePages = {
-  listPages: () => ListPages(),
-  listCategories: () => ListCategories(),
-  pageStructure: (ref) => GetPageStructure(ref),
-  resourceStructure: (ref) => GetResourceStructure(ref),
-};
 const ORDERS = { ref: "/shop/orders", file: "orders/page.ts" };
 const STOCK = { ref: "/shop/stock", file: "stock/page.ts" };
 const BUILT = mockupNameSchema.parse("shop");
@@ -116,9 +109,10 @@ async function createShop(): Promise<void> {
 describe("[unit] mockup pages against the real builder, over one built mockup of two pages each linked to the live page it was built into, and one hand-drawn built mockup linked to none", () => {
   before(async function () {
     this.timeout(120_000);
+    ImplementInterface(Builder, implementation);
     await createShop();
     mockups = await mkdtemp(join(tmpdir(), "dms-mockup-sync-"));
-    store = new MockupStore(mockups, BUILDER);
+    store = new MockupStore(mockups, BUILDER_PAGES);
   });
 
   beforeEach(async function () {
@@ -129,12 +123,7 @@ describe("[unit] mockup pages against the real builder, over one built mockup of
     retitle(STOCK.file, "stock");
     const pages = [];
     for (const page of [ORDERS, STOCK]) {
-      const opened = await editPageAsMockup(
-        mockups,
-        { pageRef: page.ref },
-        {},
-        BUILDER,
-      );
+      const opened = await editPageAsMockup(mockups, { pageRef: page.ref });
       if (!opened.ok) throw new Error(JSON.stringify(opened));
       pages.push((await specOf(opened.mockup)).pages[0]);
       await rm(join(mockups, opened.mockup), { recursive: true });
@@ -181,7 +170,6 @@ describe("[unit] mockup pages against the real builder, over one built mockup of
       mockups,
       { pageRef: ORDERS.ref },
       { mockup: BUILT },
-      BUILDER,
     );
     if (!opened.ok || opened.outcome !== "reopened")
       throw new Error(JSON.stringify(opened));
@@ -194,7 +182,6 @@ describe("[unit] mockup pages against the real builder, over one built mockup of
       mockups,
       { pageRef: ORDERS.ref },
       { mockup: BUILT, replace: true, digest: opened.digest },
-      BUILDER,
     );
 
     expect(replaced).to.deep.include({
@@ -219,7 +206,7 @@ describe("[unit] mockup pages against the real builder, over one built mockup of
 
     retitle(STOCK.file, "Stock, edited");
     store.close();
-    store = new MockupStore(mockups, BUILDER);
+    store = new MockupStore(mockups, BUILDER_PAGES);
 
     expect(await builtChangedOf(BUILT)).to.deep.equal(["shop-stock"]);
     expect(await builtChangedOf(HAND)).to.deep.equal([]);
@@ -235,7 +222,6 @@ describe("[unit] mockup pages against the real builder, over one built mockup of
       mockups,
       { pageRef: ORDERS.ref },
       { mockup: HAND },
-      BUILDER,
     );
     expect(answer).to.deep.include({ ok: false, error: "not_found" });
     expect(

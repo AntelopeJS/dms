@@ -5,6 +5,7 @@ import {
   Node,
   type ObjectLiteralExpression,
   Project,
+  type PropertyAssignment,
   type SourceFile,
   ts,
 } from "ts-morph";
@@ -53,18 +54,17 @@ export function configObject(
 }
 
 /**
- * The value of a property of an object literal, by its name as written: identifier or string
- * literal. Of a key written twice, the last copy, which JavaScript keeps.
+ * The property of an object literal JavaScript keeps for `name` (identifier or string literal):
+ * of a key written twice, the last copy.
  */
 export function propertyNamed(
   object: ObjectLiteralExpression,
   name: string,
-): Node | undefined {
+): PropertyAssignment | undefined {
   return object
     .getProperties()
     .filter(Node.isPropertyAssignment)
-    .findLast((property) => propertyKey(property.getNameNode()) === name)
-    ?.getInitializer();
+    .findLast((property) => propertyKey(property.getNameNode()) === name);
 }
 
 /** A module entry's local root, when its source is a local path written as a string. */
@@ -75,14 +75,19 @@ function localRoot(
   if (!Node.isObjectLiteralExpression(entry)) {
     return undefined;
   }
-  const source = propertyNamed(entry, "source");
+  const source = propertyNamed(entry, "source")?.getInitializer();
   if (!Node.isObjectLiteralExpression(source)) {
     return undefined;
   }
-  if (literalString(propertyNamed(source, "type")) !== LOCAL_SOURCE) {
+  if (
+    literalString(propertyNamed(source, "type")?.getInitializer()) !==
+    LOCAL_SOURCE
+  ) {
     return undefined;
   }
-  const relative = literalString(propertyNamed(source, "path"));
+  const relative = literalString(
+    propertyNamed(source, "path")?.getInitializer(),
+  );
   return relative === undefined
     ? undefined
     : path.resolve(projectRoot, relative);
@@ -120,7 +125,7 @@ function modulesObject(
   }
   const file = new Project().addSourceFileAtPath(configPath);
   const config = configObject(file);
-  const object = config && propertyNamed(config, "modules");
+  const object = config && propertyNamed(config, "modules")?.getInitializer();
   return Node.isObjectLiteralExpression(object) ? object : undefined;
 }
 

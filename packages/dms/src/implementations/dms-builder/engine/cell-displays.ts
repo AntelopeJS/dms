@@ -7,6 +7,7 @@ import { displayIds } from "@antelopejs/interface-dms/base/table-view/internal/c
 import { allowedKeysError } from "../../../validation";
 import { TONES } from "@antelopejs/interface-dms/base/types/tone";
 import { z } from "zod";
+import { pointerOf } from "./design-update";
 
 const tone = z.enum(TONES);
 
@@ -205,10 +206,6 @@ export interface CellDisplayIssue {
   message: string;
 }
 
-function pointerOf(path: PropertyKey[]): string {
-  return ["options", ...path].map((segment) => `/${String(segment)}`).join("");
-}
-
 /**
  * Why a cell display cannot be written: a `type` that names no DMS display,
  * or options its class does not take. None when it can.
@@ -231,7 +228,7 @@ export function cellDisplayIssues(
   return parsed.success
     ? []
     : parsed.error.issues.map((issue) => ({
-        path: pointerOf(issue.path),
+        path: pointerOf(["options", ...issue.path]),
         message: issue.message,
       }));
 }

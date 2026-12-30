@@ -74,7 +74,7 @@ export function databasePriority(entry: Node | undefined): number | undefined {
   if (!Node.isObjectLiteralExpression(entry) || hides(entry, EXPORT_PRIORITY)) {
     return undefined;
   }
-  const priorities = propertyNamed(entry, EXPORT_PRIORITY);
+  const priorities = propertyNamed(entry, EXPORT_PRIORITY)?.getInitializer();
   if (priorities === undefined) {
     return DEFAULT_PRIORITY;
   }
@@ -90,7 +90,10 @@ export function databasePriority(entry: Node | undefined): number | undefined {
   ) {
     return undefined;
   }
-  const priority = propertyNamed(priorities, DATABASE_INTERFACE);
+  const priority = propertyNamed(
+    priorities,
+    DATABASE_INTERFACE,
+  )?.getInitializer();
   return priority === undefined ? DEFAULT_PRIORITY : priorityValue(priority);
 }
 
@@ -156,7 +159,7 @@ function pinsAfterUnreadable(entry: Node | undefined): boolean {
  * they hold no pin nor write them again whole.
  */
 function pinsDatabase(id: string, entry: ObjectLiteralExpression): boolean {
-  const overrides = propertyNamed(entry, IMPORT_OVERRIDES);
+  const overrides = propertyNamed(entry, IMPORT_OVERRIDES)?.getInitializer();
   if (pinsIn(overrides)) {
     return true;
   }
@@ -192,7 +195,7 @@ function environmentPriorities(modules: ObjectLiteralExpression): boolean {
     .getParentIfKind(SyntaxKind.PropertyAssignment)
     ?.getParent();
   const environments = Node.isObjectLiteralExpression(root)
-    ? propertyNamed(root, "environments")
+    ? propertyNamed(root, "environments")?.getInitializer()
     : undefined;
   return environments?.getText().includes("exportPriority") ?? false;
 }
@@ -221,7 +224,7 @@ function defaultAmong(
   }
   return (
     defaultDatabaseProvider(providers, (id) =>
-      databasePriority(propertyNamed(modules, id)),
+      databasePriority(propertyNamed(modules, id)?.getInitializer()),
     ) ?? unreadable()
   );
 }

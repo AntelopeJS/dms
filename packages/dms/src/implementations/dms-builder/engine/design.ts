@@ -67,6 +67,7 @@ import {
 import { patchedDocument, updatedDocument } from "./design-document";
 import { type DesignSystem, systemFolder } from "./design-systems";
 import { COLOR_MODES, designUpdateIssues } from "./design-update";
+import { jsonPointer } from "../../../utils/json-pointer";
 import { FileBatch } from "./file-batch";
 import { unsupported } from "./ops";
 import { isString } from "./scalar-guards";
@@ -83,11 +84,7 @@ function issuePointer(
   const location = `${systemFolder(directory)}/${file ?? THEME_FILE}`;
   return at === undefined
     ? location
-    : `${location}#/${at.split(".").map(escapePointerToken).join("/")}`;
-}
-
-function escapePointerToken(token: string): string {
-  return token.replaceAll("~", "~0").replaceAll("/", "~1");
+    : `${location}#${jsonPointer(at.split("."))}`;
 }
 
 export function invalidConfig(issues: ValidationIssue[]): OpResult<never> {
