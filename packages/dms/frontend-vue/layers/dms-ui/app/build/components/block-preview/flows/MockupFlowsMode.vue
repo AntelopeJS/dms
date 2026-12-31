@@ -85,6 +85,7 @@ function review(): void {
         :scheme="canvasScheme"
         :tool="viewerTool"
         :is-open="isOpen"
+        :has-panel="comments.isOpen.value"
         @open="(page, state) => openPage(page, undefined, state)"
         @diagram="flows.showInDiagram"
         @review="review"

@@ -40,6 +40,8 @@ const props = defineProps<{
   scheme: PreviewTheme;
   tool: CanvasTool;
   isOpen: boolean;
+  /** Whether the Comments panel floats over the top right corner. */
+  hasPanel: boolean;
 }>();
 const emit = defineEmits<{
   open: [page: string, state?: string];
@@ -171,7 +173,7 @@ function openStep(frame: FlowFrame | undefined): void {
           :flow="flow"
           @review="emit('review')"
         />
-        <div class="relative flex-1">
+        <div class="relative flex-1" :class="{ 'me-91': props.hasPanel }">
           <MockupSelectionPill
             v-if="picked"
             tab="flows"

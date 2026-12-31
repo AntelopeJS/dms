@@ -30,6 +30,7 @@ function choose(value: string | number | undefined): void {
     :title="t('dms.mockup.comments.title')"
     :close-label="t('dms.mockup.comments.close')"
     data-dms-mockup-comments
+    data-dms-canvas-cover="corner"
     @close="comments.close"
   >
     <div class="px-3 py-2">
