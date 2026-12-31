@@ -88,11 +88,15 @@
   font-weight: var(--font-weight-semibold);
 }
 
+.cf-flow-head p,
 .cf-flow-head ul {
   margin-top: calc(var(--spacing) * 1);
-  padding-inline-start: calc(var(--spacing) * 4);
   color: var(--ui-text-muted);
   font-size: var(--text-xs);
+}
+
+.cf-flow-head ul {
+  padding-inline-start: calc(var(--spacing) * 4);
 }
 
 .cf-arrow-branch {
@@ -197,6 +201,13 @@
 
   .cf-flow-head {
     padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
+  }
+
+  .cf-flow-head p {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
 
   .cf-flow-head ul {

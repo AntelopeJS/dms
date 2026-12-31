@@ -585,6 +585,10 @@ body {
   gap: calc(var(--spacing) * 1);
 }
 
+.cf-comments-head > :last-child {
+  margin-inline-start: auto;
+}
+
 .cf-comments h2,
 .cf-dialog h2 {
   color: var(--ui-text-highlighted);

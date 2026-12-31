@@ -72,7 +72,7 @@ const markedSent = () =>
     .map(([, init]) => init?.body);
 
 describe("the replies of the team, in the customer's file", () => {
-  it("carry only the replies sent to the customer's comments, under the customer's own words, open the list, and bring the customer's answer back to its comment (fails when a team note, a team rewording, a reply not sent yet or the AI's proposal reaches the customer, or an answer is lost on its way back or comes without the time the customer wrote it)", async () => {
+  it("carry only the replies sent to the customer's comments, under the customer's own words, open the list on them without a count of comments over them, and bring the customer's answer back to its comment (fails when a team note, a team rewording, a reply not sent yet or the AI's proposal reaches the customer, the Replied tab shows the count of comments to send, or an answer is lost on its way back or comes without the time the customer wrote it)", async () => {
     studio = await mountCustomerStudio({
       state: { pages: crmPages(), categories: CRM_CATEGORIES },
     });
@@ -84,6 +84,10 @@ describe("the replies of the team, in the customer's file", () => {
       .findAll("[data-conversation]")
       .map((entry) => entry.getAttribute("data-conversation"));
     const shown = file.find('[data-conversation="comment-1"]')?.textContent;
+    const headOnReplied = file.findAll(".cf-comments-head > *").length;
+    await file.press("To send 0");
+    const headOnToSend = file.find(".cf-comments-head h2")?.textContent;
+    await file.press("Replied 1");
     const answer = defined(file.find('[data-answer="comment-1"]'));
     answer.focus();
     await file.write("Not on the total line");
@@ -100,6 +104,8 @@ describe("the replies of the team, in the customer's file", () => {
     expect(shown).toContain("Sort by city");
     expect(shown).toContain("Sorted by city now");
     expect(shown).toContain("Fixed");
+    expect(headOnReplied).toBe(1);
+    expect(headOnToSend).toBe("0 comments");
     expect(mail).toContain("In reply to “Sort by city”\nNot on the total line");
     expect(imported).toEqual({
       comments: [],

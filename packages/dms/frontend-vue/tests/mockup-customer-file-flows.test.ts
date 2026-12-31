@@ -68,7 +68,9 @@ function shop(): Partial<MockupState> {
         branches: [{ after: 1, when: "Cash", steps: [step("p4")] }],
       }),
       flowOf("receive", "Stock keeper", [step("p3"), step("p5")]),
-      flowOf("return", "Seller", [step("p1"), step("p3")]),
+      flowOf("return", "Seller", [step("p1"), step("p3")], {
+        description: "",
+      }),
     ],
   };
 }
@@ -196,7 +198,7 @@ const requestsTo = (url: string) =>
     .map(([, init]) => init?.body);
 
 describe("the flows of a customer's file", () => {
-  it("open on the first flow, list each by role, and a comment made on a step is the one All pages shows on that page and state (fails when a step opens another picture, or a comment counts twice or lands on the page without its state)", async () => {
+  it("open on the first flow, list each by role, show its description over its rules, and a comment made on a step is the one All pages shows on that page and state (fails when a description is lost or an empty one leaves a line, a step opens another picture, or a comment counts twice or lands on the page without its state)", async () => {
     studio = await mountCustomerStudio({ state: shop() });
     file = await openCustomerFile(defined(await studio.exportTo(ADDRESS)));
     const listed = file
@@ -208,6 +210,14 @@ describe("the flows of a customer's file", () => {
     const steps = file
       .findAll("[data-step]")
       .map((entry) => entry.getAttribute("data-page"));
+    const head = () =>
+      file
+        .findAll(".cf-flow-head > *")
+        .map((node) => `${node.tagName}: ${node.textContent}`);
+    const described = head();
+    await file.click('[data-flow="return"]');
+    const bare = head();
+    await file.click('[data-flow="sell"]');
 
     await file.click('[data-step][data-page="p2~refused"]');
     await file.clickAt(400, 300);
@@ -239,9 +249,12 @@ describe("the flows of a customer's file", () => {
     expect(listed).toEqual(["sell", "return", "receive"]);
     expect(shown).toBe("sell");
     expect(steps).toEqual(["p1", "p2~refused", "p4"]);
-    expect(file.find(".cf-flow-head")?.textContent).toContain(
-      "No invoice, no sale.",
-    );
+    expect(described).toEqual([
+      "H2: Flow sell",
+      "P: What sell is for.",
+      "UL: No invoice, no sale.",
+    ]);
+    expect(bare).toEqual(["H2: Flow return"]);
     expect(onStep).toBe("1");
     expect(onState).toBe(1);
     expect(onPage).toBe(0);

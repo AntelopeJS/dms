@@ -40,7 +40,7 @@ const HEADS = {
 /** `flow` as the Studio lays it out, its steps by the id of the picture each shows. */
 export const asLaidOut = (flow: CustomerFlow): MockupFlow => ({
   ...flow,
-  description: "",
+  description: flow.description ?? "",
 });
 
 interface StepOptions {
@@ -109,7 +109,7 @@ interface FlowCanvasProps {
   texts: CustomerTexts;
 }
 
-/** The flow shown: its title and rules over its steps, laid out as the Studio's Flows tab lays them out. */
+/** The flow shown: its title, description and rules over its steps, laid out as the Studio's Flows tab lays them out. */
 export const CustomerFlowCanvas = defineComponent(
   (
     props: FlowCanvasProps,
@@ -137,6 +137,7 @@ export const CustomerFlowCanvas = defineComponent(
         [
           h("header", { class: "cf-flow-head" }, [
             h("h2", props.flow.title),
+            props.flow.description && h("p", props.flow.description),
             props.flow.rules &&
               h(
                 "ul",

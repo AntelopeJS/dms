@@ -68,6 +68,8 @@ export interface CustomerFlow {
   role: string;
   chapter: string;
   title: string;
+  /** What the flow is for, absent from a file written before flows carried it. */
+  description?: string;
   rules?: string[];
   steps: CustomerFlowStep[];
   /** The steps taken instead when something happens after the main step `after`, counted from 1. */

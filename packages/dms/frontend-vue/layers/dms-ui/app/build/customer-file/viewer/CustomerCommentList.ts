@@ -228,7 +228,7 @@ export const CustomerCommentList = defineComponent(
       h("aside", { class: "cf-comments", "aria-label": props.heading }, [
         tabs(),
         h("div", { class: "cf-comments-head" }, [
-          h("h2", props.heading),
+          tab.value === "send" && h("h2", props.heading),
           button({
             label: props.texts.close,
             icon: "close",

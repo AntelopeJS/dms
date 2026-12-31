@@ -109,6 +109,7 @@ function flowsOf(
       role: flow.role,
       chapter: flow.chapter,
       title: flow.title,
+      ...(flow.description && { description: flow.description }),
       ...(flow.rules?.length && { rules: flow.rules }),
       steps: steps(flow.steps),
       ...(flow.branches?.length && {
