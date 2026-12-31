@@ -14,7 +14,6 @@ import { parseSpec } from "./parse-spec";
 import {
   annotationsPath,
   exists,
-  FILE_VERSION,
   isCustomerNote,
   outcomeSchema,
   pinOffsetSchema,
@@ -406,7 +405,6 @@ async function create(
     ...(draft.state !== undefined && { state: draft.state }),
   };
   await writeAnnotationsFile(held.path, {
-    version: FILE_VERSION,
     annotations: [...file.annotations, note],
   });
   return { kind: "created", annotation: await servedNow(held, note) };

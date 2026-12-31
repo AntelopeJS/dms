@@ -14,8 +14,11 @@ import { annotationIdSchema } from "./model";
 
 const JSON_INDENT = 2;
 
-/** The version of the annotations file this module writes. */
-export const FILE_VERSION = 3;
+/** The version of an annotations file where no customer's comment holds a conversation, which a DMS from before conversations reads too. */
+const FILE_VERSION = 3;
+
+/** The version of an annotations file where a customer's comment holds a conversation: a DMS from before conversations refuses it, so it never drops one. */
+const CONVERSATION_VERSION = 4;
 
 /** Whether a note is still to be acted on, or done. */
 export const statusSchema = z.enum(["open", "resolved"]);
@@ -103,10 +106,13 @@ export function isCustomerNote(note: Pick<StoredAnnotation, "id">): boolean {
 /** Where a note of a version 2 file sits on its block: that version had no offset. */
 const VERSION_2_OFFSET: PinOffset = { x: 0, y: 0 };
 
-/** An annotations file as stored, a version 2 file read as version 3. The version 3 file takes `version` and `resolvedVersion` as optional fields. */
+/** An annotations file as stored, a version 2 file read as version 3. The version 3 file takes `version` and `resolvedVersion` as optional fields, and the version 4 file a conversation on a customer's comment. */
 const annotationsFileSchema = z.union([
   z.object({
-    version: z.literal(FILE_VERSION),
+    version: z.union([
+      z.literal(FILE_VERSION),
+      z.literal(CONVERSATION_VERSION),
+    ]),
     annotations: z.array(storedSchema),
   }),
   z
@@ -119,7 +125,6 @@ const annotationsFileSchema = z.union([
       ),
     })
     .transform(({ annotations }): AnnotationsFile => ({
-      version: FILE_VERSION,
       annotations: annotations.map((note) => ({
         ...note,
         offset: VERSION_2_OFFSET,
@@ -127,9 +132,8 @@ const annotationsFileSchema = z.union([
     })),
 ]);
 
-/** An annotations file, its notes as stored. */
+/** An annotations file, its notes as stored; its version follows from them as it is written. */
 export interface AnnotationsFile {
-  version: typeof FILE_VERSION;
   annotations: StoredAnnotation[];
 }
 
@@ -150,7 +154,7 @@ export async function readAnnotationsFile(
     text = await readFile(path, "utf8");
   } catch (error) {
     if (parseFsError(error).code === MISSING_FILE) {
-      return { version: FILE_VERSION, annotations: [] };
+      return { annotations: [] };
     }
     throw error;
   }
@@ -160,14 +164,23 @@ export async function readAnnotationsFile(
       `${path} is not an annotations file: ${parsed.error.message}`,
     );
   }
-  return parsed.data;
+  return { annotations: parsed.data.annotations };
 }
 
+/** Writes `annotations` as version 4 when a customer's comment holds a conversation, else as version 3. */
 export function writeAnnotationsFile(
   path: string,
-  file: AnnotationsFile,
+  { annotations }: AnnotationsFile,
 ): Promise<void> {
-  return writeAtomically(path, `${JSON.stringify(file, null, JSON_INDENT)}\n`);
+  const version = annotations.some(
+    ({ messages = [], proposal }) => messages.length > 0 || proposal,
+  )
+    ? CONVERSATION_VERSION
+    : FILE_VERSION;
+  return writeAtomically(
+    path,
+    `${JSON.stringify({ version, annotations }, null, JSON_INDENT)}\n`,
+  );
 }
 
 export function annotationsPath(mockupsDir: string, name: MockupName): string {

@@ -1,4 +1,4 @@
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
@@ -370,6 +370,33 @@ describe("[unit] mockup routes: a customer's answer the team imports twice", () 
     expect(newest.data).to.have.deep.property("answered", ["answer-0001"]);
     expect(note.messages?.map(({ text }) => text)).to.deep.equal([
       "Total only",
+    ]);
+  });
+});
+
+describe("[unit] mockup routes: the version of the annotations file", () => {
+  const { mockups, send, reply, notes } = useImport();
+
+  it("writes version 3 while no comment holds a conversation and version 4 once one does, and reads both (fails when a DMS from before conversations could read, and drop, a conversation)", async () => {
+    const versionOnDisk = async () =>
+      z
+        .object({ version: z.number() })
+        .parse(
+          JSON.parse(
+            await readFile(join(mockups(), "desk", "annotations.json"), "utf8"),
+          ),
+        ).version;
+
+    await send(comment("comment-1", "home", "Bigger"));
+    const plain = await versionOnDisk();
+    await reply("comment-1", { text: "Bigger now", outcome: "fixed" });
+    const talking = await versionOnDisk();
+    const [note] = await notes();
+
+    expect(plain).to.equal(3);
+    expect(talking).to.equal(4);
+    expect(note.messages?.map(({ text }) => text)).to.deep.equal([
+      "Bigger now",
     ]);
   });
 });
