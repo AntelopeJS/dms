@@ -58,14 +58,18 @@ function issuesOf(spec: Json): string[] {
 }
 
 describe("[unit] mockup flows", () => {
-  it("keeps a step whose page or state is gone, marks what it lacks, puts its flow to review and warns at the step (fails when such a step is dropped, a flow stays clean or a whole page reads as gone for its state)", () => {
+  it("keeps a step whose page or state is gone, marks what it lacks, puts its flow to review and warns at the step, and trusts a page the spec does not hold (fails when such a step is dropped, a flow stays clean, a whole page reads as gone for its state, or a settings page reads as gone)", () => {
     const state = compiled({
       version: 1,
       pages: [pageOf("returns", ["invoice"]), pageOf("refund")],
       flows: [
         flowOf(
           "clean",
-          [step("returns", "invoice"), step("refund")],
+          [
+            step("returns", "invoice"),
+            step("refund"),
+            step("settings.user.profile"),
+          ],
           [{ after: 1, when: "Invoice lost", steps: [step("returns")] }],
         ),
         flowOf(
@@ -82,6 +86,7 @@ describe("[unit] mockup flows", () => {
     expect(clean?.steps).to.deep.equal([
       step("returns", "invoice"),
       step("refund"),
+      step("settings.user.profile"),
     ]);
     expect(broken?.review).to.equal(true);
     expect(broken?.steps.map((entry) => entry.missing)).to.deep.equal([

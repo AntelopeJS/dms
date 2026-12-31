@@ -6,6 +6,7 @@ import type {
   MockupFlowStepState,
 } from "./flow-model";
 import type { MockupWarning } from "./model";
+import { isHeldOutsideSpec } from "./slug";
 import type { MockupPageState } from "./state";
 import { userText } from "./warning-text";
 
@@ -20,7 +21,9 @@ function missingOf(
   states: ReadonlyMap<string, ReadonlySet<string>>,
 ): MockupFlowMissing | undefined {
   const named = states.get(step.page);
-  if (named === undefined) return "page";
+  if (named === undefined) {
+    return isHeldOutsideSpec(step.page) ? undefined : "page";
+  }
   return step.state !== undefined && !named.has(step.state)
     ? "state"
     : undefined;
