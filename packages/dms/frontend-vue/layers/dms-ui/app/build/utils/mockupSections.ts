@@ -22,6 +22,8 @@ export type MockupSectionEdit =
       title: string;
       /** The section it is added last to: none for the default one. */
       category?: string;
+      /** The space it is added to: none for the first, or a mockup with no spaces. */
+      space?: string;
     }
   | { kind: "addCategory"; title: string }
   | {

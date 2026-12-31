@@ -10,7 +10,7 @@ import { itOnPosix } from "../../helpers/posix";
 const BANNER = "loyalty-banner";
 const ANSWER_MS = 5000;
 const DEFINITION_LIMIT = 1024 * 1024;
-const SPEC_LIMIT = 8 * 1024 * 1024;
+const SPEC_LIMIT = 16 * 1024 * 1024;
 
 const compositionsSchema = z.object({
   compositions: z.array(

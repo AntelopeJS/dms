@@ -208,6 +208,7 @@ function useWorkbenchEditing(
     isCovered: mockup.database.isOpen,
     pages: mockup.pages,
     categories: mockup.categories,
+    space: mockup.space,
     sidebars: mockup.sidebars,
     modules: mockup.modules,
     isReadOnly: mockup.isReadOnly,
@@ -286,6 +287,11 @@ function useWorkbenchLayout(
   const sections = useMockupSectionWrites({
     spec: mockup.spec,
     canEdit,
+    space: computed(() =>
+      mockup.isOverview.value
+        ? mockup.space.value
+        : mockup.viewedPage.value?.space,
+    ),
     edit: editing.edit,
   });
   return { canEdit, navigation, sections };

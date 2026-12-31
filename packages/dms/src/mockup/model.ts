@@ -26,6 +26,7 @@ import {
   KEY_PATTERN,
   pageBaseSchema,
   sidebarSchema,
+  spacesSchema,
 } from "./page-model";
 
 export * from "./json";
@@ -38,6 +39,7 @@ export * from "./tenancy";
 export * from "./tenant-rows";
 export * from "./header-action";
 export * from "./chrome-model";
+export * from "./chrome-state";
 export * from "./page-model";
 import { customLayoutsSchema } from "./layout-model";
 import { layoutIssues } from "./layouts";
@@ -354,6 +356,7 @@ export const specSchema = z
     data: specDataSchema.optional(),
     entities: z.record(entityNameSchema, entitySchema).optional(),
     fixtures: specFixturesSchema.optional(),
+    spaces: spacesSchema.optional(),
     categories: categoriesSchema.optional(),
     sidebar: sidebarSchema.optional(),
     topBar: topBarSchema.optional(),
@@ -373,6 +376,7 @@ export const specSchema = z
       });
     checkParents(spec.pages, issue);
     checkCustomPages(spec.pages, issue);
+    duplicateIds(spec.spaces ?? [], ["spaces"], "space", issue);
     duplicateIds(
       spec.categories ?? [],
       ["categories"],
@@ -397,6 +401,10 @@ export const specSchema = z
     const known = categories.size
       ? `the categories are ${[...categories].join(", ")}`
       : "the spec has no categories";
+    const spaces = new Set(spec.spaces?.map(({ id }) => id));
+    const knownSpaces = spaces.size
+      ? `the spaces are ${[...spaces].join(", ")}`
+      : "the spec has no spaces";
     duplicateIds(spec.pages, ["pages"], "page", issue);
     spec.pages.forEach((page, index) => {
       if (page.category !== undefined && !categories.has(page.category)) {
@@ -406,6 +414,16 @@ export const specSchema = z
           userText(
             `No category has the id "${page.category}"`,
             "Name a category of the spec",
+          ),
+        );
+      }
+      if (page.space !== undefined && !spaces.has(page.space)) {
+        issue(
+          ["pages", index, "space"],
+          `no space has the id "${page.space}": ${knownSpaces}`,
+          userText(
+            `No space has the id "${page.space}"`,
+            "Name a space of the spec",
           ),
         );
       }

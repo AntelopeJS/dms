@@ -110,6 +110,12 @@ export interface MockupCategory {
   placement?: "footer";
 }
 
+/** A space of the mockup: the pages one device or one audience uses, such as a shop's counter, handheld or kiosk. */
+export interface MockupSpace {
+  id: string;
+  title: string;
+}
+
 /** The route of a sub-page: its parameter, and the row it shows while no link names one. */
 export interface MockupPageRoute {
   param: string;
@@ -123,6 +129,8 @@ export interface MockupPageState {
   place: MockupPagePlace;
   /** The id of the section the page is listed under; none for the default one, and for a page of a module. */
   category?: string;
+  /** The id of the space the page is in; none when the mockup has no spaces. */
+  space?: string;
   /** The sidebar leaves the page out: a detail or form page another page opens. */
   menu?: false;
   /** The page is one sketch, its whole `tree`, drawn inside the real page header and sidebar. */
@@ -170,6 +178,8 @@ export interface MockupState {
   specMissing?: true;
   /** Why `spec.json` does not read, while it does not; absent otherwise. */
   specUnreadable?: string;
+  /** The spaces of the mockup, in the order the Space control lists them; absent when the spec has none. */
+  spaces?: MockupSpace[];
   /** The sidebar's sections, in the menu's order; absent when the spec has none. */
   categories?: MockupCategory[];
   /** Absent when the spec adds nothing to the sidebar. */
@@ -294,6 +304,12 @@ export function isMockupCategory(
   );
 }
 
+function isMockupSpace(
+  value: Parameters<typeof isObject>[0],
+): value is MockupSpace {
+  return isRecord(value) && isString(value.id) && isString(value.title);
+}
+
 function isPageRoute(
   value: Parameters<typeof isObject>[0],
 ): value is MockupPageRoute {
@@ -340,6 +356,7 @@ export function isPageState(
     isString(value.title) &&
     isPagePlace(value.place) &&
     isOptionalString(value.category) &&
+    isOptionalString(value.space) &&
     hasPagePlace(value) &&
     isPreviewHeader({
       title: value.title,
@@ -380,6 +397,7 @@ function isMockupState(
     isNumber(value.revision) &&
     (value.specMissing === undefined || value.specMissing === true) &&
     isOptionalString(value.specUnreadable) &&
+    isOptionalList(value.spaces, isMockupSpace) &&
     isOptionalList(value.categories, isMockupCategory) &&
     hasValidParts(value) &&
     isOptionalString(value.connection) &&

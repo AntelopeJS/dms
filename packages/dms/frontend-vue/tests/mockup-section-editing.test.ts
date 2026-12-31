@@ -178,3 +178,71 @@ describe("a page dragged in the preview's sidebar beside a page it leaves out", 
     },
   );
 });
+
+describe("a page added in a mockup of several spaces", () => {
+  it("joins the space of the page on screen, not the first one (fails when the page leaves the space it was added from)", async () => {
+    const spaces = [
+      { id: "counter", title: "Counter" },
+      { id: "handheld", title: "Handheld" },
+    ];
+    viewer.unmount();
+    runtime = stubMockupRuntime({
+      spec: {
+        version: 1,
+        spaces,
+        categories: [SALES],
+        pages: [
+          { id: "home", title: "Home", tree: [] },
+          {
+            id: "stock",
+            title: "Stock",
+            category: "sales",
+            space: "handheld",
+            tree: [],
+          },
+        ],
+      },
+      query: { page: "stock" },
+    });
+    viewer = await mountViewer();
+    await viewer.publish(
+      "state",
+      mockupState({
+        spaces,
+        categories: [SALES],
+        pages: [
+          mockupPage({
+            id: "home",
+            title: "Home",
+            space: "counter",
+            tree: [],
+            paths: {},
+          }),
+          mockupPage({
+            id: "stock",
+            title: "Stock",
+            category: "sales",
+            space: "handheld",
+            tree: [],
+            paths: {},
+          }),
+        ],
+      }),
+    );
+    await viewer.say({ type: "ready" });
+
+    await viewer.say({
+      type: "section-edit",
+      edit: { kind: "addPage", title: "Shelf", category: "sales" },
+    });
+    await saved();
+
+    expect(runtime.file.spec.pages.at(-1)).toEqual({
+      id: "shelf",
+      title: "Shelf",
+      category: "sales",
+      space: "handheld",
+      tree: [],
+    });
+  });
+});

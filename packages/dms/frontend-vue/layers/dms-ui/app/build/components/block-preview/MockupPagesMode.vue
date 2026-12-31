@@ -44,6 +44,8 @@ const {
   title,
   pages,
   categories,
+  spaces,
+  space,
   modules,
   settings,
   issues,
@@ -276,6 +278,7 @@ function tune(): void {
       <MockupOverview
         v-if="pages.length"
         v-show="isOverview && !isEmpty"
+        v-model:space="space"
         class="absolute inset-0"
         :overview="overview"
         :pins="pins"
@@ -284,6 +287,7 @@ function tune(): void {
         :sidebars="sidebars"
         :pages="pages"
         :categories="categories"
+        :spaces="spaces"
         :modules="modules"
         :settings="settings"
         :navigation-title="title"

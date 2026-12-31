@@ -134,6 +134,8 @@ export interface MockupSearchSource {
   tables: readonly ExplorerTable[];
   notes: readonly MockupAnnotation[];
   labels: MockupSearchLabels;
+  /** Whether the results on a page are listed, while one space is shown; without it, every page's are. */
+  inSpace?: (page: string) => boolean;
 }
 
 const LABEL_OPTIONS = ["title", "label", "caption"] as const;
@@ -146,15 +148,20 @@ function nodeLabel(node: MockupSpecNode): string | undefined {
   return undefined;
 }
 
-function pageEntries({ pages }: MockupSearchSource): MockupSearchEntry[] {
-  return pages.map(({ id, title }) => ({
-    id: `pages:${id}`,
-    group: "pages",
-    label: title,
-    suffix: `/${id}`,
-    icon: "i-ph-file-text",
-    target: { kind: "page", page: id },
-  }));
+function pageEntries({
+  pages,
+  inSpace,
+}: MockupSearchSource): MockupSearchEntry[] {
+  return pages
+    .filter(({ id }) => inSpace?.(id) !== false)
+    .map(({ id, title }) => ({
+      id: `pages:${id}`,
+      group: "pages",
+      label: title,
+      suffix: `/${id}`,
+      icon: "i-ph-file-text",
+      target: { kind: "page", page: id },
+    }));
 }
 
 function blockEntries(source: MockupSearchSource): MockupSearchEntry[] {
@@ -166,6 +173,7 @@ function blockEntries(source: MockupSearchSource): MockupSearchEntry[] {
   eachNode(spec, (node, pointer, page) => {
     const label = nodeLabel(node);
     if (label === undefined || node.type === undefined) return;
+    if (source.inSpace?.(page.id) === false) return;
     const typeName = source.blockName(node.type) ?? node.type;
     entries.push({
       id: `blocks:${page.id}:${pointer}`,
@@ -180,13 +188,15 @@ function blockEntries(source: MockupSearchSource): MockupSearchEntry[] {
   return entries;
 }
 
-/** The first of `places` on each page, with the title the viewer shows of it. */
+/** The first of `places` on each page the search lists, with the title the viewer shows of it. */
 function firstPerPage(
   places: readonly MockupSearchPlace[],
   titles: ReadonlyMap<string, string>,
+  inSpace: MockupSearchSource["inSpace"],
 ): MockupSearchPlace[] {
   const byPage = new Map<string, MockupSearchPlace>();
   for (const place of places) {
+    if (inSpace?.(place.page) === false) continue;
     const pageTitle = titles.get(place.page) ?? place.pageTitle;
     if (!byPage.has(place.page))
       byPage.set(place.page, { ...place, pageTitle });
@@ -219,7 +229,7 @@ function componentEntries(source: MockupSearchSource): MockupSearchEntry[] {
       icon: card.icon,
       searchText: [card.source, card.description].filter(isString).join(" "),
       target: { kind: "component", card: card.id },
-      places: firstPerPage(places, titles),
+      places: firstPerPage(places, titles, source.inSpace),
     };
   });
   const fromCompositions = source.compositions.map(
@@ -230,7 +240,11 @@ function componentEntries(source: MockupSearchSource): MockupSearchEntry[] {
       suffix: labels.componentKind("composition"),
       icon: "i-ph-stack",
       target: { kind: "component", card: compositionCardId(name) },
-      places: firstPerPage(spec ? compositionPlaces(spec, name) : [], titles),
+      places: firstPerPage(
+        spec ? compositionPlaces(spec, name) : [],
+        titles,
+        source.inSpace,
+      ),
     }),
   );
   return [...fromCards, ...fromCompositions];
@@ -261,6 +275,7 @@ function commentEntries(source: MockupSearchSource): MockupSearchEntry[] {
   const titles = new Map(source.pages.map(({ id, title }) => [id, title]));
   return source.notes.flatMap((note): MockupSearchEntry[] => {
     if (note.status !== "open" || note.page === undefined) return [];
+    if (source.inSpace?.(note.page) === false) return [];
     const text = note.text.trim();
     const label =
       text.length > COMMENT_LABEL_LENGTH

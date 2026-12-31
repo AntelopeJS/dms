@@ -81,6 +81,25 @@ export const categoriesSchema = z.array(categorySchema).meta({
     "The sections of the sidebar, in the menu's order, as categories of the dashboard's menu (RootCategory). A page names one in its category.",
 });
 
+/**
+ * A space of the mockup: the pages one device or one audience uses, such as
+ * the counter, the handheld or the kiosk of a shop, above the categories.
+ */
+const spaceSchema = z
+  .object({
+    id: pageIdSchema,
+    title: z.string(),
+  })
+  .strict();
+
+export type MockupSpace = z.infer<typeof spaceSchema>;
+
+/** The `spaces` of a spec, in the order the Studio's Space control lists them. */
+export const spacesSchema = z.array(spaceSchema).meta({
+  description:
+    "The spaces of the mockup, one per device or audience whose pages differ, such as a shop's counter, handheld and kiosk; never one per role. A page names one in its space, and a page that names none is in the first. Once there are two, the Studio's diagram can show one space at a time.",
+});
+
 /** How many widgets a mockup adds to the sidebar at most. */
 export const MAX_SIDEBAR_WIDGETS = 10;
 
@@ -177,6 +196,10 @@ export const pageBaseSchema = z.object({
   category: z.string().optional().meta({
     description:
       'The id of the categories entry the page is listed under in the sidebar. Left out, the page is in the default "Pages" section. A page with a module sits at its module\'s root: it sets no category.',
+  }),
+  space: z.string().optional().meta({
+    description:
+      "The id of the spaces entry the page belongs to. Left out, the page is in the first space. Only in a spec with spaces.",
   }),
   settings: z
     .union([z.literal(true), z.enum(SETTINGS_SECTIONS)])

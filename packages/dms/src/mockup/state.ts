@@ -1,4 +1,9 @@
 import type { RegisteredPage, RegisteredSettings } from "../types";
+import type {
+  MockupDockState,
+  MockupSidebarState,
+  MockupTopBarState,
+} from "./chrome-state";
 import type { JsonObject } from "./json";
 import type { MockupModuleComponent } from "./module-component";
 import type { StateWindowType } from "./page-states";
@@ -13,12 +18,9 @@ import type {
   MockupNode,
   MockupPageLayout,
   MockupPageOptions,
-  MockupSidebarWorkspace,
+  MockupSpace,
   MockupTenant,
 } from "./model";
-
-/** The dashboard's real settings as the registries hold them: the menu under the settings root, and the page each of its entries opens. */
-export type MockupSettings = RegisteredSettings;
 
 /** Why the built page of a mockup page cannot be read now, so the page cannot be synced from it. */
 export interface BuiltPageUnreadable {
@@ -96,6 +98,8 @@ export interface MockupPageState {
   place: MockupPagePlace;
   /** The id of the sidebar section the page is in; none for the default one, and for a page of a module. */
   category?: string;
+  /** The id of the space the page is in: the one its spec page names, else its host's for a generated page, else the first; none when the spec has no spaces. */
+  space?: string;
   /** The sidebar leaves the page out. */
   menu?: false;
   /** The page is one sketch, drawn as its whole `tree`, inside the page header and the sidebar. */
@@ -326,65 +330,6 @@ export type MockupPagePlace =
   | { kind: "settings"; section?: MockupSettingsSection }
   | { kind: "extension"; target: string; menu: MockupExtensionMenu };
 
-/** A sidebar widget as the viewer draws it: its markup checked, its height set. */
-export interface MockupSidebarWidgetState {
-  id: string;
-  title?: string;
-  /** Empty when the spec's markup or CSS was refused. */
-  html: string;
-  css?: string;
-  height: number;
-}
-
-/** The sidebar widgets as the viewer draws them, in order. */
-export interface MockupSidebarState {
-  widgets: MockupSidebarWidgetState[];
-  /** The workspace the sidebar header names, as the spec writes it; absent when it names none. */
-  workspace?: MockupSidebarWorkspace;
-}
-
-/** A sketch a click opens in a popover, as the viewer draws it: its markup checked, its height set. */
-export interface MockupPopoverState {
-  /** Empty when the spec's markup or CSS was refused. */
-  html: string;
-  css?: string;
-  height: number;
-}
-
-/** A top bar action as the viewer draws it. */
-export interface MockupTopBarActionState {
-  id: string;
-  icon: string;
-  label: string;
-  badge?: "dot" | number;
-  /** The id of the spec page the click opens: the `<id>` of the spec's `target.url`. */
-  page?: string;
-  popover?: MockupPopoverState;
-}
-
-/** The top bar's actions as the viewer draws them, in order. */
-export interface MockupTopBarState {
-  actions: MockupTopBarActionState[];
-}
-
-/** A dock widget as the viewer draws it: the card its chip unfolds, and the popover a click opens. */
-export interface MockupDockWidgetState {
-  id: string;
-  icon: string;
-  label: string;
-  badge?: "dot";
-  /** Empty when the spec's markup or CSS was refused. */
-  html: string;
-  css?: string;
-  height: number;
-  popover?: MockupPopoverState;
-}
-
-/** The dock's widgets as the viewer draws them, in order. */
-export interface MockupDockState {
-  widgets: MockupDockWidgetState[];
-}
-
 /** A field of an entity as the viewer draws it. */
 export interface MockupEntityField {
   name: string;
@@ -423,6 +368,8 @@ export interface MockupState {
   specMissing?: true;
   /** Why `spec.json` does not read, while it does not: the pages are the last ones that read, and a write over it clears it; absent otherwise. */
   specUnreadable?: string;
+  /** The spaces of the mockup, each a device or an audience whose pages the Studio shows apart; absent when the spec has none. */
+  spaces?: MockupSpace[];
   /** The sidebar's sections, in the menu's order; absent when the spec has none. */
   categories?: MockupCategory[];
   /** The sketches the sidebar draws below its own widgets; absent when the spec has none. */
@@ -440,7 +387,7 @@ export interface MockupState {
   /** `data.connection` of the spec: the external connection the explorer introspects; absent when the spec has no `data`. */
   connection?: string;
   /** The dashboard's real settings, read from the registries: its menu and its pages, which the viewer draws as they are, the spec's settings pages among them. Absent while the settings root is not registered. */
-  settings?: MockupSettings;
+  settings?: RegisteredSettings;
   /** The pages the installed modules own outside the settings, read from the registries with every extension assembled in, which the viewer draws read-only as they are. Absent when no installed module owns one. */
   modulePages?: RegisteredPage[];
   /** The custom components the project's modules register, each with its module, which the Components tab draws beside the block types. Absent when no module registers one. */
@@ -456,6 +403,7 @@ export interface MockupState {
 
 const STATE_PART_KEYS = [
   "title",
+  "spaces",
   "categories",
   "sidebar",
   "topBar",

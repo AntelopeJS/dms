@@ -1356,6 +1356,8 @@
       "overview_show_all": "Afficher toutes les pages",
       "overview_stale": "À actualiser",
       "overview_fit": "Ajuster à toutes les pages",
+      "overview_space": "Espace",
+      "overview_space_all": "Tous",
       "database_fit": "Ajuster toutes les tables",
       "page_fit": "Voir toute la page",
       "components_focus_fit": "Recadrer le composant et ses liens",

@@ -56,6 +56,7 @@ function overviewComponent() {
         isCovered: ref(false),
         pages: computed(() => overviewPages(2)),
         categories: computed(() => []),
+        space: ref(undefined),
         sidebars: ref(new Map()),
         modules: computed(() => []),
         isReadOnly: ref(false),

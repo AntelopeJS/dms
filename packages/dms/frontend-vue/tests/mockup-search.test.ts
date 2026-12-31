@@ -197,6 +197,26 @@ describe("the mockup search index", () => {
     expect(labels(of(entries, "comments"))).toEqual(["kept"]);
   });
 
+  it("lists the pages, blocks, open comments and component uses of the space shown alone, and every table and component (fails when a result on a page of another space stays, or a component goes with its uses)", () => {
+    const entries = mockupSearchIndex(
+      source({ inSpace: (page) => page !== "orders" }),
+    );
+
+    expect(labels(of(entries, "pages"))).toEqual(["Dashboard", "Customers"]);
+    expect(labels(of(entries, "blocks"))).toEqual([
+      "Revenue",
+      "Margin",
+      "Quick links",
+    ]);
+    expect(of(entries, "comments")).toEqual([]);
+    expect(of(entries, "tables")).toHaveLength(3);
+    expect(labels(of(entries, "components"))).toContain("loyalty-banner");
+    expect(mockupUsedIn("kpi", entries).map(({ label }) => label)).toEqual([
+      "Dashboard",
+    ]);
+    expect(mockupUsedIn("loyalty", entries)).toEqual([]);
+  });
+
   it("indexes no fixture row and no token: nothing it lists holds a row's value (fails when fixtures are walked as text)", () => {
     const entries = mockupSearchIndex(source());
     const text = entries.map((entry) =>

@@ -381,12 +381,13 @@ function setDesign(spec: MockupSpecDocument, design: string): MockupEditResult {
 
 function addPage(
   spec: MockupSpecDocument,
-  { title, category }: Extract<MockupEdit, { kind: "addPage" }>,
+  { title, category, space }: Extract<MockupEdit, { kind: "addPage" }>,
 ): MockupEditResult {
   const page: MockupSpecPage = {
     id: pageIdFor(spec, title),
     title,
     ...(category !== undefined && { category }),
+    ...(space !== undefined && { space }),
     tree: [],
   };
   return { spec: { ...spec, pages: [...spec.pages, page] }, page: page.id };
