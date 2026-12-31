@@ -31,6 +31,8 @@ export interface CustomerComment {
   at?: string;
   /** The version the file it was written in shows; absent in a mail from a file that sent none. */
   version?: number;
+  /** The space the file it was written in was exported for; absent from a file of every space. */
+  space?: string;
 }
 
 /** The customer's answer to the replies of the team on one of their earlier comments. */
@@ -56,6 +58,8 @@ export interface CustomerComments {
   mockup: string;
   /** The version the file shows, which its code writes once and each of its comments reads back. */
   version?: number;
+  /** The space the file was exported for, which its code writes once and each of its comments reads back. */
+  space?: string;
   comments: CustomerComment[];
   answers: CustomerAnswer[];
   questions: CustomerQuestionAnswer[];
@@ -67,10 +71,11 @@ const CODE = /\[DMS-STUDIO-1\.([\w-]+)\.([\da-z]+)\]/g;
 /** What a mail client puts into a long line: spaces, line ends, the `>` of a quoted mail and the `=` of an encoded one. No code holds one of them. */
 const MAIL_NOISE = /[\s>=\u200B]/g;
 
-/** The code that carries `comments`, `answers`, the answers to `questions` and the file's `version` in a mail or a text file, whole: {@link readComments} needs nothing else of the text around it. A code with no answer is the one a file wrote before answers, a comment with no time the one a file wrote before times, and a code with no version the one a file wrote before versions. */
+/** The code that carries `comments`, `answers`, the answers to `questions`, the file's `version` and its `space` in a mail or a text file, whole: {@link readComments} needs nothing else of the text around it. A code with no answer is the one a file wrote before answers, a comment with no time the one a file wrote before times, a code with no version the one a file wrote before versions, and a code with no space the one of a file of every space or written before spaces. */
 export function commentsCode({
   mockup,
   version,
+  space,
   comments,
   answers,
   questions,
@@ -78,7 +83,8 @@ export function commentsCode({
   const tail: unknown[] = [
     answers.map(({ id, comment, text, at }) => [id, comment, text, at]),
     questions.map(({ question, text, at }) => [question, text, at]),
-    ...(version === undefined ? [] : [version]),
+    ...(version === undefined && space === undefined ? [] : [version ?? null]),
+    ...(space === undefined ? [] : [space]),
   ];
   const isEmpty = (slot: unknown) => Array.isArray(slot) && slot.length === 0;
   while (tail.length > 0 && isEmpty(tail.at(-1))) tail.pop();
@@ -169,14 +175,21 @@ export function parseAnswer(
 function parsePayload(payload: string): CustomerComments | undefined {
   const value: unknown = JSON.parse(decodeBase64Url(payload));
   if (!isJsonValue(value) || !Array.isArray(value)) return undefined;
-  const [mockup, entries, answerEntries = [], questionEntries = [], version] =
-    value;
+  const [
+    mockup,
+    entries,
+    answerEntries = [],
+    questionEntries = [],
+    version = null,
+    space,
+  ] = value;
   if (
     !isText(mockup, MAX_PAGE_ID_LENGTH) ||
     !Array.isArray(entries) ||
     !Array.isArray(answerEntries) ||
     !Array.isArray(questionEntries) ||
-    (version !== undefined && !isVersion(version))
+    (version !== null && !isVersion(version)) ||
+    (space !== undefined && !isText(space, MAX_PAGE_ID_LENGTH))
   ) {
     return undefined;
   }
@@ -185,7 +198,13 @@ function parsePayload(payload: string): CustomerComments | undefined {
       if (!Array.isArray(entry)) return undefined;
       const [id, page, x, y, text, at] = entry;
       const comment = parseComment({ id, page, x, y, text, at });
-      return comment && { ...comment, ...(version && { version }) };
+      return (
+        comment && {
+          ...comment,
+          ...(version !== null && { version }),
+          ...(space !== undefined && { space }),
+        }
+      );
     })
     .filter((comment) => comment !== undefined);
   const answers = answerEntries

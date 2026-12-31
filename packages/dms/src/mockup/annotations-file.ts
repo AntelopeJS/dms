@@ -95,6 +95,8 @@ const storedSchema = z.object({
   resolvedVersion: versionNumberSchema.optional(),
   /** The state of the sketch the note was pinned on, else of its page; absent on the page itself and a sketch's default `html`. */
   state: z.string().optional(),
+  /** On a customer's comment, the space of the file it was written in; absent from a file of every space. A customer's file holds only the conversations written in a file exported as it was, for its space or for every space. */
+  fileSpace: z.string().optional(),
   /** On a customer's comment, the conversation after its text, oldest first. */
   messages: z.array(messageSchema).optional(),
   /** On a customer's comment, the reply the AI proposes, until the user sends one. */

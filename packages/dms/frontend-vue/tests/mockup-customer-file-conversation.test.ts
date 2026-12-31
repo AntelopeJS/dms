@@ -114,7 +114,7 @@ describe("the replies of the team, in the customer's file", () => {
     });
   });
 
-  it("carry the replies the drawing named, a comment whose block was removed included, and mark sent only those the saved file holds (fails when a reply on a comment whose page is gone never leaves or shows under no page name, or one written during the drawing is marked sent)", async () => {
+  it("carry the replies the drawing named, a comment whose block was removed included, and mark sent only those the saved file holds (fails when a reply on a comment whose page is gone never leaves or shows under no page name, one written during the drawing is marked sent, or one on a comment written in the file of one space reaches the file of every space)", async () => {
     studio = await mountCustomerStudio({
       state: { pages: crmPages(), categories: CRM_CATEGORIES },
       replies: ["m2", "gone-reply"],
@@ -153,6 +153,21 @@ describe("the replies of the team, in the customer's file", () => {
           },
         ],
       }),
+      annotation({
+        id: "customer-comment-5",
+        ...onLeads,
+        text: "Written in the file of the kiosk",
+        fileSpace: "kiosk",
+        messages: [
+          {
+            id: "kiosk-reply",
+            from: "team",
+            text: "Reply for the kiosk",
+            at: "2026-12-22T10:00:00.000Z",
+            sentAt: "2026-12-23T10:00:00.000Z",
+          },
+        ],
+      }),
     );
 
     const html = defined(await studio.exportTo(ADDRESS));
@@ -164,6 +179,7 @@ describe("the replies of the team, in the customer's file", () => {
 
     expect(html).toContain("Unsent second reply");
     expect(html).not.toContain("Unsent proposal");
+    expect(html).not.toContain("Reply for the kiosk");
     expect(removed).toContain("Page removed");
     expect(removed).toContain("Drop the banner");
     expect(removed).toContain("Dropped");

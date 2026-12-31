@@ -288,6 +288,30 @@ describe("[unit] mockup routes: a customer's mails in any order", () => {
     ]);
   });
 
+  it("keeps on a comment the space of the file it was written in, and none for a file of every space (fails when a comment loses the space its file was exported for, so the file of another space could show it)", async () => {
+    await send(
+      {
+        ...comment("from-counter", "home", "Seen at the counter"),
+        space: "counter",
+      },
+      comment("from-every-space", "home", "Seen in every space"),
+    );
+    const { annotations } = z
+      .object({
+        annotations: z.array(
+          z.object({ id: z.string(), fileSpace: z.string().optional() }),
+        ),
+      })
+      .parse((await owner().get(`${BASE}/desk/annotations`)).data);
+
+    expect(
+      annotations.map(({ id, fileSpace }) => [id, fileSpace]),
+    ).to.deep.equal([
+      ["customer-from-counter", "counter"],
+      ["customer-from-every-space", undefined],
+    ]);
+  });
+
   it("keeps the text the customer wrote last, whichever mail comes in last, and leaves a comment the team closed since closed (fails when an older mail puts an older text back or opens the comment again)", async () => {
     const older = {
       ...comment("comment-1", "home", "Bigger"),

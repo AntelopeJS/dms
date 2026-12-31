@@ -178,7 +178,7 @@ function spaceTabs(
     return h(
       "p",
       { class: "cf-space-only" },
-      fillText(texts.space_only, { space: file.space }),
+      fillText(texts.space_only, { space: file.space.title }),
     );
   }
   if (file.spaces.length === 0) return undefined;

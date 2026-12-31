@@ -10,6 +10,7 @@ import {
 } from "./helpers/customer-file";
 import { defined } from "./helpers/defined";
 import { overviewPages } from "./helpers/mockup-overview";
+import type { MockupAnnotation } from "../layers/dms-ui/app/entries/utils/mockupAnnotations";
 import { annotation } from "./helpers/mockup-runtime";
 
 const ADDRESS = "studio@example.com";
@@ -371,51 +372,86 @@ describe("the versions sent before, in a customer's file", () => {
   });
 });
 
+/** A reply of the team, not sent yet. */
+const reply = (id: string, text: string) => ({
+  id,
+  from: "team" as const,
+  text,
+  at: "2026-12-22T10:00:00.000Z",
+});
+
+/**
+ * The customer's comments the team replied to, for a file of the counter:
+ * on p1 and on a block since removed, both written in the counter's file,
+ * which it holds; on p5 and on a block since moved to p1, both written in the
+ * handheld's file, and on p2 in the file of every space, which it leaves out.
+ */
+const spaceNotes = (): MockupAnnotation[] => [
+  ...[
+    ["p1", "counter"],
+    ["p5", "handheld"],
+  ].map(([page, fileSpace]) =>
+    annotation({
+      id: `customer-on-${page}`,
+      page,
+      path: undefined,
+      anchor: { page },
+      text: `Comment on ${page}`,
+      fileSpace,
+      messages: [reply(`r-${page}`, `Reply on ${page}`)],
+    }),
+  ),
+  annotation({
+    id: "customer-moved",
+    page: "p1",
+    anchor: { block: "moved-block", steps: [] },
+    text: "Comment written on the handheld",
+    fileSpace: "handheld",
+    messages: [reply("r-moved", "Reply on a block moved to the counter")],
+  }),
+  annotation({
+    id: "customer-of-every-space",
+    page: "p2",
+    path: undefined,
+    anchor: { page: "p2" },
+    text: "Comment written in the file of every space",
+    messages: [
+      {
+        ...reply("r-every", "Reply in the file of every space"),
+        sentAt: "2026-12-23T10:00:00.000Z",
+      },
+    ],
+  }),
+  annotation({
+    id: "customer-on-no-page",
+    page: undefined,
+    path: undefined,
+    anchor: { block: "removed-block", steps: [] },
+    text: "Comment on a removed block",
+    fileSpace: "counter",
+    messages: [
+      {
+        id: "r-gone",
+        from: "team",
+        text: "Reply on no page",
+        at: "2026-12-22T10:00:00.000Z",
+        sentAt: "2026-12-23T10:00:00.000Z",
+      },
+    ],
+  }),
+];
+
 describe("a customer's file of one space", () => {
-  it("asks the drawing for that space, lists its pages, its flows, the versions it was sent and the questions and comments on them, and leaves the rest out (fails when a page, a flow, a version, a question or a reply of another space or of no page reaches the customer or is marked sent, or another space's sending hides a version's pictures)", async () => {
+  it("asks the drawing for that space, lists its pages, its flows, the versions it was sent and the questions and comments on them, leaves the rest out, and brings a comment back with its space (fails when a page, a flow, a version, a question, or a reply on a comment written in a file of another space or of every space reaches the customer or is marked sent, wherever its block is now, when a reply on a removed block never reaches the space its comment came from, when a comment comes back without its space, or another space's sending hides a version's pictures)", async () => {
     studio = await mountCustomerStudio({
       state: shop(),
       questions: QUESTIONS,
       history: SPACES_HISTORY,
       version: 4,
-      replies: ["r-p5", "r-p1"],
+      replies: ["r-p5", "r-p1", "r-moved"],
       screens: ["p1", "p2", "p2~refused", "p4", "p3"],
     });
-    studio.runtime.notes.push(
-      ...["p1", "p5"].map((page) =>
-        annotation({
-          id: `customer-on-${page}`,
-          page,
-          path: undefined,
-          anchor: { page },
-          text: `Comment on ${page}`,
-          messages: [
-            {
-              id: `r-${page}`,
-              from: "team",
-              text: `Reply on ${page}`,
-              at: "2026-12-22T10:00:00.000Z",
-            },
-          ],
-        }),
-      ),
-      annotation({
-        id: "customer-on-no-page",
-        page: undefined,
-        path: undefined,
-        anchor: { block: "removed-block", steps: [] },
-        text: "Comment on a removed block",
-        messages: [
-          {
-            id: "r-gone",
-            from: "team",
-            text: "Reply on no page",
-            at: "2026-12-22T10:00:00.000Z",
-            sentAt: "2026-12-23T10:00:00.000Z",
-          },
-        ],
-      }),
-    );
+    studio.runtime.notes.push(...spaceNotes());
     const html = defined(await studio.exportTo(ADDRESS, "counter"));
     file = await openCustomerFile(html);
     const flows = file
@@ -428,13 +464,18 @@ describe("a customer's file of one space", () => {
     const pages = file
       .findAll(".cf-frame[data-page]")
       .map((entry) => entry.getAttribute("data-page"));
+    const bar = file.find(".cf-bar")?.textContent;
+    await file.open("p1");
+    await file.clickAt(320, 40);
+    await file.write("Bigger total");
+    await file.press("Send by email");
+    await studio.paste(defined(file.mail()));
+    const back = await studio.runImport();
 
     expect(requestsTo("/api/mockup/demo/export/pages")).toEqual([
       { space: "counter" },
     ]);
-    expect(file.find(".cf-bar")?.textContent).toContain(
-      "Pages of the space Counter",
-    );
+    expect(bar).toContain("Pages of the space Counter");
     expect(flows).toEqual(["sell", "return"]);
     expect(pages).toEqual(["p1", "p2", "p4"]);
     expect(versions).toEqual([
@@ -443,8 +484,10 @@ describe("a customer's file of one space", () => {
       "Version 1, sent on 2 November 2026",
     ]);
     expect(html).toContain("Reply on p1");
+    expect(html).toContain("Reply on no page");
     expect(html).not.toContain("Reply on p5");
-    expect(html).not.toContain("Reply on no page");
+    expect(html).not.toContain("Reply on a block moved to the counter");
+    expect(html).not.toContain("Reply in the file of every space");
     expect(html).not.toContain("Which scanner");
     expect(
       studio.runtime.authFetch.mock.calls.flatMap(([url]) =>
@@ -456,5 +499,15 @@ describe("a customer's file of one space", () => {
     expect(requestsTo("/api/mockup/demo/export/job-1/sent")).toEqual([
       { replies: ["r-p1"], questions: [1, 3] },
     ]);
+    expect(back).toEqual({
+      comments: [
+        expect.objectContaining({
+          page: "p1",
+          text: "Bigger total",
+          version: 4,
+          space: "counter",
+        }),
+      ],
+    });
   });
 });

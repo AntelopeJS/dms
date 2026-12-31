@@ -121,6 +121,7 @@ export function customerMail(
       commentsCode({
         mockup: file.mockup,
         ...(file.version !== undefined && { version: file.version }),
+        ...(file.space !== undefined && { space: file.space.id }),
         comments: [...comments],
         answers: [...answers],
         questions: [...questions],

@@ -127,18 +127,18 @@ async function sentVersions(
   return versions;
 }
 
-/** The conversations a file holds, of the notes `read` answers, with the replies of `sending` it sends; when it shows one space, only those on a page of `only`. */
+/** The conversations a file holds, of the notes `read` answers, with the replies of `sending` it sends; when it shows one space, only those written in a file of `shown`'s space. */
 async function conversationsOf(
   read: Promise<object>,
   pages: readonly MockupPageState[],
   sending: readonly string[],
-  only: ReadonlySet<string> | undefined,
+  shown: { space: string; drawn: ReadonlySet<string> } | undefined,
 ) {
   return customerConversations(
     parseAnnotations(await read) ?? [],
     pages,
     new Set(sending),
-    only,
+    shown,
   );
 }
 
@@ -200,7 +200,7 @@ function useFileParts({ name, viewed, session }: CustomerExportOptions) {
           $authFetch<object>(mockupEndpoint(name, "/annotations")),
           pages,
           made.replies ?? [],
-          shown === undefined ? undefined : drawn,
+          shown === undefined ? undefined : { space: shown, drawn },
         ),
       ]);
       const versions = await sentVersions(parseVersionList(history) ?? [], {

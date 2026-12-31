@@ -22,6 +22,7 @@ import { defaultMockupsDir } from "./files";
 import { versionIds } from "./history-store";
 import type { MockupName } from "./model";
 import { pageRefSchema } from "./model";
+import { pageIdSchema } from "./slug";
 
 const MAX_COMMENTS = 500;
 
@@ -42,6 +43,8 @@ const customerCommentSchema = z
     at: z.iso.datetime({ offset: true }).optional(),
     /** The version the customer's file shows, absent in a mail from a file before versions. */
     version: z.number().int().positive().optional(),
+    /** The space the customer's file was exported for, absent from a file of every space. */
+    space: pageIdSchema.optional(),
   })
   .strict();
 type CustomerComment = z.infer<typeof customerCommentSchema>;
@@ -94,7 +97,7 @@ export type AnnotationImportOutcome =
 async function noteOf(
   held: Held,
   id: string,
-  { text, page, offset, block, state, at }: CustomerComment,
+  { text, page, offset, block, state, at, space }: CustomerComment,
   version: number | undefined,
 ): Promise<{ kind: "note"; note: StoredAnnotation } | PlacementRefusal> {
   const places = [
@@ -119,6 +122,7 @@ async function noteOf(
       createdAt: new Date().toISOString(),
       ...(version !== undefined && { version }),
       ...(state !== undefined && { state }),
+      ...(space !== undefined && { fileSpace: space }),
     };
     return { kind: "note", note };
   }

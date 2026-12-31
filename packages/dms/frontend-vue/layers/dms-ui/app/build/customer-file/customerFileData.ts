@@ -168,7 +168,12 @@ export function customerFileData(source: CustomerFileSource): CustomerFileData {
     exportedOn: source.exportedOn,
     ...(source.version !== undefined && { version: source.version }),
     ...(source.space !== undefined && {
-      space: source.spaces.find(({ id }) => id === source.space)?.title,
+      space: {
+        id: source.space,
+        title:
+          source.spaces.find(({ id }) => id === source.space)?.title ??
+          source.space,
+      },
     }),
     texts: source.texts,
     conversations: source.conversations,

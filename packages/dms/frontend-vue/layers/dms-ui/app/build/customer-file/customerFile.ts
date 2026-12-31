@@ -142,8 +142,8 @@ export interface CustomerFileData {
   exportedOn: string;
   /** The number of the version the file shows, when the history knew it. */
   version?: number;
-  /** The title of the one space the file was exported for. */
-  space?: string;
+  /** The one space the file was exported for. */
+  space?: { id: string; title: string };
   pages: CustomerPage[];
   /** Every page of the file the All pages tab lists, laid out. */
   diagram: CustomerDiagram;

@@ -20,6 +20,8 @@ export interface ImportedComment {
   at?: string;
   /** The version the file it was written in shows. */
   version?: number;
+  /** The space the file it was written in was exported for. */
+  space?: string;
 }
 
 /** What the import answers: what became of each comment and answer, by its id. `answered` are the answers added to a conversation, `missing` the comments on a page the mockup no longer has and the answers on a comment it no longer has. */
@@ -39,7 +41,7 @@ const NOWHERE = { x: 0, y: 0 } as const;
  * it. A comment on a state of a page is a comment on the page, in that state.
  */
 export function importedComment(
-  { id, page: drawn, x, y, text, at, version }: CustomerComment,
+  { id, page: drawn, x, y, text, at, version, space }: CustomerComment,
   canvases: readonly PinCanvas[],
 ): ImportedComment {
   const state = stateOfPageId(drawn);
@@ -48,6 +50,7 @@ export function importedComment(
     ...(state && { state: state.state }),
     ...(at && { at }),
     ...(version !== undefined && { version }),
+    ...(space !== undefined && { space }),
   };
   const canvas = canvases.find((entry) => entry.page.id === page);
   if (!canvas) return { id, text, page, offset: NOWHERE, ...stateAndTime };
