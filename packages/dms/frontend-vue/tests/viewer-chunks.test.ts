@@ -20,6 +20,9 @@ const DESIGN_MODE = `${ROOT}/layers/dms-ui/app/build/components/block-preview/de
 const DESIGN_ONLY = `${ROOT}/layers/dms-ui/app/build/utils/designTuner.ts`;
 const DESIGN_BOARD = `${ROOT}/layers/dms-ui/app/build/components/block-preview/design-system/DesignSpecimenBoard.vue`;
 const DATABASE = `${ROOT}/layers/dms-ui/app/build/components/block-preview/MockupDatabase.vue`;
+const FLOWS_MODE = `${ROOT}/layers/dms-ui/app/build/components/block-preview/flows/MockupFlowsMode.vue`;
+const FLOW_CANVAS = `${ROOT}/layers/dms-ui/app/build/components/block-preview/flows/MockupFlowCanvas.vue`;
+const PIN_LAYER = `${ROOT}/layers/dms-ui/app/build/components/block-preview/MockupPinLayer.vue`;
 const LAZY = new Set([
   VIEWER,
   VIEWER_LAYOUT,
@@ -27,6 +30,7 @@ const LAZY = new Set([
   WORKBENCH,
   LOGIN,
   DESIGN_BOARD,
+  PIN_LAYER,
 ]);
 
 /**
@@ -88,13 +92,18 @@ it("keeps the preview frame's code out of the viewer's chunk, since the public d
 it("keeps in the viewer's chunk what it shares with a mode it loads on demand, a registry component of the mode included, and puts the mode's own code in the mode's chunk (fails when a lazy mode splits the viewer's chunk, or loads with it)", () => {
   const { ids, modules } = graph(
     {
-      [VIEWER]: [MODE_VIEWS, SKETCH, PREVIEW_MESSAGES],
+      [VIEWER]: [MODE_VIEWS, SKETCH, PREVIEW_MESSAGES, PIN_LAYER],
       [MODE_VIEWS]: [],
       [DESIGN_MODE]: [SKETCH, DESIGN_ONLY, DESIGN_BOARD],
       [DESIGN_BOARD]: [PREVIEW_MESSAGES],
       [DESIGN_ONLY]: [],
+      [FLOWS_MODE]: [FLOW_CANVAS],
+      [FLOW_CANVAS]: [PIN_LAYER],
     },
-    { [DESIGN_MODE]: [MODE_VIEWS, REGISTRY] },
+    {
+      [DESIGN_MODE]: [MODE_VIEWS, REGISTRY],
+      [FLOWS_MODE]: [MODE_VIEWS, REGISTRY],
+    },
   );
 
   expect(Object.fromEntries(surfaceChunks(ids, modules))).toEqual({
@@ -102,9 +111,12 @@ it("keeps in the viewer's chunk what it shares with a mode it loads on demand, a
     [MODE_VIEWS]: "mockup-viewer",
     [SKETCH]: "mockup-viewer",
     [PREVIEW_MESSAGES]: "mockup-viewer",
+    [PIN_LAYER]: "mockup-viewer",
     [DESIGN_MODE]: "mockup-viewer-design",
     [DESIGN_BOARD]: "mockup-viewer-design",
     [DESIGN_ONLY]: "mockup-viewer-design",
+    [FLOWS_MODE]: "mockup-viewer-flows",
+    [FLOW_CANVAS]: "mockup-viewer-flows",
   });
 });
 

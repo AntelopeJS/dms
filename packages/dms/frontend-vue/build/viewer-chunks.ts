@@ -38,6 +38,11 @@ const SURFACES = [
     roots: /[\\/]block-preview[\\/]design-system[\\/]MockupDesignMode\.vue$/,
   },
   {
+    chunk: "mockup-viewer-flows",
+    within: "mockup-viewer",
+    roots: /[\\/]block-preview[\\/]flows[\\/]MockupFlowsMode\.vue$/,
+  },
+  {
     chunk: "mockup-viewer-database",
     within: "mockup-viewer",
     roots: /[\\/]block-preview[\\/]MockupDatabase\.vue$/,
