@@ -58,6 +58,7 @@ export * from "./fixtures";
 export * from "./from-page";
 export * from "./from-page-sketch";
 export * from "./history";
+export * from "./history-changes";
 export * from "./json-patch";
 export * from "./json-schema";
 export * from "./manage";
