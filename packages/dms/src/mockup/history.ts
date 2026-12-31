@@ -4,14 +4,9 @@ import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import { MISSING_FILE, parseFsError, writeAtomically } from "./files";
 import type { JsonObject, MockupName } from "./model";
+import { describeChange } from "./history-changes";
 import { jsonObjectSchema } from "./model";
-import {
-  BACKEND_PHRASES,
-  type DescribedSummary,
-  joinSummaries,
-  type SummaryPhrase,
-  summaryPhrasesSchema,
-} from "./summary-phrases";
+import { type SummaryPhrase, summaryPhrasesSchema } from "./summary-phrases";
 
 /** Who wrote a version: the AI's tools, the viewer, or a change picked up from the file. */
 export const MOCKUP_AUTHORS = ["ai", "you", "disk"] as const;
@@ -127,8 +122,8 @@ export interface RecordOptions {
   group?: MockupWriteGroup;
   /** The named compositions the spec uses, as they are now. */
   uses?: CompositionUses;
-  /** The design version the spec is drawn with now. */
-  design?: DesignUse;
+  /** The design version the spec is drawn with now, read only when the write records a version. */
+  design?: () => Promise<DesignUse | undefined>;
   /** The version the write is made from, when it is not the newest one: a restore names the version it restores. */
   parent?: number;
 }
@@ -145,103 +140,6 @@ export function historyDirectory(mockupsDir: string, name: MockupName): string {
 
 function versionPath(directory: string, seq: number): string {
   return join(directory, `${seq}.json`);
-}
-
-interface PageEntry {
-  id: string;
-  name: string;
-  page: unknown;
-}
-
-function pagesOf(spec: JsonObject): PageEntry[] {
-  const { pages } = spec;
-  if (!Array.isArray(pages)) return [];
-  return pages.flatMap((page) => {
-    const parsed = z
-      .object({ id: z.string(), title: z.string().optional() })
-      .passthrough()
-      .safeParse(page);
-    if (!parsed.success) return [];
-    return [
-      {
-        id: parsed.data.id,
-        name: parsed.data.title?.trim() || parsed.data.id,
-        page,
-      },
-    ];
-  });
-}
-
-function withoutPages(spec: JsonObject): JsonObject {
-  const { pages: _pages, ...rest } = spec;
-  return rest;
-}
-
-interface PageChanges {
-  before: PageEntry[];
-  after: PageEntry[];
-  added: PageEntry[];
-  changed: PageEntry[];
-  removed: PageEntry[];
-}
-
-/** The pages `next` adds, changes and removes against `previous`; a page is the same page by its id. */
-function diffPages(previous: JsonObject, next: JsonObject): PageChanges {
-  const after = pagesOf(next);
-  const before = pagesOf(previous);
-  const beforeById = new Map(before.map((entry) => [entry.id, entry]));
-  const afterIds = new Set(after.map((entry) => entry.id));
-  const added = after.filter((entry) => !beforeById.has(entry.id));
-  const removed = before.filter((entry) => !afterIds.has(entry.id));
-  const changed = after.filter((entry) => {
-    const earlier = beforeById.get(entry.id);
-    return earlier && !isDeepStrictEqual(earlier.page, entry.page);
-  });
-  return { before, after, added, changed, removed };
-}
-
-/**
- * How many pages `next` adds, changes and removes against `previous`, or
- * undefined for a mockup's first version, which the summary already counts.
- */
-export function countPageChanges(
-  previous: JsonObject | undefined,
-  next: JsonObject,
-): MockupPageCounts | undefined {
-  if (!previous) return undefined;
-  const { added, changed, removed } = diffPages(previous, next);
-  return {
-    added: added.length,
-    changed: changed.length,
-    removed: removed.length,
-  };
-}
-
-/**
- * What changed from `previous` to `next`, at page level: "Added Orders,
- * Customers · Changed Overview · Removed Coupons", with the phrases the text
- * says. A page is the same page by its id. The first version of a mockup says
- * how many pages it was created with.
- */
-export function summarizeChange(
-  previous: JsonObject | undefined,
-  next: JsonObject,
-): DescribedSummary {
-  if (!previous) return BACKEND_PHRASES.created(pagesOf(next).length);
-  const { before, after, added, changed, removed } = diffPages(previous, next);
-  const parts = joinSummaries([
-    BACKEND_PHRASES.pagesAdded(added.map((entry) => entry.name)),
-    BACKEND_PHRASES.pagesChanged(changed.map((entry) => entry.name)),
-    BACKEND_PHRASES.pagesRemoved(removed.map((entry) => entry.name)),
-  ]);
-  if (parts.phrases.length) return parts;
-  if (!isDeepStrictEqual(withoutPages(previous), withoutPages(next))) {
-    return BACKEND_PHRASES.settings();
-  }
-  const order = (entries: PageEntry[]) => entries.map((entry) => entry.id);
-  return isDeepStrictEqual(order(before), order(after))
-    ? BACKEND_PHRASES.unchanged()
-    : BACKEND_PHRASES.reordered();
 }
 
 async function versionSeqs(directory: string): Promise<number[]> {
@@ -458,17 +356,6 @@ export function recordVersion(
   return recordIn(historyDirectory(mockupsDir, name), spec, options);
 }
 
-/** The summary and phrases a write records: the ones it gave, or those of its change when it gave no summary. */
-function summaryOf(
-  options: RecordOptions,
-  previous: JsonObject | undefined,
-  next: JsonObject,
-): { summary: string; phrases?: SummaryPhrase[] } {
-  return options.summary === undefined
-    ? summarizeChange(previous, next)
-    : { summary: options.summary, phrases: options.phrases };
-}
-
 /**
  * Records `spec` as the newest version kept in `directory`, as
  * {@link recordVersion} does. Callers hold the lock of what `directory` keeps.
@@ -485,22 +372,19 @@ export async function recordIn(
   const joined = head && joins(head, options, at) ? head : undefined;
   const earlier = joined ? await readVersionIn(directory, seqs.at(-2)) : head;
   const seq = joined ? joined.seq : (seqs.at(-1) ?? 0) + 1;
-  const pages = countPageChanges(earlier?.spec, spec);
   const parent = joined ? joined.parent : options.parent;
-  const { summary, phrases } = summaryOf(options, earlier?.spec, spec);
+  const design = await options.design?.();
   const version: MockupVersion = {
     seq,
     at: at.toISOString(),
     by: options.by,
-    summary,
-    ...(phrases && { phrases }),
-    ...(pages && { pages }),
+    ...describeChange(options, earlier?.spec, spec),
     ...(options.sealed && { sealed: true }),
     ...(options.group !== undefined && { group: options.group }),
     ...(parent !== undefined && { parent }),
     spec,
     ...(options.uses && { uses: options.uses }),
-    ...(options.design && { design: options.design }),
+    ...(design && { design }),
   };
   await mkdir(directory, { recursive: true });
   await writeAtomically(versionPath(directory, seq), JSON.stringify(version));

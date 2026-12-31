@@ -163,7 +163,7 @@ function copiedSpecText(
   const unbuilt = Object.fromEntries(
     Object.entries(spec).filter(([key]) => key !== "built"),
   );
-  const tooLarge = specTooLarge(unbuilt);
+  const tooLarge = specTooLarge(JSON.stringify(unbuilt));
   if (tooLarge) return { kind: "too_large", reason: tooLarge };
   if (!Object.hasOwn(spec, "built")) return { kind: "text", text };
   return {

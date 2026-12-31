@@ -7,7 +7,7 @@ import type {
   MockupName,
   MockupNode,
 } from "./model";
-import { jsonObjectSchema, jsonPointer } from "./model";
+import { isJsonObject, jsonObjectSchema, jsonPointer } from "./model";
 import { type LinkScope, linkTo, pageLinkTarget } from "./page-links";
 import { userText } from "./warning-text";
 
@@ -154,9 +154,9 @@ export const FORM_TYPES: ReadonlySet<string> = new Set([
 function firstRowUrl(scope: FixtureScope, key: string): string | undefined {
   const source = fixtureSource(scope, key);
   if (!source || rowsReadOneByOne(scope, source)) return undefined;
-  return parseRows(source.value) === undefined
-    ? undefined
-    : `${dataUrl(scope, key, "fixture")}${FIRST_SUFFIX}`;
+  return isRows(source.value)
+    ? `${dataUrl(scope, key, "fixture")}${FIRST_SUFFIX}`
+    : undefined;
 }
 
 /**
@@ -308,6 +308,11 @@ export function rewriteObject(
 }
 
 const rowsSchema = z.array(jsonObjectSchema);
+
+/** Whether a fixture is an array of objects: the rows {@link parseRows} copies. */
+export function isRows(fixture: Json): fixture is JsonObject[] {
+  return Array.isArray(fixture) && fixture.every(isJsonObject);
+}
 
 /** The rows of a fixture, or undefined when it is not an array of objects. */
 export function parseRows(fixture: Json): JsonObject[] | undefined {

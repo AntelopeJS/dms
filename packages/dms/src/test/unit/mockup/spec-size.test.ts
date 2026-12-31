@@ -18,7 +18,8 @@ import { z } from "zod";
 import { saveSpec } from "../../../mcp/tools";
 import { type Json, parseMockupName } from "../../../mockup";
 import { readRegularFile } from "../../../utils";
-import { followEvents } from "../../helpers/mockup-events";
+import { budget } from "../../helpers/budgets";
+import { eventually, followEvents } from "../../helpers/mockup-events";
 import { MOCKUP_API, serveMockupRoutes } from "../../helpers/mockup-routes";
 import { itOnPosix } from "../../helpers/posix";
 
@@ -102,6 +103,9 @@ const spacedSpec = () => {
     })),
   };
 };
+const savedSchema = z.object({ ok: z.literal(true), digest: z.string() });
+/** The most CPU time of the main thread a Studio save of a one-field edit of {@link spacedSpec} may take, from its request to the state the viewer is pushed. */
+const SAVE_CPU_MS = budget("mockup", "saveCpuMs");
 const spacedStateSchema = z.object({
   issues: z.array(z.object({ path: z.string() })),
   spaces: z.array(z.object({ id: z.string() })),
@@ -279,6 +283,36 @@ describe("[unit] a mockup of several spaces", () => {
       id: `customers-${SPACED_PAGES - 1}`,
       space: "kiosk",
     });
+  });
+
+  it("of 300 pages and 12 MB saves a one-field edit from the Studio within its budget, answer and pushed state included (fails when a save parses, compiles or reads the history of the whole spec more often than it needs)", async () => {
+    const { owner, ownerToken } = served();
+    const spec = spacedSpec();
+    const first = await owner.put(`${MOCKUP_API}/desk/spec`, { spec }, SPACED);
+    const { digest } = savedSchema.parse(first.data);
+    const stream = await followEvents("desk", ownerToken);
+    try {
+      const pushed = (from: number) =>
+        stream.frames
+          .slice(from)
+          .some(({ event }) => event === "state" || event === "patch");
+      expect(await eventually(() => pushed(0), SPACED.timeout)).to.equal(true);
+      const opened = stream.frames.length;
+      const started = process.threadCpuUsage();
+      const put = await owner.put(
+        `${MOCKUP_API}/desk/spec`,
+        { spec: { ...spec, title: "Shop, renamed" }, digest },
+        SPACED,
+      );
+      savedSchema.parse(put.data);
+      expect(await eventually(() => pushed(opened), SPACED.timeout)).to.equal(
+        true,
+      );
+      const { user, system } = process.threadCpuUsage(started);
+      expect((user + system) / 1000).to.be.below(SAVE_CPU_MS);
+    } finally {
+      stream.close();
+    }
   });
 });
 

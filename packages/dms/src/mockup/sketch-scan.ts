@@ -114,13 +114,41 @@ const STATES: readonly ScanState[] = [
   "afterQuoted",
   "selfClosing",
 ];
-const STATE_INDEX = new Map(STATES.map((state, index) => [state, index]));
-/** A state no run is in. */
-const NO_RUN = -1;
+const DATA_SLOT = STATES.indexOf("data");
+const DATA_BIT = 1 << DATA_SLOT;
 
-function indexOf(state: ScanState): number {
-  return STATE_INDEX.get(state) ?? 0;
-}
+/** One character of each class {@link STEPS} tells apart; every other character reads as the last, `-`. */
+const CLASS_SAMPLES = [" ", "a", "<", "/", ">", "=", '"', "'", "-"];
+const OTHER_CLASS = CLASS_SAMPLES.length - 1;
+
+/** The class of each ASCII code unit, by its code; any other code unit is {@link OTHER_CLASS}. */
+const ASCII_CLASSES = Uint8Array.from({ length: 128 }, (_, code) => {
+  const character = String.fromCharCode(code);
+  if (isSpace(character)) return 0;
+  if (isLetter(character)) return 1;
+  const sample = CLASS_SAMPLES.indexOf(character);
+  return sample === -1 ? OTHER_CLASS : sample;
+});
+
+/**
+ * {@link STEPS} for each state and class, in one cell per pair: the state a
+ * run goes to, again read once when a step says so, whether the step starts
+ * an attribute, and whether it opens a tag, which starts its count over.
+ */
+const CELLS = STATES.flatMap((state) =>
+  CLASS_SAMPLES.map((character) => {
+    const first = STEPS[state](character);
+    const step = first.again === true ? STEPS[first.next](character) : first;
+    return {
+      next: STATES.indexOf(step.next),
+      starts: step.starts === true ? 1 : 0,
+      opens: step.next === "tagName" && state !== "tagName",
+    };
+  }),
+);
+const NEXT_SLOTS = Int8Array.from(CELLS, (cell) => cell.next);
+const STARTS = Uint8Array.from(CELLS, (cell) => cell.starts);
+const OPENS = Uint8Array.from(CELLS, (cell) => (cell.opens ? 1 : 0));
 
 /**
  * Whether a tag of `markup` may hold more than `limit` attributes, read in one
@@ -136,25 +164,28 @@ function indexOf(state: ScanState): number {
  * tag parse5 reads, in time linear in `markup` (at most one run per state).
  */
 export function moreAttributesThan(markup: string, limit: number): boolean {
-  let runs = new Int32Array(STATES.length).fill(NO_RUN);
+  let runs = new Int32Array(STATES.length);
   let next = new Int32Array(STATES.length);
+  let live = 0;
   for (let at = 0; at < markup.length; at += 1) {
-    const character = markup.charAt(at);
-    next.fill(NO_RUN);
-    runs[indexOf("data")] = Math.max(runs[indexOf("data")] ?? NO_RUN, 0);
-    for (let slot = 0; slot < STATES.length; slot += 1) {
-      const count = runs[slot] ?? NO_RUN;
-      const state = STATES[slot];
-      if (count === NO_RUN || state === undefined) continue;
-      let step = STEPS[state](character);
-      if (step.again === true) step = STEPS[step.next](character);
-      const opens = step.next === "tagName" && state !== "tagName";
-      const counted = opens ? 0 : count + (step.starts === true ? 1 : 0);
+    const characterClass = ASCII_CLASSES[markup.charCodeAt(at)] ?? OTHER_CLASS;
+    if ((live & DATA_BIT) === 0) runs[DATA_SLOT] = 0;
+    live |= DATA_BIT;
+    let nextLive = 0;
+    for (let rest = live; rest !== 0; rest &= rest - 1) {
+      const slot = 31 - Math.clz32(rest & -rest);
+      const cell = slot * CLASS_SAMPLES.length + characterClass;
+      const counted =
+        OPENS[cell] === 1 ? 0 : (runs[slot] ?? 0) + (STARTS[cell] ?? 0);
       if (counted > limit) return true;
-      const target = indexOf(step.next);
-      next[target] = Math.max(next[target] ?? NO_RUN, counted);
+      const target = NEXT_SLOTS[cell] ?? DATA_SLOT;
+      const bit = 1 << target;
+      next[target] =
+        (nextLive & bit) === 0 ? counted : Math.max(next[target] ?? 0, counted);
+      nextLive |= bit;
     }
     [runs, next] = [next, runs];
+    live = nextLive;
   }
   return false;
 }

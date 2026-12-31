@@ -33,6 +33,27 @@ export function jsonDepth(text: string): number {
   return deepest;
 }
 
+/** Whether `value` holds keys: an object, not an array. */
+function isKeyed(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Whether the parsed JSON `value` nests deeper than `limit` levels, as {@link jsonDepth} counts its text: it stops at the first value past it. */
+function nestsDeeperThan(value: unknown, limit: number): boolean {
+  if (Array.isArray(value)) {
+    return (
+      limit === 0 || value.some((child) => nestsDeeperThan(child, limit - 1))
+    );
+  }
+  if (isKeyed(value)) {
+    return (
+      limit === 0 ||
+      Object.values(value).some((child) => nestsDeeperThan(child, limit - 1))
+    );
+  }
+  return false;
+}
+
 /** What reading `spec.json` gives: its spec, or why it has none. */
 export type SpecRead =
   | { ok: true; spec: MockupSpec }
@@ -59,7 +80,7 @@ export function parseSpec(text: string): SpecRead {
       ],
     };
   }
-  if (jsonDepth(text) > MAX_JSON_DEPTH) {
+  if (nestsDeeperThan(raw, MAX_JSON_DEPTH)) {
     return {
       ok: false,
       issues: [

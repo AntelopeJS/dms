@@ -53,7 +53,7 @@ async function recordRefusedPages(root: string): Promise<void> {
     {
       by: "you",
       sealed: true,
-      design: await keepDesign(root, DEFAULT_DESIGN_SYSTEM),
+      design: () => keepDesign(root, DEFAULT_DESIGN_SYSTEM),
     },
   );
 }

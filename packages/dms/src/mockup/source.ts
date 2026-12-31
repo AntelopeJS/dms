@@ -29,10 +29,12 @@ import {
   type DesignUse,
   historyDirectory,
   type MockupVersion,
+  newestVersion,
   readNewestVersionIn,
   type RecordOptions,
   recordVersion,
   removeHistory,
+  versionStamp,
 } from "./history";
 import { keepingHistory } from "./keeping-history";
 import type {
@@ -43,7 +45,12 @@ import type {
   MockupName,
   MockupSpec,
 } from "./model";
-import { isJsonObject, jsonObjectSchema, specValueAt } from "./model";
+import {
+  isJsonObject,
+  isPlainJson,
+  jsonObjectSchema,
+  specValueAt,
+} from "./model";
 import { userText } from "./warning-text";
 
 const JSON_INDENT = 2;
@@ -84,7 +91,9 @@ export function digestOf(text: string): SpecDigest {
 /** The JSON object `text` holds, or undefined when it holds none. */
 export function parseSpecObject(text: string): JsonObject | undefined {
   try {
-    const parsed = jsonObjectSchema.safeParse(JSON.parse(text));
+    const value: unknown = JSON.parse(text);
+    if (isPlainJson(value)) return isJsonObject(value) ? value : undefined;
+    const parsed = jsonObjectSchema.safeParse(value);
     return parsed.success ? parsed.data : undefined;
   } catch {
     return undefined;
@@ -104,9 +113,9 @@ export const MAX_SPEC_BYTES = 16 * 1024 * 1024;
  */
 export const MAX_SPEC_FILE_BYTES = 2 * MAX_SPEC_BYTES;
 
-/** Why `spec` is not written, when its compact JSON is larger than {@link MAX_SPEC_BYTES}. */
-export function specTooLarge(spec: Json | MockupSpec): string | undefined {
-  const bytes = Buffer.byteLength(JSON.stringify(spec), "utf8");
+/** Why a spec whose compact JSON is `json` is not written, when that is larger than {@link MAX_SPEC_BYTES}. */
+export function specTooLarge(json: string): string | undefined {
+  const bytes = Buffer.byteLength(json, "utf8");
   return bytes > MAX_SPEC_BYTES
     ? `spec.json would be ${bytes} bytes, more than the ${MAX_SPEC_BYTES} bytes a spec can hold, indentation aside: move rows out of the fixtures or split the mockup`
     : undefined;
@@ -266,14 +275,15 @@ export function withSpecLock<Result>(
   );
 }
 
-/** Writes `spec`, laid out as `text` when that reads back, and answers the digest of what was written. */
+/** Writes `spec`, whose compact JSON is `json`, laid out as `text` when that reads back, and answers the digest of what was written. */
 async function persist(
   mockupsDir: string,
   name: MockupName,
   spec: Json | MockupSpec,
   text: string,
+  json: string,
 ): Promise<SpecDigest> {
-  const tooLarge = specTooLarge(spec);
+  const tooLarge = specTooLarge(json);
   if (tooLarge) throw new Error(`mockups/${name}/${SPEC_FILE}: ${tooLarge}`);
   const written = specFileText(spec, text);
   const directory = mockupDirectory(mockupsDir, name);
@@ -360,7 +370,7 @@ async function designUseOf(
   }
 }
 
-/** Whether `spec` is the newest version of `name` already, which a record would leave as it is: no design version needs keeping for it. */
+/** Whether `spec` is the newest version of `name` already, which a record would leave as it is. */
 async function isNewestSpec(
   mockupsDir: string,
   name: MockupName,
@@ -368,6 +378,34 @@ async function isNewestSpec(
 ): Promise<boolean> {
   const newest = await readNewestVersionIn(historyDirectory(mockupsDir, name));
   return newest !== undefined && isDeepStrictEqual(newest.spec, spec);
+}
+
+/**
+ * For each mockup's history, the digest of a spec text its newest version
+ * holds, and the stamp that version's file had when it was found to: while
+ * the file keeps that stamp, the text needs no read of the version.
+ */
+const newestTexts = new Map<string, { stamp: string; digest: SpecDigest }>();
+
+/** The stamp of the file of the newest version of `name`, or undefined when it has none. */
+async function newestStamp(
+  mockupsDir: string,
+  name: MockupName,
+): Promise<string | undefined> {
+  const seq = await newestVersion(mockupsDir, name);
+  return seq === undefined ? undefined : versionStamp(mockupsDir, name, seq);
+}
+
+/** Notes that the newest version of `name`, whose file has `stamp`, holds the spec text of `digest`. Callers hold the spec lock of `name`. */
+function noteNewestText(
+  mockupsDir: string,
+  name: MockupName,
+  stamp: string | undefined,
+  digest: SpecDigest,
+): void {
+  if (stamp !== undefined) {
+    newestTexts.set(historyDirectory(mockupsDir, name), { stamp, digest });
+  }
 }
 
 /**
@@ -387,13 +425,10 @@ async function recordWithUses(
     used,
     definitions,
   );
-  const design = (await isNewestSpec(mockupsDir, name, spec))
-    ? undefined
-    : await designUseOf(mockupsDir, name, spec);
   return recordVersion(mockupsDir, name, spec, {
     ...options,
     ...(Object.keys(uses).length > 0 && { uses }),
-    ...(design && { design }),
+    design: () => designUseOf(mockupsDir, name, spec),
   });
 }
 
@@ -409,6 +444,22 @@ export async function recordDiskText(
   text: string,
   at?: Date,
 ): Promise<MockupVersion | undefined> {
+  const digest = digestOf(text);
+  const stamp = await newestStamp(mockupsDir, name);
+  const noted = newestTexts.get(historyDirectory(mockupsDir, name));
+  if (
+    stamp !== undefined &&
+    noted?.stamp === stamp &&
+    noted.digest === digest
+  ) {
+    return undefined;
+  }
+  const spec = parseSpecObject(text);
+  if (!spec) return undefined;
+  if (await isNewestSpec(mockupsDir, name, spec)) {
+    noteNewestText(mockupsDir, name, stamp, digest);
+    return undefined;
+  }
   const read = parseSpec(text);
   if (!read.ok) return undefined;
   const project = await projectCompile(mockupsDir);
@@ -418,7 +469,6 @@ export async function recordDiskText(
     project,
   );
   if (issues.length) return undefined;
-  const spec = jsonObjectSchema.parse(JSON.parse(text));
   return recordWithUses(
     mockupsDir,
     name,
@@ -433,6 +483,8 @@ interface AcceptedSpec {
   ok: true;
   warnings: MockupWarning[];
   compiled: CompiledUses;
+  /** The spec's compact JSON. */
+  json: string;
 }
 
 /** Checks `spec` as a write of it does, and writes nothing: what refuses it, or what its compile read. */
@@ -441,7 +493,8 @@ export async function checkSpec(
   name: MockupName,
   spec: Json | MockupSpec,
 ): Promise<AcceptedSpec | Extract<SpecWriteResult, { ok: false }>> {
-  const read = parseSpec(JSON.stringify(spec));
+  const json = JSON.stringify(spec);
+  const read = parseSpec(json);
   const project = await projectCompile(mockupsDir);
   const { issues, warnings, uses } = read.ok
     ? await compileSpecWithModules(name, read.spec, project)
@@ -453,7 +506,7 @@ export async function checkSpec(
       warnings,
     };
   }
-  const tooLarge = specTooLarge(spec);
+  const tooLarge = specTooLarge(json);
   if (tooLarge) {
     return {
       ok: false,
@@ -471,6 +524,7 @@ export async function checkSpec(
     ok: true,
     warnings,
     compiled: { definitions: project.definitions, used: uses },
+    json,
   };
 }
 
@@ -478,7 +532,7 @@ function writeNow(mockupsDir: string, name: MockupName): SpecWriter {
   return async (spec, meta) => {
     const checked = await checkSpec(mockupsDir, name, spec);
     if (!checked.ok) return checked;
-    const { warnings, compiled } = checked;
+    const { warnings, compiled, json } = checked;
     const previous = await readSpecFile(mockupsDir, name);
     if (previous.kind === "text") {
       await keepingHistory(`mockup "${name}"`, () =>
@@ -486,16 +540,22 @@ function writeNow(mockupsDir: string, name: MockupName): SpecWriter {
       );
     }
     const text = `${JSON.stringify(spec, null, JSON_INDENT)}${LF}`;
-    const digest = await persist(mockupsDir, name, spec, text);
-    await keepingHistory(`mockup "${name}"`, () =>
-      recordWithUses(
+    const digest = await persist(mockupsDir, name, spec, text, json);
+    await keepingHistory(`mockup "${name}"`, async () => {
+      await recordWithUses(
         mockupsDir,
         name,
-        jsonObjectSchema.parse(JSON.parse(text)),
+        jsonObjectSchema.parse(JSON.parse(json)),
         meta,
         compiled,
-      ),
-    );
+      );
+      noteNewestText(
+        mockupsDir,
+        name,
+        await newestStamp(mockupsDir, name),
+        digest,
+      );
+    });
     return { ok: true, digest, warnings };
   };
 }
@@ -511,7 +571,13 @@ function setNow(mockupsDir: string, name: MockupName): SpecSetter {
       }
       object[key] = value;
     }
-    await persist(mockupsDir, name, spec, laidOutAs(text, spec));
+    await persist(
+      mockupsDir,
+      name,
+      spec,
+      laidOutAs(text, spec),
+      JSON.stringify(spec),
+    );
     await keepingHistory(`mockup "${name}"`, () =>
       amendNewest(mockupsDir, name, before, spec),
     );
