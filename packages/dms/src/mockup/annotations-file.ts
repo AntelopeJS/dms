@@ -89,7 +89,7 @@ const storedSchema = z.object({
   status: statusSchema,
   createdAt: z.string(),
   resolvedAt: z.string().optional(),
-  /** The id of the history version that was newest when the note was pinned; absent on a note written before versions. */
+  /** The id of the history version that was newest when the note was pinned, or that a customer's file showed when they wrote it; absent on a note written before versions. */
   version: versionNumberSchema.optional(),
   /** The id of the history version that was newest when the note was resolved. */
   resolvedVersion: versionNumberSchema.optional(),

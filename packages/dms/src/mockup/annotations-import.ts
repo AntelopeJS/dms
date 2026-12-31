@@ -40,6 +40,8 @@ const customerCommentSchema = z
       .optional(),
     state: annotationPlaceSchema.shape.state,
     at: z.iso.datetime({ offset: true }).optional(),
+    /** The version the customer's file shows, absent in a mail from a file before versions. */
+    version: z.number().int().positive().optional(),
   })
   .strict();
 type CustomerComment = z.infer<typeof customerCommentSchema>;
@@ -178,7 +180,9 @@ function answered(
  * customer changed it since, open again, and stays where it is; a text the
  * customer wrote before the one the note holds, from an older mail, changes
  * nothing. A text only
- * the team changed stays as the team wrote it. An answer of the customer goes
+ * the team changed stays as the team wrote it. A new note is pinned on the
+ * version the customer's file showed, or the newest one when the mail names
+ * none the history knows. An answer of the customer goes
  * at the end of the conversation on its comment and opens it again. Writes
  * nothing when the mockup does not exist, or when a new comment is on a page
  * of a spec that does not parse.
@@ -193,7 +197,11 @@ export async function importAnnotations(
     name,
     async (held): Promise<AnnotationImportOutcome> => {
       const file = await readAnnotationsFile(held.path);
-      const version = (await versionIds(mockupsDir, name)).newest;
+      const ids = await versionIds(mockupsDir, name);
+      const version = ids.newest;
+      const idOf = new Map<number, number>(
+        [...ids.numberOf].map(([id, shown]) => [shown, id]),
+      );
       const notes = new Map(file.annotations.map((note) => [note.id, note]));
       const imported: ImportedAnnotations = {
         added: [],
@@ -225,7 +233,11 @@ export async function importAnnotations(
           imported.updated.push(comment.id);
           continue;
         }
-        const placed = await noteOf(held, id, comment, version);
+        const seen =
+          (comment.version === undefined
+            ? undefined
+            : idOf.get(comment.version)) ?? version;
+        const placed = await noteOf(held, id, comment, seen);
         if (placed.kind === "spec_invalid") return placed;
         if (placed.kind === "note") notes.set(id, placed.note);
         imported[placed.kind === "note" ? "added" : "missing"].push(comment.id);

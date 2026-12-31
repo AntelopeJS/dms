@@ -5,6 +5,7 @@ import {
   onMounted,
   ref,
   type SetupContext,
+  watch,
 } from "vue";
 import { type CustomerImage, IMAGE_ID_PREFIX } from "../customerFile";
 
@@ -67,28 +68,37 @@ interface ImageProps {
   alt: string;
   /** Loads it at once: the page open, which is on the screen. */
   isEager?: boolean;
+  /** Waits while it is drawn too small to read, and drops its picture once it is again. */
+  isTooSmall?: boolean;
 }
 
 /**
- * An image of the file, read and decoded only once it comes near the screen:
- * a file of hundreds of pages and several versions opens without reading
- * them, and a pan or a version picked reads only what it shows.
+ * An image of the file, read and decoded only once it comes near the screen
+ * drawn large enough to read: a file of hundreds of pages and several
+ * versions opens without reading them, its diagram zoomed out reads none,
+ * and a pan, a zoom or a version picked reads only what it shows.
  */
 export const FileImage = defineComponent(
   (props: ImageProps, { attrs }: SetupContext) => {
     const box = ref<HTMLElement>();
     const isNear = ref(props.isEager === true);
     let stop = (): void => undefined;
-    onMounted(() => {
-      if (!isNear.value && box.value) {
-        stop = whenNear(box.value, () => {
-          isNear.value = true;
-        });
-      }
-    });
+    const watchNear = () => {
+      stop();
+      stop = () => undefined;
+      if (isNear.value || props.isTooSmall || !box.value) return;
+      stop = whenNear(box.value, () => {
+        isNear.value = true;
+      });
+    };
+    onMounted(watchNear);
+    watch(() => props.isTooSmall, watchNear, { flush: "post" });
     onBeforeUnmount(() => stop());
     return () => {
-      const url = isNear.value && isRead.value ? urlOf(props.image) : undefined;
+      const url =
+        isNear.value && isRead.value && !props.isTooSmall
+          ? urlOf(props.image)
+          : undefined;
       return url
         ? h("img", {
             ...attrs,
@@ -111,6 +121,7 @@ export const FileImage = defineComponent(
       image: { type: String, required: true },
       alt: { type: String, required: true },
       isEager: Boolean,
+      isTooSmall: Boolean,
     },
   },
 );

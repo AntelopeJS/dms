@@ -144,12 +144,10 @@ export function customerFileData(source: CustomerFileSource): CustomerFileData {
   const listed = pages.filter(
     (page) => source.space === undefined || page.space === source.space,
   );
-  const spaces =
-    source.space === undefined
-      ? source.spaces.filter(({ id }) =>
-          pages.some((page) => page.space === id),
-        )
-      : [];
+  const held = source.spaces.filter(({ id }) =>
+    pages.some((page) => page.space === id),
+  );
+  const spaces = source.space === undefined && held.length > 1 ? held : [];
   const { labels } = layoutOverview({
     ...source.content,
     pages,

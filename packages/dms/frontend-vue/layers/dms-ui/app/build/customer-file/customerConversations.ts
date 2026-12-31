@@ -14,23 +14,26 @@ const CUSTOMER_PREFIX = "customer-";
  * customer the team replied to in a file sent before or in this one, with
  * their answers, on the state of its page the file draws when it was written
  * on one, and on no page once its block or page was removed. This file
- * sends the replies of `sending` it holds, and `replies` names them. A
- * comment on a page of `left`, which the file leaves out as a page of
- * another space, stays out with its replies, as do a note of the team,
- * another reply not sent yet and the AI's proposal.
+ * sends the replies of `sending` it holds, and `replies` names them. A file
+ * of one space holds only the comments on a page of `only`, the pages it
+ * draws: a comment on another space's page, or on no page, may come from
+ * another customer. A note of the team, another reply not sent yet and the
+ * AI's proposal stay out.
  */
 export function customerConversations(
   notes: readonly MockupAnnotation[],
   pages: readonly Pick<MockupPageState, "id" | "states">[],
   sending: ReadonlySet<string>,
-  left: ReadonlySet<string>,
+  only: ReadonlySet<string> | undefined,
 ) {
   const statesOf = new Map(
     pages.map(({ id, states = [] }) => [id, states.map(({ name }) => name)]),
   );
   const replies: string[] = [];
+  const isHeld = ({ page }: MockupAnnotation) =>
+    !only || (page !== undefined && only.has(page));
   const conversations = notes.flatMap((note): CustomerConversation[] => {
-    if (!isCustomerNote(note) || (note.page && left.has(note.page))) return [];
+    if (!isCustomerNote(note) || !isHeld(note)) return [];
     const said = (note.messages ?? []).filter(
       (message) =>
         message.from === "customer" ||

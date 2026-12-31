@@ -2,7 +2,7 @@ import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect } from "chai";
 import { z } from "zod";
-import { proposeReply } from "../../../mockup";
+import { proposeReply, readVersions, recordVersion } from "../../../mockup";
 import {
   comment,
   DESK,
@@ -255,7 +255,38 @@ describe("[unit] mockup routes: the conversation on a customer's comment", () =>
 });
 
 describe("[unit] mockup routes: a customer's mails in any order", () => {
-  const { send, reply, notes } = useImport();
+  const { send, reply, notes, owner, mockups } = useImport();
+
+  it("keeps on a comment the version of the file it was written in, and the newest one for a mail that names none or one past it (fails when a comment shows a version recorded after the file it came from)", async () => {
+    for (const [index, id] of ["one", "two", "three"].entries()) {
+      await recordVersion(
+        mockups(),
+        DESK,
+        { version: 1, pages: [{ id }] },
+        { by: "you", at: new Date(Date.UTC(2026, 11, 1 + index * 3)) },
+      );
+    }
+    const newest = (await readVersions(mockups(), DESK)).at(-1)?.seq;
+    await send(
+      { ...comment("in-file-2", "home", "Seen in version 2"), version: 2 },
+      comment("no-version", "home", "From an older file"),
+      { ...comment("in-file-99", "home", "From no version"), version: 99 },
+    );
+    const { annotations } = z
+      .object({
+        annotations: z.array(
+          z.object({ id: z.string(), version: z.number().optional() }),
+        ),
+      })
+      .parse((await owner().get(`${BASE}/desk/annotations`)).data);
+
+    expect(newest).to.be.at.least(3);
+    expect(annotations.map(({ id, version }) => [id, version])).to.deep.equal([
+      ["customer-in-file-2", 2],
+      ["customer-no-version", newest],
+      ["customer-in-file-99", newest],
+    ]);
+  });
 
   it("keeps the text the customer wrote last, whichever mail comes in last, and leaves a comment the team closed since closed (fails when an older mail puts an older text back or opens the comment again)", async () => {
     const older = {

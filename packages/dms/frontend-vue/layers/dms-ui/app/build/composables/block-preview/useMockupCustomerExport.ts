@@ -82,39 +82,57 @@ interface SentVersionsOptions {
   isLeft: () => boolean;
 }
 
-/** The versions of `list` sent to the customer before the one the file shows, newest first, each with the picture of every page of the file it was last sent with. */
+/** Of the sendings of a version, each page of the file with the digest it was last sent with, and when the last of them was sent; none when no sending holds a page of the file. */
+function sentPages(
+  sent: NonNullable<MockupVersionListEntry["sent"]>,
+  drawn: ReadonlySet<string>,
+) {
+  const pages = new Map<string, string>();
+  let at: string | undefined;
+  for (const sending of sent) {
+    const held = Object.entries(sending.pages).filter(([page]) =>
+      drawn.has(page),
+    );
+    for (const [page, digest] of held) pages.set(page, digest);
+    if (held.length) at = sending.at;
+  }
+  return at === undefined ? undefined : { pages, at };
+}
+
+/** The versions of `list` sent with a page of the file before the one the file shows, newest first, each with the picture of every page of the file as it was last sent. */
 async function sentVersions(
   list: readonly MockupVersionListEntry[],
   options: SentVersionsOptions,
 ): Promise<CustomerVersion[]> {
   const versions: CustomerVersion[] = [];
-  for (const { seq, sent } of list) {
-    const last = sent?.at(-1);
-    if (!last || seq === options.version || options.isLeft()) continue;
+  for (const { seq, sent = [] } of list) {
+    const held = sentPages(sent, options.drawn);
+    if (!held || seq === options.version || options.isLeft()) continue;
     const pictures: Record<string, CustomerPicture> = {};
-    for (const [page, digest] of Object.entries(last.pages)) {
-      const png = options.drawn.has(page)
-        ? await options.image(digest)
-        : undefined;
-      if (png) pictures[page] = await options.pictures.of(png, digest);
+    for (const [page, digest] of held.pages) {
+      const known = options.pictures.known(digest);
+      const png = known ? undefined : await options.image(digest);
+      const picture = known ?? (png && options.pictures.of(png, digest));
+      if (picture) pictures[page] = await picture;
     }
-    versions.push({ number: seq, sentOn: options.dateOf(last.at), pictures });
+    if (!Object.keys(pictures).length) continue;
+    versions.push({ number: seq, sentOn: options.dateOf(held.at), pictures });
   }
   return versions;
 }
 
-/** The conversations a file holds, of the notes `read` answers, with the replies of `sending` it sends; none on a page of `left`. */
+/** The conversations a file holds, of the notes `read` answers, with the replies of `sending` it sends; when it shows one space, only those on a page of `only`. */
 async function conversationsOf(
   read: Promise<object>,
   pages: readonly MockupPageState[],
   sending: readonly string[],
-  left: ReadonlySet<string>,
+  only: ReadonlySet<string> | undefined,
 ) {
   return customerConversations(
     parseAnnotations(await read) ?? [],
     pages,
     new Set(sending),
-    left,
+    only,
   );
 }
 
@@ -169,11 +187,6 @@ function useFileParts({ name, viewed, session }: CustomerExportOptions) {
       const pictures = customerPictures();
       const drawn = new Set(made.screens);
       const pages = [...viewed.pages.value];
-      const left = new Set(
-        shown === undefined
-          ? []
-          : pages.flatMap(({ id }) => (drawn.has(id) ? [] : [id])),
-      );
       const [shots, history, talk] = await Promise.all([
         picturesOf(made, png, pictures),
         $authFetch<object>(mockupHistoryEndpoint(name)),
@@ -181,7 +194,7 @@ function useFileParts({ name, viewed, session }: CustomerExportOptions) {
           $authFetch<object>(mockupEndpoint(name, "/annotations")),
           pages,
           made.replies ?? [],
-          left,
+          shown === undefined ? undefined : drawn,
         ),
       ]);
       const versions = await sentVersions(parseVersionList(history) ?? [], {
@@ -301,7 +314,13 @@ export function useMockupCustomerExport(options: CustomerExportOptions) {
       await $authFetch(`${made.url}/sent`, {
         method: "POST",
         body: { replies, questions: data.questions.map(({ id }) => id) },
-      }).catch(() => undefined);
+      }).catch(() =>
+        toast.add({
+          color: "warning",
+          title: t("dms.mockup.customer_export.not_sent"),
+          description: t("dms.mockup.customer_export.not_sent_help"),
+        }),
+      );
     } finally {
       isWriting.value = false;
     }

@@ -276,16 +276,23 @@ async function mailOfTwoComments(): Promise<string> {
 }
 
 describe("Import a customer's comments", () => {
-  it("pins them back on their pages, on the block under each, from the mail or the file (fails when a comment lands on another page or another spot)", async () => {
-    studio = await mountCustomerStudio({ state: crm(), captures: CAPTURES });
+  it("pins them back on their pages, on the block under each, with the version the file shows, from the mail or the file (fails when a comment lands on another page or another spot, or loses the version it was written on)", async () => {
+    studio = await mountCustomerStudio({
+      state: crm(),
+      captures: CAPTURES,
+      version: 4,
+    });
     const text = await mailOfTwoComments();
+    const inVersion = {
+      comments: imported.comments.map((entry) => ({ ...entry, version: 4 })),
+    };
 
     await studio.paste(text);
-    expect(await studio.runImport()).toEqual(imported);
+    expect(await studio.runImport()).toEqual(inVersion);
 
     studio.runtime.authFetch.mockClear();
     await studio.attach(text);
-    expect(await studio.runImport()).toEqual(imported);
+    expect(await studio.runImport()).toEqual(inVersion);
   });
 
   it("reads a mail a client quoted, wrapped and encoded, and one pasted twice (fails when a real reply cannot be imported)", async () => {

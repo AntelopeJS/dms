@@ -3,6 +3,7 @@ import { rectStyle } from "../../utils/blockPreviewRects";
 import {
   framesBounds,
   frameTitleScale,
+  OVERVIEW_FRAME_WIDTH,
   sectionLabelScale,
   showsStateBadges,
 } from "../../utils/mockupOverview";
@@ -24,6 +25,9 @@ import { icon } from "./icons";
 import { useDiagramCamera } from "./useDiagramCamera";
 
 const HEAD_ID = "cf-arrow-head";
+
+/** The least width a page is drawn on the screen with its picture: smaller, nothing on it reads, and a diagram of hundreds of pages zoomed out reads none of their pictures. */
+const PICTURE_MIN_PX = 120;
 
 function arrowLines(arrows: readonly CustomerArrow[]) {
   return h("svg", { class: "cf-arrows", "aria-hidden": "true" }, [
@@ -118,7 +122,10 @@ export const CustomerDiagram = defineComponent(
       };
     };
 
-    const frame = ({ id, rect }: Diagram["frames"][number]) => {
+    const frame = (
+      { id, rect }: Diagram["frames"][number],
+      isTooSmall: boolean,
+    ) => {
       const page = props.pages.get(id);
       if (!page) return undefined;
       const count = props.counts.get(id);
@@ -144,13 +151,15 @@ export const CustomerDiagram = defineComponent(
             h("span", { class: "cf-frame-name" }, page.title),
             count && h("span", { class: "cf-count" }, [icon("comment"), count]),
           ]),
-          thumbnail(page, props.texts),
+          thumbnail(page, props.texts, isTooSmall),
         ],
       );
     };
 
-    return () =>
-      h("div", { class: "cf-stage" }, [
+    return () => {
+      const isTooSmall =
+        camera.value.zoom * OVERVIEW_FRAME_WIDTH < PICTURE_MIN_PX;
+      return h("div", { class: "cf-stage" }, [
         h(
           "div",
           {
@@ -162,7 +171,7 @@ export const CustomerDiagram = defineComponent(
           },
           h("div", { class: "cf-world", style: world.value }, [
             arrowLines(props.diagram.arrows),
-            props.diagram.frames.map(frame),
+            props.diagram.frames.map((each) => frame(each, isTooSmall)),
             showsStateBadges(camera.value.zoom) &&
               props.diagram.frames.map((frame) => {
                 const page = props.pages.get(frame.id);
@@ -199,6 +208,7 @@ export const CustomerDiagram = defineComponent(
           fit,
         }),
       ]);
+    };
   },
   {
     name: "CustomerDiagram",

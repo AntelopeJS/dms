@@ -1278,6 +1278,8 @@
         "done": "Le fichier pour votre client est prêt",
         "done_file": "{file}, {size} Mo",
         "undrawn": "Ces pages n’ont pas d’image dans le fichier",
+        "not_sent": "Le fichier n’est pas marqué envoyé",
+        "not_sent_help": "Il est enregistré, mais sa version, ses réponses et ses questions ne sont pas marquées envoyées. Exportez à nouveau pour les marquer.",
         "failed": "L’export pour un client a échoué"
       },
       "customer_import": {

@@ -47,6 +47,8 @@ export interface CustomerPictures {
   urls: ReadonlyMap<CustomerImage, string>;
   /** The picture of a page from the PNG drawn of it, encoded once however many versions and pages show it; `digest` names the PNG when its digest is known. */
   of: (png: Blob, digest?: string) => Promise<CustomerPicture>;
+  /** The picture of the PNG of `digest` when the file holds it already, so its PNG need not be read again. */
+  known: (digest: string) => Promise<CustomerPicture> | undefined;
 }
 
 /**
@@ -89,5 +91,6 @@ export function customerPictures(): CustomerPictures {
       byDigest.set(key, picture);
       return picture;
     },
+    known: (digest) => byDigest.get(digest),
   };
 }

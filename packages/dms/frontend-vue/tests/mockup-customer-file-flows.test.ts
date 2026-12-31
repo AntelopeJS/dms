@@ -149,6 +149,19 @@ const HISTORY = [
   version(1, [sending("2026-11-02T10:00:00.000Z", { p1: "d1", p5: "d1h" })]),
 ];
 
+/** {@link HISTORY}, but 3 went out a third time, with p5 of the Handheld space alone, and 2 went out with p5 alone. */
+const SPACES_HISTORY = HISTORY.map((entry) =>
+  entry.seq === 3 || entry.seq === 2
+    ? {
+        ...entry,
+        sent: [
+          ...(entry.sent ?? []),
+          sending("2026-12-24T10:00:00.000Z", { p5: `d${entry.seq}h` }),
+        ],
+      }
+    : entry,
+);
+
 let studio: CustomerStudio;
 let file: CustomerFileWindow;
 
@@ -350,11 +363,11 @@ describe("the versions sent before, in a customer's file", () => {
 });
 
 describe("a customer's file of one space", () => {
-  it("asks the drawing for that space, lists its pages, its flows and the questions and comments on them, and leaves the rest out (fails when a page, a flow, a question or a reply of another space reaches the customer or is marked sent)", async () => {
+  it("asks the drawing for that space, lists its pages, its flows, the versions it was sent and the questions and comments on them, and leaves the rest out (fails when a page, a flow, a version, a question or a reply of another space or of no page reaches the customer or is marked sent, or another space's sending hides a version's pictures)", async () => {
     studio = await mountCustomerStudio({
       state: shop(),
       questions: QUESTIONS,
-      history: HISTORY,
+      history: SPACES_HISTORY,
       version: 4,
       replies: ["r-p5", "r-p1"],
       screens: ["p1", "p2", "p2~refused", "p4", "p3"],
@@ -377,12 +390,31 @@ describe("a customer's file of one space", () => {
           ],
         }),
       ),
+      annotation({
+        id: "customer-on-no-page",
+        page: undefined,
+        path: undefined,
+        anchor: { block: "removed-block", steps: [] },
+        text: "Comment on a removed block",
+        messages: [
+          {
+            id: "r-gone",
+            from: "team",
+            text: "Reply on no page",
+            at: "2026-12-22T10:00:00.000Z",
+            sentAt: "2026-12-23T10:00:00.000Z",
+          },
+        ],
+      }),
     );
     const html = defined(await studio.exportTo(ADDRESS, "counter"));
     file = await openCustomerFile(html);
     const flows = file
       .findAll("[data-flow]")
       .map((entry) => entry.getAttribute("data-flow"));
+    const versions = file
+      .findAll("[data-version-picker] option")
+      .map((option) => option.textContent);
     await file.press("All pages");
     const pages = file
       .findAll(".cf-frame[data-page]")
@@ -396,8 +428,14 @@ describe("a customer's file of one space", () => {
     );
     expect(flows).toEqual(["sell", "return"]);
     expect(pages).toEqual(["p1", "p2", "p4"]);
+    expect(versions).toEqual([
+      "Version 4, the latest",
+      "Version 3, sent on 20 December 2026",
+      "Version 1, sent on 2 November 2026",
+    ]);
     expect(html).toContain("Reply on p1");
     expect(html).not.toContain("Reply on p5");
+    expect(html).not.toContain("Reply on no page");
     expect(html).not.toContain("Which scanner");
     expect(
       studio.runtime.authFetch.mock.calls.flatMap(([url]) =>

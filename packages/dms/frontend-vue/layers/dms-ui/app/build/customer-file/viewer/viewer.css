@@ -702,7 +702,6 @@ body {
   white-space: nowrap;
 }
 
-.cf-select,
 .cf-version select,
 .cf-flow-pick select {
   height: calc(var(--spacing) * 8);

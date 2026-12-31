@@ -351,7 +351,9 @@ export interface ImportedQuestionAnswers {
  * its number alone, and moves the question to process. An answer the
  * question holds already, or one written before the newest it holds from the
  * customer, changes nothing, so a second import or an older mail pasted last
- * adds none. A draft takes none, as no file holds one.
+ * adds none. A newer one replaces the customer's answer the team has not
+ * processed yet, as the customer changed it, so mails come in in any order.
+ * A draft takes none, as no file holds one.
  */
 export async function importQuestionAnswers(
   name: MockupName,
@@ -382,11 +384,18 @@ export async function importQuestionAnswers(
         continue;
       }
       const { answeredAt: _done, ...open } = question;
+      const kept = question.answers ?? [];
+      const last = kept.at(-1);
+      const isCorrection =
+        question.status === "to_process" &&
+        last?.by === "customer" &&
+        last.writtenAt !== undefined &&
+        last.question === question.text;
       const next: StoredQuestion = {
         ...open,
         status: "to_process",
         answers: [
-          ...(question.answers ?? []),
+          ...(isCorrection ? kept.slice(0, -1) : kept),
           {
             text: answer,
             by: "customer",

@@ -239,6 +239,8 @@ describe("[unit] mockup questions: answers a customer brings back", () => {
       at: "2026-12-31T12:00:00.000Z",
     });
     const again = await bring(newer, older);
+    const firstMail = await bring({ ...older, question: first.id });
+    const secondMail = await bring({ ...newer, question: first.id });
     const { questions } = await list();
     const byId = new Map(questions.map((entry) => [entry.id, entry]));
 
@@ -252,7 +254,17 @@ describe("[unit] mockup questions: answers a customer brings back", () => {
       unchanged: [second.id, second.id],
       missing: [],
     });
-    expect(byId.get(first.id)?.answers).to.equal(undefined);
+    expect([firstMail.data, secondMail.data]).to.deep.equal([
+      { answered: [first.id], unchanged: [], missing: [] },
+      { answered: [first.id], unchanged: [], missing: [] },
+    ]);
+    expect(byId.get(first.id)?.answers).to.deep.equal([
+      {
+        text: "Yes, up to 50 euros.",
+        by: "customer",
+        question: "Who signs a refund?",
+      },
+    ]);
     expect(byId.get(second.id)).to.deep.include({ status: "to_process" });
     expect(byId.get(second.id)?.answers).to.deep.equal([
       {

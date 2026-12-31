@@ -29,6 +29,8 @@ export interface CustomerComment {
   text: string;
   /** When the customer last changed it, on their clock; absent in a mail from a file that sent no time. */
   at?: string;
+  /** The version the file it was written in shows; absent in a mail from a file that sent none. */
+  version?: number;
 }
 
 /** The customer's answer to the replies of the team on one of their earlier comments. */
@@ -52,6 +54,8 @@ export interface CustomerQuestionAnswer {
 /** The comments and answers of one mail or file, and the mockup they were written on. */
 export interface CustomerComments {
   mockup: string;
+  /** The version the file shows, which its code writes once and each of its comments reads back. */
+  version?: number;
   comments: CustomerComment[];
   answers: CustomerAnswer[];
   questions: CustomerQuestionAnswer[];
@@ -63,13 +67,21 @@ const CODE = /\[DMS-STUDIO-1\.([\w-]+)\.([\da-z]+)\]/g;
 /** What a mail client puts into a long line: spaces, line ends, the `>` of a quoted mail and the `=` of an encoded one. No code holds one of them. */
 const MAIL_NOISE = /[\s>=\u200B]/g;
 
-/** The code that carries `comments`, `answers` and the answers to `questions` in a mail or a text file, whole: {@link readComments} needs nothing else of the text around it. A code with no answer is the one a file wrote before answers, and a comment with no time the one a file wrote before times. */
+/** The code that carries `comments`, `answers`, the answers to `questions` and the file's `version` in a mail or a text file, whole: {@link readComments} needs nothing else of the text around it. A code with no answer is the one a file wrote before answers, a comment with no time the one a file wrote before times, and a code with no version the one a file wrote before versions. */
 export function commentsCode({
   mockup,
+  version,
   comments,
   answers,
   questions,
 }: CustomerComments): string {
+  const tail: unknown[] = [
+    answers.map(({ id, comment, text, at }) => [id, comment, text, at]),
+    questions.map(({ question, text, at }) => [question, text, at]),
+    ...(version === undefined ? [] : [version]),
+  ];
+  const isEmpty = (slot: unknown) => Array.isArray(slot) && slot.length === 0;
+  while (tail.length > 0 && isEmpty(tail.at(-1))) tail.pop();
   const payload = encodeBase64Url(
     JSON.stringify([
       mockup,
@@ -81,12 +93,7 @@ export function commentsCode({
         text,
         ...(at === undefined ? [] : [at]),
       ]),
-      ...(answers.length + questions.length > 0
-        ? [answers.map(({ id, comment, text, at }) => [id, comment, text, at])]
-        : []),
-      ...(questions.length > 0
-        ? [questions.map(({ question, text, at }) => [question, text, at])]
-        : []),
+      ...tail,
     ]),
   );
   return `${CODE_START}${payload}.${textDigest(payload)}]`;
@@ -122,6 +129,9 @@ export function parseComment(
 
 const isInstant = (value: JsonValue | undefined): value is string =>
   isString(value) && INSTANT.test(value);
+
+const isVersion = (value: JsonValue | undefined): value is number =>
+  isNumber(value) && Number.isSafeInteger(value) && value > 0;
 
 /** The answer to a question `entry` holds, or undefined when any part of it is not what the file writes. */
 export function parseQuestionAnswer(
@@ -159,12 +169,14 @@ export function parseAnswer(
 function parsePayload(payload: string): CustomerComments | undefined {
   const value: unknown = JSON.parse(decodeBase64Url(payload));
   if (!isJsonValue(value) || !Array.isArray(value)) return undefined;
-  const [mockup, entries, answerEntries = [], questionEntries = []] = value;
+  const [mockup, entries, answerEntries = [], questionEntries = [], version] =
+    value;
   if (
     !isText(mockup, MAX_PAGE_ID_LENGTH) ||
     !Array.isArray(entries) ||
     !Array.isArray(answerEntries) ||
-    !Array.isArray(questionEntries)
+    !Array.isArray(questionEntries) ||
+    (version !== undefined && !isVersion(version))
   ) {
     return undefined;
   }
@@ -172,7 +184,8 @@ function parsePayload(payload: string): CustomerComments | undefined {
     .map((entry) => {
       if (!Array.isArray(entry)) return undefined;
       const [id, page, x, y, text, at] = entry;
-      return parseComment({ id, page, x, y, text, at });
+      const comment = parseComment({ id, page, x, y, text, at });
+      return comment && { ...comment, ...(version && { version }) };
     })
     .filter((comment) => comment !== undefined);
   const answers = answerEntries

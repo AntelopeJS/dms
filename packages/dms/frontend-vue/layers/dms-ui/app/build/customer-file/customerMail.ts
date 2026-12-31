@@ -120,6 +120,7 @@ export function customerMail(
       texts.mail_code,
       commentsCode({
         mockup: file.mockup,
+        ...(file.version !== undefined && { version: file.version }),
         comments: [...comments],
         answers: [...answers],
         questions: [...questions],
