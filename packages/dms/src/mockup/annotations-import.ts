@@ -1,12 +1,14 @@
 import { z } from "zod";
 import {
-  anchorPlace,
   annotationPlaceSchema,
   annotationTextSchema,
+  pointerSchema,
+} from "./annotation-requests";
+import {
+  anchorPlace,
   type Held,
   lockedAnnotations,
   type PlacementRefusal,
-  pointerSchema,
   withStatusAndText,
 } from "./annotations";
 import {

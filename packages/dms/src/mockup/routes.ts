@@ -18,6 +18,8 @@ import { ListBlockTypes } from "@antelopejs/interface-dms/base/block-types";
 import {
   annotationDraftSchema,
   annotationPatchSchema,
+} from "./annotation-requests";
+import {
   createAnnotation,
   deleteAnnotation,
   listAnnotations,
