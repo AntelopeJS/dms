@@ -34,6 +34,7 @@ const notesSchema = z.object({
     z.object({
       id: z.string(),
       text: z.string(),
+      importedText: z.string().optional(),
       status: z.string(),
       page: z.string().optional(),
       path: z.string().optional(),
@@ -119,6 +120,7 @@ describe("[unit] mockup routes: a customer's comments", () => {
       {
         id: "customer-on-block-1",
         text: "Show the margin",
+        importedText: "Show the margin",
         status: "open",
         page: "home",
         path: "/pages/0/tree/0",
@@ -127,6 +129,7 @@ describe("[unit] mockup routes: a customer's comments", () => {
       {
         id: "customer-on-page-1",
         text: "Add the validity date",
+        importedText: "Add the validity date",
         status: "open",
         page: "quotes",
         offset: ON_PAGE,
@@ -146,7 +149,7 @@ describe("[unit] mockup routes: a customer's comments", () => {
     expect(note).to.not.have.property("path");
   });
 
-  it("adds nothing on a second import, even of a note the team reworded and resolved since, and takes a text the customer changed, open again (fails when an import duplicates a note, undoes the team's wording or loses a correction)", async () => {
+  it("adds nothing on a second import, even of a note the team reworded and resolved since, serves the customer's words beside the team's, and takes a text the customer changed, open again (fails when an import duplicates a note, undoes the team's wording, loses the customer's words or a correction)", async () => {
     await send(comment("comment-1", "home", "Bigger"));
     await owner().patch(`${BASE}/desk/annotations/customer-comment-1`, {
       text: "Title at 24px",
@@ -162,6 +165,7 @@ describe("[unit] mockup routes: a customer's comments", () => {
     expect(resolved).to.have.length(1);
     expect(resolved[0]).to.include({
       text: "Title at 24px",
+      importedText: "Bigger",
       status: "resolved",
     });
     expect(changed.data).to.have.deep.property("updated", ["comment-1"]);

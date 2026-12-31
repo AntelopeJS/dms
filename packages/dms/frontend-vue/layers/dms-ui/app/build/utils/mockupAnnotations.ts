@@ -82,6 +82,8 @@ export interface MockupAnnotation {
   resolvedVersion?: number;
   /** The state of the sketch the note was pinned on, else of its page; absent on the page itself and a sketch's own `html`. */
   state?: string;
+  /** On a customer's comment, what the customer wrote, which `text` may reword. */
+  importedText?: string;
   /** On a customer's comment, the conversation after its text, oldest first. */
   messages?: MockupNoteMessage[];
   /** On a customer's comment, the reply the AI proposes. */
@@ -91,6 +93,13 @@ export interface MockupAnnotation {
 /** Whether `note` holds a customer's comment, imported from their file, which the team answers in a conversation. */
 export function isCustomerNote(note: Pick<MockupAnnotation, "id">): boolean {
   return note.id.startsWith("customer-");
+}
+
+/** What the customer wrote on their comment `note`: a rewording of the team never shows as theirs. */
+export function customerWords(
+  note: Pick<MockupAnnotation, "text" | "importedText">,
+): string {
+  return note.importedText ?? note.text;
 }
 
 /**
@@ -194,6 +203,7 @@ function isAnnotation(
     isOptionalNumber(value.version) &&
     isOptionalNumber(value.resolvedVersion) &&
     isOptionalString(value.state) &&
+    isOptionalString(value.importedText) &&
     (value.messages === undefined ||
       (Array.isArray(value.messages) && value.messages.every(isMessage))) &&
     (value.proposal === undefined || isProposal(value.proposal))

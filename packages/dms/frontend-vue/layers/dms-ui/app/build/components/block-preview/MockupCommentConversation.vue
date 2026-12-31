@@ -2,6 +2,7 @@
 import { computed, ref, watch } from "vue";
 import type { MockupComment } from "../../composables/block-preview/useMockupComments";
 import {
+  customerWords,
   MOCKUP_OUTCOME_COLORS,
   MOCKUP_REPLY_OUTCOMES,
   type MockupReplyOutcome,
@@ -114,7 +115,7 @@ async function sendReply(): Promise<void> {
         {{ t("dms.mockup.comments.from_customer") }}
       </p>
       <p class="text-default break-words whitespace-pre-wrap">
-        {{ note.text }}
+        {{ customerWords(note) }}
       </p>
     </div>
     <div

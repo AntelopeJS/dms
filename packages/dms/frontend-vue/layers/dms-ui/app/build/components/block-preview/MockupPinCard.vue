@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from "vue";
 import { useEventListener } from "@vueuse/core";
 import {
+  customerWords,
   isCustomerNote,
   type MockupAnnotation,
 } from "../../utils/mockupAnnotations";
@@ -168,7 +169,7 @@ onBeforeUnmount(() => {
         class="text-default text-sm break-words whitespace-pre-wrap"
         data-dms-mockup-pin-customer-text
       >
-        {{ note.text }}
+        {{ customerWords(note) }}
       </p>
       <div class="flex items-center gap-1">
         <UButton

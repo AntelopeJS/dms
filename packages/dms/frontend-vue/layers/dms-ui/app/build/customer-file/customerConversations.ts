@@ -1,4 +1,5 @@
 import {
+  customerWords,
   isCustomerNote,
   type MockupAnnotation,
 } from "../utils/mockupAnnotations";
@@ -46,7 +47,7 @@ export function customerConversations(
             ? statePageId(note.page, note.state)
             : note.page,
         messages: [
-          { from: "customer", text: note.text },
+          { from: "customer", text: customerWords(note) },
           ...said.map(({ from, text, outcome }) => ({
             from,
             text,

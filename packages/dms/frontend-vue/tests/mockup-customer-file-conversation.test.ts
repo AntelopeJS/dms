@@ -16,13 +16,14 @@ const anyId: unknown = expect.stringMatching(/^[\da-f]{16}$/);
 
 const onLeads = { page: "leads", path: undefined, anchor: { page: "leads" } };
 
-/** A note of the team, and two customer's comments: one the team replied to in a file sent before, then again since; one with no reply sent. */
+/** A note of the team, and two customer's comments: one the team reworded, and replied to in a file sent before, then again since; one with no reply sent. */
 const NOTES = [
   annotation({ id: "team-1", ...onLeads, text: "Private team note" }),
   annotation({
     id: "customer-comment-1",
     ...onLeads,
-    text: "Sort by city",
+    text: "Team reading: sort the leads by city",
+    importedText: "Sort by city",
     status: "resolved",
     messages: [
       {
@@ -68,7 +69,7 @@ const markedSent = () =>
     .map(([, init]) => init?.body);
 
 describe("the replies of the team, in the customer's file", () => {
-  it("carry only the replies sent to the customer's comments, open the list, and bring the customer's answer back to its comment (fails when a team note, a reply not sent yet or the AI's proposal reaches the customer, or an answer is lost on its way back)", async () => {
+  it("carry only the replies sent to the customer's comments, under the customer's own words, open the list, and bring the customer's answer back to its comment (fails when a team note, a team rewording, a reply not sent yet or the AI's proposal reaches the customer, or an answer is lost on its way back)", async () => {
     studio = await mountCustomerStudio({
       state: { pages: crmPages(), categories: CRM_CATEGORIES },
     });
@@ -89,6 +90,7 @@ describe("the replies of the team, in the customer's file", () => {
     const imported = await studio.runImport();
 
     expect(html).not.toContain("Private team note");
+    expect(html).not.toContain("Team reading");
     expect(html).not.toContain("Unsent");
     expect(html).not.toContain("Bigger logo");
     expect(listed).toEqual(["comment-1"]);
