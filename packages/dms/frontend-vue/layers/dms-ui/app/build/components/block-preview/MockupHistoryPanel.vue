@@ -336,7 +336,7 @@ function pageCounts(version: MockupVersionSummary) {
                         :alt="page"
                         loading="lazy"
                         decoding="async"
-                        class="ring-default bg-default block h-10 w-16 rounded-sm object-cover object-top ring"
+                        class="ring-default bg-default block h-8 w-12 rounded-sm object-cover object-top ring"
                       />
                     </ULink>
                   </li>
