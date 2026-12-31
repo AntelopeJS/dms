@@ -33,10 +33,16 @@ const text = ref("");
 const outcome = ref<MockupReplyOutcome>();
 const isSending = ref(false);
 
+/** The proposal last put in the reply box: a new one replaces it only while the box still holds it, or nothing. */
+let proposed = "";
+
 watch(
   () => [note.value.id, note.value.proposal?.at],
-  () => {
-    text.value = note.value.proposal?.text ?? "";
+  ([id], shown) => {
+    const isWritten = text.value.trim() !== "" && text.value !== proposed;
+    if (id === shown?.[0] && isWritten) return;
+    proposed = note.value.proposal?.text ?? "";
+    text.value = proposed;
     outcome.value = note.value.proposal?.outcome;
   },
   { immediate: true },

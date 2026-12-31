@@ -210,3 +210,28 @@ describe("the conversation on a customer's comment", () => {
     expect(effect()).toBe("dms.mockup.comments.effect_reopens");
   });
 });
+
+describe("a new proposal of the AI in an open conversation", () => {
+  it("puts a new proposal of the AI in a reply box left as proposed, and keeps one the user wrote in (fails when a new proposal wipes what the user typed)", async () => {
+    ({ viewer, runtime } = await mountOverviewViewer(3, [CUSTOMER]));
+    await openOverview({ boot: false });
+    const propose = (text: string, at: string) =>
+      viewer.publish("annotations", {
+        annotations: [
+          { ...CUSTOMER, proposal: { text, outcome: "planned", at } },
+        ],
+      });
+
+    find("[data-dms-mockup-comments-toggle]")?.click();
+    await flush();
+    defined(find('[data-dms-mockup-comment-row="customer-c1"]')).click();
+    await flush();
+    await propose("Next month", "2026-12-24T10:00:00.000Z");
+    const untouched = replyField().value;
+    await type("Each line shows both now.");
+    await propose("In the spring", "2026-12-25T10:00:00.000Z");
+
+    expect(untouched).toBe("Next month");
+    expect(replyField().value).toBe("Each line shows both now.");
+  });
+});
