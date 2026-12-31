@@ -71,9 +71,7 @@ function conversationEntry(
       h("div", { class: "cf-entry-head" }, [
         button({
           label:
-            page === undefined
-              ? props.texts.page_removed
-              : (props.pages.get(page)?.title ?? ""),
+            (page && props.pages.get(page)?.title) ?? props.texts.page_removed,
           class: "cf-entry-page",
           isDisabled: page === undefined || !props.pages.has(page),
           onClick: () => {

@@ -1133,6 +1133,7 @@
         "from_customer": "Customer",
         "from_team": "Team",
         "proposed": "Reply proposed by the AI",
+        "proposal_renewed": "The AI replaced its proposal with a new one.",
         "your_reply": "Your reply",
         "outcome": "Outcome of the comment",
         "outcome_fixed": "Fixed",

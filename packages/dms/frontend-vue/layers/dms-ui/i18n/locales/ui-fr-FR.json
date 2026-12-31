@@ -1133,6 +1133,7 @@
         "from_customer": "Client",
         "from_team": "Équipe",
         "proposed": "Réponse proposée par l’IA",
+        "proposal_renewed": "L’IA a remplacé sa proposition par une nouvelle.",
         "your_reply": "Votre réponse",
         "outcome": "Issue du commentaire",
         "outcome_fixed": "Corrigé",

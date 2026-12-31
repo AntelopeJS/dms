@@ -212,7 +212,7 @@ describe("the conversation on a customer's comment", () => {
 });
 
 describe("a new proposal of the AI in an open conversation", () => {
-  it("puts a new proposal of the AI in a reply box left as proposed, and keeps one the user wrote in (fails when a new proposal wipes what the user typed)", async () => {
+  it("puts a new proposal of the AI in a reply box left as proposed, says so, and keeps one the user wrote in (fails when a new proposal wipes what the user typed, or swaps the one the user was reading without a word)", async () => {
     ({ viewer, runtime } = await mountOverviewViewer(3, [CUSTOMER]));
     await openOverview({ boot: false });
     const propose = (text: string, at: string) =>
@@ -228,10 +228,16 @@ describe("a new proposal of the AI in an open conversation", () => {
     await flush();
     await propose("Next month", "2026-12-24T10:00:00.000Z");
     const untouched = replyField().value;
+    const renewed = find("[data-dms-mockup-conversation-renewed]");
     await type("Each line shows both now.");
+    const afterTyping = find("[data-dms-mockup-conversation-renewed]");
     await propose("In the spring", "2026-12-25T10:00:00.000Z");
 
     expect(untouched).toBe("Next month");
+    expect(renewed?.textContent?.trim()).toBe(
+      "dms.mockup.comments.proposal_renewed",
+    );
+    expect(afterTyping).toBeNull();
     expect(replyField().value).toBe("Each line shows both now.");
   });
 

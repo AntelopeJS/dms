@@ -32,6 +32,8 @@ const note = computed(() => props.comment.note);
 const text = ref("");
 const outcome = ref<MockupReplyOutcome>();
 const isSending = ref(false);
+/** Whether a new proposal of the AI took the place of the one the box showed, until the user edits or sends. */
+const isRenewed = ref(false);
 
 /** The text and the outcome of the proposal last put in the reply box: a new one replaces it only while the box holds it as proposed, or is empty with no outcome. */
 let proposedText = "";
@@ -43,7 +45,10 @@ watch(
     const isEmpty = text.value.trim() === "" && outcome.value === undefined;
     const isProposed =
       text.value === proposedText && outcome.value === proposedOutcome;
-    if (id === shown?.[0] && !isEmpty && !isProposed) return;
+    const isSameNote = id === shown?.[0];
+    if (isSameNote && !isEmpty && !isProposed) return;
+    isRenewed.value =
+      isSameNote && !isEmpty && note.value.proposal !== undefined;
     proposedText = note.value.proposal?.text ?? "";
     proposedOutcome = note.value.proposal?.outcome;
     text.value = proposedText;
@@ -68,6 +73,7 @@ const effect = computed(() => {
 });
 
 function pick(value: string | number | undefined): void {
+  isRenewed.value = false;
   outcome.value = MOCKUP_REPLY_OUTCOMES.find((entry) => entry === value);
 }
 
@@ -86,6 +92,7 @@ async function sendReply(): Promise<void> {
       ...(outcome.value && { outcome: outcome.value }),
     });
     if (!isSaved) return;
+    isRenewed.value = false;
     text.value = "";
     outcome.value = undefined;
   } finally {
@@ -180,6 +187,13 @@ async function sendReply(): Promise<void> {
             : t("dms.mockup.comments.your_reply")
         }}
       </p>
+      <p
+        v-if="isRenewed"
+        class="text-muted text-xs"
+        data-dms-mockup-conversation-renewed
+      >
+        {{ t("dms.mockup.comments.proposal_renewed") }}
+      </p>
       <UTextarea
         v-model="text"
         :rows="4"
@@ -191,6 +205,7 @@ async function sendReply(): Promise<void> {
             : t('dms.mockup.comments.your_reply')
         "
         data-dms-mockup-conversation-reply
+        @update:model-value="isRenewed = false"
       />
       <DmsSegmentedControl
         :model-value="outcome"
@@ -198,7 +213,7 @@ async function sendReply(): Promise<void> {
         :aria-label="t('dms.mockup.comments.outcome')"
         data-dms-mockup-conversation-outcome
         @update:model-value="pick"
-        @reselect="outcome = undefined"
+        @reselect="pick(undefined)"
       />
       <p class="text-muted text-xs" data-dms-mockup-conversation-effect>
         {{ t(`dms.mockup.comments.${effect}`) }}

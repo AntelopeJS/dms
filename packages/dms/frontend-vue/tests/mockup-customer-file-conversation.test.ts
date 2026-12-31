@@ -114,7 +114,7 @@ describe("the replies of the team, in the customer's file", () => {
     });
   });
 
-  it("carry the replies the drawing named, a comment whose block was removed included, and mark sent only those the saved file holds (fails when a reply on a comment whose page is gone never leaves, or one written during the drawing is marked sent)", async () => {
+  it("carry the replies the drawing named, a comment whose block was removed included, and mark sent only those the saved file holds (fails when a reply on a comment whose page is gone never leaves or shows under no page name, or one written during the drawing is marked sent)", async () => {
     studio = await mountCustomerStudio({
       state: { pages: crmPages(), categories: CRM_CATEGORIES },
       replies: ["m2", "gone-reply"],
@@ -137,17 +137,37 @@ describe("the replies of the team, in the customer's file", () => {
           },
         ],
       }),
+      annotation({
+        id: "customer-comment-4",
+        page: "archived",
+        path: undefined,
+        anchor: { page: "archived" },
+        text: "Keep the archive",
+        messages: [
+          {
+            id: "archive-reply",
+            from: "team",
+            text: "Kept",
+            at: "2026-12-22T10:00:00.000Z",
+            sentAt: "2026-12-23T10:00:00.000Z",
+          },
+        ],
+      }),
     );
 
     const html = defined(await studio.exportTo(ADDRESS));
     file = await openCustomerFile(html);
     const removed = file.find('[data-conversation="comment-3"]')?.textContent;
+    const missing = file.find(
+      '[data-conversation="comment-4"] .cf-entry-page',
+    )?.textContent;
 
     expect(html).toContain("Unsent second reply");
     expect(html).not.toContain("Unsent proposal");
     expect(removed).toContain("Page removed");
     expect(removed).toContain("Drop the banner");
     expect(removed).toContain("Dropped");
+    expect(missing).toBe("Page removed");
     expect(markedSent()).toEqual([{ replies: ["m2", "gone-reply"] }]);
   });
 });
