@@ -1,11 +1,11 @@
 import { expect } from "chai";
 import {
   FRAME_SELECTOR,
+  frameDrawn,
   type Locator,
   type Page,
   shootFrame,
 } from "../../../mcp/page-verify";
-import { frameDrawn } from "../../../mcp/page-verify/studio-frame";
 import { domPage } from "../../helpers/dom-page";
 
 interface Box {
