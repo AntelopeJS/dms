@@ -119,17 +119,12 @@ export function createExportJobs() {
       const job = jobs.get(name);
       return job?.id === id ? job.shots?.get(page) : undefined;
     },
-    /** Runs, once it succeeds, what job `id` of `name` does once the viewer saved its file; nothing before it is done, and once another export replaced it. */
+    /** Runs, once, what job `id` of `name` does once the viewer saved its file; nothing before it is done, and once another export replaced it. */
     saved: (name: MockupName, id: string): Promise<void> => {
       const job = jobs.get(name);
       if (job?.id !== id || job.view.status !== "done")
         return Promise.resolve();
-      job.saved ??= (job.onSaved?.() ?? Promise.resolve()).catch(
-        (error: unknown) => {
-          job.saved = undefined;
-          throw error;
-        },
-      );
+      job.saved ??= job.onSaved?.() ?? Promise.resolve();
       return job.saved;
     },
     /** Aborts every running job and waits until each one ended, as the module stops. */

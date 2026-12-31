@@ -2,6 +2,7 @@ import {
   computed,
   defineComponent,
   h,
+  provide,
   ref,
   type SetupContext,
   watch,
@@ -24,6 +25,7 @@ import type { CustomerTexts } from "../customerTexts";
 import { zoomControls } from "./controls";
 import { thumbnail } from "./CustomerPageStates";
 import { icon } from "./icons";
+import { IMAGE_SCREEN } from "./images";
 import { useDiagramCamera } from "./useDiagramCamera";
 
 /** The least zoom a flow opens at: a longer flow opens on its first steps, and the reader pans to the rest. */
@@ -114,6 +116,7 @@ export const CustomerFlowCanvas = defineComponent(
     { emit }: SetupContext<{ open: (page: string) => void }>,
   ) => {
     const viewport = ref<HTMLElement>();
+    provide(IMAGE_SCREEN, viewport);
     const layout = computed(() =>
       layoutFlow(
         asLaidOut(props.flow),

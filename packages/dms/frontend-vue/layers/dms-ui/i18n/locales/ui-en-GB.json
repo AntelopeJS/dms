@@ -1278,8 +1278,7 @@
         "done": "The file for your customer is ready",
         "done_file": "{file}, {size} MB",
         "undrawn": "These pages have no picture in the file",
-        "not_sent": "The file is not marked sent",
-        "not_sent_help": "It is saved, but its version, replies and questions are not marked sent. Export again to mark them.",
+        "not_sent": "The file is saved, but its version, replies and questions are not marked sent. Export again to mark them.",
         "failed": "The export for a customer failed"
       },
       "customer_import": {

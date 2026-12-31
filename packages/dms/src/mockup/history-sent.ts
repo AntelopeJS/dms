@@ -34,6 +34,8 @@ const sentSchema = z.object({
   version: z.number().int().positive(),
   at: z.string(),
   via: z.enum(SENT_VIAS),
+  /** The space whose customer file it was, absent when the file held every space. */
+  space: z.string().optional(),
   pages: z.record(z.string(), digestSchema),
 });
 type StoredSending = z.infer<typeof sentSchema>;
@@ -117,6 +119,8 @@ export function sealDrawnVersion(
 export interface Sending {
   via: SentVia;
   images: ReadonlyMap<string, Buffer>;
+  /** The space the customer file held, when it held one. */
+  space?: string;
   /** When it was sent; now by default. */
   at?: Date;
 }
@@ -133,7 +137,7 @@ export function markSent(
   mockupsDir: string,
   name: MockupName,
   spec: JsonObject,
-  { via, images, at = new Date() }: Sending,
+  { via, images, space, at = new Date() }: Sending,
 ): Promise<number | undefined> {
   return withHistory(mockupsDir, name, async (history) => {
     const sent = versionWith(history, spec);
@@ -146,6 +150,7 @@ export function markSent(
       version: sent.id,
       at: at.toISOString(),
       via,
+      ...(space !== undefined && { space }),
       pages,
     });
     return sent.number;

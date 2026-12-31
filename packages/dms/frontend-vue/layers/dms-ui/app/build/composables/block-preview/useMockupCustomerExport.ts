@@ -73,6 +73,8 @@ async function picturesOf(
 interface SentVersionsOptions {
   /** The pages and states of the file, by id. */
   drawn: ReadonlySet<string>;
+  /** The space the file shows; undefined for every space. */
+  shown: string | undefined;
   /** The number of the version the file shows, which it holds as its own. */
   version: number | undefined;
   /** The image of a page sent, by the digest the history names it with; none once it is gone. */
@@ -82,14 +84,18 @@ interface SentVersionsOptions {
   isLeft: () => boolean;
 }
 
-/** Of the sendings of a version, each page of the file with the digest it was last sent with, and when the last of them was sent; none when no sending holds a page of the file. */
+/** Of the sendings of a version to every space or to the space `shown`, each page of the file with the digest it was last sent with, and when the last of them was sent; none when no such sending holds a page of the file. */
 function sentPages(
   sent: NonNullable<MockupVersionListEntry["sent"]>,
   drawn: ReadonlySet<string>,
+  shown: string | undefined,
 ) {
   const pages = new Map<string, string>();
   let at: string | undefined;
-  for (const sending of sent) {
+  const received = sent.filter(
+    ({ space }) => space === undefined || space === shown,
+  );
+  for (const sending of received) {
     const held = Object.entries(sending.pages).filter(([page]) =>
       drawn.has(page),
     );
@@ -106,7 +112,7 @@ async function sentVersions(
 ): Promise<CustomerVersion[]> {
   const versions: CustomerVersion[] = [];
   for (const { seq, sent = [] } of list) {
-    const held = sentPages(sent, options.drawn);
+    const held = sentPages(sent, options.drawn, options.shown);
     if (!held || seq === options.version || options.isLeft()) continue;
     const pictures: Record<string, CustomerPicture> = {};
     for (const [page, digest] of held.pages) {
@@ -199,6 +205,7 @@ function useFileParts({ name, viewed, session }: CustomerExportOptions) {
       ]);
       const versions = await sentVersions(parseVersionList(history) ?? [], {
         drawn,
+        shown,
         version: made.version,
         image: (digest) =>
           png(mockupHistoryEndpoint(name, `/images/${digest}`)).catch(
@@ -314,11 +321,9 @@ export function useMockupCustomerExport(options: CustomerExportOptions) {
       await $authFetch(`${made.url}/sent`, {
         method: "POST",
         body: { replies, questions: data.questions.map(({ id }) => id) },
-      }).catch(() =>
-        toast.add({
-          color: "warning",
-          title: t("dms.mockup.customer_export.not_sent"),
-          description: t("dms.mockup.customer_export.not_sent_help"),
+      }).catch((error: unknown) =>
+        presenter.presentError(error, {
+          fallbackKey: "dms.mockup.customer_export.not_sent",
         }),
       );
     } finally {

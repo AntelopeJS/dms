@@ -255,11 +255,14 @@ export async function planRequest(
 async function markSentVersion(
   { mockupsDir, name }: ExportRequest,
   spec: JsonObject,
-  via: SentVia,
-  images: ScreenShots,
+  { via, images, space }: { via: SentVia; images: ScreenShots; space?: string },
 ): Promise<void> {
   try {
-    const marked = await markSent(mockupsDir, name, spec, { via, images });
+    const marked = await markSent(mockupsDir, name, spec, {
+      via,
+      images,
+      ...(space !== undefined && { space }),
+    });
     if (marked === undefined) {
       Logging.Warn(
         `[DMS] mockup "${name}": no version of its history holds the spec the export drew, so none is marked sent`,
@@ -343,7 +346,7 @@ export function startExport(request: ExportRequest): Promise<ExportStart> {
         join(mockupDirectory(mockupsDir, name), EXPORT_PDF_FILE),
         pdf,
       );
-      await markSentVersion(request, spec, "pdf", pictures);
+      await markSentVersion(request, spec, { via: "pdf", images: pictures });
       return {
         printed: {
           screens,
@@ -399,7 +402,11 @@ export function startDrawing({
       return {
         ...drawn,
         onSaved: () =>
-          markSentVersion(drawing, spec, "customer-file", drawn.shots),
+          markSentVersion(drawing, spec, {
+            via: "customer-file",
+            images: drawn.shots,
+            ...(space !== undefined && { space }),
+          }),
       };
     },
     space,

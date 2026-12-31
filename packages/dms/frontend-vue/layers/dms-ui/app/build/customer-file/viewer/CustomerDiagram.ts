@@ -1,4 +1,11 @@
-import { computed, defineComponent, h, ref, type SetupContext } from "vue";
+import {
+  computed,
+  defineComponent,
+  h,
+  provide,
+  ref,
+  type SetupContext,
+} from "vue";
 import { rectStyle } from "../../utils/blockPreviewRects";
 import {
   framesBounds,
@@ -22,12 +29,16 @@ import type { CustomerTexts } from "../customerTexts";
 import { zoomControls } from "./controls";
 import { pageStates, thumbnail } from "./CustomerPageStates";
 import { icon } from "./icons";
+import { IMAGE_SCREEN } from "./images";
 import { useDiagramCamera } from "./useDiagramCamera";
 
 const HEAD_ID = "cf-arrow-head";
 
-/** The least width a page is drawn on the screen with its picture: smaller, nothing on it reads, and a diagram of hundreds of pages zoomed out reads none of their pictures. */
+/** The least width a page of a large diagram is drawn on the screen with its picture: smaller, nothing on it reads, and hundreds of pages zoomed out read none of their pictures. */
 const PICTURE_MIN_PX = 120;
+
+/** The most pages a diagram draws with their pictures however small: a phone holds that many decoded. */
+const PICTURES_AT_ANY_SIZE = 60;
 
 function arrowLines(arrows: readonly CustomerArrow[]) {
   return h("svg", { class: "cf-arrows", "aria-hidden": "true" }, [
@@ -97,6 +108,7 @@ interface DiagramEvents {
 export const CustomerDiagram = defineComponent(
   (props: DiagramProps, { emit }: SetupContext<DiagramEvents>) => {
     const viewport = ref<HTMLElement>();
+    provide(IMAGE_SCREEN, viewport);
     const opened = ref<string>();
     const { camera, isDragging, fit, step, reveal, listeners } =
       useDiagramCamera(viewport, () => framesBounds(props.diagram.frames));
@@ -158,6 +170,7 @@ export const CustomerDiagram = defineComponent(
 
     return () => {
       const isTooSmall =
+        props.diagram.frames.length > PICTURES_AT_ANY_SIZE &&
         camera.value.zoom * OVERVIEW_FRAME_WIDTH < PICTURE_MIN_PX;
       return h("div", { class: "cf-stage" }, [
         h(

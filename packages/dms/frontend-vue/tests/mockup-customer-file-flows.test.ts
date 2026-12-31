@@ -123,9 +123,14 @@ const QUESTIONS = [
   }),
 ];
 
-const sending = (at: string, pages: Record<string, string>) => ({
+const sending = (
+  at: string,
+  pages: Record<string, string>,
+  space?: string,
+) => ({
   at,
   via: "customer-file" as const,
+  ...(space !== undefined && { space }),
   pages,
 });
 
@@ -149,14 +154,18 @@ const HISTORY = [
   version(1, [sending("2026-11-02T10:00:00.000Z", { p1: "d1", p5: "d1h" })]),
 ];
 
-/** {@link HISTORY}, but 3 went out a third time, with p5 of the Handheld space alone, and 2 went out with p5 alone. */
+/** {@link HISTORY}, but 3 went out a third time and 2 a first time, each in a file of the Handheld space alone, with its page p5 and p1, which one of its flows steps on. */
 const SPACES_HISTORY = HISTORY.map((entry) =>
   entry.seq === 3 || entry.seq === 2
     ? {
         ...entry,
         sent: [
           ...(entry.sent ?? []),
-          sending("2026-12-24T10:00:00.000Z", { p5: `d${entry.seq}h` }),
+          sending(
+            "2026-12-24T10:00:00.000Z",
+            { p5: `d${entry.seq}h`, p1: `d${entry.seq}b` },
+            "handheld",
+          ),
         ],
       }
     : entry,
