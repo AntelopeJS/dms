@@ -307,11 +307,7 @@ export function isMockupCategory(
 function isMockupSpace(
   value: Parameters<typeof isObject>[0],
 ): value is MockupSpace {
-  return (
-    isRecord(value) &&
-    isString(value.id) &&
-    isString(value.title)
-  );
+  return isRecord(value) && isString(value.id) && isString(value.title);
 }
 
 function isPageRoute(
