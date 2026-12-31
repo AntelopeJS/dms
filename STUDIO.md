@@ -123,7 +123,7 @@ Each part marks its elements with `data-dms-mockup-*` attributes, set in the fil
 
 | Part | `data-dms-mockup-` families | Set in |
 | --- | --- | --- |
-| Frames | `canvas`, `activation*`, `overview-preview`, `overview-slot`, `mode-view`, `viewer` | `MockupPagesMode`, `MockupOverviewSlot`, `MockupWorkbench` |
+| Frames | `canvas`, `activation*`, `acknowledged`, `overview-preview`, `overview-slot`, `mode-view`, `viewer` | `MockupPagesMode`, `MockupOverviewSlot`, `MockupWorkbench` |
 | Captures | `overview-capture`, `overview-placeholder`, `overview-stale`, `card-capture*`, `thumbnail-*` | `MockupOverviewFrameImage`, `MockupCards`, `MockupThumbnail` |
 | Selection | `selection`, `item-selection`, `overlay`, `toolbar`, `drag-handle`, `drop-*`, `move-*`, `inline-text`, `layer*`, `overview-frame`, `overview-open`, `overview-spaces`, `overview-state*`, `page-pan`, `viewer-toolbar` | `MockupEditOverlay`, `MockupLayers`, `MockupOverview`, `MockupOverviewSpaces`, `MockupOverviewStates`, `MockupCanvasTools` |
 | Inspectors | `inspector*`, `field`, `convert*`, `page-*`, `header-action*`, `database-inspector*` | `MockupInspector`, `MockupPageInspector`, `MockupPageStatePicker`, `MockupHeaderActions`, `MockupDatabaseTableInspector` |
