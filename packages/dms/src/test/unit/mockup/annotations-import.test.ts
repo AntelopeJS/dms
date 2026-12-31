@@ -1,103 +1,24 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
+import { proposeReply, stampSentReplies, unsentReplies } from "../../../mockup";
 import {
-  mockupNameSchema,
-  proposeReply,
-  stampSentReplies,
-  unsentReplies,
-} from "../../../mockup";
+  comment,
+  DESK,
+  DESK_SPEC,
+  ON_PAGE,
+  useImport,
+} from "../../helpers/customer-comments";
 import {
   MOCKUP_API as BASE,
   serveMockupRoutes,
 } from "../../helpers/mockup-routes";
 
-const SPEC = JSON.stringify({
-  version: 1,
-  pages: [
-    {
-      id: "home",
-      title: "Home",
-      tree: [{ id: "kpi", type: "KpiCard", options: { title: "Revenue" } }],
-    },
-    { id: "quotes", title: "Quotes", tree: [] },
-  ],
-});
-
-const ON_PAGE = { x: 0.4, y: 0.6 };
 const ON_BLOCK = { x: 0.25, y: 0.5 };
 
-const notesSchema = z.object({
-  annotations: z.array(
-    z.object({
-      id: z.string(),
-      text: z.string(),
-      importedText: z.string().optional(),
-      status: z.string(),
-      page: z.string().optional(),
-      path: z.string().optional(),
-      offset: z.object({ x: z.number(), y: z.number() }),
-      state: z.string().optional(),
-      messages: z
-        .array(
-          z.object({
-            from: z.string(),
-            text: z.string(),
-            outcome: z.string().optional(),
-            sentAt: z.string().optional(),
-          }),
-        )
-        .optional(),
-      proposal: z.object({ text: z.string() }).optional(),
-    }),
-  ),
-});
-
-const DESK = mockupNameSchema.parse("desk");
-
-const comment = (id: string, page: string, text: string) => ({
-  id,
-  page,
-  text,
-  offset: ON_PAGE,
-});
-
-/** Serves the mockup `desk` with no note before each test, and answers its owner and the calls that import comments into it and read its notes. */
-function useImport() {
-  const served = serveMockupRoutes(SPEC);
-  let owner: AxiosInstance;
-  let dir: string;
-
-  before(() => {
-    ({ owner, dir } = served());
-  });
-
-  beforeEach(async () => {
-    await writeFile(
-      join(dir, "mockups", "desk", "annotations.json"),
-      JSON.stringify({ version: 3, annotations: [] }),
-    );
-  });
-
-  return {
-    owner: () => owner,
-    mockups: () => join(dir, "mockups"),
-    send: (...comments: unknown[]) =>
-      owner.post(`${BASE}/desk/annotations/import`, { comments }),
-    answer: (...answers: unknown[]) =>
-      owner.post(`${BASE}/desk/annotations/import`, { comments: [], answers }),
-    reply: (comment: string, reply: { text: string; outcome?: string }) =>
-      owner.patch(`${BASE}/desk/annotations/customer-${comment}`, { reply }),
-    notes: async () =>
-      notesSchema.parse((await owner.get(`${BASE}/desk/annotations`)).data)
-        .annotations,
-  };
-}
-
 describe("[unit] mockup routes: a customer's comments", () => {
-  const { owner, send, notes } = useImport();
+  const { owner, mockups, send, notes } = useImport();
 
   it("pins each comment on its block or its page as an open note, and reports one whose page is gone (fails when a comment lands elsewhere, or a lost one goes unsaid)", async () => {
     const imported = await send(
@@ -150,11 +71,24 @@ describe("[unit] mockup routes: a customer's comments", () => {
   });
 
   it("adds nothing on a second import, even of a note the team reworded and resolved since, serves the customer's words beside the team's, and takes a text the customer changed, open again (fails when an import duplicates a note, undoes the team's wording, loses the customer's words or a correction)", async () => {
-    await send(comment("comment-1", "home", "Bigger"));
-    await owner().patch(`${BASE}/desk/annotations/customer-comment-1`, {
-      text: "Title at 24px",
-      status: "resolved",
-    });
+    await writeFile(
+      join(mockups(), "desk", "annotations.json"),
+      JSON.stringify({
+        version: 3,
+        annotations: [
+          {
+            id: "customer-comment-1",
+            anchor: { page: "home" },
+            offset: ON_PAGE,
+            text: "Title at 24px",
+            importedText: "Bigger",
+            status: "resolved",
+            createdAt: "2026-12-28T10:00:00.000Z",
+            resolvedAt: "2026-12-29T10:00:00.000Z",
+          },
+        ],
+      }),
+    );
 
     const again = await send(comment("comment-1", "home", "Bigger"));
     const resolved = await notes();
@@ -340,124 +274,6 @@ describe("[unit] mockup routes: the conversation on a customer's comment", () =>
   });
 });
 
-describe("[unit] mockup routes: a customer's answer the team imports twice", () => {
-  const { send, answer, notes } = useImport();
-
-  it("keeps the text the customer wrote last, whichever mail comes in last (fails when an older mail undoes a newer answer, or a newer one is refused)", async () => {
-    await send(comment("comment-1", "home", "Show the VAT per line"));
-    const written = (text: string, at: string) => ({
-      id: "answer-0001",
-      comment: "comment-1",
-      text,
-      at,
-    });
-
-    const newer = await answer(
-      written("Per line and total", "2026-12-30T10:00:00.000Z"),
-    );
-    const older = await answer(written("Per line", "2026-12-29T10:00:00.000Z"));
-    const kept = await notes();
-    const newest = await answer(
-      written("Total only", "2026-12-31T10:00:00.000Z"),
-    );
-    const [note] = await notes();
-
-    expect(newer.data).to.have.deep.property("answered", ["answer-0001"]);
-    expect(older.data).to.have.deep.property("unchanged", ["answer-0001"]);
-    expect(kept[0].messages?.map(({ text }) => text)).to.deep.equal([
-      "Per line and total",
-    ]);
-    expect(newest.data).to.have.deep.property("answered", ["answer-0001"]);
-    expect(note.messages?.map(({ text }) => text)).to.deep.equal([
-      "Total only",
-    ]);
-  });
-});
-
-describe("[unit] mockup routes: the version of the annotations file", () => {
-  const { mockups, send, reply, notes } = useImport();
-
-  it("writes version 3 while no comment holds a conversation and version 4 once one does, and reads both (fails when a DMS from before conversations could read, and drop, a conversation)", async () => {
-    const versionOnDisk = async () =>
-      z
-        .object({ version: z.number() })
-        .parse(
-          JSON.parse(
-            await readFile(join(mockups(), "desk", "annotations.json"), "utf8"),
-          ),
-        ).version;
-
-    await send(comment("comment-1", "home", "Bigger"));
-    const plain = await versionOnDisk();
-    await reply("comment-1", { text: "Bigger now", outcome: "fixed" });
-    const talking = await versionOnDisk();
-    const [note] = await notes();
-
-    expect(plain).to.equal(3);
-    expect(talking).to.equal(4);
-    expect(note.messages?.map(({ text }) => text)).to.deep.equal([
-      "Bigger now",
-    ]);
-  });
-});
-
-describe("[unit] mockup routes: a proposal of the AI after a merge", () => {
-  const { mockups, notes } = useImport();
-
-  it("serves no proposal the AI made before the customer's newest answer, as a merge of two branches brings back, and keeps one made since (fails when a stale reply stays to send, or a fresh one is lost)", async () => {
-    const conversation = (
-      id: string,
-      answeredAt: string,
-      proposedAt: string,
-    ) => ({
-      id,
-      anchor: { page: "home" },
-      offset: ON_PAGE,
-      text: "Bigger",
-      status: "open",
-      createdAt: "2026-12-28T10:00:00.000Z",
-      messages: [
-        {
-          id: `${id}-answer`,
-          from: "customer",
-          text: "Still small",
-          at: answeredAt,
-        },
-      ],
-      proposal: {
-        text: `Proposed ${proposedAt}`,
-        outcome: "fixed",
-        at: proposedAt,
-      },
-    });
-    await writeFile(
-      join(mockups(), "desk", "annotations.json"),
-      JSON.stringify({
-        version: 3,
-        annotations: [
-          conversation(
-            "customer-stale",
-            "2026-12-30T10:00:00.000Z",
-            "2026-12-29T10:00:00.000Z",
-          ),
-          conversation(
-            "customer-fresh",
-            "2026-12-29T10:00:00.000Z",
-            "2026-12-30T10:00:00.000Z",
-          ),
-        ],
-      }),
-    );
-
-    const [stale, fresh] = await notes();
-
-    expect(stale.proposal).to.equal(undefined);
-    expect(fresh.proposal).to.deep.equal({
-      text: "Proposed 2026-12-30T10:00:00.000Z",
-    });
-  });
-});
-
 describe("[unit] mockup routes: a customer's comments on a state of a page", () => {
   const { send, notes } = useImport();
 
@@ -499,7 +315,7 @@ describe("[unit] mockup routes: a customer's comments on a state of a page", () 
 });
 
 describe("[unit] mockup routes: a customer's comments on a spec that does not parse", () => {
-  const served = serveMockupRoutes(SPEC.slice(0, -10));
+  const served = serveMockupRoutes(DESK_SPEC.slice(0, -10));
 
   it("refuses the import, and writes nothing (fails when every comment is reported on a page the mockup no longer has)", async () => {
     const { owner } = served();

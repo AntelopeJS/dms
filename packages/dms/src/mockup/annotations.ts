@@ -121,12 +121,13 @@ export type AnnotationCreation =
   | { kind: "no_mockup" }
   | PlacementRefusal;
 
-/** What updating an annotation answers; `not_customer` refuses a reply to a note of the team. */
+/** What updating an annotation answers; `not_customer` refuses a reply to a note of the team, and `customer_words` a new text or status on a customer's comment, which keeps their words and changes through a reply. */
 export type AnnotationUpdate =
   | { kind: "updated"; annotation: MockupAnnotation }
   | { kind: "no_mockup" }
   | { kind: "no_annotation" }
   | { kind: "not_customer" }
+  | { kind: "customer_words" }
   | PlacementRefusal;
 
 /** The anchor a place gets, or why it gets none. */
@@ -501,6 +502,10 @@ async function update(
   const { place, reply, ...change } = patch;
   const note = file.annotations[index];
   if (reply && !isCustomerNote(note)) return { kind: "not_customer" };
+  const rewords = change.text !== undefined || change.status !== undefined;
+  if (isCustomerNote(note) && rewords) {
+    return { kind: "customer_words" };
+  }
   const { newest } = await versionIds(held.mockupsDir, held.name);
   let updated = withStatusAndText(note, change, newest);
   if (reply) updated = withReply(updated, reply, newest);
@@ -530,8 +535,9 @@ async function update(
  * anchors it, on the newest version, as {@link createAnnotation} does. `resolvedAt` and
  * `resolvedVersion` are set while it is resolved. A reply goes on a customer's
  * comment alone: `fixed` and `refused` resolve it, `planned` and `question`
- * open it, and a reply with no outcome keeps its status. Answers why when it cannot: the mockup or the annotation does
- * not exist, the place is refused, or a reply is on a note of the team, which changes nothing.
+ * open it, and a reply with no outcome keeps its status. A customer's comment
+ * takes no new text or status. Answers why when it cannot: the mockup or the annotation does
+ * not exist, the place is refused, a reply is on a note of the team, or a text or a status is on a customer's comment, which changes nothing.
  */
 export async function updateAnnotation(
   name: MockupName,

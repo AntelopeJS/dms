@@ -418,7 +418,8 @@ function refusal(
     | PlacementRefusal
     | { kind: "no_mockup" }
     | { kind: "no_annotation" }
-    | { kind: "not_customer" },
+    | { kind: "not_customer" }
+    | { kind: "customer_words" },
 ): HTTPResult {
   switch (refused.kind) {
     case "no_mockup":
@@ -428,6 +429,10 @@ function refusal(
     case "not_customer":
       return new HTTPResult(HTTP_CONFLICT, {
         message: "$dms.refusals.mockup.note_not_customer",
+      });
+    case "customer_words":
+      return new HTTPResult(HTTP_CONFLICT, {
+        message: "$dms.refusals.mockup.note_customer_words",
       });
     case "no_node":
       return notFound("pageNode");

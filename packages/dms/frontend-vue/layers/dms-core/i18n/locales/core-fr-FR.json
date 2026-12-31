@@ -918,6 +918,7 @@
         "lock_spec_invalid": "spec.json n'est pas une spec valide, le bloc ne peut donc pas recevoir d'identifiant",
         "note_spec_invalid": "spec.json n'est pas une spec valide, une note ne peut donc pas y être placée",
         "note_not_customer": "Seul un commentaire du client reçoit une réponse : une note de l'équipe se résout telle quelle",
+        "note_customer_words": "Un commentaire du client garde ses mots et change par une réponse : envoyez-en une depuis sa conversation",
         "row_not_object": "Une ligne est un objet JSON",
         "exists": "Une autre maquette porte déjà ce nom",
         "no_free_name": "Aucun nom libre pour la copie : donnez-en un",
