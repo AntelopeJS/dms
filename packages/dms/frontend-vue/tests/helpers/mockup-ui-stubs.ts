@@ -120,7 +120,7 @@ const UInputMenu: FunctionalComponent<{ modelValue?: string }> = (
   { attrs },
 ) => h(UInput, { ...attrs, modelValue: props.modelValue });
 UInputMenu.inheritAttrs = false;
-UInputMenu.props = ["modelValue", "items", "createItem", "content"];
+UInputMenu.props = ["modelValue", "items", "mode", "content"];
 
 /** Stands in for Nuxt UI's modal: its `content` props land on the dialog, as Nuxt UI binds them to the dialog's content element. */
 const UModal: FunctionalComponent<{

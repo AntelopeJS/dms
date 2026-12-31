@@ -119,9 +119,6 @@ const emptyText = computed(() =>
         <h2 class="text-highlighted font-semibold">
           {{ t("dms.mockup.questions.empty_title") }}
         </h2>
-        <p class="text-muted max-w-sm text-sm">
-          {{ t("dms.mockup.questions.empty_text") }}
-        </p>
       </div>
       <template v-else>
         <div class="flex flex-wrap items-center gap-3">
@@ -133,7 +130,7 @@ const emptyText = computed(() =>
           />
           <div class="ms-auto flex items-center gap-2">
             <USelect
-              v-if="addressees.length > 1"
+              v-if="addressees.length > 1 || addressee !== undefined"
               v-model="addresseeChoice"
               :items="addresseeItems"
               size="sm"

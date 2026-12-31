@@ -4,6 +4,7 @@ import type { MockupQuestions } from "../../../composables/block-preview/useMock
 import type {
   MockupQuestion,
   MockupQuestionLink,
+  MockupQuestionPatch,
 } from "../../../utils/mockupQuestions";
 
 /**
@@ -15,7 +16,7 @@ import type {
 const props = defineProps<{ questions: MockupQuestions }>();
 
 const { t } = useI18n();
-const { editing, targets, addressees, target } = props.questions;
+const { editing, targets, addressees, target, hasFailed } = props.questions;
 
 /** The value of the link select that names no page and no flow. */
 const NO_LINK = "~none";
@@ -47,6 +48,7 @@ const edited = computed<MockupQuestion | undefined>(() =>
 
 watch(editing, (shown) => {
   if (shown === undefined) return;
+  hasFailed.value = false;
   const question = shown === "new" ? undefined : shown;
   text.value = question?.text ?? "";
   detail.value = question?.detail ?? "";
@@ -97,6 +99,30 @@ const linkItems = computed(() => {
   ];
 });
 
+/** The fields `fields` changes from `question` as the form opened on it, so a save never writes back a field another tab or the AI changed since. */
+function changesOf(
+  question: MockupQuestion,
+  fields: {
+    text: string;
+    detail: string;
+    addressee: string;
+    topic: string;
+    link: MockupQuestionLink | null;
+  },
+): MockupQuestionPatch {
+  return {
+    ...(fields.text !== question.text && { text: fields.text }),
+    ...(fields.detail !== (question.detail ?? "") && { detail: fields.detail }),
+    ...(fields.addressee !== (question.addressee ?? "") && {
+      addressee: fields.addressee,
+    }),
+    ...(fields.topic !== (question.topic ?? "") && { topic: fields.topic }),
+    ...(linkValue(fields.link ?? undefined) !== linkValue(question.link) && {
+      link: fields.link,
+    }),
+  };
+}
+
 async function save(): Promise<void> {
   const asked = text.value.trim();
   if (!asked) return;
@@ -110,7 +136,10 @@ async function save(): Promise<void> {
   };
   try {
     const saved = edited.value
-      ? await props.questions.update(edited.value.id, fields)
+      ? await props.questions.update(
+          edited.value.id,
+          changesOf(edited.value, fields),
+        )
       : await props.questions.add({
           text: fields.text,
           ...(fields.detail && { detail: fields.detail }),
@@ -137,6 +166,15 @@ async function save(): Promise<void> {
     :description="t('dms.mockup.questions.form_description')"
   >
     <template #body>
+      <UAlert
+        v-if="hasFailed"
+        color="error"
+        variant="subtle"
+        icon="i-ph-warning-circle"
+        class="mb-4"
+        :title="t('dms.mockup.questions.failed')"
+        data-dms-mockup-question-failed
+      />
       <form
         id="dms-mockup-question-form"
         class="flex flex-col gap-4"
@@ -170,12 +208,21 @@ async function save(): Promise<void> {
             <UInputMenu
               v-model="addressee"
               :items="addressees"
-              create-item
+              mode="autocomplete"
               class="w-full"
               :content="{ 'data-dms-chrome': '' }"
               data-dms-mockup-question-field="addressee"
-              @create="(name: string) => (addressee = name)"
-            />
+            >
+              <template #empty="{ searchTerm }">
+                {{
+                  searchTerm
+                    ? t("dms.mockup.questions.new_addressee", {
+                        name: searchTerm,
+                      })
+                    : t("dms.mockup.questions.no_addressee_yet")
+                }}
+              </template>
+            </UInputMenu>
           </UFormField>
           <UFormField :label="t('dms.mockup.questions.field_topic')">
             <UInput

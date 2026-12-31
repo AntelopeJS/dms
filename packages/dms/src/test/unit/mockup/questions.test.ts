@@ -212,9 +212,9 @@ describe("[unit] mockup questions: drafts and answers", () => {
 });
 
 describe("[unit] mockup questions: merged branches, links and unreadable files", () => {
-  const { mockups, folder, list, ask, patch } = useQuestions();
+  const { mockups, folder, list, ask } = useQuestions();
 
-  it("keeps both questions two branches added under one number once merged, the younger under the next number, and writes that number (fails when one is lost or two show one number)", async () => {
+  it("keeps both questions two branches added under one number once merged, the younger under the next number, which the next question added leaves as it is (fails when one is lost, two show one number, or the number shown moves)", async () => {
     await createQuestion(
       DESK,
       { text: "Who signs a refund?" },
@@ -244,7 +244,14 @@ describe("[unit] mockup questions: merged branches, links and unreadable files",
     await writeFile(oursFile, oursText);
 
     const merged = await list();
-    await patch(theirs.question.id, { addressee: "Lucas" });
+    await createQuestion(
+      DESK,
+      { text: "Who answers the phone?" },
+      "team",
+      mockups(),
+      new Date("2026-12-31T12:00:00.000Z"),
+    );
+    const after = await list();
     const stored = numberSchema.parse(
       JSON.parse(
         await readFile(join(folder(), `${theirs.question.id}.json`), "utf8"),
@@ -261,6 +268,12 @@ describe("[unit] mockup questions: merged branches, links and unreadable files",
       ["1", "Who signs a refund?"],
       ["2", "Can a refund be cash?"],
       ["3", "Who pays the delivery?"],
+    ]);
+    expect(after.questions.map(({ number }) => number)).to.deep.equal([
+      "1",
+      "2",
+      "3",
+      "4",
     ]);
     expect(stored.number).to.equal("3");
   });
@@ -322,6 +335,7 @@ describe("[unit] mockup questions: viewers", () => {
   const { served, mockups } = useQuestions();
 
   it("sends a watched mockup's viewers the questions once one is written, by the Studio or the AI (fails when the questions folder is not watched)", async () => {
+    await createQuestion(DESK, { text: "Refunds?" }, "team", mockups());
     const events: MockupEvent[] = [];
     const unsubscribe = await served().engine.store.subscribe(DESK, (event) =>
       events.push(event),

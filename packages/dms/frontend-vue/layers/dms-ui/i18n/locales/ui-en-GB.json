@@ -1471,10 +1471,9 @@
         "page_gone": "The page {page} is gone",
         "flow_gone": "The flow {flow} is gone",
         "unreadable_title": "{count} question cannot be read | {count} questions cannot be read",
-        "unreadable_text": "A newer DMS wrote them. They stay as they are until this DMS is updated.",
-        "failed": "The question was not saved. Try again.",
+        "unreadable_text": "A newer DMS wrote them, or a merge left them broken. They stay as they are.",
+        "failed": "The change was not saved. Try again.",
         "empty_title": "No question yet",
-        "empty_text": "Add each point the customer must decide. The AI proposes some too while you review the mockup, and they wait for your agreement.",
         "empty_open": "No question to answer",
         "empty_to_process": "No answer to process",
         "empty_answered": "No question answered yet",
@@ -1492,7 +1491,9 @@
         "no_link": "No page or flow",
         "pages": "Pages",
         "flows": "Flows",
-        "save": "Save"
+        "save": "Save",
+        "new_addressee": "{name} is a new name",
+        "no_addressee_yet": "No name yet"
       },
       "database_fit": "Fit all tables",
       "page_fit": "See the whole page",

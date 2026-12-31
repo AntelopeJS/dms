@@ -131,7 +131,7 @@ async function mountQuestions(questions: Question[]): Promise<void> {
 
 const LUCAS = { addressee: "Lucas" };
 
-describe("Questions tab: lists and answers", () => {
+describe("Questions tab: lists, edits and answers", () => {
   it("lists the questions to answer by addressee, the AI's drafts first with their badge, and counts each tab (fails when drafts hide among the rest or a tab miscounts)", async () => {
     await mountQuestions([
       question(1, "Who signs a refund?", LUCAS),
@@ -207,6 +207,38 @@ describe("Questions tab: lists and answers", () => {
     expect(find("[data-dms-mockup-questions-tabs]")?.textContent).toContain(
       "dms.mockup.questions.tab_to_process 1",
     );
+  });
+
+  it("sends only what the form changed, so a link the AI fixed since stays (fails when a save writes back the fields it did not touch)", async () => {
+    await mountQuestions([
+      question(1, "Who signs a refund?", {
+        ...LUCAS,
+        link: { page: "quotes" },
+      }),
+    ]);
+
+    defined(
+      row("1").querySelector<HTMLElement>(
+        '[data-menu-item="dms.mockup.questions.edit"]',
+      ),
+    ).click();
+    await flush();
+    const field = defined(
+      viewer.host.querySelector<HTMLTextAreaElement>(
+        '[data-dms-mockup-question-field="text"]',
+      ),
+    );
+    field.value = "Who signs a refund over 500 euros?";
+    field.dispatchEvent(new Event("input"));
+    await flush();
+    defined(find("[data-dms-mockup-question-form]")).dispatchEvent(
+      new Event("submit"),
+    );
+    await flush();
+
+    expect(requests("PATCH")).toEqual([
+      [`${QUESTIONS_URL}/1`, { text: "Who signs a refund over 500 euros?" }],
+    ]);
   });
 });
 

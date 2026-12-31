@@ -1471,10 +1471,9 @@
         "page_gone": "La page {page} n'existe plus",
         "flow_gone": "Le parcours {flow} n'existe plus",
         "unreadable_title": "{count} question ne peut pas être lue | {count} questions ne peuvent pas être lues",
-        "unreadable_text": "Un DMS plus récent les a écrites. Elles restent telles quelles jusqu'à la mise à jour de ce DMS.",
-        "failed": "La question n'a pas été enregistrée. Réessayez.",
+        "unreadable_text": "Un DMS plus récent les a écrites, ou une fusion les a cassées. Elles restent telles quelles.",
+        "failed": "La modification n'a pas été enregistrée. Réessayez.",
         "empty_title": "Aucune question pour l'instant",
-        "empty_text": "Ajoutez chaque point que le client doit décider. L'IA en propose aussi pendant la revue de la maquette, et elles attendent votre accord.",
         "empty_open": "Aucune question à répondre",
         "empty_to_process": "Aucune réponse à traiter",
         "empty_answered": "Aucune question répondue pour l'instant",
@@ -1492,7 +1491,9 @@
         "no_link": "Aucune page ni parcours",
         "pages": "Pages",
         "flows": "Parcours",
-        "save": "Enregistrer"
+        "save": "Enregistrer",
+        "new_addressee": "{name} est un nouveau nom",
+        "no_addressee_yet": "Aucun nom pour l'instant"
       },
       "database_fit": "Ajuster toutes les tables",
       "page_fit": "Voir toute la page",

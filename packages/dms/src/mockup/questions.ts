@@ -1,13 +1,12 @@
 import { rm } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { z } from "zod";
-import { queued } from "../utils";
 import { exists } from "./annotations-file";
 import { mockupDirectory } from "./files";
 import { freshId } from "./history-lineage";
 import type { MockupName } from "./model";
 import { isHeldOutsideSpec } from "./slug";
-import { readSpecFile } from "./source";
+import { readSpecFile, withSpecLock } from "./source";
 import {
   highestNumber,
   type MockupQuestion,
@@ -63,8 +62,8 @@ export type QuestionPatch = z.infer<typeof questionPatchSchema>;
 /**
  * Why a change was refused: an answer to a draft, which never reached the
  * customer; a change only the team makes, which the AI asked for (rewording
- * a question the user agreed to, agreeing to a draft, asking a question
- * again, writing an answer down); a status the question cannot move to from
+ * a question the user agreed to or taking its link out, agreeing to a draft,
+ * asking a question again, writing an answer down); a status the question cannot move to from
  * where it stands.
  */
 export type QuestionRefusal = "draft_answer" | "team_only" | "status";
@@ -78,18 +77,27 @@ export type QuestionChange =
 /** The questions of a mockup as served: every one that reads, and the files that do not. */
 export type QuestionList = Pick<QuestionsRead, "questions" | "unreadable">;
 
-/** Runs `run` on the questions of `name` once every earlier write of them settled, or answers `no_mockup` when it has no folder. */
+/**
+ * Runs `run` on the questions of `name` under the lock of its spec, so no
+ * rename or removal of the mockup runs between the read and the write, or
+ * answers `no_mockup` when it has no folder. It first writes down each
+ * number a merged question shows, so a question added now never moves it.
+ */
 async function locked<Result>(
   mockupsDir: string,
   name: MockupName,
   run: (read: QuestionsRead) => Promise<Result>,
 ): Promise<Result | { kind: "no_mockup" }> {
-  const folder = questionsDirectory(mockupsDir, name);
-  return queued(resolve(folder), async () =>
-    (await exists(mockupDirectory(mockupsDir, name)))
-      ? run(await readQuestions(folder))
-      : { kind: "no_mockup" as const },
-  );
+  return withSpecLock(mockupsDir, name, async () => {
+    if (!(await exists(mockupDirectory(mockupsDir, name)))) {
+      return { kind: "no_mockup" as const };
+    }
+    const read = await readQuestions(questionsDirectory(mockupsDir, name));
+    for (const question of read.renumbered) {
+      await writeQuestion(read.folder, question);
+    }
+    return run(read);
+  });
 }
 
 /** The questions of `name`, oldest first, or undefined when there is no such mockup. */
@@ -221,7 +229,7 @@ function patched(
     (value) => value !== undefined,
   );
   const isTeamOnly =
-    (rewords && !isDraft) ||
+    ((rewords || patch.link === null) && !isDraft) ||
     patch.answer !== undefined ||
     patch.status === "open";
   if (by === "ai" && isTeamOnly) return { refused: "team_only" };

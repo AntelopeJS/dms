@@ -96,6 +96,8 @@ export interface QuestionsRead {
   unreadable: string[];
   /** Every id a file of the folder takes, read or not. */
   taken: ReadonlySet<number>;
+  /** The questions that show a number their file does not hold yet, which the next write of the folder writes down, so the number shown never changes. */
+  renumbered: MockupQuestion[];
 }
 
 const questionFolders = new HistoryFolders(storedSchema);
@@ -124,7 +126,7 @@ export function highestNumber(numbers: Iterable<string>): number {
  * number keeps it, and each younger one that holds it too, as two branches
  * merged may, shows the next free number. No two questions show one number.
  */
-function withShownNumbers(questions: StoredQuestion[]): MockupQuestion[] {
+function withShownNumbers(questions: StoredQuestion[]) {
   const oldestFirst = [...questions].sort((left, right) => left.id - right.id);
   const taken = new Set<string>();
   const clashing = new Set<number>();
@@ -133,13 +135,17 @@ function withShownNumbers(questions: StoredQuestion[]): MockupQuestion[] {
     else taken.add(question.number);
   }
   let next = highestNumber(taken) + 1;
-  return oldestFirst.map((question) => {
+  const renumbered: MockupQuestion[] = [];
+  const shown = oldestFirst.map((question) => {
     if (!clashing.has(question.id)) return question;
     while (taken.has(String(next))) next += 1;
     const number = String(next);
     taken.add(number);
-    return { ...question, number };
+    const moved = { ...question, number };
+    renumbered.push(moved);
+    return moved;
   });
+  return { questions: shown, renumbered };
 }
 
 /** The questions `folder` holds now, each file read again only when it changed. */
@@ -153,7 +159,7 @@ export async function readQuestions(folder: string): Promise<QuestionsRead> {
   }
   return {
     folder,
-    questions: withShownNumbers(stored),
+    ...withShownNumbers(stored),
     unreadable: unreadable.sort(),
     taken: new Set(files.keys()),
   };
