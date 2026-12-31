@@ -114,10 +114,10 @@ describe("the replies of the team, in the customer's file", () => {
     });
   });
 
-  it("carry the replies the drawing named, a comment whose block was removed included, and mark sent only those the saved file holds (fails when a reply on a comment whose page is gone never leaves or shows under no page name, one written during the drawing is marked sent, or one on a comment written in the file of one space reaches the file of every space)", async () => {
+  it("carry the replies the drawing named, a comment whose block was removed included, and mark sent only those the saved file holds (fails when a reply on a comment whose page is gone never leaves or shows under no page name, one written during the drawing is marked sent, or one on a comment written in the file of one space reaches the file of every space or is marked sent by it)", async () => {
     studio = await mountCustomerStudio({
       state: { pages: crmPages(), categories: CRM_CATEGORIES },
-      replies: ["m2", "gone-reply"],
+      replies: ["m2", "gone-reply", "kiosk-reply"],
     });
     studio.runtime.notes.push(
       ...NOTES,
@@ -164,7 +164,6 @@ describe("the replies of the team, in the customer's file", () => {
             from: "team",
             text: "Reply for the kiosk",
             at: "2026-12-22T10:00:00.000Z",
-            sentAt: "2026-12-23T10:00:00.000Z",
           },
         ],
       }),

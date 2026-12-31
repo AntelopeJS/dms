@@ -415,12 +415,7 @@ const spaceNotes = (): MockupAnnotation[] => [
     path: undefined,
     anchor: { page: "p2" },
     text: "Comment written in the file of every space",
-    messages: [
-      {
-        ...reply("r-every", "Reply in the file of every space"),
-        sentAt: "2026-12-23T10:00:00.000Z",
-      },
-    ],
+    messages: [reply("r-every", "Reply in the file of every space")],
   }),
   annotation({
     id: "customer-on-no-page",
@@ -448,7 +443,7 @@ describe("a customer's file of one space", () => {
       questions: QUESTIONS,
       history: SPACES_HISTORY,
       version: 4,
-      replies: ["r-p5", "r-p1", "r-moved"],
+      replies: ["r-p5", "r-p1", "r-moved", "r-every"],
       screens: ["p1", "p2", "p2~refused", "p4", "p3"],
     });
     studio.runtime.notes.push(...spaceNotes());
