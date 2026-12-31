@@ -4,12 +4,15 @@ import type { MockupReplyOutcome } from "../utils/mockupAnnotations";
 import type { OverviewArrow } from "../utils/mockupOverviewArrows";
 import type { CustomerTexts } from "./customerTexts";
 
-/** The picture of a page, as data URLs. */
+/** The key an image of the file is kept under: its data URL sits in an element of its own, read only once the image is shown. */
+export type CustomerImage = string;
+
+/** The picture of a page, as two images of the file. */
 export interface CustomerPicture {
-  /** Small, for the diagram. */
-  thumbnail: string;
+  /** Small, for the diagram and the flows. */
+  thumbnail: CustomerImage;
   /** At the page's own size. */
-  full: string;
+  full: CustomerImage;
   /** The height of the page, drawn at the desktop width. */
   height: number;
 }
@@ -19,6 +22,8 @@ export interface CustomerPage {
   title: string;
   /** The title of the section of the menu it is in, when the mockup has sections. */
   section?: string;
+  /** The id of the space it is in, when the file has spaces. */
+  space?: string;
   /** None for a page the export could not draw. */
   picture?: CustomerPicture;
   /** On a state, the title of the page it is a state of. */
@@ -51,6 +56,59 @@ export interface CustomerDiagram {
   arrows: CustomerArrow[];
 }
 
+/** A step of a flow: the picture it shows, by the id of its page or of its page's state, and what the person does there. */
+export interface CustomerFlowStep {
+  page: string;
+  text: string;
+}
+
+/** What one role does, step by step, over the pages of the file. */
+export interface CustomerFlow {
+  id: string;
+  role: string;
+  chapter: string;
+  title: string;
+  rules?: string[];
+  steps: CustomerFlowStep[];
+  /** The steps taken instead when something happens after the main step `after`, counted from 1. */
+  branches?: { after: number; when: string; steps: CustomerFlowStep[] }[];
+  /** The ids of the spaces it shows in, when the file has spaces. */
+  spaces?: string[];
+}
+
+/** A space of the file: its pages laid out on a diagram of their own. */
+export interface CustomerSpace {
+  id: string;
+  title: string;
+  diagram: CustomerDiagram;
+}
+
+/** A question for the customer: open to answer, or answered, with their last answer. Never a draft. */
+export interface CustomerQuestion {
+  /** The id an answer brings back, never the number alone. */
+  id: number;
+  /** The number the customer reads it by. */
+  number: string;
+  text: string;
+  detail?: string;
+  /** Who must answer it. */
+  addressee?: string;
+  /** The page or the flow of the file it is about. */
+  link?: { page: string } | { flow: string };
+  /** `to_process` once an answer came that the mockup does not follow yet. */
+  status: "open" | "to_process" | "answered";
+  /** The customer's last answer, on a question answered or to process. */
+  answer?: string;
+}
+
+/** A version sent to the customer before this file: its number, when it was last sent, and the picture of each page it was sent with. */
+export interface CustomerVersion {
+  number: number;
+  sentOn: string;
+  /** By the id of a page or of a page's state. */
+  pictures: Record<string, CustomerPicture>;
+}
+
 /** One message of a conversation the customer reads: theirs, or a reply of the team with what it did with the comment. */
 export interface CustomerMessage {
   from: "customer" | "team";
@@ -66,6 +124,8 @@ export interface CustomerConversation {
   page?: string;
   /** Their comment first. */
   messages: CustomerMessage[];
+  /** The number of the version it was written on, when the history knew it. */
+  version?: number;
 }
 
 /** Everything the exported file holds: what its pictures show, where they sit, and its words. Nothing else of the mockup goes in it. */
@@ -80,12 +140,26 @@ export interface CustomerFileData {
   /** Who the comments are sent to. */
   replyTo: string;
   exportedOn: string;
+  /** The number of the version the file shows, when the history knew it. */
+  version?: number;
+  /** The title of the one space the file was exported for. */
+  space?: string;
   pages: CustomerPage[];
+  /** Every page of the file the All pages tab lists, laid out. */
   diagram: CustomerDiagram;
+  /** Each space of the file with the diagram of its pages; none when the file has one space or none. */
+  spaces: CustomerSpace[];
+  flows: CustomerFlow[];
+  questions: CustomerQuestion[];
+  /** The versions sent before this file, newest first. */
+  versions: CustomerVersion[];
   /** The customer's earlier comments the team replied to. */
   conversations: CustomerConversation[];
   texts: CustomerTexts;
 }
+
+/** The prefix of the id of the element that holds an image of the file, before its key. */
+export const IMAGE_ID_PREFIX = "customer-file-image-";
 
 /** The id of the element of the document that holds its {@link CustomerFileData}. */
 export const FILE_DATA_ID = "customer-file-data";

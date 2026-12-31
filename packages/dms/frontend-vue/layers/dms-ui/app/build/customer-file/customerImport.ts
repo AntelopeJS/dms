@@ -16,6 +16,8 @@ export interface ImportedComment {
   offset: MockupPinOffset;
   block?: { path: string; offset: MockupPinOffset };
   state?: string;
+  /** When the customer last changed it, on their clock, so an older mail imported last changes nothing. */
+  at?: string;
 }
 
 /** What the import answers: what became of each comment and answer, by its id. `answered` are the answers added to a conversation, `missing` the comments on a page the mockup no longer has and the answers on a comment it no longer has. */
@@ -35,14 +37,17 @@ const NOWHERE = { x: 0, y: 0 } as const;
  * it. A comment on a state of a page is a comment on the page, in that state.
  */
 export function importedComment(
-  { id, page: drawn, x, y, text }: CustomerComment,
+  { id, page: drawn, x, y, text, at }: CustomerComment,
   canvases: readonly PinCanvas[],
 ): ImportedComment {
   const state = stateOfPageId(drawn);
   const page = state?.page ?? drawn;
-  const inState = state && { state: state.state };
+  const stateAndTime = {
+    ...(state && { state: state.state }),
+    ...(at && { at }),
+  };
   const canvas = canvases.find((entry) => entry.page.id === page);
-  if (!canvas) return { id, text, page, offset: NOWHERE, ...inState };
+  if (!canvas) return { id, text, page, offset: NOWHERE, ...stateAndTime };
   const point: FramePoint = {
     x: (x / OVERVIEW_FRAME_WIDTH) * canvas.width,
     y,
@@ -57,6 +62,6 @@ export function importedComment(
     ...(place.path !== undefined && {
       block: { path: place.path, offset: place.offset },
     }),
-    ...inState,
+    ...stateAndTime,
   };
 }

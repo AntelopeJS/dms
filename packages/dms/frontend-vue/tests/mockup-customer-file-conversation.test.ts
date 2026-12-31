@@ -168,6 +168,8 @@ describe("the replies of the team, in the customer's file", () => {
     expect(removed).toContain("Drop the banner");
     expect(removed).toContain("Dropped");
     expect(missing).toBe("Page removed");
-    expect(markedSent()).toEqual([{ replies: ["m2", "gone-reply"] }]);
+    expect(markedSent()).toEqual([
+      { replies: ["m2", "gone-reply"], questions: [] },
+    ]);
   });
 });

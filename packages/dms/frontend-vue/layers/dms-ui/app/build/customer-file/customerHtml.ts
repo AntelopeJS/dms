@@ -1,8 +1,10 @@
 import { escapeChartText as escapeHtml } from "../../composables/chart/escapeChartText";
 import {
   type CustomerFileData,
+  type CustomerImage,
   FILE_DATA_ID,
   FILE_ROOT_ID,
+  IMAGE_ID_PREFIX,
 } from "./customerFile";
 
 /** The viewer the file runs, bundled apart, with the hash a policy allows each part by. */
@@ -19,13 +21,25 @@ export interface CustomerFileViewer {
 const inlineJson = (data: CustomerFileData) =>
   JSON.stringify(data).replaceAll("<", String.raw`\u003c`);
 
+/** The elements that hold the images of the file, after its viewer: a data URL holds no `<`, so none can close its element. */
+const imageElements = (images: ReadonlyMap<CustomerImage, string>) =>
+  [...images]
+    .map(
+      ([key, url]) =>
+        `<script type="text/plain" id="${IMAGE_ID_PREFIX}${key}">${url.replaceAll("<", "")}</script>`,
+    )
+    .join("\n");
+
 /**
  * The one HTML file a customer opens. Its policy lets it run the viewer's own
  * script and style and show the pictures in it, and reach nothing else: it
- * makes no request, whatever a title or a comment holds.
+ * makes no request, whatever a title or a comment holds. Each image sits in
+ * an element of its own after the viewer, which reads it only once it shows
+ * it, so the file opens before its images are read.
  */
 export function customerHtml(
   data: CustomerFileData,
+  images: ReadonlyMap<CustomerImage, string>,
   { script, style, scriptHash, styleHash, icon }: CustomerFileViewer,
 ): string {
   const policy = [
@@ -52,6 +66,7 @@ export function customerHtml(
 <div id="${FILE_ROOT_ID}"></div>
 <script type="application/json" id="${FILE_DATA_ID}">${inlineJson(data)}</script>
 <script>${script}</script>
+${imageElements(images)}
 </body>
 </html>
 `;

@@ -13,7 +13,8 @@ import {
   fillText,
 } from "../customerFile";
 import type { CustomerTexts } from "../customerTexts";
-import { button } from "./controls";
+import { button, tabButton } from "./controls";
+import { OUTCOME_TONES, stateBadge } from "./stateBadge";
 import type { NumberedComment } from "./CustomerPageView";
 
 interface CommentListProps {
@@ -52,14 +53,15 @@ function outcomeOf({ messages }: CustomerConversation) {
   return messages.filter((message) => message.from === "team").at(-1)?.outcome;
 }
 
-/** A conversation: its page, or that it was removed, its messages and what became of it, then the field of the customer's answer. */
+/** A conversation: its page, or that it was removed, what became of it, the customer's comment, the replies and answers after it, the version it was written on, then the field of the customer's answer. */
 function conversationEntry(
   conversation: CustomerConversation,
   props: CommentListProps,
   emit: SetupContext<CommentListEvents>["emit"],
 ) {
   const outcome = outcomeOf(conversation);
-  const { page } = conversation;
+  const { page, version } = conversation;
+  const [first, ...rest] = conversation.messages;
   return h(
     "li",
     {
@@ -79,22 +81,26 @@ function conversationEntry(
           },
         }),
         outcome &&
-          h(
-            "span",
-            { class: "cf-outcome", "data-outcome": outcome },
-            props.texts[`outcome_${outcome}`],
-          ),
+          stateBadge(OUTCOME_TONES[outcome], props.texts[`outcome_${outcome}`]),
       ]),
-      ...conversation.messages.map(({ from, text }) =>
-        h("div", { class: "cf-message", "data-from": from }, [
-          h(
-            "p",
-            { class: "cf-message-from" },
-            from === "team" ? props.texts.from_team : props.texts.from_you,
-          ),
-          h("p", text),
-        ]),
+      first &&
+        h("p", { class: "cf-message", "data-from": "customer" }, first.text),
+      ...rest.map(({ from, text }) =>
+        h(
+          "p",
+          {
+            class: ["cf-message", from === "team" && "cf-reply"],
+            "data-from": from,
+          },
+          text,
+        ),
       ),
+      version !== undefined &&
+        h(
+          "p",
+          { class: "cf-entry-foot" },
+          fillText(props.texts.posted_on, { number: version }),
+        ),
       h("textarea", {
         class: "cf-field",
         rows: 2,
@@ -116,10 +122,10 @@ function conversationEntry(
 }
 
 /**
- * The replies of the team to the customer's earlier comments, each with a
- * field to answer it, then every comment of the file, in the order they were
- * pinned, each written and edited in place. One left without a text goes
- * away.
+ * The comments of the file under To send, in the order they were pinned, each
+ * written and edited in place, one left without a text going away; and under
+ * Replied, the customer's earlier comments the team replied to, each with what
+ * became of it and a field to answer it. A comment pinned shows To send.
  */
 export const CustomerCommentList = defineComponent(
   (props: CommentListProps, { emit }: SetupContext<CommentListEvents>) => {
@@ -172,21 +178,55 @@ export const CustomerCommentList = defineComponent(
         }),
       ]);
 
-    const replies = () =>
-      props.conversations.length > 0 && [
-        h("h3", { class: "cf-part" }, props.texts.replies),
-        h(
-          "ol",
-          { class: "cf-list" },
-          props.conversations.map((conversation) =>
-            conversationEntry(conversation, props, emit),
-          ),
+    const tab = ref<"send" | "replied">(
+      props.conversations.length > 0 && props.comments.length === 0
+        ? "replied"
+        : "send",
+    );
+    watch(
+      () => props.current,
+      (current) => {
+        if (current !== undefined) tab.value = "send";
+      },
+    );
+
+    const tabs = () =>
+      props.conversations.length > 0 &&
+      h("div", { class: "cf-tabs", role: "tablist" }, [
+        tabButton(
+          `${props.texts.tab_to_send} ${props.comments.length}`,
+          tab.value === "send",
+          () => {
+            tab.value = "send";
+          },
         ),
-        h("h3", { class: "cf-part" }, props.texts.yours),
-      ];
+        tabButton(
+          `${props.texts.tab_replied} ${props.conversations.length}`,
+          tab.value === "replied",
+          () => {
+            tab.value = "replied";
+          },
+        ),
+      ]);
+
+    const yours = () => [
+      props.comments.length
+        ? h("ol", { ref: list, class: "cf-list" }, props.comments.map(entry))
+        : h("p", { class: "cf-empty" }, props.texts.empty),
+      props.canAdd &&
+        button({
+          label: props.texts.add_comment,
+          icon: "plus",
+          look: "outline",
+          class: "cf-add",
+          keepsFocus: true,
+          onClick: () => emit("add"),
+        }),
+    ];
 
     return () =>
       h("aside", { class: "cf-comments", "aria-label": props.heading }, [
+        tabs(),
         h("div", { class: "cf-comments-head" }, [
           h("h2", props.heading),
           button({
@@ -198,19 +238,15 @@ export const CustomerCommentList = defineComponent(
         ]),
         !props.isKept &&
           h("p", { class: "cf-notice", role: "alert" }, props.texts.not_kept),
-        replies(),
-        props.comments.length
-          ? h("ol", { ref: list, class: "cf-list" }, props.comments.map(entry))
-          : h("p", { class: "cf-empty" }, props.texts.empty),
-        props.canAdd &&
-          button({
-            label: props.texts.add_comment,
-            icon: "plus",
-            look: "outline",
-            class: "cf-add",
-            keepsFocus: true,
-            onClick: () => emit("add"),
-          }),
+        tab.value === "replied" && props.conversations.length > 0
+          ? h(
+              "ol",
+              { class: "cf-list" },
+              props.conversations.map((conversation) =>
+                conversationEntry(conversation, props, emit),
+              ),
+            )
+          : yours(),
       ]);
   },
   {

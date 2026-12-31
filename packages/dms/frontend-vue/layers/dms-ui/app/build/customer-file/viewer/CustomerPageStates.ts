@@ -4,17 +4,17 @@ import { type CustomerPage, fillText } from "../customerFile";
 import type { CustomerTexts } from "../customerTexts";
 import { button } from "./controls";
 import { icon } from "./icons";
+import { FileImage } from "./images";
 
 const stop = (event: Event) => event.stopPropagation();
 
-/** The picture of a page in small, or the words that say it has none. */
+/** The picture of a page in small, read once it comes near the screen, or the words that say it has none. */
 export function thumbnail(page: CustomerPage, texts: CustomerTexts) {
   return page.picture
-    ? h("img", {
-        src: page.picture.thumbnail,
+    ? h(FileImage, {
+        key: page.picture.thumbnail,
+        image: page.picture.thumbnail,
         alt: "",
-        draggable: false,
-        decoding: "async",
       })
     : h("span", { class: "cf-frame-blank" }, texts.no_picture);
 }

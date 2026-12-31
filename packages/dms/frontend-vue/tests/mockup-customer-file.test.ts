@@ -68,7 +68,7 @@ describe("Export for a customer", () => {
 
     await file.open("quote");
     expect(file.find("[data-sheet] img")?.getAttribute("src")).toBe(
-      `data:image/webp;base64,${btoa("picture 2560")}`,
+      `data:image/webp;base64,${btoa("picture 2560 of png of quote")}`,
     );
   });
 
@@ -191,7 +191,7 @@ describe("the comments of a customer, in the file", () => {
     expect(file.comments()).toEqual(["Sort by city", ""]);
 
     file.find("header button")?.focus();
-    await file.press("Diagram");
+    await file.press("Back to all pages");
     expect(file.comments()).toEqual(["Sort by city"]);
 
     file.find("textarea")?.focus();
@@ -242,7 +242,10 @@ describe("the comments of a customer, in the file", () => {
 });
 
 const anyId: unknown = expect.stringMatching(/^[\da-f]{16}$/);
-const sent = { id: anyId, page: "leads" };
+const anyInstant: unknown = expect.stringMatching(
+  /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/,
+);
+const sent = { id: anyId, page: "leads", at: anyInstant };
 const imported = {
   comments: [
     {
@@ -354,6 +357,17 @@ describe("Import a customer's comments", () => {
         ["comment-1", "leads", 10, 10, { toString: "x" }],
       ].map((entry): [string, string] => [
         forgedCode(["demo", [good, entry]]),
+        broken,
+      ]),
+      ...[
+        [0, "Yes", "2026-12-31T10:00:00.000Z"],
+        [1.5, "Yes", "2026-12-31T10:00:00.000Z"],
+        ["1", "Yes", "2026-12-31T10:00:00.000Z"],
+        [1, " ", "2026-12-31T10:00:00.000Z"],
+        [1, "a".repeat(8001), "2026-12-31T10:00:00.000Z"],
+        [1, "Yes", "yesterday"],
+      ].map((entry): [string, string] => [
+        forgedCode(["demo", [good], [], [entry]]),
         broken,
       ]),
       [

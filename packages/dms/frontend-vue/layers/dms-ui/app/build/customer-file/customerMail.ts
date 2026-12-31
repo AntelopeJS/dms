@@ -1,4 +1,8 @@
-import type { CustomerAnswer, CustomerComment } from "./customerComments";
+import type {
+  CustomerAnswer,
+  CustomerComment,
+  CustomerQuestionAnswer,
+} from "./customerComments";
 import { commentsCode } from "./customerComments";
 import { type CustomerFileData, fillText } from "./customerFile";
 
@@ -42,28 +46,48 @@ export function fileNameOf(title: string): string {
   );
 }
 
-/** The mail that sends `comments`, each numbered as its pin and under the title of its page, in the order of the pages, then `answers`, each under the comment it answers. */
+/** What a customer sends back: their new comments, their answers to the team's replies, and their answers to the questions. */
+export interface CustomerWritten {
+  comments: readonly CustomerComment[];
+  answers: readonly CustomerAnswer[];
+  questions: readonly CustomerQuestionAnswer[];
+}
+
+/** The mail that sends `comments`, each numbered as its pin and under the title of its page or of its page's state, in the order of the pages, then `answers`, each under the comment it answers, then the answers to `questions`, each under its question in the order of the file. */
 export function customerMail(
   file: CustomerFileData,
-  comments: readonly CustomerComment[],
-  answers: readonly CustomerAnswer[] = [],
+  { comments, answers, questions }: CustomerWritten,
 ): CustomerMail {
   const { texts, title, replyTo } = file;
   const fileName = `${fileNameOf(title)}-comments.txt`;
   const words = {
     title,
-    comments: countedComments(file, comments.length + answers.length),
+    comments: countedComments(
+      file,
+      comments.length + answers.length + questions.length,
+    ),
     file: fileName,
   };
   const subject = fillText(texts.mail_subject, words);
   const hrefOf = (body: string) =>
     `mailto:${encodeURIComponent(replyTo).replaceAll("%40", "@")}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  const listed = file.pages.flatMap((page) => {
-    const own = comments.flatMap((comment, index) =>
-      comment.page === page.id ? [`${index + 1}. ${comment.text.trim()}`] : [],
-    );
-    return own.length ? [[page.title, ...own].join(LINE)] : [];
-  });
+  const listed = file.pages
+    .flatMap((page) => [page, ...(page.states ?? [])])
+    .flatMap((page) => {
+      const own = comments.flatMap((comment, index) =>
+        comment.page === page.id
+          ? [`${index + 1}. ${comment.text.trim()}`]
+          : [],
+      );
+      const heading =
+        page.stateOf === undefined
+          ? page.title
+          : fillText(texts.mail_state, {
+              page: page.stateOf,
+              state: page.title,
+            });
+      return own.length ? [[heading, ...own].join(LINE)] : [];
+    });
   const answered = answers.map(({ comment, text }) => {
     const first = file.conversations.find(({ id }) => id === comment)
       ?.messages[0]?.text;
@@ -72,16 +96,33 @@ export function customerMail(
       text.trim(),
     ].join(LINE);
   });
+  const asked = new Map(questions.map((answer) => [answer.question, answer]));
+  const replied = file.questions.flatMap((question) => {
+    const answer = asked.get(question.id);
+    return answer
+      ? [
+          [
+            fillText(texts.mail_question, {
+              number: question.number,
+              question: question.text,
+            }),
+            answer.text.trim(),
+          ].join(LINE),
+        ]
+      : [];
+  });
   const text = mailLines(
     [
       fillText(texts.mail_hello, words),
       ...listed,
       ...answered,
+      ...replied,
       texts.mail_code,
       commentsCode({
         mockup: file.mockup,
         comments: [...comments],
         answers: [...answers],
+        questions: [...questions],
       }),
     ].join(LINE + LINE),
   );

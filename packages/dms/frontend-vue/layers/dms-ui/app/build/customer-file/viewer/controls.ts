@@ -89,3 +89,18 @@ export function zoomControls({ zoom, texts, step, fit }: ZoomOptions) {
     button({ label: texts.fit, icon: "fit", isIconOnly: true, onClick: fit }),
   ]);
 }
+
+/** One tab of a segmented control: pressed while it is the one shown. */
+export function tabButton(label: string, isOn: boolean, onClick: () => void) {
+  return h(
+    "button",
+    {
+      type: "button",
+      role: "tab",
+      class: "cf-tab",
+      "aria-selected": isOn ? "true" : "false",
+      onClick,
+    },
+    label,
+  );
+}
