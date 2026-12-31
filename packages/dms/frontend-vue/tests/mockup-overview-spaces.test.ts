@@ -75,8 +75,8 @@ describe("the Space control of the Overview", () => {
       section.getAttribute("data-dms-mockup-overview-section"),
     );
   const arrows = () =>
-    findAll("[data-dms-mockup-overview-arrow]").map((path) =>
-      path.getAttribute("data-dms-mockup-overview-arrow"),
+    findAll("[data-dms-mockup-overview-arrow]").map(
+      (path) => path.getAttribute("data-dms-mockup-overview-arrow") ?? "",
     );
 
   it("lists every space after All, and shows for no mockup of one space or none (fails when it shows with nothing to choose)", async () => {
@@ -99,7 +99,10 @@ describe("the Space control of the Overview", () => {
 
   it("lays out the pages of the space chosen alone, under their sections, drops the arrows to the other space, fits them and names the space in the URL (fails when a page, a section or an arrow of the other space stays, or the camera stays put)", async () => {
     await mount(spacedState());
-    expect(arrows().sort((a, b) => a.localeCompare(b))).toEqual(["p1>p3", "p3>p5"]);
+    expect(arrows().sort((a, b) => a.localeCompare(b))).toEqual([
+      "p1>p3",
+      "p3>p5",
+    ]);
     await driver.wheel({ deltaX: 4000, deltaY: 3000 });
 
     await choose("Handheld");
