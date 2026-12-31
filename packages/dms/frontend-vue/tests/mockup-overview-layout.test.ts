@@ -396,6 +396,18 @@ describe("a fit beside a control in a corner", () => {
     const wide = fit(10000, 6100);
     expect(wide.y).toBeGreaterThanOrEqual(corner.y + corner.height + 60);
   });
+
+  it("gives a control in a bottom corner the side or the edge that leaves the largest drawing (fails when it takes its narrowest strip whatever it shows)", () => {
+    const minimap = { x: 984, y: 644, width: 200, height: 140, isCorner: true };
+    const camera = fitClear(
+      { x: 0, y: 0, width: 3000, height: 2000 },
+      VIEWPORT,
+      [minimap],
+      { padding: 60, margin: 40 },
+    );
+
+    expect(camera.zoom).toBeCloseTo((984 - 120) / 3000);
+  });
 });
 
 describe("a frame's title at low zoom", () => {

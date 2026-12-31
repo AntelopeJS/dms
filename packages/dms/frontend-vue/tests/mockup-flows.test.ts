@@ -133,6 +133,40 @@ async function openFlows(): Promise<void> {
   await flush();
 }
 
+/** A minimap in the bottom right corner of the viewport, large enough that a centred fit would reach under it. */
+const MINIMAP = new DOMRect(700, 400, 500, 400);
+
+/** Gives the minimap a box on the screen, which jsdom does not lay out. */
+function layOutMinimap(): void {
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+    function (this: Element) {
+      const isMinimap =
+        this.matches("[data-dms-canvas-cover]") &&
+        this.querySelector("[data-dms-canvas-minimap]") !== null;
+      return isMinimap
+        ? MINIMAP
+        : new DOMRect();
+    },
+  );
+}
+
+/** The frames of the canvas `world` that its camera draws under the minimap. */
+function underMinimap(world: string, frame: string): (string | null)[] {
+  const { x, y, zoom } = readCamera(find(`[${world}]`)?.style.transform);
+  return findAll(`[${frame}]`)
+    .filter(({ style }) => {
+      const left = x + Number.parseFloat(style.left) * zoom;
+      const top = y + Number.parseFloat(style.top) * zoom;
+      return (
+        left < MINIMAP.right &&
+        left + Number.parseFloat(style.width) * zoom > MINIMAP.left &&
+        top < MINIMAP.bottom &&
+        top + Number.parseFloat(style.height) * zoom > MINIMAP.top
+      );
+    })
+    .map((element) => element.getAttribute(frame));
+}
+
 const choose = async (label: string) => {
   findAll('[data-dms-mockup-overview-spaces] [role="radio"]')
     .find((radio) => radio.textContent?.trim() === label)
@@ -145,6 +179,38 @@ describe("the Flows tab", () => {
     viewer.unmount();
     startConversation.mockClear();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("fits the diagram clear of the minimap (fails when a fit takes the canvas under the minimap for room)", async () => {
+    layOutMinimap();
+    await mount();
+
+    expect(find("[data-dms-canvas-minimap]")).not.toBeNull();
+    expect(
+      underMinimap(
+        "data-dms-mockup-overview-world",
+        "data-dms-mockup-overview-frame",
+      ),
+    ).toEqual([]);
+  });
+
+  it("fits a flow clear of the minimap, as one is chosen and on a fit (fails when a fit takes the canvas under the minimap for room)", async () => {
+    layOutMinimap();
+    await mount();
+    await openFlows();
+    find('[data-dms-mockup-flow="return"]')?.click();
+    await flush();
+    const flow = [
+      "data-dms-mockup-flows-world",
+      "data-dms-mockup-flow-step",
+    ] as const;
+    expect(steps()).not.toEqual([]);
+    expect(underMinimap(...flow)).toEqual([]);
+
+    find("[data-dms-canvas-fit]")?.click();
+    await flush();
+    expect(underMinimap(...flow)).toEqual([]);
   });
 
   it("lists the flows by role then chapter, and lays out the first one's steps side by side with an arrow between them and its branch on a row of its own below (fails when a flow lands under another role, a step drops or a branch sits on the main row)", async () => {

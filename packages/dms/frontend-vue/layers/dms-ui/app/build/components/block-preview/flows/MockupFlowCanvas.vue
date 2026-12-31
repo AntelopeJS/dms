@@ -199,6 +199,7 @@ function openStep(frame: FlowFrame | undefined): void {
       </div>
       <MockupOverviewMinimap
         v-if="isOpen"
+        data-dms-canvas-cover="corner"
         class="absolute right-4 bottom-4 z-50"
         :canvas="flows"
       />

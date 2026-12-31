@@ -412,6 +412,7 @@ function onPointerDown(event: PointerEvent): void {
       />
       <MockupOverviewMinimap
         v-if="hasMinimap && overview.isOpen.value"
+        data-dms-canvas-cover="corner"
         class="absolute right-4 bottom-4 z-50"
         :canvas="overview"
       />

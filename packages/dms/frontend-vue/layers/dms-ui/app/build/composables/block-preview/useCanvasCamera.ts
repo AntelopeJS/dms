@@ -17,7 +17,6 @@ import {
   type ViewportSize,
 } from "../../../components/flow-canvas/canvasCamera";
 import {
-  fitCamera,
   fitClear,
   framesBounds,
   revealCamera,
@@ -274,7 +273,12 @@ export function useCanvasCamera(
 
   function fit(rect: PreviewRect, maxZoom?: number): boolean {
     if (!viewport.hasSize.value) return false;
-    moved(fitCamera(rect, viewport.room(), revealPadding, maxZoom), true);
+    const next = fitClear(rect, viewport.size.value, viewport.covers(), {
+      padding: revealPadding,
+      margin: revealPadding,
+      maxZoom,
+    });
+    moved(next, true);
     return true;
   }
 
