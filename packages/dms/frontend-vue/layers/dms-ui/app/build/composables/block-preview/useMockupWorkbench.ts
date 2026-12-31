@@ -414,8 +414,9 @@ function useWorkbenchCanvas(
 /**
  * Everything the mockup editor's top bar and modes read: the mockup's session
  * and spec, the current mode, the project's design system and its health, and
- * what the Pages mode edits and draws. Health, the Comments panel and the histories float over a
- * canvas one at a time, so opening one closes the others.
+ * what the Pages mode edits and draws. Health, the Comments panel and the
+ * histories float over a canvas one at a time, so opening one closes the
+ * others.
  * `isPageOpen` tells whether a page of the spec is on screen: not the
  * Overview, the DB explorer, nor another mode than Pages.
  */

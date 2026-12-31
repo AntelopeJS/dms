@@ -36,8 +36,8 @@ interface WorkbenchVersionsOptions {
  * which ends the preview of a version the page previews would otherwise
  * keep drawing), and the previewed mockup version's design. Health, the
  * Comments panel, the mockup's history and the design system's history float
- * over a canvas one at a time: opening one closes the others, and `closePanel` closes the one in
- * view, for Escape.
+ * over a canvas one at a time: opening one closes the others, and
+ * `closePanel` closes the one in view, for Escape.
  */
 export function useWorkbenchVersions(options: WorkbenchVersionsOptions) {
   const { t } = useI18n();
