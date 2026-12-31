@@ -1,4 +1,8 @@
 {
+  "overview": {
+    "layoutsPerPictureAtFrameHeight": 0,
+    "picturesShownWhileMoving": 0
+  },
   "sketch": {
     "editToFrameMs": 1000
   },

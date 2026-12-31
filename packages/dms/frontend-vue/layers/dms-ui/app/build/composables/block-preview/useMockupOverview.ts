@@ -34,6 +34,7 @@ import {
   OVERVIEW_MIN_HEIGHT,
   pageAt,
   type OverviewFrame,
+  type OverviewLayout,
   type OverviewSectionLabel,
 } from "../../utils/mockupOverview";
 import type { MockupSidebarExtras } from "../../utils/mockupFrame";
@@ -52,7 +53,10 @@ import { useCanvasCamera, type CanvasCamera } from "./useCanvasCamera";
 import { pageDrawing, type PageDrawing } from "../../utils/mockupPageDrawing";
 import type { ClientPoint } from "./useMockupPins";
 import { useLiveSlots } from "./useLiveSlots";
-import { useOverviewCaptures } from "./useOverviewCaptures";
+import {
+  useOverviewCaptures,
+  type OverviewCaptures,
+} from "./useOverviewCaptures";
 
 /** The room kept between the viewport's edges and the frames a fit or a reveal shows, titles included. */
 const FIT_PADDING_PX = 56;
@@ -137,7 +141,7 @@ export interface MockupOverview extends CanvasCamera {
   drawingOf: (page: string, isBackground?: boolean) => PageDrawing;
   /** Whether the page has no capture for `key`, and no failed try for it. */
   needsCapture: (page: string, key: string) => boolean;
-  /** Keeps the image the live frame of `page` drew for `key`. */
+  /** Keeps the image the live frame of `page` drew for `key`, and shows it once the camera rests. */
   capture: (page: string, key: string, image: Blob) => void;
   /** Records that the live frame of `page` could not draw its image for `key`: the page is not drawn again to be captured. */
   captureFailed: (page: string, key: string) => void;
@@ -198,6 +202,39 @@ function usePageReports() {
   };
 }
 
+/** Whether two layouts put the same frames and section titles at the same places, so a picture that lands at its frame's size lays nothing out again. */
+function sameLayout(
+  left: OverviewLayout<OverviewSectionTitle>,
+  right: OverviewLayout<OverviewSectionTitle>,
+): boolean {
+  return (
+    left.frames.length === right.frames.length &&
+    left.frames.every(({ id, rect }, index) => {
+      const other = right.frames[index];
+      return (
+        other?.id === id &&
+        other.rect.x === rect.x &&
+        other.rect.y === rect.y &&
+        other.rect.width === rect.width &&
+        other.rect.height === rect.height
+      );
+    }) &&
+    left.labels.length === right.labels.length &&
+    left.labels.every(({ label, x, y, width, pages }, index) => {
+      const other = right.labels[index];
+      return (
+        other?.x === x &&
+        other.y === y &&
+        other.width === width &&
+        other.label.category === label.category &&
+        other.label.module === label.module &&
+        other.label.isSettings === label.isSettings &&
+        other.pages.join("\0") === pages.join("\0")
+      );
+    })
+  );
+}
+
 /**
  * Where each frame sits, each as tall as the picture it shows: the live page
  * while a live frame shows it, else the image of the page the frame shows,
@@ -235,16 +272,25 @@ function usePageLayout(
   const exits = computed(
     () => new Map(pages.value.map((page) => [page.id, pageExits(page)])),
   );
-  const layoutOf = (laid: readonly MockupPageState[]) =>
-    layoutOverview({
+  const layoutOf = (
+    laid: readonly MockupPageState[],
+    previous: OverviewLayout<OverviewSectionTitle> | undefined,
+  ) => {
+    const next = layoutOverview({
       pages: laid,
       categories: options.categories.value,
       modules: options.modules.value,
       heightOf,
     });
-  const full = computed(() => layoutOf(all.value));
-  const layout = computed(() =>
-    options.space.value === undefined ? full.value : layoutOf(pages.value),
+    return previous && sameLayout(previous, next) ? previous : next;
+  };
+  const full = computed<OverviewLayout<OverviewSectionTitle>>((previous) =>
+    layoutOf(all.value, previous),
+  );
+  const layout = computed<OverviewLayout<OverviewSectionTitle>>((previous) =>
+    options.space.value === undefined
+      ? full.value
+      : layoutOf(pages.value, previous),
   );
   const frames = computed(() => layout.value.frames);
   const labels = computed(() => layout.value.labels);
@@ -274,6 +320,29 @@ function usePageLayout(
       const height = heightOf(page);
       return height && Math.max(height, OVERVIEW_MIN_HEIGHT);
     },
+  };
+}
+
+/**
+ * Keeps each image `capture` is handed, but holds one taken while the camera
+ * moves until it rests: showing it then has the browser paint and layer
+ * every frame of the Overview again in the middle of the move.
+ */
+function whileResting(
+  capture: OverviewCaptures["capture"],
+  isMoving: Readonly<Ref<boolean>>,
+): OverviewCaptures["capture"] {
+  const landing: Parameters<OverviewCaptures["capture"]>[] = [];
+  watch(
+    isMoving,
+    (moves) => {
+      if (!moves) for (const taken of landing.splice(0)) capture(...taken);
+    },
+    { flush: "sync" },
+  );
+  return (...taken) => {
+    if (isMoving.value) landing.push(taken);
+    else capture(...taken);
   };
 }
 
@@ -397,7 +466,7 @@ export function useMockupOverview(options: OverviewOptions): MockupOverview {
       });
     },
     needsCapture: captured.needsCapture,
-    capture: captured.capture,
+    capture: whileResting(captured.capture, isMoving),
     captureFailed: captured.captureFailed,
     canvases,
     heightOf: laidOut.heightOf,

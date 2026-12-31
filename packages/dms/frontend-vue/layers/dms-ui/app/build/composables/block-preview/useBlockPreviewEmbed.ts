@@ -8,6 +8,7 @@ import {
   type Ref,
   type ShallowRef,
 } from "vue";
+import { until } from "@vueuse/core";
 import {
   livePaths,
   PREVIEW_THEMES,
@@ -32,6 +33,7 @@ import {
 } from "../../utils/blockPreviewMessages";
 import { useAdmission } from "./previewAdmission";
 import { capturePreviewFrame, whenDrawn } from "./previewCapture";
+import { nextTask, type CapturePause } from "./previewRaster";
 import { documentRect, fontOf } from "./previewGeometry";
 import { layoutReporter, observeBlocks } from "./previewLayoutReports";
 import {
@@ -129,8 +131,11 @@ interface EmbedOptions {
   settle?: FrameSettle;
 }
 
-/** Draws a frame to an image. */
-export type FrameCapture = (frame: HTMLElement) => Promise<Blob>;
+/** Draws a frame to an image, waiting on `pause` before each step. */
+export type FrameCapture = (
+  frame: HTMLElement,
+  pause: CapturePause,
+) => Promise<Blob>;
 
 /** Resolves once a frame's blocks have loaded and its fonts are ready, and rejects when they never are or when `signal` aborts. */
 export type FrameSettle = (
@@ -161,24 +166,42 @@ function setMinHeight(root: HTMLElement, height: number): void {
   frameOf(root).style.setProperty(MIN_HEIGHT_PROPERTY, `${height}px`);
 }
 
-/** Answers the `capture` request `id` with the image of the preview's frame, or with why it could not be drawn. */
-function answerCapture(
-  { root, capture = capturePreviewFrame }: EmbedOptions,
-  id: number,
-): void {
-  const drawn = root.value
-    ? capture(frameOf(root.value))
-    : Promise.reject(new Error("The preview has nothing drawn"));
-  drawn.then(
-    (image) => postToParent(previewCaptureMessage(id, image)),
-    (error: unknown) =>
-      postToParent(
-        previewCaptureFailedMessage(
-          id,
-          error instanceof Error ? error.message : String(error),
-        ),
-      ),
-  );
+/**
+ * Answers each `capture` request with the image of the preview's frame, or
+ * with why it could not be drawn. While a `hold` message holds the frame, a
+ * capture under way waits before its next step.
+ */
+function createCaptureAnswers({
+  root,
+  capture = (frame, pause) => capturePreviewFrame(frame, undefined, pause),
+}: EmbedOptions) {
+  const held = ref(false);
+  const pause = async () => {
+    await nextTask();
+    await until(held).toBe(false);
+  };
+  return {
+    answer: (message: PreviewInboundMessage) => {
+      if (message.type !== "capture") return;
+      const { id } = message;
+      const drawn = root.value
+        ? capture(frameOf(root.value), pause)
+        : Promise.reject(new Error("The preview has nothing drawn"));
+      drawn.then(
+        (image) => postToParent(previewCaptureMessage(id, image)),
+        (error: unknown) =>
+          postToParent(
+            previewCaptureFailedMessage(
+              id,
+              error instanceof Error ? error.message : String(error),
+            ),
+          ),
+      );
+    },
+    hold: (message: PreviewInboundMessage) => {
+      if (message.type === "hold") held.value = message.held;
+    },
+  };
 }
 
 /**
@@ -357,7 +380,8 @@ type InboundHandlers = Record<
  * Block positions post at the next frame, only when they differ from the last,
  * except after a render, which the parent waits to see drawn. A `capture`
  * message is answered with the image of the preview's frame, or with why it
- * could not be drawn.
+ * could not be drawn; while a `hold` message holds it, the capture waits
+ * before its next step.
  */
 export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
   const tree = ref<PreviewTree | undefined>(options.initialState?.tree);
@@ -368,6 +392,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
   const renderScope = createRenderScope();
   const hold = createPageHold(options, renderScope.scope);
   const drawn = createDrawnReport(options, hold.release);
+  const captures = createCaptureAnswers(options);
   const inspecting = ref(false);
   const params = ref<Record<string, string>>();
   const query = ref<Record<string, string>>();
@@ -422,9 +447,8 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
       setMinHeight(options.root.value, message.height);
     },
     dismiss: pressOutsideMenus,
-    capture: (message) => {
-      if (message.type === "capture") answerCapture(options, message.id);
-    },
+    capture: captures.answer,
+    hold: captures.hold,
     hello: () => postToParent(previewReadyMessage()),
     measure: () => reportLayout(true),
     variables: (sent) => {

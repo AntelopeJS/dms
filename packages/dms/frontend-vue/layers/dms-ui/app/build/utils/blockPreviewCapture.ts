@@ -1,5 +1,9 @@
 import type { JsonValue } from "../../../../dms-core/app/types/json";
-import { isNumber, isString } from "../../../../dms-core/app/utils/type-check";
+import {
+  isBoolean,
+  isNumber,
+  isString,
+} from "../../../../dms-core/app/utils/type-check";
 import { isRecord, PREVIEW_CHANNEL } from "./blockPreviewChannel";
 
 /**
@@ -35,6 +39,32 @@ export interface PreviewCaptureFailedMessage {
 /** Iframe → parent: the answer to a `capture` request, the image or why there is none. */
 export type PreviewCaptureAnswer =
   PreviewCaptureMessage | PreviewCaptureFailedMessage;
+
+/**
+ * Parent → iframe: while `held`, a capture under way waits before its next
+ * step, since the iframe shares the parent's main thread. The Overview holds
+ * its frames while its camera moves, so the canvas keeps drawing as it pans.
+ */
+export interface PreviewHoldMessage {
+  channel: typeof PREVIEW_CHANNEL;
+  type: "hold";
+  held: boolean;
+}
+
+export function previewHoldMessage(held: boolean): PreviewHoldMessage {
+  return { channel: PREVIEW_CHANNEL, type: "hold", held };
+}
+
+export function isHoldMessage(
+  value: Parameters<typeof isRecord>[0],
+): value is PreviewHoldMessage {
+  return (
+    isRecord(value) &&
+    value.channel === PREVIEW_CHANNEL &&
+    value.type === "hold" &&
+    isBoolean(value.held)
+  );
+}
 
 export function previewCaptureRequestMessage(
   id: number,

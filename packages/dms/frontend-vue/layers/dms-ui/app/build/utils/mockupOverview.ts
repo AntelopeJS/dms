@@ -412,8 +412,10 @@ export interface LiveView {
  * The pages to draw live, most wanted first: the picked page; the frames in
  * view, while a frame is at least {@link LIVE_FRAME_MIN_SCREEN_WIDTH} wide on
  * the screen, those with no current image before the others, each group
- * nearest the middle of the view first; then every page with no image, and
- * every page in view with an out-of-date one, nearest first. A page in view
+ * nearest the middle of the view first; then every page in view with no
+ * image or an out-of-date one, then every page out of view with no image,
+ * each group nearest first: a frame on the screen gets its image before a
+ * frame off it, even one nearer the middle. A page in view
  * with no image comes before the pages in view that have one, so a view of
  * more frames than slots still draws and captures each of them. A page out
  * of view keeps its out-of-date image until it comes into view, so a change
@@ -451,11 +453,10 @@ export function wantedLivePages({
       : []),
     ...inView.filter(needsCapture),
     ...inView.filter((id) => !needsCapture(id)),
+    ...onScreen.filter(needsCapture),
     ...nearest
       .map(({ id }) => id)
-      .filter(
-        (id) => needsCapture(id) && (!hasImage(id) || onScreen.includes(id)),
-      ),
+      .filter((id) => needsCapture(id) && !hasImage(id)),
   ];
   return [...new Set(wanted)];
 }

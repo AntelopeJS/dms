@@ -4,7 +4,12 @@ import {
   inlineImages,
   loadedFontCss,
 } from "./previewCaptureAssets";
-import { rasterize, type Rasterizer } from "./previewRaster";
+import {
+  nextTask,
+  rasterize,
+  type CapturePause,
+  type Rasterizer,
+} from "./previewRaster";
 
 /** How long the page has to stop loading before the capture gives up. */
 const SETTLE_TIMEOUT_MS = 20_000;
@@ -401,11 +406,13 @@ async function frameSvg(
   frame: HTMLElement,
   width: number,
   height: number,
+  pause: CapturePause,
 ): Promise<string> {
   const [clone, fontCss] = await Promise.all([
     standaloneClone(frame),
     loadedFontCss(document.fonts, fontFaceRules(styleSheets())),
   ]);
+  await pause();
   clone.prepend(spriteOf(clone));
   const markup = new XMLSerializer().serializeToString(clone);
   const declarations = `${inheritedDeclarations()};width:${width}px;height:${height}px;overflow:hidden`;
@@ -426,16 +433,22 @@ async function frameSvg(
  * an image of its document, the markup its `srcdoc` holds, which keeps its
  * own style sheets; an iframe whose document the page cannot read is drawn
  * as an empty box of its size. A picture or a style's `url()` that cannot be
- * read is left out. The preview answers a `capture` message with it.
+ * read is left out. The preview answers a `capture` message with it. Each
+ * step once the frame is still (the clone, the markup, each drawing) waits
+ * on `pause` first, by default for the tasks waiting to run.
  */
 export async function capturePreviewFrame(
   frame: HTMLElement,
   draw: Rasterizer = rasterize,
+  pause: CapturePause = nextTask,
 ): Promise<Blob> {
   await whenSettled(frame);
+  await pause();
   const rect = frame.getBoundingClientRect();
   const width = Math.ceil(rect.width);
   const height = Math.ceil(rect.height);
   if (width === 0 || height === 0) throw new Error("The frame has no size");
-  return draw(await frameSvg(frame, width, height), width, height);
+  const svg = await frameSvg(frame, width, height, pause);
+  await pause();
+  return draw(svg, width, height, pause);
 }

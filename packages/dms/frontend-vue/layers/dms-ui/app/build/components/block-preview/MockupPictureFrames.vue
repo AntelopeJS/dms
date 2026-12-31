@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, type Ref } from "vue";
 import type { MockupOverview } from "../../composables/block-preview/useMockupOverview";
 import type { PreviewVariables } from "../../utils/blockPreviewMessages";
 import type {
@@ -20,6 +20,8 @@ import MockupOverviewSlot from "./MockupOverviewSlot.vue";
  */
 const props = defineProps<{
   overview: MockupOverview;
+  /** Whether the camera of the canvas the frames draw for moves: they hold while it does. */
+  isMoving: Readonly<Ref<boolean>>;
   pictures: readonly MockupPicture[];
   pages: readonly MockupPageState[];
   categories: readonly MockupCategory[];
@@ -50,9 +52,6 @@ function heightOf({ page, host }: MockupPicture): number {
     OVERVIEW_MIN_HEIGHT,
   );
 }
-
-/** The camera of the hidden frames, which never moves: one object, since the frames read its ref. */
-const camera = { isMoving: ref(false) };
 </script>
 
 <template>
@@ -80,7 +79,7 @@ const camera = { isMoving: ref(false) };
         :sidebar="sidebars.get(picture.host) ?? {}"
         :height="heightOf(picture)"
         :drawing="overview.drawingOf(picture.page.id, false)"
-        :is-moving="camera.isMoving"
+        :is-moving="isMoving"
         :variables="variables"
         is-active
         @report="overview.report"

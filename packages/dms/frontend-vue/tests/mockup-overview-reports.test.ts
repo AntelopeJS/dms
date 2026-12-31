@@ -16,6 +16,8 @@ import {
 } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupOverview";
 import type { PreviewBlockRect } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
+import { OVERVIEW_MIN_HEIGHT } from "../layers/dms-ui/app/entries/utils/mockupOverview";
+import { budget } from "./helpers/budgets";
 import { overviewPages } from "./helpers/mockup-overview";
 
 let app: App | undefined;
@@ -114,6 +116,29 @@ describe("what a live frame reports to the Overview", () => {
     expect(repeated).toBe(first);
     expect(overview.frames.value).not.toBe(first);
     expect(overview.frames.value[0]?.rect.height).toBe(1500);
+  });
+
+  it("keeps the frames and the arrows as they were when a page's first height leaves its frame at the least height (fails when a height that moves no frame lays the canvas out and routes every arrow again, which each picture of a large mockup does)", () => {
+    const overview = mountOverview();
+    const frames = overview.frames.value;
+    const arrows = overview.arrows.value;
+    const layouts = new Set([frames]);
+    const routings = new Set([arrows]);
+
+    for (const page of ["p1", "p2"]) {
+      overview.report(page, { height: OVERVIEW_MIN_HEIGHT - 100 });
+      layouts.add(overview.frames.value);
+      routings.add(overview.arrows.value);
+    }
+
+    const ceiling = budget("overview", "layoutsPerPictureAtFrameHeight");
+    expect(layouts.size - 1).toBeLessThanOrEqual(ceiling);
+    expect(routings.size - 1).toBeLessThanOrEqual(ceiling);
+    overview.report("p1", { height: OVERVIEW_MIN_HEIGHT + 100 });
+    expect(overview.frames.value[0]?.rect.height).toBe(
+      OVERVIEW_MIN_HEIGHT + 100,
+    );
+    expect(overview.arrows.value).not.toBe(arrows);
   });
 });
 

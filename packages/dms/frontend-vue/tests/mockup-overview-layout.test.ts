@@ -344,6 +344,41 @@ describe("the frames drawn live", () => {
   });
 });
 
+describe("the order in which the pages of a zoomed-out view get their images", () => {
+  it("wants a page on the screen that needs an image before one off the screen, even one nearer the middle of the view (fails when the frames a zoomed-out view shows wait for pages the user cannot see)", () => {
+    const zoom = (LIVE_FRAME_MIN_SCREEN_WIDTH - 1) / OVERVIEW_FRAME_WIDTH;
+    const view = {
+      width: VIEWPORT.width / zoom,
+      height: VIEWPORT.height / zoom,
+    };
+    const frame = (id: string, x: number, y: number): OverviewFrame => ({
+      id,
+      rect: { x, y, width: OVERVIEW_FRAME_WIDTH, height: OVERVIEW_MIN_HEIGHT },
+    });
+    const atEdge = frame(
+      "edge",
+      view.width - OVERVIEW_FRAME_WIDTH / 2,
+      view.height / 2 - OVERVIEW_MIN_HEIGHT / 2,
+    );
+    const above = frame(
+      "above",
+      view.width / 2 - OVERVIEW_FRAME_WIDTH / 2,
+      -OVERVIEW_MIN_HEIGHT - 100,
+    );
+
+    expect(
+      wantedLivePages({
+        frames: [above, atEdge],
+        camera: { x: 0, y: 0, zoom },
+        viewport: VIEWPORT,
+        picked: undefined,
+        needsCapture: () => true,
+        hasImage: () => false,
+      }),
+    ).toEqual(["edge", "above"]);
+  });
+});
+
 describe("a fit beside a control in a corner", () => {
   const corner = { x: 900, y: 50, width: 250, height: 40, isCorner: true };
   const toolbar = { x: 400, y: 730, width: 400, height: 60 };
