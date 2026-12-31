@@ -56,11 +56,18 @@ async function listedLegacy(legacy: string): Promise<Listed[]> {
   });
 }
 
-/** The legacy version `seq` of `legacy` as a version file made from `base`, checked to rebuild from it. */
+/**
+ * The legacy version `seq` of `legacy` as a version file made from `base`,
+ * the version of id `parentId`, checked to rebuild from it. Its file is named
+ * by the time it was written, past `after`, so the histories two people moved
+ * on two branches never share a file; it keeps its number, and the number it
+ * had there, which the notes pinned before the move name.
+ */
 async function movedVersion(
   legacy: string,
   { seq, parent }: Listed,
-  base: Content | undefined,
+  base: { id: number; content: Content } | undefined,
+  after: number,
 ): Promise<{ stored: StoredVersion; content: Content }> {
   const copy = await readVersionIn(legacy, seq);
   if (!copy) throw new Error(`version ${seq} of ${legacy} no longer reads`);
@@ -69,12 +76,12 @@ async function movedVersion(
   }
   const { seq: _seq, parent: _parent, spec, uses, ...meta } = copy;
   const content: Content = { spec, ...(uses && { uses }) };
-  const from =
-    parent !== undefined && base ? { id: parent, content: base } : undefined;
+  const from = parent === undefined ? undefined : base;
   const stored: StoredVersion = {
     ...meta,
-    id: seq,
+    id: Math.max(Date.parse(meta.at) || 0, after + 1),
     number: seq,
+    legacy: seq,
     ...storedContent(content, from),
   };
   if (from) {
@@ -104,13 +111,15 @@ async function writeMoved(
   listed.forEach(({ parent }, index) => {
     if (parent !== undefined) lastUse.set(parent, index);
   });
-  const held = new Map<number, Content>();
+  const held = new Map<number, { id: number; content: Content }>();
+  let after = 0;
   for (const [index, entry] of listed.entries()) {
     const base =
       entry.parent === undefined ? undefined : held.get(entry.parent);
-    const { stored, content } = await movedVersion(legacy, entry, base);
+    const { stored, content } = await movedVersion(legacy, entry, base, after);
     await versionFolders.write(moving, stored);
-    held.set(entry.seq, content);
+    after = stored.id;
+    held.set(entry.seq, { id: stored.id, content });
     for (const done of held.keys()) {
       if ((lastUse.get(done) ?? -1) <= index) held.delete(done);
     }
@@ -121,7 +130,8 @@ async function writeMoved(
  * Moves the legacy history of `name`, a full copy of the spec per version
  * under `.antelope/mockup-history/<name>`, into the folder of its history:
  * each version under its own number, so a note pinned on one stays on it,
- * and as a patch of the version it was made from. Each patch is applied and
+ * and as a patch of the version it was made from. Another process that
+ * moved it first keeps its move. Each patch is applied and
  * compared with its legacy copy as it is written, and the new folder takes
  * its place once every version reads from it. The legacy folder is never
  * written: a file beside it records the move, so its versions move once and
@@ -157,6 +167,10 @@ async function moveLegacyHistory(
     throw new Error(
       `${read.shown.length} of the ${listed.length} versions of ${legacy} read once moved`,
     );
+  }
+  if ((await filesIn(folder)).some(isIdFile)) {
+    await rm(moving, { recursive: true, force: true });
+    return;
   }
   await rm(folder, { recursive: true, force: true });
   await rename(moving, folder);

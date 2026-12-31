@@ -16,8 +16,11 @@ import {
   parseSpecObject,
   projectCompile,
   readSpecText,
+  recordDiskText,
+  sealDrawnVersion,
   type SentVia,
   statePageId,
+  withSpecLock,
   writeAtomically,
 } from "../../mockup";
 import { analyzePages, type PageFacts } from "../mockup-verify/analysis";
@@ -108,6 +111,27 @@ async function drawnPages(
 }
 
 /**
+ * `spec.json` of `name` as an export draws it, recorded as a version first
+ * when an editor or git changed it, with that version sealed: no write folds
+ * into it while the export draws, so the version marked sent once the export
+ * ends holds what it drew. Undefined when the mockup has no spec.
+ */
+function drawnText(
+  mockupsDir: string,
+  name: MockupName,
+): Promise<string | undefined> {
+  return withSpecLock(mockupsDir, name, async () => {
+    const text = await readSpecText(mockupsDir, name);
+    const spec = text === undefined ? undefined : parseSpecObject(text);
+    if (text !== undefined && spec) {
+      await recordDiskText(mockupsDir, name, text);
+      await sealDrawnVersion(mockupsDir, name, spec);
+    }
+    return text;
+  });
+}
+
+/**
  * What an export prints and which pages it draws, or why it cannot start. A
  * PDF in the project shows no picture of a page that draws a registered page's
  * real blocks with `ai.analyst: "structure"`, since the agent that sees no row
@@ -119,7 +143,7 @@ export async function planRequest(
   use: ExportUse,
 ): Promise<({ ok: true } & DrawnExport) | RefusedStart> {
   const { name, mockupsDir, origin, options } = request;
-  const text = await readSpecText(mockupsDir, name);
+  const text = await drawnText(mockupsDir, name);
   if (text === undefined) {
     return {
       ok: false,

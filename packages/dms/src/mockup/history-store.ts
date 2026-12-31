@@ -114,6 +114,8 @@ export interface VersionIds {
   newest?: number;
   /** The number each version shows, by id. */
   numberOf: ReadonlyMap<number, number>;
+  /** The id of each version moved from the history kept outside the mockup, by the number a note pinned before the move names. */
+  legacyIds: ReadonlyMap<number, number>;
 }
 
 /** The ids of the versions of `name`: a note pins the newest one, and is served with the number it shows. */
@@ -126,6 +128,7 @@ export function versionIds(
     return {
       ...(newest !== undefined && { newest }),
       numberOf: history.numberOf,
+      legacyIds: history.legacyIds,
     };
   });
 }
@@ -260,7 +263,9 @@ export function recordVersion(
 /**
  * Takes the change of a spec that kept its content (ids stamped, a build
  * recorded) into the newest version, when that version held the spec as it
- * was: the stamp is the same state, not a new one.
+ * was: the stamp is the same state, not a new one. A version sent to a
+ * customer keeps what it was sent with, and the next write records the
+ * change as a version of its own.
  */
 export function amendNewest(
   mockupsDir: string,
@@ -272,6 +277,7 @@ export function amendNewest(
     const head = history.shown.at(-1)?.version;
     const content = head && contentOf(history, head.id);
     if (!head || !content || !isDeepStrictEqual(content.spec, before)) return;
+    if ((await sendingsOf(history)).has(head.id)) return;
     const base =
       head.parent === undefined ? undefined : contentOf(history, head.parent);
     if (head.parent !== undefined && !base) return;

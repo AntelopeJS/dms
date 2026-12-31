@@ -46,6 +46,8 @@ const storedSchema = versionMetaSchema
     /** The number the version shows, given when it was made; two branches may give the same one. */
     number: idSchema,
     parent: idSchema.optional(),
+    /** The number it had in the history kept outside the mockup, for a version moved from there: a note pinned before the move names it. */
+    legacy: idSchema.optional(),
     deleted: z.literal(true).optional(),
     spec: jsonObjectSchema.optional(),
     uses: compositionUsesSchema.optional(),
@@ -100,6 +102,8 @@ export interface History {
   numberOf: ReadonlyMap<number, number>;
   /** The id of each shown version, by the number it shows. */
   idOf: ReadonlyMap<number, number>;
+  /** The id of each version moved from the history kept outside the mockup, by the number it had there; the oldest when two were moved on two branches. */
+  legacyIds: ReadonlyMap<number, number>;
   /** The highest number a version took or shows: the next one takes one more. */
   highest: number;
 }
@@ -150,13 +154,16 @@ export async function loadHistory(folder: string): Promise<History> {
   }
   const readable = readableLineages(versions);
   const shown: Shown[] = [];
+  const legacyIds = new Map<number, number>();
   let highest = 0;
   for (const version of [...versions.values()].sort(compareVersions)) {
-    highest = Math.max(highest, version.number);
+    const number = Math.max(version.number, highest + 1);
+    highest = number;
+    if (version.legacy !== undefined && !legacyIds.has(version.legacy)) {
+      legacyIds.set(version.legacy, version.id);
+    }
     if (version.deleted || !readable.has(version.id)) continue;
-    const number = Math.max(version.number, (shown.at(-1)?.number ?? 0) + 1);
     shown.push({ version, number });
-    highest = Math.max(highest, number);
   }
   return {
     folder,
@@ -166,6 +173,7 @@ export async function loadHistory(folder: string): Promise<History> {
     shown,
     numberOf: new Map(shown.map(({ version, number }) => [version.id, number])),
     idOf: new Map(shown.map(({ version, number }) => [number, version.id])),
+    legacyIds,
     highest,
   };
 }

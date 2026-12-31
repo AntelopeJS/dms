@@ -1,11 +1,13 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readdir, readFile, rm } from "node:fs/promises";
+import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect } from "chai";
 import { z } from "zod";
 import {
+  amendNewest,
   COALESCE_WINDOW_MS,
+  countAnnotationsByVersion,
   deleteVersion,
   forgetHistory,
   historyDirectory,
@@ -17,6 +19,7 @@ import {
   readVersion,
   readVersions,
   recordVersion,
+  sealDrawnVersion,
 } from "../../../mockup";
 import {
   at,
@@ -30,6 +33,18 @@ import {
 const DAY = 24 * 60 * 60 * 1000;
 
 const pagesSchema = z.array(z.object({ title: z.string() }));
+
+/** A note of a version 2 annotations file, written before the history moved, pinned on the version that had the number `version`. */
+function note(id: string, version: number) {
+  return {
+    id,
+    anchor: { block: "a", steps: [] },
+    text: `On version ${version}`,
+    status: "open",
+    createdAt: at(0).toISOString(),
+    version,
+  };
+}
 
 /** Every file of `folder` with its text, by name. */
 async function snapshot(folder: string): Promise<Array<[string, string]>> {
@@ -120,6 +135,24 @@ describe("[unit] mockup history: moving the history kept outside the mockup", ()
     );
   });
 
+  it("keeps each note pinned on an old version before the move on that version (fails when a note names a version by a number the moved files no longer go by)", async () => {
+    await writeLegacyHistory(mockups, DESK, legacy);
+    await writeFile(
+      join(mockups, "desk", "annotations.json"),
+      JSON.stringify({
+        version: 2,
+        annotations: [note("n4", 4), note("n6", 6)],
+      }),
+    );
+
+    const counts = await countAnnotationsByVersion(DESK, mockups);
+
+    expect([...counts]).to.deep.equal([
+      [4, 1],
+      [6, 1],
+    ]);
+  });
+
   it("moves the old versions once: a later read, a new process or a history folder gone in a checkout brings none back (fails when a deleted or dropped version comes back from the old folder)", async () => {
     await writeLegacyHistory(mockups, DESK, legacy);
     await listVersions(mockups, DESK);
@@ -193,7 +226,14 @@ describe("[unit] mockup history: two branches that both added versions", () => {
     git(root, "commit", "-q", "-m", message);
   }
 
-  it("merge in git without a conflict, and the history lists every version of both, each read back as it was written (fails when a version file of one branch replaces the other's)", async () => {
+  async function titleOf(seq: number): Promise<string> {
+    const version = await readVersion(mockups, DESK, seq);
+    const title = pagesSchema.parse(version?.spec.pages)[0]?.title;
+    if (title === undefined) throw new Error(`version ${seq} has no page`);
+    return title;
+  }
+
+  it("merge in git without a conflict, and the history lists every version of both, each read back as it was written, and a version deleted after the merge leaves the others their numbers (fails when a version file of one branch replaces the other's, or a delete renumbers the versions above it)", async () => {
     for (const [index, title] of ["Base 1", "Base 2", "Base 3"].entries()) {
       await record(title, index * DAY);
     }
@@ -215,11 +255,7 @@ describe("[unit] mockup history: two branches that both added versions", () => {
     const listed = await listVersions(mockups, DESK);
     const titles = new Map(
       await Promise.all(
-        listed.map(async ({ seq }) => {
-          const version = await readVersion(mockups, DESK, seq);
-          const [first] = pagesSchema.parse(version?.spec.pages);
-          return [seq, first?.title] as const;
-        }),
+        listed.map(async ({ seq }) => [seq, await titleOf(seq)] as const),
       ),
     );
     expect([...titles.values()].sort()).to.deep.equal([
@@ -242,6 +278,50 @@ describe("[unit] mockup history: two branches that both added versions", () => {
     expect(parentOf("First 1")).to.equal(seqOf("Base 3"));
     expect(parentOf("Second 1")).to.equal(seqOf("Base 3"));
     expect(parentOf("Second 3")).to.equal(seqOf("Second 2"));
+
+    await deleteVersion(mockups, DESK, seqOf("First 1") ?? 0);
+    const kept = await listVersions(mockups, DESK);
+    expect(
+      await Promise.all(kept.map(async ({ seq }) => [seq, await titleOf(seq)])),
+    ).to.deep.equal([...titles].filter(([, title]) => title !== "First 1"));
+  });
+
+  it("merge the histories two people each moved from their own folder outside the mockup, every version reading as it was there (fails when the two moves name their version files alike)", async () => {
+    await writeFile(join(root, ".gitignore"), ".antelope/\n");
+    await writeFile(join(mockups, "desk", "spec.json"), "{}\n");
+    commit("base");
+    async function moveOwn(titles: string[], start: number): Promise<void> {
+      await rm(join(root, ".antelope"), { recursive: true, force: true });
+      await writeLegacyHistory(
+        mockups,
+        DESK,
+        titles.map((title, index) => ({
+          seq: index + 1,
+          at: at(start + index * DAY).toISOString(),
+          by: "you",
+          summary: title,
+          spec: specOf(page("a", title)),
+        })),
+      );
+      forgetHistory(mockups, DESK);
+      await listVersions(mockups, DESK);
+    }
+    git(root, "checkout", "-q", "-b", "first");
+    await moveOwn(["First 1", "First 2"], 0);
+    commit("first");
+    git(root, "checkout", "-q", "main");
+    git(root, "checkout", "-q", "-b", "second");
+    await moveOwn(["Second 1", "Second 2", "Second 3"], COALESCE_WINDOW_MS);
+    commit("second");
+
+    git(root, "merge", "-q", "--no-edit", "first");
+    forgetHistory(mockups, DESK);
+
+    const read = await readVersions(mockups, DESK);
+    const written = ["First 1", "First 2", "Second 1", "Second 2", "Second 3"];
+    expect(read.map(({ spec }) => JSON.stringify(spec)).sort()).to.deep.equal(
+      written.map((title) => JSON.stringify(specOf(page("a", title)))).sort(),
+    );
   });
 });
 
@@ -319,12 +399,17 @@ describe("[unit] mockup history: versions sent to a customer", () => {
     expect(await readSentImage(mockups, DESK, image)).to.deep.equal(png("b"));
   });
 
-  it("keeps a sent version as it was sent: a write by the same author right after starts a new version (fails when the write folds into the version the customer received)", async () => {
+  it("keeps a sent version as it was sent: a stamp leaves it, and a write by the same author right after starts a new version (fails when the stamp rewrites it, or the write folds into the version the customer received)", async () => {
     await markSent(mockups, DESK, second, {
       via: "pdf",
       images: new Map(),
       at: at(DAY + 1000),
     });
+    await amendNewest(mockups, DESK, second, {
+      ...second,
+      title: "Stamped",
+    });
+    expect((await readVersion(mockups, DESK, 2))?.spec).to.deep.equal(second);
     const third = specOf(page("a", "A"), page("b", "B, again"));
     await recordVersion(mockups, DESK, third, {
       by: "you",
@@ -338,6 +423,24 @@ describe("[unit] mockup history: versions sent to a customer", () => {
       [1, undefined],
     ]);
     expect((await readVersion(mockups, DESK, 2))?.spec).to.deep.equal(second);
+  });
+
+  it("lets no write fold into the version an export draws, so the drawing marks that version once it ends (fails when a write while it draws rewrites the drawn version and no version holds what was sent)", async () => {
+    expect(await sealDrawnVersion(mockups, DESK, second)).to.equal(true);
+    await recordVersion(mockups, DESK, specOf(page("a", "While drawing")), {
+      by: "you",
+      at: at(DAY + 1000),
+    });
+
+    const marked = await markSent(mockups, DESK, second, {
+      via: "pdf",
+      images: new Map(),
+    });
+
+    expect(marked).to.equal(2);
+    expect(
+      (await listVersions(mockups, DESK)).map(({ seq }) => seq),
+    ).to.deep.equal([3, 2, 1]);
   });
 
   it("marks no version for a spec no version holds, and lists the versions never sent without a mark (fails when a sending lands on the newest version whatever was sent)", async () => {

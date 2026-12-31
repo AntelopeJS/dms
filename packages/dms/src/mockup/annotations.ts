@@ -156,9 +156,14 @@ function pinnedOn(
   return note.version ?? newest;
 }
 
-/** The number version `id` shows in `ids`, or undefined when it shows none. */
+/** The number version `id` shows in `ids`, a version moved from the history kept outside the mockup named by its number there, or undefined when it shows none. */
 function numberIn(ids: VersionIds, id: number | undefined): number | undefined {
-  return id === undefined ? undefined : ids.numberOf.get(id);
+  if (id === undefined) return undefined;
+  const moved = ids.legacyIds.get(id);
+  return (
+    ids.numberOf.get(id) ??
+    (moved === undefined ? undefined : ids.numberOf.get(moved))
+  );
 }
 
 /**

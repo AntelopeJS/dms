@@ -11,6 +11,7 @@ import {
   freshId,
   historyDirectory,
   type History,
+  versionFolders,
 } from "./history-lineage";
 import type { JsonObject } from "./json";
 import type { MockupName } from "./model";
@@ -87,6 +88,28 @@ async function keptImages(
     pages[page] = digest;
   }
   return pages;
+}
+
+/**
+ * Seals the newest version of `name` whose spec is `spec`, as an export does
+ * before it draws that spec: no later write folds into it, so the version the
+ * export marks sent once it ends still holds what it drew. Answers whether a
+ * version has that spec. Callers hold the spec lock of `name`.
+ */
+export function sealDrawnVersion(
+  mockupsDir: string,
+  name: MockupName,
+  spec: JsonObject,
+): Promise<boolean> {
+  return withHistory(mockupsDir, name, async (history) => {
+    const drawn = versionWith(history, spec);
+    const version = drawn && history.versions.get(drawn.id);
+    if (!version) return false;
+    if (!version.sealed) {
+      await versionFolders.write(history.folder, { ...version, sealed: true });
+    }
+    return true;
+  });
 }
 
 /** What a customer received: how, and the PNG image of each page sent, by page id. */
