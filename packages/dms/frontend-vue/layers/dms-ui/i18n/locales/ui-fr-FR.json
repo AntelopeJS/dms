@@ -1147,6 +1147,7 @@
         "effect_stays_closed": "Le commentaire reste fermé.",
         "effect_reopens": "Le commentaire sera rouvert.",
         "send": "Valider la réponse",
+        "reply": "Répondre",
         "leaves_next": "Part avec la prochaine version que vous envoyez",
         "sent_on": "Envoyée le {date}",
         "to_check": "Réponse à valider",

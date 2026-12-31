@@ -31,6 +31,8 @@ interface WorkbenchPinsOptions {
   rects: Readonly<Ref<readonly PreviewBlockRect[]>>;
   /** The frame of the page in view, which is made after its pins. */
   frame: () => PageFrame;
+  /** Shows the conversation on a customer's comment in the Comments panel, which is made after the pins. */
+  converse: (id: string) => void;
 }
 
 /** Where the pins draw on each view: the steps of the flow shown in Flows, every page on the diagram, else the page in view. */
@@ -65,5 +67,6 @@ export function useWorkbenchPins(options: WorkbenchPinsOptions): MockupPins {
         : options.frame().toFrame(client);
     },
     previewed: computed(() => options.history.previewing.value?.annotations),
+    converse: options.converse,
   });
 }

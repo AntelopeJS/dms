@@ -50,6 +50,7 @@ const { t } = useI18n();
           @save="(text) => pins.setText(entry.note.id, text)"
           @resolve="pins.setStatus(entry.note.id, 'resolved')"
           @remove="pins.remove(entry.note.id)"
+          @converse="pins.converse(entry.note.id)"
           @close="pins.toggleCard(entry.note.id)"
         />
       </li>

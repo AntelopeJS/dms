@@ -304,7 +304,11 @@ function useWorkbenchCanvas(
   mockup: WorkbenchMockup,
   edits: WorkbenchEditing,
   studio: WorkbenchDesign,
-  keys: { openSearch: () => void; closePanel: () => boolean },
+  keys: {
+    openSearch: () => void;
+    closePanel: () => boolean;
+    converse: (id: string) => void;
+  },
 ) {
   const { editing, overview, previewVariables, isDesignRead } = edits;
   const { spec, history, isOverview, isReadOnly, database } = mockup;
@@ -315,6 +319,7 @@ function useWorkbenchCanvas(
     flows: edits.flows,
     rects: editing.rects,
     frame: () => frame,
+    converse: keys.converse,
   });
   const viewerTool = useMockupViewerTool({
     isPlacing: pins.isPlacing,
@@ -462,18 +467,14 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
   const canvas = useWorkbenchCanvas(mockup, edits, studio, {
     openSearch: () => search.open(),
     closePanel: () => versions.closePanel(),
+    converse: (id) => comments.converse(id),
   });
   const comments = useMockupComments({
     ...mockup,
-    annotations: mockup.session.annotations,
     mode: studio.mode,
     pins: canvas.pins,
     overview: edits.overview,
     flows: edits.flows,
-    reply: async (id, reply) => {
-      await mockup.session.updateAnnotation(id, { reply });
-      return !mockup.session.hasRequestFailed.value;
-    },
   });
   const search = useMockupSearch({
     ...mockup,

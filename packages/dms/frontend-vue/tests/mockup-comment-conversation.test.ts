@@ -12,7 +12,8 @@ import { mountOverviewViewer, overviewDriver } from "./helpers/mockup-overview";
 let runtime: MockupRuntime;
 let viewer: MountedViewer;
 
-const { find, findAll, openOverview } = overviewDriver(() => viewer);
+const { find, findAll, openOverview, sayFrom, drawFrom, pointer } =
+  overviewDriver(() => viewer);
 
 const onPage = (page: string) => ({
   page,
@@ -141,6 +142,48 @@ describe("the conversation on a customer's comment", () => {
         { reply: { text: "Each line shows both now." } },
       ],
     ]);
+  });
+
+  it("opens a customer's pin on the customer's words and a Reply that leads to the conversation, while a team pin keeps its editing and Resolve (fails when the customer's card edits their text or resolves it)", async () => {
+    ({ viewer, runtime } = await mountOverviewViewer(3, [TEAM, CUSTOMER]));
+    await openOverview();
+    for (const page of ["p1", "p2"]) {
+      await sayFrom(page, { type: "ready" });
+      await drawFrom(page, [
+        { path: "block-0", rect: { x: 0, y: 100, width: 400, height: 200 } },
+      ]);
+    }
+    const cardOf = async (id: string) => {
+      find(`[data-dms-mockup-pin="${id}"]`)?.dispatchEvent(
+        pointer("pointerdown", { x: 1, y: 1 }),
+      );
+      window.dispatchEvent(pointer("pointerup", { x: 1, y: 1 }));
+      await flush();
+      return defined(find(`[data-dms-mockup-pin-card="${id}"]`));
+    };
+    const tools = (card: HTMLElement) => ({
+      edits: card.querySelector("textarea") !== null,
+      resolves: card.querySelector("[data-dms-mockup-pin-status]") !== null,
+    });
+
+    const teamTools = tools(await cardOf("team-1"));
+    const card = await cardOf("customer-c1");
+    const customerTools = tools(card);
+    const words = card
+      .querySelector("[data-dms-mockup-pin-customer-text]")
+      ?.textContent?.trim();
+    defined(
+      card.querySelector<HTMLElement>("[data-dms-mockup-pin-converse]"),
+    ).click();
+    await flush();
+
+    expect(teamTools).toEqual({ edits: true, resolves: true });
+    expect(customerTools).toEqual({ edits: false, resolves: false });
+    expect(words).toBe("Show the VAT per line");
+    expect(find("[data-dms-mockup-conversation]")?.textContent).toContain(
+      "The rate, the amount, or both?",
+    );
+    expect(replyField().value).toBe("Each line shows the rate and the amount.");
   });
 
   it("tells on a closed comment that a reply keeps it closed, and that Planned opens it again (fails when it says a closed comment stays open)", async () => {

@@ -179,6 +179,7 @@ function clientOf(event: PointerEvent | MouseEvent) {
       @save="setOpenText"
       @resolve="resolveOpen"
       @remove="pins.remove(openPin.note.id)"
+      @converse="pins.converse(openPin.note.id)"
       @close="pins.toggleCard(openPin.note.id, page)"
     />
     <template v-if="draft">
