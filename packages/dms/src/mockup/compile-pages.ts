@@ -16,6 +16,7 @@ import {
   type UnknownAnchor,
 } from "./extensions";
 import type { AncestorFixtures } from "./fixtures";
+import { isJsonObject } from "./json";
 import type {
   JsonObject,
   MockupHeaderAction,
@@ -28,14 +29,22 @@ import type {
   MockupWarning,
 } from "./model";
 import { CUSTOM_PAGE_FIELDS } from "./model";
+import { customSketchStates } from "./page-states";
 import { ancestorsOf, headerActionLinks, type PageGraph } from "./page-links";
 import { rowIdKeysTo } from "./form-page-modes";
 import { leadOf, type PlacedEntry, type PlacedExtension } from "./places";
 import { compileSketchPage } from "./sketch";
 import { userText } from "./warning-text";
 
-/** A spec page and where it is in the spec: `/pages/<index>`. */
-export type SpecPage = MockupSpecPage & { pointer: string };
+/**
+ * A spec page and where it is in the spec: `/pages/<index>`. `fixturePage`,
+ * set on a page as one of its states draws it, is the id its own fixtures are
+ * served under.
+ */
+export type SpecPage = MockupSpecPage & {
+  pointer: string;
+  fixturePage?: string;
+};
 
 /** The component name of the layout the real Settings pages are served in. */
 const SETTINGS_LAYOUT_COMPONENT = "dms-settings-layout";
@@ -58,7 +67,7 @@ function compileCustomPage(
 ): MockupNode[] {
   const fields: JsonObject = {};
   for (const field of CUSTOM_PAGE_FIELDS) {
-    const value = page[field];
+    const value = field === "states" ? customSketchStates(page) : page[field];
     if (value !== undefined) fields[field] = value;
   }
   return [compileSketchPage(fields, pointer, sketchScope(scope))];
@@ -84,7 +93,10 @@ export interface SpecScope extends Pick<
   written: PageGraph;
   /** The nodes of each spec page, by its id. */
   trees: ReadonlyMap<string, readonly MockupNode[]>;
-  fixtures: ReadonlyMap<string, JsonObject>;
+  /** Each spec page's fixtures, by its id, and each state's, by its page's id and its name, which a state adds as it compiles. */
+  fixtures: Map<string, JsonObject>;
+  /** Anchors the dates a `$generate` fixture of a state makes up, as its page's. */
+  now: number;
   /** The pages the project registers that the spec extends, by full id. */
   live: ReadonlyMap<string, RegisteredPage>;
   /** The generated form pages the compiled pages' tables open, filled as each page compiles. */
@@ -92,8 +104,8 @@ export interface SpecScope extends Pick<
 }
 
 /** The scope of `page`'s nodes, drawn on page `hostId`: its fixtures, its ancestors' and its links. */
-function scopeOf(
-  page: MockupSpecPage,
+export function scopeOf(
+  page: SpecPage,
   hostId: string,
   spec: SpecScope,
   { issues, warnings }: Pick<PageScope, "issues" | "warnings">,
@@ -116,7 +128,8 @@ function scopeOf(
     name: spec.name,
     pageId: page.id,
     hostId,
-    fixtures: spec.fixtures.get(page.id) ?? {},
+    fixtures: spec.fixtures.get(page.fixturePage ?? page.id) ?? {},
+    ...(page.fixturePage !== undefined && { fixturePage: page.fixturePage }),
     pages: spec.graph,
     links: new Set(),
     generatedPages: [],
@@ -130,7 +143,7 @@ function scopeOf(
 }
 
 /** The layout path of the frame's root `index`. */
-function rootPath(index: number): string {
+export function rootPath(index: number): string {
   return `${ROOT_LAYOUT_PREFIX}${index}`;
 }
 
@@ -212,6 +225,7 @@ function compileBody(
       page.headerActions,
       `${page.pointer}/headerActions`,
       scope,
+      isJsonObject(page.states) ? Object.keys(page.states) : [],
     );
   }
   return body;
@@ -449,8 +463,8 @@ function compileExtension(
   return state;
 }
 
-/** The page the viewer draws for `entry`. */
-export function compileEntry(
+/** The page `entry` draws, without its states. */
+export function compileDrawn(
   entry: PlacedEntry<SpecPage>,
   spec: SpecScope,
 ): MockupPageState {

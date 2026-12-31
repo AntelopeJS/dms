@@ -32,6 +32,7 @@ const notesSchema = z.object({
       page: z.string().optional(),
       path: z.string().optional(),
       offset: z.object({ x: z.number(), y: z.number() }),
+      state: z.string().optional(),
     }),
   ),
 });
@@ -43,16 +44,11 @@ const comment = (id: string, page: string, text: string) => ({
   offset: ON_PAGE,
 });
 
-describe("[unit] mockup routes: a customer's comments", () => {
+/** Serves the mockup `desk` with no note before each test, and answers its owner and the calls that import comments into it and read its notes. */
+function useImport() {
   const served = serveMockupRoutes(SPEC);
   let owner: AxiosInstance;
   let dir: string;
-
-  const send = (...comments: unknown[]) =>
-    owner.post(`${BASE}/desk/annotations/import`, { comments });
-  const notes = async () =>
-    notesSchema.parse((await owner.get(`${BASE}/desk/annotations`)).data)
-      .annotations;
 
   before(() => {
     ({ owner, dir } = served());
@@ -64,6 +60,19 @@ describe("[unit] mockup routes: a customer's comments", () => {
       JSON.stringify({ version: 3, annotations: [] }),
     );
   });
+
+  return {
+    owner: () => owner,
+    send: (...comments: unknown[]) =>
+      owner.post(`${BASE}/desk/annotations/import`, { comments }),
+    notes: async () =>
+      notesSchema.parse((await owner.get(`${BASE}/desk/annotations`)).data)
+        .annotations,
+  };
+}
+
+describe("[unit] mockup routes: a customer's comments", () => {
+  const { owner, send, notes } = useImport();
 
   it("pins each comment on its block or its page as an open note, and reports one whose page is gone (fails when a comment lands elsewhere, or a lost one goes unsaid)", async () => {
     const imported = await send(
@@ -114,7 +123,7 @@ describe("[unit] mockup routes: a customer's comments", () => {
 
   it("adds nothing on a second import, even of a note the team reworded and resolved since, and takes a text the customer changed, open again (fails when an import duplicates a note, undoes the team's wording or loses a correction)", async () => {
     await send(comment("comment-1", "home", "Bigger"));
-    await owner.patch(`${BASE}/desk/annotations/customer-comment-1`, {
+    await owner().patch(`${BASE}/desk/annotations/customer-comment-1`, {
       text: "Title at 24px",
       status: "resolved",
     });
@@ -136,7 +145,7 @@ describe("[unit] mockup routes: a customer's comments", () => {
   });
 
   it("never touches a note of the team (fails when a comment that carries its id replaces its text)", async () => {
-    const own = await owner.post(`${BASE}/desk/annotations`, {
+    const own = await owner().post(`${BASE}/desk/annotations`, {
       page: "home",
       text: "Ours",
       offset: ON_PAGE,
@@ -165,7 +174,7 @@ describe("[unit] mockup routes: a customer's comments", () => {
         [],
       ].map((comments) => send(...comments)),
     );
-    const noMockup = await owner.post(`${BASE}/ghost/annotations/import`, {
+    const noMockup = await owner().post(`${BASE}/ghost/annotations/import`, {
       comments: [good],
     });
 
@@ -174,6 +183,46 @@ describe("[unit] mockup routes: a customer's comments", () => {
     );
     expect(await notes()).to.deep.equal([]);
     expect(noMockup.status).to.equal(404);
+  });
+});
+
+describe("[unit] mockup routes: a customer's comments on a state of a page", () => {
+  const { send, notes } = useImport();
+
+  it("keeps the state of the page a comment was written on, on its block or its page (fails when a comment on a state lands on the page itself)", async () => {
+    await send(
+      {
+        ...comment("in-state-1", "home", "Say why it is empty"),
+        block: { path: "/pages/0/tree/0", offset: ON_BLOCK },
+        state: "empty",
+      },
+      {
+        ...comment("in-state-2", "quotes", "Name the refusal"),
+        state: "refused",
+      },
+    );
+
+    expect(
+      (await notes()).map(({ id, page, path, state }) => ({
+        id,
+        page,
+        path,
+        state,
+      })),
+    ).to.deep.equal([
+      {
+        id: "customer-in-state-1",
+        page: "home",
+        path: "/pages/0/tree/0",
+        state: "empty",
+      },
+      {
+        id: "customer-in-state-2",
+        page: "quotes",
+        path: undefined,
+        state: "refused",
+      },
+    ]);
   });
 });
 

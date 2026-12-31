@@ -7,7 +7,7 @@ import { expect } from "chai";
 import * as pageImpl from "../../../implementations/dms/page";
 import * as permissionsImpl from "../../../implementations/dms/permissions";
 import * as permissionsResolverImpl from "../../../implementations/dms/permissions-resolver";
-import { planRequest } from "../../../mcp/mockup-export";
+import { type ExportUse, planRequest } from "../../../mcp/mockup-export";
 import { defaultMockupsDir, mockupNameSchema } from "../../../mockup";
 import {
   restoreAiConfig,
@@ -22,7 +22,7 @@ import {
 const TARGET = "pages.export-live";
 const SECTION = { type: "Section", options: { title: "Note" } };
 
-async function plan(writesFile: boolean) {
+async function plan(use: ExportUse) {
   const planned = await planRequest(
     {
       name: mockupNameSchema.parse(NAME),
@@ -30,7 +30,7 @@ async function plan(writesFile: boolean) {
       origin: "http://localhost:3001",
       options: { annotations: false, includeSchema: false },
     },
-    writesFile,
+    use,
   );
   if (!planned.ok) throw new Error(planned.message);
   return {
@@ -70,9 +70,9 @@ describe("[unit] the pages a mockup export draws", () => {
     });
     expect(written.isError, written.text).to.equal(false);
 
-    const strict = await underStructureOnly(() => plan(true));
-    const viewer = await underStructureOnly(() => plan(false));
-    const open = await plan(true);
+    const strict = await underStructureOnly(() => plan("pdf"));
+    const viewer = await underStructureOnly(() => plan("customer-file"));
+    const open = await plan("pdf");
 
     expect(strict.screens).to.have.members(["home", "live"]);
     expect(strict.drawn).to.deep.equal(["home"]);
@@ -93,6 +93,59 @@ describe("[unit] the pages a mockup export draws", () => {
     });
     expect(written.isError, written.text).to.equal(false);
 
-    expect((await plan(false)).withBlocks).to.deep.equal(["live"]);
+    expect((await plan("customer-file")).withBlocks).to.deep.equal(["live"]);
+  });
+
+  it("draws each state of a page right after the page for the customer file, under the page's id and the state's name, and none for the PDF (fails when the customer file lacks a state's picture or the PDF prints one)", async () => {
+    const written = await run(mockupTool("mockup_write_spec"), {
+      mockup: NAME,
+      spec: {
+        version: 1,
+        pages: [
+          {
+            id: "home",
+            title: "Home",
+            description: "Home.",
+            tree: [SECTION],
+            states: {
+              empty: {
+                title: "No note yet",
+                changes: [
+                  {
+                    op: "replace",
+                    path: "/tree/0/options/title",
+                    value: "None",
+                  },
+                ],
+              },
+              "new-note": {
+                title: "New note",
+                window: { type: "modal", title: "New note", tree: [] },
+              },
+            },
+          },
+          { id: "other", title: "Other", description: "Other.", tree: [] },
+        ],
+      },
+    });
+    expect(written.isError, written.text).to.equal(false);
+
+    const file = await plan("customer-file");
+    const pdf = await plan("pdf");
+
+    expect(file.drawn).to.deep.equal([
+      "home",
+      "home~empty",
+      "home~new-note",
+      "other",
+    ]);
+    expect(file.screens).to.have.members(file.drawn);
+    expect(file.withBlocks).to.deep.equal([
+      "home",
+      "home~empty",
+      "home~new-note",
+    ]);
+    expect(pdf.drawn).to.deep.equal(["home", "other"]);
+    expect(pdf.screens).to.deep.equal(["home", "other"]);
   });
 });

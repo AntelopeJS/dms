@@ -119,6 +119,19 @@ export type PreviewIssueKey =
 /** Node type of a sketch: static HTML of a part that is not a DMS block. */
 export const SKETCH_NODE_TYPE = "sketch";
 
+/** Node type of the window a page state opens over its page, its blocks as children. */
+export const WINDOW_NODE_TYPE = "window";
+
+/** The windows a page state opens. */
+const PREVIEW_WINDOWS = ["modal", "drawer", "popover", "panel"] as const;
+
+/** The window a page state opens, as {@link resolvePreviewTree} reads it. */
+export interface PreviewWindow {
+  type: (typeof PREVIEW_WINDOWS)[number];
+  title: string;
+  description?: string;
+}
+
 export const SKETCH_DEFAULT_HEIGHT_PX = 320;
 export const SKETCH_MIN_HEIGHT_PX = 80;
 export const SKETCH_MAX_HEIGHT_PX = 3000;
@@ -153,6 +166,8 @@ export interface PreviewResolvedNode {
   issue?: PreviewIssue;
   /** Set on a sketch node, which has no component. */
   sketch?: PreviewSketch;
+  /** Set on a window node, which has no component: its blocks are its children. */
+  window?: PreviewWindow;
   /** Set on a real block of a registered page. */
   live?: PreviewLive;
 }
@@ -420,6 +435,38 @@ function parseSketch(
   return sketch;
 }
 
+function parseWindow(
+  options: JsonWritableObject | undefined,
+): PreviewWindow | undefined {
+  if (!options || !isString(options.title)) return undefined;
+  const type = PREVIEW_WINDOWS.find((name) => name === options.type);
+  if (!type) return undefined;
+  return {
+    type,
+    title: options.title,
+    ...(isString(options.description) && { description: options.description }),
+  };
+}
+
+function resolveWindowNode(
+  node: PreviewChildNode,
+  resolved: PreviewResolvedNode,
+  context: ResolveContext,
+): PreviewResolvedNode {
+  const window = parseWindow(node.options);
+  if (!window) {
+    return {
+      ...resolved,
+      issue: { key: "invalid_node", name: WINDOW_NODE_TYPE },
+    };
+  }
+  return {
+    ...resolved,
+    window,
+    children: resolveChildren(node.children, context),
+  };
+}
+
 function resolveSketchNode(
   node: PreviewNode,
   resolved: PreviewResolvedNode,
@@ -477,6 +524,9 @@ function resolveNode(
   if (node.slot) placement.slot = node.slot;
   if (node.colSpan !== undefined) placement.colSpan = node.colSpan;
   if (node.type === SKETCH_NODE_TYPE) return resolveSketchNode(node, placement);
+  if (node.type === WINDOW_NODE_TYPE) {
+    return resolveWindowNode(node, placement, context);
+  }
   if (node.live) return resolveLiveNode(node, node.live, placement, context);
 
   const match = matchBlockType(node, context.blockTypes);

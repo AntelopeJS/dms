@@ -8,7 +8,7 @@ import {
   withSpecLock,
 } from "../../mockup";
 import { defineTool, textResult } from "../tool";
-import { applyPatch, patchOperationSchema } from "./json-patch";
+import { applyPatch, patchOperationSchema } from "../../mockup/json-patch";
 import {
   mockupArgument,
   refusedByLocks,

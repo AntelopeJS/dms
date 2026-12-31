@@ -47,7 +47,7 @@ interface PreviewFrameOptions {
   /** A block was double-clicked, on a text of it or not, while inspecting. */
   onOpen?: (message: PreviewOpenMessage) => void;
   /** An entry of the preview's sidebar, or a link to a page of the mockup, was picked: the page's id, and the row a link from a row passes. */
-  onNavigate?: (id: string, record?: string) => void;
+  onNavigate?: (id: string, record?: string, state?: string) => void;
   /** The preview's workspace switcher picked a tenant, by its id. */
   onTenant?: (id: string) => void;
   /** The preview's Modules button, or its Back entry inside a module, was picked: the module store is wanted. */
@@ -213,7 +213,7 @@ export function usePreviewFrame(options: PreviewFrameOptions): PreviewFrame {
     },
     navigate: (message) => {
       if (message.type === "navigate") {
-        options.onNavigate?.(message.id, message.record);
+        options.onNavigate?.(message.id, message.record, message.state);
       }
     },
     tenant: (message) => {

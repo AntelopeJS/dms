@@ -19,7 +19,12 @@ import { DefinitionsWatch } from "./definitions-watch";
 import { DesignSystemsWatch } from "./design-systems-watch";
 import { DirectoryWatch } from "./directory-watch";
 import { detach } from "./detach";
-import { batchOf, type FixtureBatchAnswer, fixtureOf } from "./fixture-batch";
+import {
+  batchOf,
+  batchPageOf,
+  type FixtureBatchAnswer,
+  fixtureOf,
+} from "./fixture-batch";
 import { parseSpec } from "./parse-spec";
 import { type Clock, startOfDay } from "./generate";
 import { keepingHistory } from "./keeping-history";
@@ -182,7 +187,7 @@ export class MockupStore {
   }
 
   /**
-   * Every fixture the compiled tree of page `pageId` names, with the ETag of
+   * Every fixture the compiled tree of the page or the state `pageId` names, with the ETag of
    * its JSON text, or undefined when the mockup or the page does not exist.
    * Under `tenant`, a fixture of a tenant-scoped entity holds that tenant's
    * rows alone. Built once per page and tenant for each read of the spec.
@@ -193,7 +198,7 @@ export class MockupStore {
     tenant?: string,
   ): Promise<FixtureBatchAnswer | undefined> {
     const entry = await this.drawn(name);
-    const page = entry?.pages.find((candidate) => candidate.id === pageId);
+    const page = entry && batchPageOf(entry.pages, pageId);
     return entry && page && batchOf({ name }, entry, page, tenant);
   }
 

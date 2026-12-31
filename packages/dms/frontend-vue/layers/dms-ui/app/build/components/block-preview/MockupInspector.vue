@@ -30,12 +30,17 @@ import {
   type MockupSpecDocument,
 } from "../../utils/mockupSpec";
 import { withDisplayTitles } from "../../utils/mockupTitles";
-import type { MockupIssue, MockupPageState } from "../../utils/mockup";
+import type {
+  MockupIssue,
+  MockupPageState,
+  MockupPageStateEntry,
+} from "../../utils/mockup";
 import type { JsonValue } from "../../../../../dms-core/app/types/json";
 import MockupBuiltBy from "./MockupBuiltBy.vue";
 import MockupInspectorField from "./MockupInspectorField.vue";
 import MockupIssues from "./MockupIssues.vue";
 import MockupPageInspector from "./MockupPageInspector.vue";
+import MockupPageStatePicker from "./MockupPageStatePicker.vue";
 import MockupSketchStatePicker from "./MockupSketchStatePicker.vue";
 
 /**
@@ -64,6 +69,9 @@ const props = defineProps<{
   warnings: MockupIssue[];
   /** The state the selected sketch, or with none the custom page, is drawn in; undefined for its own `html`. */
   sketchState?: string;
+  /** The page's states, and the one it is drawn in. */
+  pageStates?: readonly MockupPageStateEntry[];
+  pageState?: string;
   /** The name of the viewer editing the selected block, when another does: its fields are read-only. */
   lockedBy?: string;
   /** The open page as the viewer draws it. */
@@ -75,6 +83,7 @@ const emit = defineEmits<{
   replace: [pointer: string];
   convert: [pointer: string];
   sketchState: [pointer: string, state: string | undefined];
+  pageState: [state: string | undefined];
 }>();
 
 const TABS: readonly MockupInspectorTab[] = ["content", "style"];
@@ -309,6 +318,13 @@ function setOption(key: string, value: JsonValue | undefined): void {
     </div>
 
     <template v-else>
+      <div v-if="pageStates?.length" class="px-4 pt-4">
+        <MockupPageStatePicker
+          :states="pageStates"
+          :model-value="pageState"
+          @update:model-value="(state) => emit('pageState', state)"
+        />
+      </div>
       <div v-if="pageStateNames.length" class="px-4 pt-4">
         <MockupSketchStatePicker
           :names="pageStateNames"

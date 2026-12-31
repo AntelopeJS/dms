@@ -21,8 +21,12 @@ const BLANK = [
 /** What a capture draws: the mockup, its pages, and the tenant SaaS mode shows. */
 export interface CaptureRequest {
   name: string;
-  /** The pages to draw, and for each whether its tree holds a block the frame waits for. */
-  pages: readonly { id: string; hasBlocks: boolean }[];
+  /** The pages to draw, each by the id its PNG is kept under, whether its tree holds a block the frame waits for, and the page and state it is when it is a state. */
+  pages: readonly {
+    id: string;
+    hasBlocks: boolean;
+    state?: { page: string; name: string };
+  }[];
   saasTenant?: string;
   /** The dashboard origin, such as `http://localhost:3001`. */
   origin: string;
@@ -69,7 +73,8 @@ async function capturePage(
     await page.goto(
       studioUrl({
         name: request.name,
-        page: target.id,
+        page: target.state?.page ?? target.id,
+        ...(target.state && { state: target.state.name }),
         origin: request.origin,
         ...(request.saasTenant !== undefined && { tenant: request.saasTenant }),
       }),

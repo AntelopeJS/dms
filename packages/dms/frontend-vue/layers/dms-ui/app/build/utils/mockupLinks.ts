@@ -36,6 +36,9 @@ export function mockupPageHref(id: string): string {
 /** The viewer's query naming the row a page with a route shows. */
 export const RECORD_QUERY = "record";
 
+/** The viewer's query naming the state the page on screen is drawn in. */
+export const STATE_QUERY = "state";
+
 /** The viewer's query that opens the module store in place of a page. */
 export const STORE_QUERY = "store";
 
@@ -59,7 +62,7 @@ const VIEWER_QUERY_KEYS: ReadonlySet<string> = new Set([
   STORE_QUERY,
   "width",
   "data",
-  "state",
+  STATE_QUERY,
   "fixtures",
   MODE_QUERY,
   COMPONENT_QUERY,
@@ -90,6 +93,8 @@ export function mockupPageQuery(
 export interface MockupLink {
   page: string;
   record?: string;
+  /** The state of the page the link draws it in. */
+  state?: string;
 }
 
 /**
@@ -115,7 +120,12 @@ export function mockupLinkOf(
   const page = url.searchParams.get(PAGE_QUERY);
   if (!page) return undefined;
   const record = url.searchParams.get(RECORD_QUERY);
-  return record ? { page, record } : { page };
+  const state = url.searchParams.get(STATE_QUERY);
+  return {
+    page,
+    ...(record && { record }),
+    ...(state && { state }),
+  };
 }
 
 /**

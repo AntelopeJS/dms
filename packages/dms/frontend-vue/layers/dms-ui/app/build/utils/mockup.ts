@@ -151,6 +151,33 @@ export interface MockupPageState {
   built?: MockupBuiltRelation;
   /** Spec JSON pointer of each node, keyed by the layout path the preview gives it. */
   paths: Record<string, string>;
+  /** The page's named states, in the spec's order, each drawn in place of the page while it is picked; absent when it has none. A sketch's states are its own. */
+  states?: MockupPageStateEntry[];
+}
+
+/** The windows a page state opens over its page. */
+export const PAGE_STATE_WINDOWS = [
+  "modal",
+  "drawer",
+  "popover",
+  "panel",
+] as const;
+export type PageStateWindow = (typeof PAGE_STATE_WINDOWS)[number];
+
+/** A named state of a page: what changes from the page, drawn in its place while it is picked. */
+export interface MockupPageStateEntry {
+  /** Its key in the spec page's `states`. */
+  name: string;
+  title: string;
+  description?: string;
+  /** The window it opens over the page, whose blocks end its tree. */
+  window?: { type: PageStateWindow; title: string };
+  tree: PreviewNode[];
+  /** Spec JSON pointer of each node the spec holds, keyed by layout path: in the page, or in the change that added it. */
+  paths: Record<string, string>;
+  headerActions?: PreviewHeaderAction[];
+  /** The route of the state's fixture batch, as {@link MockupPageState.fixtures}. */
+  fixtures?: string;
 }
 
 export interface MockupState {
@@ -324,6 +351,35 @@ function hasPageContent(value: Parameters<typeof isObject>[0]): boolean {
   );
 }
 
+const WINDOW_NAMES: ReadonlySet<string> = new Set(PAGE_STATE_WINDOWS);
+
+function isStateWindow(value: Parameters<typeof isObject>[0]): boolean {
+  return (
+    isRecord(value) &&
+    isString(value.type) &&
+    WINDOW_NAMES.has(value.type) &&
+    isString(value.title)
+  );
+}
+
+function isPageStateEntry(
+  value: Parameters<typeof isObject>[0],
+): value is MockupPageStateEntry {
+  return (
+    isRecord(value) &&
+    isString(value.name) &&
+    isString(value.title) &&
+    isOptionalString(value.description) &&
+    (value.window === undefined || isStateWindow(value.window)) &&
+    Array.isArray(value.tree) &&
+    isPreviewTree(value.tree) &&
+    isRecord(value.paths) &&
+    Object.values(value.paths).every((pointer) => isString(pointer)) &&
+    isPreviewHeader({ title: value.title, actions: value.headerActions }) &&
+    isOptionalString(value.fixtures)
+  );
+}
+
 /** Whether `value` is a page of a state, every field of it checked. */
 export function isPageState(
   value: Parameters<typeof isObject>[0],
@@ -342,7 +398,8 @@ export function isPageState(
       actions: value.headerActions,
     }) &&
     (value.layout === undefined || isPreviewPageLayout(value.layout)) &&
-    hasPageContent(value)
+    hasPageContent(value) &&
+    isOptionalList(value.states, isPageStateEntry)
   );
 }
 

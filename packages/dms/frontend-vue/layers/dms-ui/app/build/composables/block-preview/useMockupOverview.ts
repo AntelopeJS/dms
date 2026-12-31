@@ -27,6 +27,7 @@ import {
   type DrawnDesign,
   type PageCaptures,
 } from "../../utils/mockupCaptures";
+import { statePagesOf } from "../../utils/mockupPageStates";
 import type { ViewportSize } from "../../../components/flow-canvas/canvasCamera";
 import {
   layoutIsolation,
@@ -280,7 +281,16 @@ function usePageLayout(
 export function useMockupOverview(options: OverviewOptions): MockupOverview {
   const { isOpen } = options;
   const reports = usePageReports();
-  const captured = useOverviewCaptures(options, reports.drawnOf);
+  const captured = useOverviewCaptures(
+    {
+      ...options,
+      pages: computed(() => [
+        ...options.pages.value,
+        ...statePagesOf(options.pages.value),
+      ]),
+    },
+    reports.drawnOf,
+  );
   const laidOut = usePageLayout(options, reports, captured.keys);
   const { canvases } = laidOut;
   const allArrows = computed(() => laidOut.arrowsOf(laidOut.frames.value));

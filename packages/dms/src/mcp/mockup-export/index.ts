@@ -14,6 +14,7 @@ import {
   readSpecText,
   writeAtomically,
 } from "../../mockup";
+import { statePageId } from "../../mockup/page-states";
 import { analyzePages, type PageFacts } from "../mockup-verify/analysis";
 import {
   type CaptureControl,
@@ -63,30 +64,52 @@ interface DrawnExport {
   capture: CaptureRequest;
 }
 
-/** What the viewer draws of each page of `spec`, by its id. */
+/** What an export makes of the pages it draws: a PDF in the project, or the pictures of the customer file, which shows each page's states too. */
+export type ExportUse = "pdf" | "customer-file";
+
+/** A state of a page the viewer draws: its name, and whether its tree holds a block. */
+interface DrawnState {
+  name: string;
+  hasBlocks: boolean;
+}
+
+/** What the viewer draws of each page of `spec`, by its id, with its states. */
 async function drawnPages(
   { name, mockupsDir }: ExportRequest,
   spec: MockupSpec,
-): Promise<ReadonlyMap<string, PageFacts>> {
+): Promise<ReadonlyMap<string, PageFacts & { states: DrawnState[] }>> {
   const compiled = await compileSpecWithModules(
     name,
     spec,
     await projectCompile(mockupsDir),
   );
-  return new Map(analyzePages(spec, compiled).map((page) => [page.id, page]));
+  const states = new Map(
+    compiled.pages.map(({ id, states: drawn = [] }) => [
+      id,
+      drawn.map((state) => ({
+        name: state.name,
+        hasBlocks: state.tree.length > 0,
+      })),
+    ]),
+  );
+  return new Map(
+    analyzePages(spec, compiled).map((page) => [
+      page.id,
+      { ...page, states: states.get(page.id) ?? [] },
+    ]),
+  );
 }
 
 /**
  * What an export prints and which pages it draws, or why it cannot start. A
  * PDF in the project shows no picture of a page that draws a registered page's
  * real blocks with `ai.analyst: "structure"`, since the agent that sees no row
- * value can read the project's files.
- *
- * @param writesFile Whether the pictures end in a file of the project.
+ * value can read the project's files. The customer file draws each state of a
+ * page after the page, under the id {@link statePageId} gives it.
  */
 export async function planRequest(
   request: ExportRequest,
-  writesFile: boolean,
+  use: ExportUse,
 ): Promise<({ ok: true } & DrawnExport) | RefusedStart> {
   const { name, mockupsDir, origin, options } = request;
   const text = await readSpecText(mockupsDir, name);
@@ -117,24 +140,33 @@ export async function planRequest(
     };
   }
   const { plan } = planned;
-  const screens = planScreens(plan);
   const drawn = await drawnPages(request, read.spec);
-  const withholdsLive = writesFile && structureOnly();
+  const withholdsLive = use === "pdf" && structureOnly();
+  const targets: CaptureRequest["pages"] = planScreens(plan)
+    .filter(
+      ({ pageId }) =>
+        !(withholdsLive && drawn.get(pageId)?.drawsLiveBlocks === true),
+    )
+    .flatMap(({ pageId }) => [
+      { id: pageId, hasBlocks: drawn.get(pageId)?.hasBlocks === true },
+      ...(use === "customer-file"
+        ? (drawn.get(pageId)?.states ?? []).map((state) => ({
+            id: statePageId(pageId, state.name),
+            hasBlocks: state.hasBlocks,
+            state: { page: pageId, name: state.name },
+          }))
+        : []),
+    ]);
   return {
     ok: true,
     plan,
-    screens: screens.map((screen) => screen.pageId),
+    screens: [
+      ...planScreens(plan).map((screen) => screen.pageId),
+      ...targets.flatMap(({ id, state }) => (state ? [id] : [])),
+    ],
     capture: {
       name,
-      pages: screens
-        .filter(
-          ({ pageId }) =>
-            !(withholdsLive && drawn.get(pageId)?.drawsLiveBlocks === true),
-        )
-        .map(({ pageId }) => ({
-          id: pageId,
-          hasBlocks: drawn.get(pageId)?.hasBlocks === true,
-        })),
+      pages: targets,
       ...(plan.tenant && { saasTenant: plan.tenant.id }),
       origin,
     },
@@ -143,11 +175,11 @@ export async function planRequest(
 
 async function startJob(
   request: ExportRequest,
-  writesFile: boolean,
+  use: ExportUse,
   work: (drawn: DrawnExport, control: CaptureControl) => Promise<ExportOutcome>,
 ): Promise<ExportStart> {
   try {
-    const planned = await planRequest(request, writesFile);
+    const planned = await planRequest(request, use);
     if (!planned.ok) return planned;
     const job = exportJobs.start(
       request.name,
@@ -184,7 +216,7 @@ export function startExport(request: ExportRequest): Promise<ExportStart> {
   const { name, mockupsDir } = request;
   return startJob(
     request,
-    true,
+    "pdf",
     async ({ plan, screens, capture }, control) => {
       const { pdf, drawn } = await captureScreens(
         { ...capture, keys: planTitleKeys(plan) },
@@ -238,7 +270,7 @@ export function startDrawing({
   };
   return startJob(
     { ...request, options },
-    false,
+    "customer-file",
     ({ screens, capture }, control) =>
       captureScreens(capture, control, async (shots) => ({
         shots,

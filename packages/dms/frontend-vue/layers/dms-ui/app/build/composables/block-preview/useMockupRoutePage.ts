@@ -15,6 +15,7 @@ import {
   MODE_QUERY,
   mockupPageQuery,
   RECORD_QUERY,
+  STATE_QUERY,
   STORE_QUERY,
 } from "../../utils/mockupLinks";
 import { MOCKUP_MODES, type MockupMode } from "../../utils/mockupModes";
@@ -44,8 +45,10 @@ export interface MockupRoutePage {
   query: ComputedRef<Record<string, string> | undefined>;
   /** Whether the module store is open in place of a page. */
   isStoreOpen: ComputedRef<boolean>;
-  /** Opens the page `id`, on the row `record` when a link names one; no `id` opens the Overview. It leaves the build page, which has no page behind it. */
-  open: (id: string | undefined, record?: string) => void;
+  /** Opens the page `id`, on the row `record` when a link names one, in its state `state` when one is named; no `id` opens the Overview. It leaves the build page, which has no page behind it. */
+  open: (id: string | undefined, record?: string, state?: string) => void;
+  /** The state the page on screen is drawn in, `?state=`; setting it replaces the entry of the browser's history. */
+  state: WritableComputedRef<string | undefined>;
   /** Opens the module store. */
   openStore: () => void;
   /** Opens the build page: a new entry of the browser's history, with no page behind it. */
@@ -131,13 +134,14 @@ export function useMockupRoutePage(): MockupRoutePage {
     detach(router[how]({ query: next }).then(forgetInertiaPage));
   }
 
-  function open(id: string | undefined, record?: string): void {
+  function open(id: string | undefined, record?: string, state?: string): void {
     const isOnBuild =
       asked.value[MODE_QUERY] === ("build" satisfies MockupMode);
     navigate(
       {
         [PAGE_QUERY]: id,
         [RECORD_QUERY]: record,
+        [STATE_QUERY]: state,
         [STORE_QUERY]: undefined,
         ...(isOnBuild && { [MODE_QUERY]: undefined }),
       },
@@ -169,6 +173,7 @@ export function useMockupRoutePage(): MockupRoutePage {
         {
           [PAGE_QUERY]: undefined,
           [RECORD_QUERY]: undefined,
+          [STATE_QUERY]: undefined,
           [STORE_QUERY]: "1",
         },
         "push",
@@ -179,6 +184,7 @@ export function useMockupRoutePage(): MockupRoutePage {
           [MODE_QUERY]: "build" satisfies MockupMode,
           [PAGE_QUERY]: undefined,
           [RECORD_QUERY]: undefined,
+          [STATE_QUERY]: undefined,
           [STORE_QUERY]: undefined,
         },
         "push",
@@ -193,6 +199,10 @@ export function useMockupRoutePage(): MockupRoutePage {
           { [MODE_QUERY]: mode === DEFAULT_MODE ? undefined : mode },
           "replace",
         ),
+    }),
+    state: computed({
+      get: () => asked.value[STATE_QUERY],
+      set: (state) => navigate({ [STATE_QUERY]: state }, "replace"),
     }),
     component: computed({
       get: () => asked.value[COMPONENT_QUERY],

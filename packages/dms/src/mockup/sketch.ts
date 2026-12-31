@@ -27,8 +27,6 @@ export {
   SKETCH_MIN_HEIGHT,
 };
 
-/** How many named states a sketch holds at most, beside its `html`. */
-export const SKETCH_MAX_STATES = 8;
 /** A state's name: a lowercase letter, then lowercase letters, digits and `-`, 32 characters at most. */
 export const SKETCH_STATE_PATTERN = /^[a-z][a-z0-9-]{0,31}$/;
 /** The name a state may not take: the sketch's own `html` is its default state. */
@@ -56,9 +54,6 @@ const sketchFieldsSchema = z.object({
     .optional(),
   states: z
     .record(stateNameSchema, z.string().max(SKETCH_MAX_SOURCE))
-    .refine((states) => Object.keys(states).length <= SKETCH_MAX_STATES, {
-      message: `a sketch holds at most ${SKETCH_MAX_STATES} states`,
-    })
     .optional(),
 });
 

@@ -1,8 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
-import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { z } from "zod";
-import { jsonPointer } from "../../mockup";
-import { JsonValueSchema } from "../json";
+import { type Json as JsonValue, jsonPointer, jsonSchema } from "./json";
 
 const pointer = z.string().regex(/^(?:\/[^/]*)*$/, "must be a JSON pointer");
 const target = { path: pointer };
@@ -11,9 +9,9 @@ const ARRAY_INDEX = /^(?:0|[1-9]\d*)$/;
 
 /** One RFC 6902 operation. */
 export const patchOperationSchema = z.discriminatedUnion("op", [
-  z.object({ op: z.literal("add"), ...target, value: JsonValueSchema }),
-  z.object({ op: z.literal("replace"), ...target, value: JsonValueSchema }),
-  z.object({ op: z.literal("test"), ...target, value: JsonValueSchema }),
+  z.object({ op: z.literal("add"), ...target, value: jsonSchema }),
+  z.object({ op: z.literal("replace"), ...target, value: jsonSchema }),
+  z.object({ op: z.literal("test"), ...target, value: jsonSchema }),
   z.object({ op: z.literal("remove"), ...target }),
   z.object({ op: z.literal("move"), ...source }),
   z.object({ op: z.literal("copy"), ...source }),
@@ -146,7 +144,7 @@ function applyOperation(
       if (operation.path.startsWith(`${operation.from}/`)) {
         throw new Error("a value cannot move into itself");
       }
-      const moved = structuredClone(valueAt(document, operation.from));
+      const moved = valueAt(document, operation.from);
       return insert(
         remove(document, operation.from),
         operation.path,
@@ -164,9 +162,22 @@ function applyOperation(
 /** Applies `operations` in order to a copy of `document`; the first failure stops it. */
 export function applyPatch(
   document: JsonValue,
-  operations: PatchOperation[],
+  operations: readonly PatchOperation[],
 ): PatchResult {
-  let patched = structuredClone(document);
+  return patchInPlace(structuredClone(document), operations);
+}
+
+/**
+ * Applies `operations` in order to `document` itself; the first failure stops
+ * it, leaving the operations before it applied. A value an operation adds is
+ * inserted as it is, and a moved value stays the same object, so the objects
+ * of `document` an operation leaves in place keep their identity.
+ */
+export function patchInPlace(
+  document: JsonValue,
+  operations: readonly PatchOperation[],
+): PatchResult {
+  let patched = document;
   for (const [index, operation] of operations.entries()) {
     try {
       patched = applyOperation(patched, operation);

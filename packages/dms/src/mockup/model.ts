@@ -118,12 +118,13 @@ export interface MockupLiveRef {
   key: string;
 }
 
-const nodeSchema: z.ZodType<MockupNode> = z
+/** Decodes a node of a page tree as a spec writes it. */
+export const mockupNodeSchema: z.ZodType<MockupNode> = z
   .object({
     type: z.string().optional(),
     componentName: z.string().optional(),
     options: jsonObjectSchema.optional(),
-    children: z.array(z.lazy(() => nodeSchema)).optional(),
+    children: z.array(z.lazy(() => mockupNodeSchema)).optional(),
     id: z.string().optional(),
     slot: z.string().optional(),
     colSpan: z.number().optional(),
@@ -139,7 +140,8 @@ const FIXTURE_FORMS: readonly {
   { holds: holdsEntity, schema: entityFixtureSchema },
 ];
 
-const pageSchema = pageBaseSchema
+/** Decodes one page of a spec as written. */
+export const specPageSchema = pageBaseSchema
   .extend({
     fixtures: z.record(fixtureKeySchema, jsonSchema).optional(),
     custom: z.boolean().optional(),
@@ -147,7 +149,7 @@ const pageSchema = pageBaseSchema
     css: jsonSchema.optional(),
     height: jsonSchema.optional(),
     states: jsonSchema.optional(),
-    tree: z.array(nodeSchema).default([]),
+    tree: z.array(mockupNodeSchema).default([]),
   })
   .strict()
   .superRefine((page, context) => {
@@ -173,7 +175,7 @@ const pageSchema = pageBaseSchema
   });
 
 /** One page of a spec, as written. */
-export type MockupSpecPage = z.infer<typeof pageSchema>;
+export type MockupSpecPage = z.infer<typeof specPageSchema>;
 
 /** The fields of a spec page that name where it lives instead of its own place in the app's menu. */
 export type MockupSpecPagePlacement = Pick<
@@ -358,7 +360,7 @@ export const specSchema = z
     dock: dockSchema.optional(),
     layouts: customLayoutsSchema.optional(),
     modules: z.array(z.union([z.string(), customModuleSchema])).optional(),
-    pages: z.array(pageSchema),
+    pages: z.array(specPageSchema),
   })
   .strict()
   .superRefine((spec, context) => {

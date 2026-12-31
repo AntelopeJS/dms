@@ -4,6 +4,7 @@ import {
   clearMockupCaptures,
   keepPageCaptures,
 } from "../../utils/mockupCaptures";
+import { statePagesOf } from "../../utils/mockupPageStates";
 
 /**
  * Releases the Overview's captures of the mockup `name` that its live state
@@ -22,10 +23,10 @@ export function useMockupCaptureRelease(
       if (!next) return;
       if (next.specMissing) clearMockupCaptures(name);
       else
-        keepPageCaptures(
-          name,
-          next.pages.map((page) => page.id),
-        );
+        keepPageCaptures(name, [
+          ...next.pages.map((page) => page.id),
+          ...statePagesOf(next.pages).map((page) => page.id),
+        ]);
     },
     { immediate: true },
   );

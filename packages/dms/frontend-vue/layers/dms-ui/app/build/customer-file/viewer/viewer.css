@@ -365,6 +365,138 @@ body {
   line-height: calc(var(--spacing) * 5);
 }
 
+.cf-states {
+  position: absolute;
+  z-index: 1;
+  height: 0;
+}
+
+.cf-states-open {
+  z-index: 2;
+}
+
+.cf-states-badge,
+.cf-states-tray {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: top left;
+}
+
+.cf-states-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 1.5);
+  padding: calc(var(--spacing) * 1) calc(var(--spacing) * 2.5);
+  border: var(--border-width-thin) solid var(--ui-border-accented);
+  border-radius: var(--radius-pill);
+  background: var(--ui-bg);
+  color: var(--ui-text);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--text-xs--line-height);
+  white-space: nowrap;
+  box-shadow: var(--shadow-md);
+  cursor: pointer;
+  transform: scale(var(--cf-badge-scale))
+    translate(calc(var(--spacing) * 1), calc(var(--spacing) * 2));
+}
+
+.cf-states-badge:hover,
+.cf-states-badge[aria-expanded="true"] {
+  background: var(--ui-bg-elevated);
+}
+
+.cf-states-tray {
+  width: calc(var(--spacing) * 208);
+  padding: calc(var(--spacing) * 3);
+  border: var(--border-width-thin) solid var(--ui-border);
+  border-radius: var(--radius-lg);
+  background: var(--ui-bg);
+  box-shadow: var(--shadow-lg);
+  cursor: default;
+  transform: scale(var(--cf-badge-scale))
+    translate(0, calc(var(--spacing) * 11));
+}
+
+.cf-states-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--spacing) * 2);
+  margin-bottom: calc(var(--spacing) * 2);
+}
+
+.cf-states-head h2 {
+  overflow: hidden;
+  color: var(--ui-text-highlighted);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cf-states-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: calc(var(--spacing) * 3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cf-state {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 1);
+  width: 100%;
+  padding: calc(var(--spacing) * 1);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--ui-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cf-state:hover {
+  background: var(--ui-bg-elevated);
+}
+
+.cf-state-picture {
+  display: block;
+  overflow: hidden;
+  height: calc(var(--spacing) * 28);
+  border: var(--border-width-thin) solid var(--ui-border);
+  border-radius: var(--radius-md);
+  background: var(--ui-bg-muted);
+}
+
+.cf-state:hover .cf-state-picture {
+  border-color: var(--ui-primary);
+}
+
+.cf-state-picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+.cf-state-picture .cf-frame-blank {
+  font-size: var(--text-xs);
+}
+
+.cf-state-title {
+  overflow: hidden;
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .cf-section {
   position: absolute;
   overflow: hidden;

@@ -20,6 +20,10 @@ export interface CustomerPage {
   section?: string;
   /** None for a page the export could not draw. */
   picture?: CustomerPicture;
+  /** On a state, the title of the page it is a state of. */
+  stateOf?: string;
+  /** The states of the page, each drawn as a page of its own, under the page's id and the state's name. */
+  states?: CustomerPage[];
 }
 
 /** An arrow of the diagram, without the ids of the design it was routed for. */

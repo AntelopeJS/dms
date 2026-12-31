@@ -4,6 +4,7 @@ import {
   framesBounds,
   frameTitleScale,
   sectionLabelScale,
+  showsStateBadges,
 } from "../../utils/mockupOverview";
 import {
   ARROW_LABEL_MAX_SCALE,
@@ -18,6 +19,7 @@ import type {
 import { fillText } from "../customerFile";
 import type { CustomerTexts } from "../customerTexts";
 import { zoomControls } from "./controls";
+import { pageStates, thumbnail } from "./CustomerPageStates";
 import { icon } from "./icons";
 import { useDiagramCamera } from "./useDiagramCamera";
 
@@ -83,11 +85,15 @@ interface DiagramEvents {
 /**
  * Every page of the mockup side by side, with the arrows between them, as the
  * Studio's Overview lays them out. A click on a page, or
- * Enter on the one the Tab key reached, opens it.
+ * Enter on the one the Tab key reached, opens it. Under a page with states, a
+ * badge with their count unfolds them below the page, over the diagram and
+ * without moving it; from far away the badges hide, since a row's would
+ * overlap.
  */
 export const CustomerDiagram = defineComponent(
   (props: DiagramProps, { emit }: SetupContext<DiagramEvents>) => {
     const viewport = ref<HTMLElement>();
+    const opened = ref<string>();
     const { camera, isDragging, fit, step, reveal, listeners } =
       useDiagramCamera(viewport, () => framesBounds(props.diagram.frames));
 
@@ -98,6 +104,7 @@ export const CustomerDiagram = defineComponent(
         "--cf-line": `${1 / zoom}px`,
         "--cf-label-scale": String(Math.min(1 / zoom, ARROW_LABEL_MAX_SCALE)),
         "--cf-title-scale": String(frameTitleScale(zoom)),
+        "--cf-badge-scale": String(1 / zoom),
       };
     });
 
@@ -137,14 +144,7 @@ export const CustomerDiagram = defineComponent(
             h("span", { class: "cf-frame-name" }, page.title),
             count && h("span", { class: "cf-count" }, [icon("comment"), count]),
           ]),
-          page.picture
-            ? h("img", {
-                src: page.picture.thumbnail,
-                alt: "",
-                draggable: false,
-                decoding: "async",
-              })
-            : h("span", { class: "cf-frame-blank" }, props.texts.no_picture),
+          thumbnail(page, props.texts),
         ],
       );
     };
@@ -163,6 +163,24 @@ export const CustomerDiagram = defineComponent(
           h("div", { class: "cf-world", style: world.value }, [
             arrowLines(props.diagram.arrows),
             props.diagram.frames.map(frame),
+            showsStateBadges(camera.value.zoom) &&
+              props.diagram.frames.map((frame) => {
+                const page = props.pages.get(frame.id);
+                return (
+                  page &&
+                  pageStates({
+                    frame,
+                    page,
+                    isOpen: opened.value === frame.id,
+                    texts: props.texts,
+                    toggle: () => {
+                      opened.value =
+                        opened.value === frame.id ? undefined : frame.id;
+                    },
+                    open: (state) => emit("open", state),
+                  })
+                );
+              }),
             props.diagram.sections.map((section) =>
               h(
                 "h2",

@@ -1,0 +1,126 @@
+import { h } from "vue";
+import type { OverviewFrame } from "../../utils/mockupOverview";
+import { type CustomerPage, fillText } from "../customerFile";
+import type { CustomerTexts } from "../customerTexts";
+import { button } from "./controls";
+import { icon } from "./icons";
+
+const stop = (event: Event) => event.stopPropagation();
+
+/** The picture of a page in small, or the words that say it has none. */
+export function thumbnail(page: CustomerPage, texts: CustomerTexts) {
+  return page.picture
+    ? h("img", {
+        src: page.picture.thumbnail,
+        alt: "",
+        draggable: false,
+        decoding: "async",
+      })
+    : h("span", { class: "cf-frame-blank" }, texts.no_picture);
+}
+
+interface StatesOptions {
+  frame: OverviewFrame;
+  page: CustomerPage;
+  isOpen: boolean;
+  texts: CustomerTexts;
+  /** Unfolds the states, or folds them when they are open. */
+  toggle: () => void;
+  open: (state: string) => void;
+}
+
+function statesTray(
+  page: CustomerPage,
+  states: readonly CustomerPage[],
+  { texts, toggle, open }: StatesOptions,
+) {
+  const heading = fillText(texts.states_of, { title: page.title });
+  return h(
+    "section",
+    {
+      class: "cf-states-tray",
+      "aria-label": heading,
+      "data-states-tray": page.id,
+      onPointerdown: stop,
+      onWheel: stop,
+    },
+    [
+      h("header", { class: "cf-states-head" }, [
+        h("h2", heading),
+        button({
+          label: texts.states_close,
+          icon: "close",
+          isIconOnly: true,
+          onClick: toggle,
+        }),
+      ]),
+      h(
+        "ul",
+        { class: "cf-states-list" },
+        states.map((state) =>
+          h("li", { key: state.id }, [
+            h(
+              "button",
+              {
+                type: "button",
+                class: "cf-state",
+                "aria-label": fillText(texts.open_page, { title: state.title }),
+                "data-state": state.id,
+                onClick: () => open(state.id),
+              },
+              [
+                h("span", { class: "cf-state-picture" }, [
+                  thumbnail(state, texts),
+                ]),
+                h("span", { class: "cf-state-title" }, state.title),
+              ],
+            ),
+          ]),
+        ),
+      ),
+    ],
+  );
+}
+
+/**
+ * Under a page of the diagram that has states, the badge with their count,
+ * and once it is pressed the pictures of the states below the page, over the
+ * diagram and without moving it. Nothing for a page without states.
+ */
+export function pageStates(options: StatesOptions) {
+  const { frame, page, isOpen, texts, toggle } = options;
+  const states = page.states ?? [];
+  if (states.length === 0) return undefined;
+  const { rect } = frame;
+  return h(
+    "div",
+    {
+      key: `${frame.id}~states`,
+      class: ["cf-states", isOpen && "cf-states-open"],
+      style: { left: `${rect.x}px`, top: `${rect.y + rect.height}px` },
+    },
+    [
+      h(
+        "button",
+        {
+          type: "button",
+          class: "cf-states-badge",
+          "aria-expanded": isOpen,
+          "data-states": frame.id,
+          onPointerdown: stop,
+          onClick: toggle,
+        },
+        [
+          icon("stack"),
+          fillText(
+            states.length === 1 ? texts.states_one : texts.states_other,
+            {
+              count: states.length,
+            },
+          ),
+        ],
+      ),
+      isOpen && statesTray(page, states, options),
+    ],
+  );
+}

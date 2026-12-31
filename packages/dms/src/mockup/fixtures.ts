@@ -57,6 +57,8 @@ export interface GeneratedPage {
 export interface FixtureScope extends LinkScope {
   /** The page the viewer draws the nodes on: `pageId`, or the lead of the pages extending one target. */
   hostId: string;
+  /** The id the page's own fixtures are served under, set while one of its states compiles: `pageId` when absent. */
+  fixturePage?: string;
   /** What the page's nodes likely do not show as meant, filled as they compile. */
   warnings: MockupWarning[];
   fixtures: JsonObject;
@@ -186,7 +188,9 @@ export function fixtureSource(
   key: string,
 ): FixtureSource | undefined {
   const own = ownValue(scope.fixtures, key);
-  if (own !== undefined) return { pageId: scope.pageId, value: own };
+  if (own !== undefined) {
+    return { pageId: scope.fixturePage ?? scope.pageId, value: own };
+  }
   for (const page of scope.ancestors) {
     const inherited = ownValue(page.fixtures, key);
     if (inherited !== undefined) {
@@ -243,7 +247,7 @@ export function rowsReadOneByOne(
   scope: FixtureScope,
   source: FixtureSource,
 ): JsonObject[] | undefined {
-  return source.pageId !== scope.pageId && scope.route
+  return source.pageId !== (scope.fixturePage ?? scope.pageId) && scope.route
     ? parseRows(source.value)
     : undefined;
 }

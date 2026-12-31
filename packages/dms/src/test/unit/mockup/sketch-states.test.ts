@@ -64,14 +64,14 @@ describe("[unit] mockup sketch states", () => {
     expect(compiled.pages[0].links).to.deep.equal(["orders"]);
   });
 
-  it("reports a state named out of pattern or default, more than 8 states and a state past the size cap, each at its pointer (fails when one is accepted)", () => {
-    const nine = Object.fromEntries(
-      Array.from({ length: 9 }, (_, index) => [`s${index}`, "<p>x</p>"]),
+  it("reports a state named out of pattern or default and a state past the size cap, each at its pointer, and takes any number of states (fails when one is accepted, or a count is capped)", () => {
+    const twelve = Object.fromEntries(
+      Array.from({ length: 12 }, (_, index) => [`s${index}`, "<p>x</p>"]),
     );
     const paths = [
       { Empty: "<p>x</p>" },
       { default: "<p>x</p>" },
-      nine,
+      twelve,
       { big: "x".repeat(SKETCH_MAX_SOURCE + 1) },
     ].map((states) =>
       compile({ html: "<p>x</p>", states }).issues.map((issue) => issue.path),
@@ -80,7 +80,7 @@ describe("[unit] mockup sketch states", () => {
     expect(paths).to.deep.equal([
       [`${AT}/states/Empty`],
       [`${AT}/states/default`],
-      [`${AT}/states`],
+      [],
       [`${AT}/states/big`],
     ]);
   });

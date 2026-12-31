@@ -21,6 +21,21 @@ export const headerActionTargetSchema = z
       'The page of the mockup the button opens: { "type": "page", "url": "page:<id>" }.',
   });
 
+/**
+ * A state of the page a header button of a mockup opens, by its name in the
+ * page's `states`, such as the window an edit button opens.
+ */
+export const headerActionStateTargetSchema = z
+  .object({
+    type: z.literal("state"),
+    state: z.string(),
+  })
+  .strict()
+  .meta({
+    description:
+      'The state of the page the button opens, by its name in the page\'s states: { "type": "state", "state": "<name>" }, such as the window an edit button opens.',
+  });
+
 /** One dependent a confirmed action affects, as a `ConfirmDialogImpact` lists it. */
 const confirmImpactSchema = z
   .object({
@@ -68,7 +83,8 @@ const headerActionConfirmSchema = z
 /**
  * A button right of a page's title, as a `PageHeaderButton` of
  * `DefaultLayout({ headerActions })` writes it: its look, the page of the
- * mockup it opens and the dialog it asks in first.
+ * mockup or the state of its own page it opens, and the dialog it asks in
+ * first.
  */
 export const headerActionSchema = z
   .object({
@@ -78,13 +94,15 @@ export const headerActionSchema = z
     }),
     color: z.enum(TONES).optional(),
     variant: z.nativeEnum(ButtonVariant).optional(),
-    target: headerActionTargetSchema.optional(),
+    target: z
+      .union([headerActionTargetSchema, headerActionStateTargetSchema])
+      .optional(),
     confirm: headerActionConfirmSchema.optional(),
   })
   .strict()
   .meta({
     description:
-      "A button right of the page title, as a PageHeaderButton of DefaultLayout({ headerActions }) writes it: its look, the page of the mockup it opens and the dialog it asks in first.",
+      "A button right of the page title, as a PageHeaderButton of DefaultLayout({ headerActions }) writes it: its look, the page of the mockup or the state of its own page it opens, and the dialog it asks in first.",
   });
 
 export type MockupHeaderAction = z.infer<typeof headerActionSchema>;

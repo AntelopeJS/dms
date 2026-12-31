@@ -140,7 +140,8 @@ Fallback with no running DMS: `@antelopejs/dms` ships the same files at `node_mo
 - `settings` (optional, per page): `"account"`, `"workspace"` or `true` puts the page in that section of the dashboard's Settings, `true` on the settings root, as _Settings pages_ says.
 - `layout` (optional, per page): the layout the page is drawn and built in, as _Layouts_ says.
 - `data` (optional): the connected database the app reads, `{ connection, access? }`, as _Connection access_ says.
-- `custom`, `html`, `css`, `height` and `states` (optional, per page): a custom page, as _Custom pages_ says.
+- `states` (optional, per page): the page's other states, each what changes from the page or the window it opens, as _Page states_ says.
+- `custom`, `html`, `css` and `height` (optional, per page): a custom page, as _Custom pages_ says.
 - `icon`, `description` and `headerActions` (optional, per page): the page header the DMS draws above the blocks, with `title`. `icon` is an icon name (`i-ph-receipt`), `description` one line under the title, `headerActions` the header's buttons, each `{ label, icon?, color?, variant?, target?, confirm? }`, as _Header buttons_ says. Every page needs a description, one sentence saying what it is for: a page with none, or a blank one, is a warning at `/pages/<i>`, and the build writes the description into the page's `PageController`. Give every page an icon too, as **dms-page-design** _Name every page_ says. A page that `extends` another is exempt: the viewer draws the target's title, icon and description, as _Extending a page_ says.
 - `fixtures` (per page): a key (`^[A-Za-z0-9_-]{1,64}$`) to any JSON value, the data the page's blocks read, to a `$generate` object that the server turns into rows ([Generated fixtures](#generated-fixtures)), or to the rows of an entity, `{ entity, rows }` ([Entity fixtures](#entity-fixtures)).
 - `tree`: the page's blocks, top to bottom, in the `DmsBlockPreview` tree format below.
@@ -904,9 +905,60 @@ A page's `headerActions` are the buttons right of its title, each a subset of th
 ```
 
 - `color` is a tone (`neutral`, `primary`, `secondary`, `success`, `warning`, `error`, `info`), `variant` one of `solid`, `outline`, `soft`, `ghost` and `link`.
-- `target` is only `{ "type": "page", "url": "page:<id>" }`: the button opens that page of the mockup, and an id no page has is an issue at its `url`. Every other target (an API call, a quick action, a drawer, a modal, an external link) is code: leave `target` out and say what the button does in the conversation, so the build can wire it.
+- `target` is `{ "type": "page", "url": "page:<id>" }` or `{ "type": "state", "state": "<name>" }`. The first opens that page of the mockup, and an id no page has is an issue at its `url`. The second draws that state of the same page, such as the modal a _New order_ button opens, and a name the page's `states` lacks is an issue at its `state`. Every other target (an API call, a quick action, an external link) is code: leave `target` out and say what the button does in the conversation, so the build can wire it.
 - `confirm` is the fixed dialog the button asks in first: `title`, and optionally `description`, `params`, `icon`, `color`, `confirmLabel`, `cancelLabel`, `impact` (`{ icon, label, count? }` per dependent the action affects), `blocked`, `confirmText` and `confirmTextCaseInsensitive`. Confirming opens the target, when the button has one. A dialog the server words (`{ from }`), its `fields` and its `component` are code.
 - A button with neither draws and does nothing, as a look-only button.
+
+## Page states
+
+A page draws its base state; `states` names its others, each what a person sees or can do there that the base does not show: a step of a flow, a refusal, a result, an empty list, an open window. A state is what changes from the page, never a copy of it. A loading screen or a generic error is no state: the DMS draws those itself.
+
+```json
+{
+  "id": "orders",
+  "title": "Orders",
+  "description": "Every order of the shop.",
+  "headerActions": [
+    { "label": "New order", "icon": "i-ph-plus", "target": { "type": "state", "state": "new-order" } }
+  ],
+  "fixtures": { "orders": [{ "customer": "Ada", "total": 42 }] },
+  "tree": [
+    {
+      "id": "list",
+      "type": "TableView",
+      "options": {
+        "fetchUrl": "fixture:orders",
+        "caption": "Orders",
+        "columns": { "customer": { "name": "Customer", "type": "string" }, "total": { "name": "Total", "type": "number" } }
+      }
+    }
+  ],
+  "states": {
+    "empty": {
+      "title": "No order yet",
+      "description": "A new shop sees how to take its first order.",
+      "changes": [{ "op": "replace", "path": "/fixtures/orders", "value": [] }]
+    },
+    "new-order": {
+      "title": "New order",
+      "window": {
+        "type": "modal",
+        "title": "New order",
+        "tree": [{ "type": "Form", "options": { "fields": [{ "id": "customer", "label": "Customer", "type": "string" }] } }]
+      }
+    }
+  }
+}
+```
+
+- A name matches `^[a-z][a-z0-9-]{0,31}$` and is not `default`, which is the page itself. A page holds as many states as it needs, and no sketch of the page may hold a state of the same name: that is an issue at the state.
+- `title` (up to 80 characters) names the state; `description` (up to 300) says in one sentence when a person sees it.
+- `changes` is a JSON Patch (RFC 6902) applied to the page: `add`, `remove`, `replace`, `move`, `copy` or `test`, each `path` under the page's `tree`, `fixtures`, `headerActions`, `html`, `css` or `height`. A change elsewhere, or one that does not apply, is an issue at the change. The state draws the patched page under the rules of the page itself, so a block it adds is checked as one the page writes, at its pointer under `changes`. A state that changes `fixtures` reads its own copy of them; the page keeps its own.
+- `window` opens a window over the page, the page patched by `changes` when the state has some: `type` is `modal` (centred over a dimmed page), `drawer` (along the page's end, over a dimmed page), `popover` (under the page header, the page left as it is) or `panel` (a side panel along the page's end, the page left as it is); `title` names it; `description` (optional) is one line under its title; `tree` holds its blocks, in the page's tree format and under its rules.
+- A state needs `changes` or `window`: one with neither is an issue.
+- On a custom page, `states` keeps the sketch's markup by name as _Sketches_ says, and a state written as an object is a page state as above.
+
+The viewer draws each state: the page editor's _States of the page_ picker, the diagram's badge under the page, which unfolds its states below it, and the customer file's page. A comment pinned while a state is drawn keeps it as its `state`; a pin on a block the state adds or its window holds lands on the page. **dms-mockup-build** builds each state as the page's code that reaches it.
 
 ## Connection access
 
@@ -931,7 +983,7 @@ A sketch is the static HTML and CSS of one custom part, drawn hatched, outlined 
 - `html` is required; `height` is 80 to 3000 px (default 320); `caption` (up to 200 characters) says what the part does.
 - It runs in a sandbox with no script: the spec refuses `<script>`, embedding elements, `on*` handlers, `<meta http-equiv>`, `@import`, `javascript:` and `vbscript:` URLs, any `url()` that is not a `data:image/` URL or an `#anchor`, any `src` that is not a `data:image/` URL, any `href` that is not an `#anchor` or a page link, and any `target` the sketch writes.
 - **Page link.** `<a href="page:<id>">`, on an HTML `<a>`, links to that spec page; an id no page has is an issue at the sketch's `html`. The link is followed in the viewer's Preview only: while editing, a click on the sketch selects it.
-- **States.** `states` maps a name to another markup of the same part, drawn in place of `html` with the same `css`, `height` and `caption`: its empty, error or loading design. A name matches `^[a-z][a-z0-9-]{0,31}$` and is not `default`, which is `html` itself; a sketch holds at most 8 states. Each is checked as `html` is, page links included. The viewer's _State_ picker draws one, and a comment pinned while a state is drawn keeps its `state`.
+- **States.** `states` maps a name to another markup of the same part, drawn in place of `html` with the same `css`, `height` and `caption`, such as its empty list or a result. A name matches `^[a-z][a-z0-9-]{0,31}$` and is not `default`, which is `html` itself. Each is checked as `html` is, page links included. A state of the whole page, such as an open window, is a page state (_Page states_). The viewer's _State_ picker draws one, and a comment pinned while a state is drawn keeps its `state`.
 
 ```json
 {
@@ -972,7 +1024,7 @@ A sketch is the static HTML and CSS of one custom part, drawn hatched, outlined 
 
 ## Custom pages
 
-A page with `"custom": true` is one whole-page sketch, drawn inside the real layout. Do not write one: a mockup cuts a custom page by block as it is made (a `sketch` node in `tree` for each block a part stands for), and the build refuses a custom page. The format stays so an older mockup still opens: the sidebar and the page header stay the dashboard's own, fed by its `title`, `icon`, `description` and `headerActions`. It takes the sketch's `html` (required), `css`, `height` (80 to 3000 px, default 800) and `states` at the page's level, under the rules of _Sketches_, and its `tree` is absent or `[]`. An `html`, `css`, `height` or `states` on a page of blocks is an issue. A comment on a custom page is a comment on the page.
+A page with `"custom": true` is one whole-page sketch, drawn inside the real layout. Do not write one: a mockup cuts a custom page by block as it is made (a `sketch` node in `tree` for each block a part stands for), and the build refuses a custom page. The format stays so an older mockup still opens: the sidebar and the page header stay the dashboard's own, fed by its `title`, `icon`, `description` and `headerActions`. It takes the sketch's `html` (required), `css`, `height` (80 to 3000 px, default 800) and markup `states` at the page's level, under the rules of _Sketches_, and its `tree` is absent or `[]`. An `html`, `css` or `height` on a page of blocks is an issue, and so is a state written as markup: a page of blocks writes its states as _Page states_ says. A comment on a custom page is a comment on the page.
 
 ```json
 {

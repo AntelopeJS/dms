@@ -51,6 +51,9 @@ const {
   requestedPage,
   openPage,
   currentPage,
+  pageStates,
+  pageState,
+  pickState,
   viewedPage,
   isOverview,
   health,
@@ -290,7 +293,7 @@ function tune(): void {
         :has-minimap="!database.isOpen.value"
         :builds="syncBuild.builds.value"
         :syncing="syncBuild.syncing.value"
-        @open="openPage"
+        @open="(page, state) => openPage(page, undefined, state)"
         @sync="syncBuild.sync"
       />
       <MockupDatabase
@@ -364,6 +367,8 @@ function tune(): void {
         :sketch-state="
           sketchStates.of(currentPage?.id).get(editing.selection.value ?? '')
         "
+        :page-states="pageStates"
+        :page-state="pageState?.name"
         @edit="editing.edit"
         @ask-ai="handOff"
         @replace="(pointer) => (replacing = pointer)"
@@ -372,6 +377,7 @@ function tune(): void {
           (pointer, state) =>
             currentPage && sketchStates.pick(currentPage.id, pointer, state)
         "
+        @page-state="pickState"
       />
     </MockupDrawer>
     <MockupConvertModal
