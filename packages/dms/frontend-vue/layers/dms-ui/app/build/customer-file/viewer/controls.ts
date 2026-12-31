@@ -16,6 +16,8 @@ interface ButtonOptions {
   isDisabled?: boolean;
   /** Whether what it toggles is on; none for a button that toggles nothing. */
   isPressed?: boolean;
+  /** A count beside the label, in words, such as the replies its list holds. */
+  badge?: string;
   class?: string;
 }
 
@@ -45,7 +47,12 @@ export function button(options: ButtonOptions) {
         ? (event: MouseEvent) => event.preventDefault()
         : undefined,
     },
-    [options.icon && icon(options.icon), !isIconOnly && h("span", label)],
+    [
+      options.icon && icon(options.icon),
+      !isIconOnly && h("span", label),
+      options.badge !== undefined &&
+        h("span", { class: "cf-tone", "data-tone": "info" }, options.badge),
+    ],
   );
 }
 

@@ -189,3 +189,28 @@ describe("the replies of the team, in the customer's file", () => {
     ]);
   });
 });
+
+describe("the list of comments, in the customer's file", () => {
+  it("opens at first on a computer and not on a phone, and its button counts the replies on both (fails when the list takes half a phone's screen at first, or its button hides the replies)", async () => {
+    studio = await mountCustomerStudio({
+      state: { pages: crmPages(), categories: CRM_CATEGORIES },
+    });
+    studio.runtime.notes.push(...NOTES);
+    const html = defined(await studio.exportTo(ADDRESS));
+    const listButton = (window: CustomerFileWindow) => {
+      const shown = window.find(".cf-header [aria-pressed]");
+      return [shown?.textContent, shown?.getAttribute("aria-pressed")];
+    };
+
+    file = await openCustomerFile(html);
+    const onComputer = listButton(file);
+    const isListOnComputer = file.find(".cf-comments") !== null;
+    file.close();
+    file = await openCustomerFile(html, "phone");
+
+    expect(onComputer).toEqual(["0 comments1 reply", "true"]);
+    expect(isListOnComputer).toBe(true);
+    expect(file.find(".cf-comments")).toBeNull();
+    expect(listButton(file)).toEqual(["0 comments1 reply", "false"]);
+  });
+});

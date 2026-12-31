@@ -1233,6 +1233,8 @@
         "questions_for": "For {name}",
         "questions_intro": "Your answers leave with your comments.",
         "questions_others": "Other questions",
+        "replies_one": "{count} reply",
+        "replies_other": "{count} replies",
         "send": "Send by email",
         "sent_description": "Your mail app opens it, written to {address}. Send it from there.",
         "sent_fallback": "Nothing opened? Copy this text and send it to {address} yourself.",

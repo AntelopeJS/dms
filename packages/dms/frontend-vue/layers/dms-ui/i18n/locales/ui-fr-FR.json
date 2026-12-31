@@ -1233,6 +1233,8 @@
         "questions_for": "Pour {name}",
         "questions_intro": "Vos réponses partent avec vos commentaires.",
         "questions_others": "Autres questions",
+        "replies_one": "{count} réponse",
+        "replies_other": "{count} réponses",
         "send": "Envoyer par e-mail",
         "sent_description": "Votre messagerie l’ouvre, adressé à {address}. Envoyez-le depuis celle-ci.",
         "sent_fallback": "Rien ne s’est ouvert ? Copiez ce texte et envoyez-le vous-même à {address}.",

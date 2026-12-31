@@ -324,6 +324,7 @@ export const CustomerFile = defineComponent(
         fileHeader(file, {
           version: shown.version.value,
           comments: comments.heading.value,
+          replies: comments.replies,
           isListOpen: comments.isListOpen.value,
           canSend: hasWritten.value,
           onVersion: (number) => {

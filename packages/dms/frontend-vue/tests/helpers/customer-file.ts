@@ -337,6 +337,7 @@ export interface CustomerFileWindow {
  */
 export async function openCustomerFile(
   html: string,
+  screen: "computer" | "phone" = "computer",
 ): Promise<CustomerFileWindow> {
   const frame = document.createElement("iframe");
   document.body.append(frame);
@@ -344,6 +345,16 @@ export async function openCustomerFile(
   const files: Blob[] = [];
   const scope = window.window;
   Object.assign(scope, { ResizeObserver: FakeResizeObserver });
+  scope.matchMedia = (media) => ({
+    media,
+    matches: screen === "phone" && media.includes("max-width"),
+    onchange: null,
+    addListener: () => undefined,
+    removeListener: () => undefined,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+    dispatchEvent: () => false,
+  });
   Object.assign(scope.URL, {
     createObjectURL: (file: Blob) => `blob:file-${files.push(file)}`,
     revokeObjectURL: () => undefined,

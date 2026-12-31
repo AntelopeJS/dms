@@ -1,11 +1,18 @@
 import { computed, type Ref, ref } from "vue";
 import { groupBy } from "../../utils/groupBy";
-import type { CustomerFileData, CustomerPage } from "../customerFile";
+import {
+  type CustomerFileData,
+  type CustomerPage,
+  fillText,
+} from "../customerFile";
 import { countedComments } from "../customerMail";
 import type { PinPlace } from "./CustomerPageView";
 import { useKeptComments } from "./useKeptComments";
 
-/** The comments of the file, numbered, the one being written or read, and whether their list is open: at first when the team replied to earlier ones. */
+/** The widths at which the viewer lays itself out for a phone, as its stylesheet does. */
+const PHONE = "(max-width: 48rem)";
+
+/** The comments of the file, numbered, the one being written or read, whether their list is open, at first when the team replied to earlier ones and the screen is not a phone's, and how many replies it holds, in words. */
 export function useComments(
   file: CustomerFileData,
   page: Readonly<Ref<CustomerPage | undefined>>,
@@ -13,11 +20,21 @@ export function useComments(
 ) {
   const kept = useKeptComments(file);
   const current = ref<string>();
-  const isListOpen = ref(file.conversations.length > 0);
+  const replied = file.conversations.length;
+  const isListOpen = ref(
+    replied > 0 && globalThis.matchMedia?.(PHONE).matches !== true,
+  );
   return {
     kept,
     current,
     isListOpen,
+    replies:
+      replied > 0
+        ? fillText(
+            replied === 1 ? file.texts.replies_one : file.texts.replies_other,
+            { count: replied },
+          )
+        : undefined,
     numbered: computed(() =>
       kept.comments.value.map((comment, at) => ({
         ...comment,

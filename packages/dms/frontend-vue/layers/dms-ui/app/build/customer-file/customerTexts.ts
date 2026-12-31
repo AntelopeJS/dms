@@ -80,6 +80,8 @@ export function customerTexts(
     questions_for: text("questions_for"),
     questions_intro: text("questions_intro"),
     questions_others: text("questions_others"),
+    replies_one: text("replies_one"),
+    replies_other: text("replies_other"),
     send: text("send"),
     sent_description: text("sent_description"),
     sent_fallback: text("sent_fallback"),

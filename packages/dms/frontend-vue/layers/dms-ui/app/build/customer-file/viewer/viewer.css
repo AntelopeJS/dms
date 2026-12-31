@@ -815,6 +815,7 @@ body {
 
 .cf-comments > .cf-tabs {
   display: flex;
+  flex: none;
 }
 
 .cf-comments > .cf-tabs .cf-tab {

@@ -14,6 +14,8 @@ interface HeaderOptions {
   version: number | undefined;
   /** How many comments there are, in words. */
   comments: string;
+  /** How many of their earlier comments the team replied to, in words; none when it replied to none. */
+  replies: string | undefined;
   isListOpen: boolean;
   canSend: boolean;
   onVersion: (number: number | undefined) => void;
@@ -81,6 +83,7 @@ export function fileHeader(file: CustomerFileData, options: HeaderOptions) {
         label: options.comments,
         icon: "comment",
         look: "outline",
+        badge: options.replies,
         isPressed: options.isListOpen,
         onClick: options.onComments,
       }),
