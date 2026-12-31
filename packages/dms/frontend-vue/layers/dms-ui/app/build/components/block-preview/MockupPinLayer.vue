@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, useTemplateRef } from "vue";
 import { rectStyle } from "../../utils/blockPreviewRects";
 import type { FramePoint } from "../../utils/mockupPins";
 import type { MockupPins } from "../../composables/block-preview/useMockupPins";
+import { usePinCardPlacement } from "../../composables/block-preview/usePinCardPlacement";
 import MockupPinCard from "./MockupPinCard.vue";
 
 /**
@@ -45,16 +46,6 @@ function pinStyle(point: FramePoint) {
   };
 }
 
-/** A card, beside the pin on `point`. */
-function cardStyle(point: FramePoint) {
-  return {
-    left: `${point.x}px`,
-    top: `${point.y}px`,
-    transform: `scale(${unscaled.value}) translate(2.25rem, -2rem)`,
-    transformOrigin: "top left",
-  };
-}
-
 const drawn = computed(() =>
   props.pins.drawn.value.filter((pin) => pin.page === props.page),
 );
@@ -70,6 +61,31 @@ const draft = computed(() => {
   const shown = props.pins.draft.value;
   return shown?.page === props.page ? shown.point : undefined;
 });
+
+const layer = useTemplateRef<HTMLElement>("layer");
+const openCard = useTemplateRef<InstanceType<typeof MockupPinCard>>("openCard");
+const draftCard =
+  useTemplateRef<InstanceType<typeof MockupPinCard>>("draftCard");
+const openTransform = usePinCardPlacement(
+  () => layer.value,
+  () => openCard.value?.$el,
+  () => openPin.value?.point,
+);
+const draftTransform = usePinCardPlacement(
+  () => layer.value,
+  () => draftCard.value?.$el,
+  () => draft.value,
+);
+
+/** A card, beside the pin on `point`. */
+function cardStyle(point: FramePoint, place: (size: string) => string) {
+  return {
+    left: `${point.x}px`,
+    top: `${point.y}px`,
+    transform: place(unscaled.value),
+    transformOrigin: "top left",
+  };
+}
 
 function resolveOpen(): void {
   const id = openPin.value?.note.id;
@@ -95,7 +111,11 @@ function clientOf(event: PointerEvent | MouseEvent) {
 </script>
 
 <template>
-  <div class="pointer-events-none absolute inset-0 z-30" data-dms-mockup-pins>
+  <div
+    ref="layer"
+    class="pointer-events-none absolute inset-0 z-30"
+    data-dms-mockup-pins
+  >
     <div
       v-if="pins.isPlacing.value && !pins.isReadOnly.value"
       class="dms-pin-cursor pointer-events-auto absolute inset-0"
@@ -149,8 +169,9 @@ function clientOf(event: PointerEvent | MouseEvent) {
     <MockupPinCard
       v-if="openPin"
       :key="openPin.note.id"
+      ref="openCard"
       class="pointer-events-auto absolute z-10"
-      :style="cardStyle(openPin.point)"
+      :style="cardStyle(openPin.point, openTransform)"
       :note="openPin.note"
       :number="openPin.number"
       :read-only="pins.isReadOnly.value"
@@ -167,8 +188,9 @@ function clientOf(event: PointerEvent | MouseEvent) {
         data-dms-mockup-pin-draft
       />
       <MockupPinCard
+        ref="draftCard"
         class="pointer-events-auto absolute z-10"
-        :style="cardStyle(draft)"
+        :style="cardStyle(draft, draftTransform)"
         @save="pins.saveDraft"
         @close="pins.cancelDraft"
       />
