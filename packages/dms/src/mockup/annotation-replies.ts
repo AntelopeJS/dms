@@ -62,29 +62,31 @@ export async function unsentReplies(
 }
 
 /**
- * Stamps the replies `ids` of `name` sent at `at`: the customer file made
- * then holds them. A reply written since the file started is not among them,
- * so it waits for the next one.
+ * Stamps the replies `ids` of `name` sent at `at`, as the customer file that
+ * holds them is saved, and answers the ids it stamped: a reply sent before
+ * keeps its date.
  */
 export async function stampSentReplies(
   name: MockupName,
   ids: ReadonlySet<string>,
   at: Date,
   mockupsDir = defaultMockupsDir(),
-): Promise<void> {
-  if (ids.size === 0) return;
-  await lockedAnnotations(mockupsDir, name, async (held) => {
+): Promise<string[]> {
+  if (ids.size === 0) return [];
+  const stamped = await lockedAnnotations(mockupsDir, name, async (held) => {
     const file = await readAnnotationsFile(held.path);
     const sentAt = at.toISOString();
-    let isStamped = false;
+    const done: string[] = [];
     for (const { messages = [] } of file.annotations) {
       for (const message of messages) {
         if (ids.has(message.id) && !message.sentAt) {
           message.sentAt = sentAt;
-          isStamped = true;
+          done.push(message.id);
         }
       }
     }
-    if (isStamped) await writeAnnotationsFile(held.path, file);
+    if (done.length > 0) await writeAnnotationsFile(held.path, file);
+    return done;
   });
+  return Array.isArray(stamped) ? stamped : [];
 }

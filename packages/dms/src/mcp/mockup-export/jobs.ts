@@ -10,6 +10,8 @@ export interface PrintedExport {
   /** Page ids the viewer did not draw in time, printed without a picture. */
   undrawn: string[];
   schema: boolean;
+  /** For a customer file, the ids of the replies to the customer's comments not sent when the drawing started: the file may carry those alone. */
+  replies?: string[];
 }
 
 /** What an export job ended with. */

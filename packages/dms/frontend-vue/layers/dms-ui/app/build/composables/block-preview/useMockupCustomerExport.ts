@@ -46,12 +46,39 @@ function saveHtml(html: string, fileName: string): number {
   return blob.size;
 }
 
-/** The conversations a file holds, of the notes `read` answers once the drawing stamped the replies it sends. */
+/** The pictures of the pages `drawn` holds, each fetched with `png` from its URL, until the viewer is left. */
+async function picturesOf(
+  { url, screens = [], undrawn = [], isLeft }: FinishedExport,
+  png: (url: string) => Promise<Blob>,
+): Promise<ReadonlyMap<string, CustomerPicture>> {
+  const pictures = new Map<string, CustomerPicture>();
+  for (const page of screens) {
+    if (undrawn.includes(page) || isLeft()) continue;
+    const shot = await png(`${url}/pages/${encodeURIComponent(page)}`);
+    pictures.set(page, await customerPicture(shot));
+  }
+  return pictures;
+}
+
+/** The conversations a file holds, of the notes `read` answers, with the replies of `sending` it sends. */
 async function conversationsOf(
   read: Promise<object>,
   pages: readonly MockupPageState[],
-): Promise<CustomerConversation[]> {
-  return customerConversations(parseAnnotations(await read) ?? [], pages);
+  sending: readonly string[],
+) {
+  return customerConversations(
+    parseAnnotations(await read) ?? [],
+    pages,
+    new Set(sending),
+  );
+}
+
+/** Marks sent with `post` the `replies` a saved file holds: one left unmarked goes with the next file. */
+async function markSent(
+  replies: readonly string[],
+  post: (body: { replies: readonly string[] }) => Promise<{ sent: string[] }>,
+): Promise<void> {
+  if (replies.length > 0) await post({ replies }).catch(() => undefined);
 }
 
 /** Says what was saved, how large it is, and which pages have no picture in it. */
@@ -85,8 +112,9 @@ function useExportNotices() {
  * HTML file and saves it. The comments of that file come back by mail, to
  * `address`. `isWriting` tells that every page is drawn and the browser
  * writes the file. A page that could not be drawn is named, and has no picture
- * in the file. The file holds the conversations on the customer's comments
- * with the replies the drawing stamped sent.
+ * in the file. The file holds the conversations on the customer's comments,
+ * with the replies sent before and those not sent when the drawing started;
+ * once it is saved, those are marked sent.
  */
 export function useMockupCustomerExport(options: CustomerExportOptions) {
   const { name } = options;
@@ -112,24 +140,6 @@ export function useMockupCustomerExport(options: CustomerExportOptions) {
         fallbackKey: "dms.mockup.customer_export.failed",
       }),
   });
-
-  async function picturesOf({
-    url,
-    screens = [],
-    undrawn = [],
-    isLeft,
-  }: FinishedExport): Promise<ReadonlyMap<string, CustomerPicture>> {
-    const pictures = new Map<string, CustomerPicture>();
-    for (const page of screens) {
-      if (undrawn.includes(page) || isLeft()) continue;
-      const png = await $authFetch<Blob, "blob">(
-        `${url}/pages/${encodeURIComponent(page)}`,
-        { responseType: "blob" },
-      );
-      pictures.set(page, await customerPicture(png));
-    }
-    return pictures;
-  }
 
   function fileWith(
     pictures: ReadonlyMap<string, CustomerPicture>,
@@ -161,15 +171,19 @@ export function useMockupCustomerExport(options: CustomerExportOptions) {
   async function write(replyTo: string, drawn: FinishedExport): Promise<void> {
     isWriting.value = true;
     try {
-      const [pictures, viewer, conversations] = await Promise.all([
-        picturesOf(drawn),
+      const [pictures, viewer, talk] = await Promise.all([
+        picturesOf(drawn, (url) =>
+          $authFetch<Blob, "blob">(url, { responseType: "blob" }),
+        ),
         import("virtual:dms-customer-file"),
-        conversationsOf($authFetch(mockupEndpoint(name, "/annotations")), [
-          ...options.pages.value,
-        ]),
+        conversationsOf(
+          $authFetch(mockupEndpoint(name, "/annotations")),
+          [...options.pages.value],
+          drawn.replies ?? [],
+        ),
       ]);
       if (drawn.isLeft()) return;
-      const data = fileWith(pictures, replyTo, conversations);
+      const data = fileWith(pictures, replyTo, talk.conversations);
       const fileName = `${fileNameOf(data.title)}.html`;
       announce(
         data,
@@ -177,6 +191,12 @@ export function useMockupCustomerExport(options: CustomerExportOptions) {
         saveHtml(customerHtml(data, viewer.default), fileName),
       );
       isOpen.value = false;
+      await markSent(talk.replies, (body) =>
+        $authFetch<{ sent: string[] }>(`${drawn.url}/sent`, {
+          method: "POST",
+          body,
+        }),
+      );
     } finally {
       isWriting.value = false;
     }

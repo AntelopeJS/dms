@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { z } from "zod";
 import {
   Controller,
   Get,
@@ -14,6 +15,8 @@ import {
   mockupDirectory,
   nameOf,
   notFound,
+  readBody,
+  stampSentReplies,
 } from "../../mockup";
 import { dashboardOrigin } from "../tools/page-verify";
 import {
@@ -27,6 +30,11 @@ import { exportOptionsSchema } from "./plan";
 
 const drawingOptionsSchema = exportOptionsSchema
   .pick({ saasTenant: true })
+  .strict();
+
+/** The replies a saved customer file holds, by id. */
+const sentRepliesSchema = z
+  .object({ replies: z.array(z.string().max(64)).max(10_000) })
   .strict();
 
 /** What starting an export answers: the job to poll, or why the export is refused. */
@@ -48,7 +56,9 @@ function startAnswer(started: ExportStart): ExportStartAnswer {
  * `GET /api/mockup/:name/export/:id` answers the job's progress, then its
  * outcome; `GET /api/mockup/:name/export/:id/pdf` answers the `export.pdf`
  * it wrote as a download, and `GET /api/mockup/:name/export/:id/pages/:page`
- * the PNG of one page.
+ * the PNG of one page. `POST /api/mockup/:name/export/:id/sent` takes the
+ * replies the customer file saved of a drawing holds, and stamps sent those
+ * the drawing named: a reply no saved file holds stays for the next one.
  */
 export function registerMockupExportRoute(mockupsDir: string) {
   class MockupExportController extends Controller(
@@ -108,6 +118,26 @@ export function registerMockupExportRoute(mockupsDir: string) {
       const { response } = this.requestContext;
       response.addHeader("Content-Length", String(shot.length));
       response.getWriteStream("image/png").end(shot);
+    }
+
+    @Post(":name/export/:id/sent")
+    async sent(
+      @Parameter("name") rawName: string,
+      @Parameter("id") id: string,
+      @JSONBody() body: unknown,
+    ): Promise<{ sent: string[] }> {
+      await this.assertOwner();
+      const name = nameOf(rawName);
+      const view = exportJobs.status(name, id);
+      if (view?.status !== "done" || view.replies === undefined) {
+        throw notFound("export");
+      }
+      const named = new Set(view.replies);
+      const { replies } = readBody(sentRepliesSchema, body ?? {});
+      const held = new Set(replies.filter((reply) => named.has(reply)));
+      return {
+        sent: await stampSentReplies(name, held, new Date(), mockupsDir),
+      };
     }
 
     @Get(":name/export/:id")
