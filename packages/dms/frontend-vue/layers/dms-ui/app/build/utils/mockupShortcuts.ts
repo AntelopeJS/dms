@@ -26,7 +26,7 @@ export type MockupShortcutGroup = (typeof MOCKUP_SHORTCUT_GROUPS)[number];
  * canvas, where no key reaches the page behind it; the canvas of the
  * Design system mode, where only the tools, the history, the sheet, the zoom
  * and the canvas scheme act; the Flows tab, where the same act but the
- * history; or the build page, which has no canvas.
+ * history; or the Questions tab and the build page, which have no canvas.
  */
 export type MockupView =
   | "current"
@@ -37,6 +37,7 @@ export type MockupView =
   | "database"
   | "design"
   | "flows"
+  | "questions"
   | "build";
 
 const PAGE_VIEWS: readonly MockupView[] = ["current", "version"];
@@ -93,12 +94,12 @@ export const MOCKUP_SHORTCUTS = {
   shortcuts: {
     group: "panels",
     combos: [{ key: "?", typed: true }],
-    views: [...EVERY_VIEW, "preview", "design", "flows", "build"],
+    views: [...EVERY_VIEW, "preview", "design", "flows", "questions", "build"],
   },
   search: {
     group: "panels",
     combos: [{ key: "k", command: true }],
-    views: [...EVERY_CANVAS, "build"],
+    views: [...EVERY_CANVAS, "questions", "build"],
   },
   select_previous: { group: "editing", combos: [{ key: "arrowup" }] },
   select_next: { group: "editing", combos: [{ key: "arrowdown" }] },

@@ -1,6 +1,7 @@
-import type { MockupAnnotation } from "./annotations";
-import type { MockupBuildRun } from "./build-run";
-import type { MockupState } from "./model";
+import { listAnnotations, type MockupAnnotation } from "./annotations";
+import { type MockupBuildRun, readBuildRun } from "./build-run";
+import type { MockupName, MockupState } from "./model";
+import { listQuestions, type QuestionList } from "./questions";
 import type { PresenceSnapshot } from "./presence";
 import {
   diffState,
@@ -15,6 +16,7 @@ export type MockupEvent =
   | { event: "patch"; data: MockupStatePatch }
   | { event: "annotations"; data: { annotations: MockupAnnotation[] } }
   | { event: "build"; data: { run: MockupBuildRun | null } }
+  | { event: "questions"; data: QuestionList }
   | { event: "presence"; data: PresenceSnapshot };
 
 export type MockupListener = (event: MockupEvent) => void;
@@ -43,4 +45,34 @@ export function deliverEvent(
     subscriber.sent = next;
     subscriber.listener({ event: "patch", data });
   }
+}
+
+/** The `annotations` event of `name`: its notes, each where its block is now. */
+export async function annotationsEvent(
+  mockupsDir: string,
+  name: MockupName,
+): Promise<MockupEvent> {
+  const annotations = await listAnnotations(name, mockupsDir);
+  return { event: "annotations", data: { annotations: annotations ?? [] } };
+}
+
+/** The `build` event of `name`: its run, `null` when there is none. */
+export async function buildEvent(
+  mockupsDir: string,
+  name: MockupName,
+): Promise<MockupEvent> {
+  const run = await readBuildRun(mockupsDir, name);
+  return { event: "build", data: { run: run ?? null } };
+}
+
+/** The `questions` event of `name`: its questions, and the files of them this DMS cannot read. */
+export async function questionsEvent(
+  mockupsDir: string,
+  name: MockupName,
+): Promise<MockupEvent> {
+  const list = await listQuestions(name, mockupsDir);
+  return {
+    event: "questions",
+    data: list ?? { questions: [], unreadable: [] },
+  };
 }

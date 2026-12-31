@@ -2,7 +2,6 @@ import type { FSWatcher } from "node:fs";
 import type { RegularFileRead } from "../utils";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { modulesVersion, onModulesChanged } from "../store";
-import { listAnnotations } from "./annotations";
 import {
   BuilderReads,
   builtRelations,
@@ -28,7 +27,6 @@ import {
 import { parseSpec } from "./parse-spec";
 import { type Clock, startOfDay } from "./generate";
 import { keepingHistory } from "./keeping-history";
-import { readBuildRun } from "./build-run";
 import {
   ANNOTATIONS_FILE,
   BUILD_FILE,
@@ -67,11 +65,15 @@ import {
   withFixtureRoutes,
 } from "./store-entry";
 import {
+  annotationsEvent,
+  buildEvent,
   deliverEvent,
   type MockupEvent,
   type MockupListener,
+  questionsEvent,
   type Subscriber,
 } from "./store-events";
+import { QUESTIONS_FOLDER, questionsDirectory } from "./questions-file";
 import { watchDirectory } from "./watch-directory";
 
 /** How long a burst of writes to one file is waited out before it is read. */
@@ -90,11 +92,13 @@ interface Watch {
   subscribers: Set<Subscriber>;
   timers: Map<string, NodeJS.Timeout>;
   watcher?: FSWatcher;
+  /** The watch on its `questions/`, whose files its own directory's watcher does not see. */
+  questions: DirectoryWatch;
 }
 
 /**
  * The mockups of `mockupsDir`, compiled on read. A mockup someone subscribes
- * to is watched: a change of its spec or annotations reaches every
+ * to is watched: a change of its spec, annotations or questions reaches every
  * subscriber once the writes settle. While anyone subscribes, `mockupsDir`'s
  * own entries are watched too, so a mockup directory deleted and made again
  * is watched again; a sibling directory is never read.
@@ -444,15 +448,9 @@ export class MockupStore {
     };
   }
 
-  private async annotationsEvent(name: MockupName): Promise<MockupEvent> {
-    const annotations = await listAnnotations(name, this.mockupsDir);
-    return { event: "annotations", data: { annotations: annotations ?? [] } };
-  }
-
   /** The `build` event of `name`: its run, `null` when there is none. */
-  async buildEvent(name: MockupName): Promise<MockupEvent> {
-    const run = await readBuildRun(this.mockupsDir, name);
-    return { event: "build", data: { run: run ?? null } };
+  buildEvent(name: MockupName): Promise<MockupEvent> {
+    return buildEvent(this.mockupsDir, name);
   }
 
   /**
@@ -462,10 +460,14 @@ export class MockupStore {
   private readonly fileEvents = new Map<string, readonly EventReader[]>([
     [
       SPEC_FILE,
-      [(name) => this.specEvent(name), (name) => this.annotationsEvent(name)],
+      [
+        (name) => this.specEvent(name),
+        (name) => annotationsEvent(this.mockupsDir, name),
+      ],
     ],
-    [ANNOTATIONS_FILE, [(name) => this.annotationsEvent(name)]],
+    [ANNOTATIONS_FILE, [(name) => annotationsEvent(this.mockupsDir, name)]],
     [BUILD_FILE, [(name) => this.buildEvent(name)]],
+    [QUESTIONS_FOLDER, [(name) => questionsEvent(this.mockupsDir, name)]],
   ]);
 
   /** Watches `name`, which was last read as `entry`, and reads it again when it changed since. */
@@ -474,7 +476,15 @@ export class MockupStore {
       this.directoryChanged(filename),
     );
     this.directory.arm();
-    const watched: Watch = { subscribers: new Set(), timers: new Map() };
+    const watched: Watch = {
+      subscribers: new Set(),
+      timers: new Map(),
+      questions: new DirectoryWatch(
+        questionsDirectory(this.mockupsDir, name),
+        () => this.changed(name, QUESTIONS_FOLDER),
+      ),
+    };
+    watched.questions.arm();
     this.stopModules ??= onModulesChanged(() => this.modulesChanged());
     this.watches.set(name, watched);
     this.armMockup(name, watched);
@@ -580,6 +590,7 @@ export class MockupStore {
     this.watches.delete(name);
     for (const timer of watched.timers.values()) clearTimeout(timer);
     watched.watcher?.close();
+    watched.questions.close();
     if (this.watches.size) return;
     this.stopModules?.();
     this.stopModules = undefined;

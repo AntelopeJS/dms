@@ -83,6 +83,8 @@ export * from "./page-captures";
 export * from "./places";
 export * from "./presence";
 export * from "./presence-board";
+export * from "./questions";
+export * from "./questions-file";
 export * from "./references";
 export * from "./refusals";
 export * from "./routes";

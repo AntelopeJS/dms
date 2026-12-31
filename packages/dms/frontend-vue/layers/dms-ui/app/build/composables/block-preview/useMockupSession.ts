@@ -21,6 +21,10 @@ import {
   NO_PRESENCE,
   type MockupPresence,
 } from "../../utils/mockupPresence";
+import {
+  parseQuestionList,
+  type MockupQuestionList,
+} from "../../utils/mockupQuestions";
 import { applyStatePatch } from "../../utils/mockupStatePatch";
 import { openMockupStream, type MockupStream } from "../../utils/mockupStream";
 
@@ -41,6 +45,8 @@ export interface MockupSession {
    */
   state: Readonly<ShallowRef<MockupState | undefined>>;
   annotations: Ref<MockupAnnotation[]>;
+  /** The questions for the customer, and the files of them this DMS cannot read. */
+  questions: ShallowRef<MockupQuestionList>;
   /** The build started in the Studio: `null` when there is none, undefined until the stream said so. */
   build: ShallowRef<MockupBuildRun | null | undefined>;
   /** The id this browser session goes by on the stream, which its locks and spec writes name. */
@@ -59,14 +65,19 @@ export interface MockupSession {
 /**
  * Follows a mockup: follows its events while the component lives, naming
  * this browser session `viewer`, so each save of the spec lands in `state`,
- * each change of the notes in `annotations`, each change of its build in
- * `build` and each change of who is on the mockup in `presence`, and sends
- * the viewer's annotation requests. The notes are read again each time the
- * stream opens, since it sends them only when they change.
+ * each change of the notes in `annotations`, each change of its questions
+ * in `questions`, each change of its build in `build` and each change of
+ * who is on the mockup in `presence`, and sends the viewer's annotation
+ * requests. The notes and the questions are read again each time the stream
+ * opens, since it sends them only when they change.
  */
 export function useMockupSession(options: MockupSessionOptions): MockupSession {
   const state = shallowRef<MockupState>();
   const annotations = ref<MockupAnnotation[]>([]);
+  const questions = shallowRef<MockupQuestionList>({
+    questions: [],
+    unreadable: [],
+  });
   const build = shallowRef<MockupBuildRun | null>();
   const viewer = newViewerId();
   const presence = shallowRef<MockupPresence>(NO_PRESENCE);
@@ -75,6 +86,20 @@ export function useMockupSession(options: MockupSessionOptions): MockupSession {
   const annotationsEndpoint = mockupEndpoint(options.name, "/annotations");
   let stream: MockupStream | undefined;
   let notesRead = 0;
+  let questionsRead = 0;
+
+  async function loadQuestions(): Promise<void> {
+    const mine = ++questionsRead;
+    try {
+      const answer: unknown = await options.authFetch(
+        mockupEndpoint(options.name, "/questions"),
+      );
+      const read = parseQuestionList(answer);
+      if (mine === questionsRead && read) questions.value = read;
+    } catch {
+      if (mine === questionsRead) hasRequestFailed.value = true;
+    }
+  }
 
   async function loadAnnotations(): Promise<void> {
     const mine = ++notesRead;
@@ -138,19 +163,27 @@ export function useMockupSession(options: MockupSessionOptions): MockupSession {
         onPresence: (next) => {
           presence.value = next;
         },
+        onQuestions: (next) => {
+          questionsRead += 1;
+          questions.value = next;
+        },
         onConnection: (connected) => {
           isConnected.value = connected;
-          if (connected) loadAnnotations().catch(() => undefined);
+          if (!connected) return;
+          loadAnnotations().catch(() => undefined);
+          loadQuestions().catch(() => undefined);
         },
       },
     );
     loadAnnotations().catch(() => undefined);
+    loadQuestions().catch(() => undefined);
   });
   onBeforeUnmount(() => stream?.close());
 
   return {
     state,
     annotations,
+    questions,
     build,
     viewer,
     presence,

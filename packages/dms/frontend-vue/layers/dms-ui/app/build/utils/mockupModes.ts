@@ -1,10 +1,11 @@
 /** A mode of the mockup editor. The workbench draws the current mode's view under its top bar. */
-export type MockupMode = "pages" | "flows" | "design" | "build";
+export type MockupMode = "pages" | "flows" | "questions" | "design" | "build";
 
-/** Every mode: the top bar's switch opens Pages, Flows and Design system, and Build it the build page. */
+/** Every mode: the top bar's switch opens Pages, Flows, Questions and Design system, and Build it the build page. */
 export const MOCKUP_MODES: readonly MockupMode[] = [
   "pages",
   "flows",
+  "questions",
   "design",
   "build",
 ];

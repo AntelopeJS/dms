@@ -99,6 +99,29 @@ USelect.inheritAttrs = false;
 USelect.props = ["modelValue", "items"];
 USelect.emits = ["update:modelValue"];
 
+/** Stands in for Nuxt UI's select menu: the select stand-in over its items, its groups flattened and their labels left out. Its listeners reach the select. */
+const USelectMenu: FunctionalComponent<{
+  modelValue?: unknown;
+  items?: (SelectItem | { type: "label"; label: string })[][];
+}> = (props, { attrs }) =>
+  h(USelect, {
+    ...attrs,
+    modelValue: props.modelValue,
+    items: (props.items ?? [])
+      .flat()
+      .flatMap((item) => ("value" in item ? [item] : [])),
+  });
+USelectMenu.inheritAttrs = false;
+USelectMenu.props = ["modelValue", "items", "valueKey", "content"];
+
+/** Stands in for Nuxt UI's input menu: the input stand-in, where a typed value is the model at once. Its listeners reach the input. */
+const UInputMenu: FunctionalComponent<{ modelValue?: string }> = (
+  props,
+  { attrs },
+) => h(UInput, { ...attrs, modelValue: props.modelValue });
+UInputMenu.inheritAttrs = false;
+UInputMenu.props = ["modelValue", "items", "createItem", "content"];
+
 /** Stands in for Nuxt UI's modal: its `content` props land on the dialog, as Nuxt UI binds them to the dialog's content element. */
 const UModal: FunctionalComponent<{
   open?: boolean;
@@ -443,6 +466,8 @@ export const MOCKUP_UI_STUBS = {
   UInput,
   USwitch,
   USelect,
+  USelectMenu,
+  UInputMenu,
   UModal,
   UDashboardSearch,
   UDashboardSearchButton,

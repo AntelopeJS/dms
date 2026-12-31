@@ -1,6 +1,7 @@
 import type { McpTool } from "../tool";
 import { mockupAnnotationsTool } from "./mockup-annotations";
 import { mockupApplyToPageTool } from "./mockup-apply-to-page";
+import { mockupAskQuestionTool } from "./mockup-ask-question";
 import { mockupBuildRunTool } from "./mockup-build-run";
 import { mockupConvertToComponentTool } from "./mockup-convert-to-component";
 import { mockupExportPdfTool } from "./mockup-export-pdf";
@@ -10,6 +11,8 @@ import { mockupLinkComponentTool } from "./mockup-link-component";
 import { mockupModuleCatalogTool } from "./mockup-module-catalog";
 import { mockupPatchSpecTool } from "./mockup-patch-spec";
 import { mockupProposeReplyTool } from "./mockup-propose-reply";
+import { mockupQuestionAnsweredTool } from "./mockup-question-answered";
+import { mockupQuestionsTool } from "./mockup-questions";
 import { mockupReadSpecTool } from "./mockup-read-spec";
 import { mockupReportBuildTool } from "./mockup-report-build";
 import { mockupResolveAnnotationTool } from "./mockup-resolve-annotation";
@@ -34,6 +37,9 @@ export const MOCKUP_TOOLS: readonly McpTool[] = [
   mockupAnnotationsTool,
   mockupResolveAnnotationTool,
   mockupProposeReplyTool,
+  mockupQuestionsTool,
+  mockupAskQuestionTool,
+  mockupQuestionAnsweredTool,
   mockupReadSpecTool,
   mockupModuleCatalogTool,
   mockupInstallModulesTool,

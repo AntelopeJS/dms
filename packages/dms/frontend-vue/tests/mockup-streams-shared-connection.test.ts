@@ -133,6 +133,7 @@ const openEditorTab = async (): Promise<EditorTab> => {
     onPresence: (next) => {
       presence.value = next;
     },
+    onQuestions: () => undefined,
     onConnection: (connected) => {
       isConnected.value = connected;
     },

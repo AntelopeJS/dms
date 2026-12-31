@@ -20,6 +20,7 @@ import { useMockupOverview } from "./useMockupOverview";
 import { useMockupOwnAgentDraft } from "./useMockupOwnAgentDraft";
 import { useMockupPageFrame } from "./useMockupPageFrame";
 import { useMockupPanels } from "./useMockupPanels";
+import { useMockupQuestions } from "./useMockupQuestions";
 import { type MockupRoutePage, useMockupRoutePage } from "./useMockupRoutePage";
 import { useMockupSearch } from "./useMockupSearch";
 import { useMockupSectionWrites } from "./useMockupSectionWrites";
@@ -490,7 +491,6 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
     health,
     comments,
   });
-  const { designVersions } = versions;
   const building = useMockupBuild({
     ...mockup,
     mode: studio.mode,
@@ -517,11 +517,12 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
     ...mockup,
     ...edits,
     health,
-    designVersions,
+    designVersions: versions.designVersions,
     isPageOpen,
     search,
     building,
     comments,
+    questions: useMockupQuestions({ ...mockup, flows: edits.flows }),
     ...canvas,
   };
 }
