@@ -129,6 +129,7 @@ describe("the top bar", () => {
     ).toEqual([
       "dms.mockup.view_pages",
       "dms.mockup.flows.title",
+      "dms.mockup.questions.title",
       "dms.mockup.view_database",
       "dms.mockup.mode_design",
     ]);
