@@ -329,6 +329,63 @@ describe("[unit] mockup routes: the conversation on a customer's comment", () =>
   });
 });
 
+describe("[unit] mockup routes: a proposal of the AI after a merge", () => {
+  const { mockups, notes } = useImport();
+
+  it("serves no proposal the AI made before the customer's newest answer, as a merge of two branches brings back, and keeps one made since (fails when a stale reply stays to send, or a fresh one is lost)", async () => {
+    const conversation = (
+      id: string,
+      answeredAt: string,
+      proposedAt: string,
+    ) => ({
+      id,
+      anchor: { page: "home" },
+      offset: ON_PAGE,
+      text: "Bigger",
+      status: "open",
+      createdAt: "2026-12-28T10:00:00.000Z",
+      messages: [
+        {
+          id: `${id}-answer`,
+          from: "customer",
+          text: "Still small",
+          at: answeredAt,
+        },
+      ],
+      proposal: {
+        text: `Proposed ${proposedAt}`,
+        outcome: "fixed",
+        at: proposedAt,
+      },
+    });
+    await writeFile(
+      join(mockups(), "desk", "annotations.json"),
+      JSON.stringify({
+        version: 3,
+        annotations: [
+          conversation(
+            "customer-stale",
+            "2026-12-30T10:00:00.000Z",
+            "2026-12-29T10:00:00.000Z",
+          ),
+          conversation(
+            "customer-fresh",
+            "2026-12-29T10:00:00.000Z",
+            "2026-12-30T10:00:00.000Z",
+          ),
+        ],
+      }),
+    );
+
+    const [stale, fresh] = await notes();
+
+    expect(stale.proposal).to.equal(undefined);
+    expect(fresh.proposal).to.deep.equal({
+      text: "Proposed 2026-12-30T10:00:00.000Z",
+    });
+  });
+});
+
 describe("[unit] mockup routes: a customer's comments on a state of a page", () => {
   const { send, notes } = useImport();
 

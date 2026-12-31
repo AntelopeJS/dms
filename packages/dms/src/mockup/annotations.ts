@@ -178,22 +178,36 @@ function numberIn(ids: VersionIds, id: number | undefined): number | undefined {
   );
 }
 
+/** Whether the customer answered on `note` after `at`: a proposal of the AI made before then did not read it, though a merge of two branches can bring it back. */
+function isAnsweredSince(note: StoredAnnotation, at: string): boolean {
+  return (note.messages ?? []).some(
+    (message) =>
+      message.from === "customer" && Date.parse(message.at) > Date.parse(at),
+  );
+}
+
 /**
  * `note` with the numbers its versions show, which it stores by id, and
  * where it is in `tree` now; as stored when its block or page is gone. A
  * version the history does not show, deleted or on another branch, is left
- * out.
+ * out, and so is a proposal of the AI the customer answered since.
  */
 function located(
   note: StoredAnnotation,
   tree: BlockTree | undefined,
   ids: VersionIds,
 ): MockupAnnotation {
-  const { version: _version, resolvedVersion: _resolved, ...served } = note;
+  const {
+    version: _version,
+    resolvedVersion: _resolved,
+    proposal,
+    ...served
+  } = note;
   const version = numberIn(ids, pinnedOn(note, ids.newest));
   const resolvedVersion = numberIn(ids, note.resolvedVersion);
   const pinned = {
     ...served,
+    ...(proposal && !isAnsweredSince(note, proposal.at) && { proposal }),
     ...(version !== undefined && { version }),
     ...(resolvedVersion !== undefined && { resolvedVersion }),
   };
