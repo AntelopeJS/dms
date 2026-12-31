@@ -2,9 +2,10 @@
 import { createApp, ref } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import MockupHistoryPanel from "../layers/dms-ui/app/entries/components/block-preview/MockupHistoryPanel";
-import type {
-  MockupVersionListEntry,
-  MockupVersionSummary,
+import {
+  parseVersionList,
+  type MockupVersionListEntry,
+  type MockupVersionSummary,
 } from "../layers/dms-ui/app/entries/utils/mockupVersions";
 import { UButton, UIcon } from "./helpers/mockup-runtime";
 
@@ -43,7 +44,11 @@ const deletions: number[] = [];
 function mount(
   versions: readonly MockupVersionSummary[],
   previewing?: number,
-  extra: { title?: string; canDelete?: boolean } = {},
+  extra: {
+    title?: string;
+    canDelete?: boolean;
+    sentImageUrl?: (digest: string) => string;
+  } = {},
 ): void {
   const app = createApp(MockupHistoryPanel, {
     versions,
@@ -167,6 +172,100 @@ describe("mockup history panel: the page counts", () => {
     ]);
 
     expect(findAll("[data-dms-mockup-version-counts]")).toEqual([]);
+  });
+});
+
+describe("mockup history panel: the versions sent to a customer", () => {
+  const HOME = "a".repeat(40);
+  const ORDERS_FIRST = "b".repeat(40);
+  const ORDERS_AGAIN = "c".repeat(40);
+  const SENT = [
+    entry(3, iso(2026, 11, 4, 9, 0)),
+    entry(2, iso(2026, 11, 3, 18, 0), {
+      sent: [
+        {
+          at: iso(2026, 11, 3, 19, 0),
+          via: "pdf",
+          pages: { home: HOME, orders: ORDERS_FIRST },
+        },
+        {
+          at: iso(2026, 11, 4, 8, 0),
+          via: "customer-file",
+          pages: { home: HOME, orders: ORDERS_AGAIN },
+        },
+      ],
+    }),
+    entry(1, iso(2026, 10, 29, 7, 0), {
+      sent: [{ at: iso(2026, 10, 29, 8, 0), via: "pdf", pages: {} }],
+    }),
+  ];
+  const sentImageUrl = (digest: string) => `/images/${digest}`;
+
+  it("marks only the versions sent, with how they were last sent and the image of each page sent then (fails when a version never sent is marked, or the first sending shows instead of the newest)", () => {
+    mount(SENT, undefined, { sentImageUrl });
+
+    expect(
+      findAll("[data-dms-mockup-version]").map((row) => [
+        row.dataset.dmsMockupVersion,
+        row.querySelector<HTMLElement>("[data-dms-mockup-version-sent]")
+          ?.dataset.dmsMockupVersionSent,
+        row
+          .querySelector("[data-dms-mockup-version-sent-times]")
+          ?.textContent?.trim(),
+        [...row.querySelectorAll("img")].map((image) => [
+          image.alt,
+          image.getAttribute("src"),
+        ]),
+      ]),
+    ).toEqual([
+      ["3", undefined, undefined, []],
+      [
+        "2",
+        "customer-file",
+        "· dms.mockup.history_sent_times 2",
+        [
+          ["home", `/images/${HOME}`],
+          ["orders", `/images/${ORDERS_AGAIN}`],
+        ],
+      ],
+      ["1", "pdf", undefined, []],
+    ]);
+    expect(
+      findAll('[data-dms-mockup-version="2"] [data-dms-mockup-version-sent]')[0]
+        ?.textContent,
+    ).toContain("dms.mockup.history_sent_customer_file");
+  });
+
+  it("reads each sending from the list answer and refuses a malformed one (fails when the parser drops the sendings, or takes a page image that is not a digest string or an unknown way of sending)", () => {
+    const sent = SENT[1]?.sent;
+
+    expect(
+      parseVersionList({
+        versions: [entry(2, iso(2026, 11, 3, 18, 0), { sent })],
+      })?.[0]?.sent,
+    ).toEqual(sent);
+    expect(
+      parseVersionList({
+        versions: [
+          {
+            ...entry(2, iso(2026, 11, 3, 18, 0)),
+            sent: [
+              { at: iso(2026, 11, 3, 19, 0), via: "pdf", pages: { home: 1 } },
+            ],
+          },
+        ],
+      }),
+    ).toBeUndefined();
+    expect(
+      parseVersionList({
+        versions: [
+          {
+            ...entry(2, iso(2026, 11, 3, 18, 0)),
+            sent: [{ at: iso(2026, 11, 3, 19, 0), via: "email", pages: {} }],
+          },
+        ],
+      }),
+    ).toBeUndefined();
   });
 });
 

@@ -1433,6 +1433,9 @@
       "history_delete_failed": "La version n’a pas pu être supprimée.",
       "history_from": "depuis v{number}",
       "history_version": "v{number}",
+      "history_sent_pdf": "Envoyée en PDF",
+      "history_sent_customer_file": "Envoyée en fichier client",
+      "history_sent_times": "envoyée {count} fois | envoyée {count} fois",
       "history_phrase": {
         "created": "Créée avec {count} page | Créée avec {count} page | Créée avec {count} pages",
         "pages_added": "Ajout de {names} | Ajout de {names} et {count} autre | Ajout de {names} et {count} autres",

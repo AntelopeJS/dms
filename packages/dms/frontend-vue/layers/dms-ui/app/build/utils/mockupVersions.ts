@@ -47,11 +47,24 @@ export interface MockupVersionDesign {
   platform: boolean;
 }
 
+/** How a customer received a version: the PDF export, or the file exported for a customer. */
+export type MockupSentVia = "pdf" | "customer-file";
+
+/** One time a version was sent to a customer, with the image of each page sent, by page id, named by the digest of its bytes. */
+export interface MockupVersionSending {
+  /** When it was sent, ISO 8601. */
+  at: string;
+  via: MockupSentVia;
+  pages: Record<string, string>;
+}
+
 /** A version as the history lists it, with how many comments were pinned on it, resolved ones included. */
 export interface MockupVersionListEntry extends MockupVersionSummary {
   comments: number;
   /** The design version it recorded; absent for a version recorded before designs were kept. */
   design?: MockupVersionDesign;
+  /** Each time it was sent to a customer, oldest first; absent for a version never sent. */
+  sent?: MockupVersionSending[];
 }
 
 /**
@@ -68,6 +81,16 @@ export interface MockupVersion extends MockupVersionSummary {
 /** The path of a mockup's history, `suffix` included (`/3`, `/3/restore`). */
 export function mockupHistoryEndpoint(name: string, suffix = ""): string {
   return mockupEndpoint(name, `/history${suffix}`);
+}
+
+/** The URL of the image of a page a version was sent with. `baseURL` is the API's own, which the session cookie authenticates an image request on. */
+export function mockupSentImageUrl(
+  baseURL: string | undefined,
+  name: string,
+  digest: string,
+): string {
+  const origin = baseURL?.replace(/\/+$/, "") ?? "";
+  return `${origin}${mockupHistoryEndpoint(name, `/images/${digest}`)}`;
 }
 
 function isAuthor(value: unknown): value is MockupVersionAuthor {
@@ -123,6 +146,16 @@ function isSummary(
   );
 }
 
+function isSending(value: unknown): value is MockupVersionSending {
+  return (
+    isRecord(value) &&
+    isString(value.at) &&
+    (value.via === "pdf" || value.via === "customer-file") &&
+    isRecord(value.pages) &&
+    Object.values(value.pages).every(isString)
+  );
+}
+
 function isListEntry(
   value: Parameters<typeof isRecord>[0],
 ): value is MockupVersionListEntry {
@@ -130,7 +163,9 @@ function isListEntry(
     isRecord(value) &&
     isSummary(value) &&
     isNumber(value.comments) &&
-    (value.design === undefined || isDesign(value.design))
+    (value.design === undefined || isDesign(value.design)) &&
+    (value.sent === undefined ||
+      (Array.isArray(value.sent) && value.sent.every(isSending)))
   );
 }
 

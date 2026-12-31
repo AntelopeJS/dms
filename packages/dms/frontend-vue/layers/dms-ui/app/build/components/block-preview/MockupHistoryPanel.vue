@@ -5,7 +5,9 @@ import { formatActivityTime } from "../activity-feed/activityFeedDays";
 import { groupVersionsByDay } from "../../utils/mockupVersionDays";
 import { layoutVersionGraph } from "../../utils/mockupVersionGraph";
 import type {
+  MockupSentVia,
   MockupVersionAuthor,
+  MockupVersionSending,
   MockupVersionSummary,
 } from "../../utils/mockupVersions";
 import { versionSummaryText } from "../../utils/versionSummary";
@@ -21,16 +23,23 @@ import MockupFloatingPanel from "./MockupFloatingPanel.vue";
  * restore starts a new lane off the version it restored, and a version made
  * from another than the one just before it says so. A design system's
  * versions draw in it too: they carry no page counts or comments, take their
- * own title and cannot be deleted.
+ * own title and cannot be deleted. A version sent to a customer says how and
+ * when it was last sent, and shows the image of each page it was sent with,
+ * which opens at full size.
  */
+type ShownVersion = MockupVersionSummary & {
+  comments?: number;
+  sent?: readonly MockupVersionSending[];
+};
+
 const props = withDefaults(
   defineProps<{
     /** The canvas corner the panel floats at. */
     side: DrawerSide;
     /** Floats below a banner that covers the top of the canvas. */
     isLowered?: boolean;
-    /** The versions, with how many comments were pinned on each when it has any. */
-    versions: readonly (MockupVersionSummary & { comments?: number })[];
+    /** The versions, with how many comments were pinned on each and each time it was sent to a customer, when it has any. */
+    versions: readonly ShownVersion[];
     /** The number of the version the canvas previews. */
     previewing?: number;
     isLoading: boolean;
@@ -39,8 +48,10 @@ const props = withDefaults(
     title?: string;
     /** Whether a version other than the newest offers Delete. */
     canDelete?: boolean;
+    /** Where the image of a page a version was sent with loads from, by its digest; without it, a sent version shows no images. */
+    sentImageUrl?: (digest: string) => string;
   }>(),
-  { canDelete: true },
+  { canDelete: true, sentImageUrl: undefined },
 );
 const emit = defineEmits<{
   preview: [seq: number];
@@ -53,6 +64,11 @@ const AUTHOR_KEYS: Record<MockupVersionAuthor, string> = {
   ai: "dms.mockup.history_by_ai",
   you: "dms.mockup.history_by_you",
   disk: "dms.mockup.history_by_disk",
+};
+
+const SENT_KEYS: Record<MockupSentVia, string> = {
+  pdf: "dms.mockup.history_sent_pdf",
+  "customer-file": "dms.mockup.history_sent_customer_file",
 };
 
 const COUNT_KINDS = [
@@ -80,6 +96,11 @@ const graphPadding = computed(() => `${graph.value.lanes * LANE_WIDTH + 7}px`);
 
 function commentsLabel(count: number): string {
   return t("dms.mockup.history_comments", { count }, count);
+}
+
+/** The newest time `version` was sent to a customer, as a list of one; empty when it never was. */
+function newestSending(version: ShownVersion): MockupVersionSending[] {
+  return version.sent?.slice(-1) ?? [];
 }
 
 function pageCounts(version: MockupVersionSummary) {
@@ -259,6 +280,68 @@ function pageCounts(version: MockupVersionSummary) {
                   {{ count.label }}
                 </span>
               </p>
+              <div
+                v-for="sending in newestSending(version)"
+                :key="sending.at"
+                class="mt-1"
+                :data-dms-mockup-version-sent="sending.via"
+              >
+                <p
+                  class="text-success text-2xs flex flex-wrap items-center gap-x-1"
+                >
+                  <UIcon
+                    name="i-ph-paper-plane-tilt"
+                    class="size-3.5"
+                    aria-hidden="true"
+                  />
+                  <span>{{ t(SENT_KEYS[sending.via]) }}</span>
+                  <span aria-hidden="true">·</span>
+                  <time :datetime="sending.at">
+                    {{ formatActivityTime(sending.at, locale) }}
+                  </time>
+                  <span
+                    v-if="(version.sent?.length ?? 0) > 1"
+                    :data-dms-mockup-version-sent-times="version.sent?.length"
+                  >
+                    ·
+                    {{
+                      t(
+                        "dms.mockup.history_sent_times",
+                        { count: version.sent?.length },
+                        version.sent?.length ?? 0,
+                      )
+                    }}
+                  </span>
+                </p>
+                <ul
+                  v-if="sentImageUrl"
+                  class="mt-1 flex gap-1 overflow-x-auto"
+                  data-dms-mockup-version-sent-images
+                >
+                  <li
+                    v-for="[page, digest] in Object.entries(sending.pages)"
+                    :key="page"
+                  >
+                    <ULink
+                      :to="sentImageUrl(digest)"
+                      external
+                      target="_blank"
+                      rel="noopener"
+                      class="block"
+                      :title="page"
+                      :data-dms-mockup-version-sent-image="page"
+                    >
+                      <img
+                        :src="sentImageUrl(digest)"
+                        :alt="page"
+                        loading="lazy"
+                        decoding="async"
+                        class="ring-default bg-default block h-10 w-16 rounded-sm object-cover object-top ring"
+                      />
+                    </ULink>
+                  </li>
+                </ul>
+              </div>
               <div
                 v-if="version.seq !== newest"
                 class="mt-1.5 flex flex-wrap gap-1.5"

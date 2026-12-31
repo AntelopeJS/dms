@@ -8,6 +8,7 @@ import { blockSelectionName } from "../../utils/mockupInspectorRail";
 import { specCategories } from "../../utils/mockupSections";
 import { nodeAt } from "../../utils/mockupSpec";
 import { displayTitle } from "../../utils/mockupTitles";
+import { mockupSentImageUrl } from "../../utils/mockupVersions";
 import MockupCanvasChrome from "./MockupCanvasChrome.vue";
 import MockupCanvasTools from "./MockupCanvasTools.vue";
 import MockupConvertModal from "./MockupConvertModal.vue";
@@ -31,6 +32,7 @@ const MockupDatabase = defineAsyncComponent(
 const props = defineProps<{ workbench: MockupWorkbench }>();
 
 const { t } = useI18n();
+const baseURL = useDmsRuntimeConfig().public.dms?.baseURL;
 const {
   name,
   state,
@@ -334,6 +336,9 @@ function tune(): void {
         :previewing="history.previewing.value?.seq"
         :is-loading="history.isLoading.value"
         :has-failed="history.hasFailed.value"
+        :sent-image-url="
+          (digest: string) => mockupSentImageUrl(baseURL, name, digest)
+        "
         @preview="history.preview"
         @restore="history.confirming.value = $event"
         @delete="history.confirmingDelete.value = $event"
