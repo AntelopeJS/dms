@@ -153,6 +153,26 @@ export function legacyHistoryDirectory(
   return join(dirname(mockupsDir), ".antelope", "mockup-history", name);
 }
 
+/**
+ * The file beside the legacy history of `name` that says its versions moved
+ * into the mockup's folder: they move once, and the legacy folder is left as
+ * it was, so a release before the move still reads it.
+ */
+export function legacyMovedFile(mockupsDir: string, name: MockupName): string {
+  return `${legacyHistoryDirectory(mockupsDir, name)}.moved`;
+}
+
+/** Moves `source` to `target`, replacing it; nothing when `source` is not there. */
+async function moveOver(source: string, target: string): Promise<void> {
+  await rm(target, { recursive: true, force: true });
+  try {
+    await mkdir(dirname(target), { recursive: true });
+    await rename(source, target);
+  } catch (error) {
+    if (parseFsError(error).code !== MISSING_FILE) throw error;
+  }
+}
+
 function versionPath(directory: string, seq: number): string {
   return join(directory, `${seq}.json`);
 }
@@ -315,21 +335,20 @@ export async function recordIn(
   return version;
 }
 
-/** Moves the legacy versions of `from` to `to`, as a renamed mockup keeps the history it has not moved over yet. */
+/** Moves the legacy versions of `from` to `to`, and the file that says they moved, as a renamed mockup keeps them. */
 export async function renameLegacyHistory(
   mockupsDir: string,
   from: MockupName,
   to: MockupName,
 ): Promise<void> {
-  const source = legacyHistoryDirectory(mockupsDir, from);
-  const target = legacyHistoryDirectory(mockupsDir, to);
-  await rm(target, { recursive: true, force: true });
-  try {
-    await mkdir(dirname(target), { recursive: true });
-    await rename(source, target);
-  } catch (error) {
-    if (parseFsError(error).code !== MISSING_FILE) throw error;
-  }
+  await moveOver(
+    legacyHistoryDirectory(mockupsDir, from),
+    legacyHistoryDirectory(mockupsDir, to),
+  );
+  await moveOver(
+    legacyMovedFile(mockupsDir, from),
+    legacyMovedFile(mockupsDir, to),
+  );
 }
 
 /** Deletes the legacy versions of `name`, as a deleted mockup leaves none behind and a new one starts with none. */
@@ -341,4 +360,5 @@ export async function removeLegacyHistory(
     recursive: true,
     force: true,
   });
+  await rm(legacyMovedFile(mockupsDir, name), { force: true });
 }

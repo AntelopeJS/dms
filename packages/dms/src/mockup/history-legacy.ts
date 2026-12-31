@@ -1,10 +1,11 @@
 import { rename, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { Logging } from "@antelopejs/interface-core/logging";
-import { mockupDirectory } from "./files";
+import { mockupDirectory, writeAtomically } from "./files";
 import { filesIn, forgetFolders, isIdFile, stampOf } from "./history-folder";
 import {
   legacyHistoryDirectory,
+  legacyMovedFile,
   readVersionIn,
   versionSeqsIn,
 } from "./history";
@@ -121,18 +122,21 @@ async function writeMoved(
  * under `.antelope/mockup-history/<name>`, into the folder of its history:
  * each version under its own number, so a note pinned on one stays on it,
  * and as a patch of the version it was made from. Each patch is applied and
- * compared with its legacy copy as it is written, and the legacy folder is
- * removed once every version reads from the new one; any failure leaves the
- * legacy folder as it was. A mockup whose history holds versions already,
- * committed by a colleague, keeps them, and its legacy folder stays.
+ * compared with its legacy copy as it is written, and the new folder takes
+ * its place once every version reads from it. The legacy folder is never
+ * written: a file beside it records the move, so its versions move once and
+ * a version deleted later never comes back from it, while a release before
+ * the move still reads it. A mockup whose history holds versions already,
+ * committed by a colleague, keeps them, and its legacy folder stays unread.
  */
 async function moveLegacyHistory(
   mockupsDir: string,
   name: MockupName,
 ): Promise<void> {
   const legacy = legacyHistoryDirectory(mockupsDir, name);
-  const listed = await listedLegacy(legacy);
-  if (!listed.length) return;
+  const moved = legacyMovedFile(mockupsDir, name);
+  if ((await stampOf(moved)) !== undefined) return;
+  if (!(await versionSeqsIn(legacy)).length) return;
   const folder = historyDirectory(mockupsDir, name);
   if ((await filesIn(folder)).some(isIdFile)) {
     Logging.Warn(
@@ -140,21 +144,26 @@ async function moveLegacyHistory(
     );
     return;
   }
+  const listed = await listedLegacy(legacy);
+  if (!listed.length) return;
   if ((await stampOf(mockupDirectory(mockupsDir, name))) === undefined) return;
   const moving = movingFolder(mockupsDir, name);
   await rm(moving, { recursive: true, force: true });
   await writeMoved(legacy, listed, moving);
-  const moved = await loadHistory(moving);
+  const read = await loadHistory(moving);
   forgetFolders(moving);
   forgetContents(moving);
-  if (moved.shown.length !== listed.length) {
+  if (read.shown.length !== listed.length) {
     throw new Error(
-      `${moved.shown.length} of the ${listed.length} versions of ${legacy} read once moved`,
+      `${read.shown.length} of the ${listed.length} versions of ${legacy} read once moved`,
     );
   }
   await rm(folder, { recursive: true, force: true });
   await rename(moving, folder);
-  await rm(legacy, { recursive: true, force: true });
+  await writeAtomically(
+    moved,
+    `${JSON.stringify({ movedAt: new Date().toISOString(), to: folder })}\n`,
+  );
 }
 
 /** The move of the legacy history of each folder, run once per process. */

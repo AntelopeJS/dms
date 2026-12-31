@@ -1,11 +1,13 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readdir } from "node:fs/promises";
+import { readdir, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { expect } from "chai";
 import { z } from "zod";
 import {
   COALESCE_WINDOW_MS,
+  deleteVersion,
+  forgetHistory,
   historyDirectory,
   type JsonObject,
   legacyHistoryDirectory,
@@ -28,6 +30,16 @@ import {
 const DAY = 24 * 60 * 60 * 1000;
 
 const pagesSchema = z.array(z.object({ title: z.string() }));
+
+/** Every file of `folder` with its text, by name. */
+async function snapshot(folder: string): Promise<Array<[string, string]>> {
+  return Promise.all(
+    (await folderOf(folder)).map(async (file): Promise<[string, string]> => [
+      file,
+      await readFile(join(folder, file), "utf8"),
+    ]),
+  );
+}
 
 async function folderOf(path: string): Promise<string[]> {
   try {
@@ -84,8 +96,9 @@ describe("[unit] mockup history: moving the history kept outside the mockup", ()
     },
   ];
 
-  it("moves every version over with its number, its parent and all it held, then removes the old folder (fails when a version, a field or a lineage is lost)", async () => {
+  it("moves every version over with its number, its parent and all it held, and leaves the old folder as it was (fails when a version, a field or a lineage is lost, or the old folder changes)", async () => {
     await writeLegacyHistory(mockups, DESK, legacy);
+    const before = await snapshot(legacyHistoryDirectory(mockups, DESK));
 
     const listed = await listVersions(mockups, DESK);
     const read = await readVersions(mockups, DESK);
@@ -99,12 +112,29 @@ describe("[unit] mockup history: moving the history kept outside the mockup", ()
       legacy.map(({ seq, parent: _parent, ...rest }) => ({
         ...rest,
         seq,
-        ...(seq === 4 && { parent: 3 }),
-        ...(seq === 6 && { parent: 3 }),
+        ...(seq !== 3 && { parent: 3 }),
       })),
     );
+    expect(await snapshot(legacyHistoryDirectory(mockups, DESK))).to.deep.equal(
+      before,
+    );
+  });
+
+  it("moves the old versions once: a later read, a new process or a history folder gone in a checkout brings none back (fails when a deleted or dropped version comes back from the old folder)", async () => {
+    await writeLegacyHistory(mockups, DESK, legacy);
+    await listVersions(mockups, DESK);
+    await deleteVersion(mockups, DESK, 4);
+    forgetHistory(mockups, DESK);
+
+    expect(
+      (await listVersions(mockups, DESK)).map(({ seq }) => seq),
+    ).to.deep.equal([6, 3]);
+
+    await rm(historyDirectory(mockups, DESK), { recursive: true, force: true });
+    forgetHistory(mockups, DESK);
+    expect(await listVersions(mockups, DESK)).to.deep.equal([]);
     expect(await folderOf(legacyHistoryDirectory(mockups, DESK))).to.deep.equal(
-      [],
+      ["3.json", "4.json", "6.json"],
     );
   });
 
