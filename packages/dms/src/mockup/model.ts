@@ -39,6 +39,7 @@ export * from "./tenancy";
 export * from "./tenant-rows";
 export * from "./header-action";
 export * from "./chrome-model";
+export * from "./chrome-state";
 export * from "./page-model";
 import { customLayoutsSchema } from "./layout-model";
 import { layoutIssues } from "./layouts";

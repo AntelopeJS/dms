@@ -1,4 +1,9 @@
 import type { RegisteredPage, RegisteredSettings } from "../types";
+import type {
+  MockupDockState,
+  MockupSidebarState,
+  MockupTopBarState,
+} from "./chrome-state";
 import type { JsonObject } from "./json";
 import type { MockupModuleComponent } from "./module-component";
 import type { StateWindowType } from "./page-states";
@@ -13,7 +18,6 @@ import type {
   MockupNode,
   MockupPageLayout,
   MockupPageOptions,
-  MockupSidebarWorkspace,
   MockupSpace,
   MockupTenant,
 } from "./model";
@@ -325,65 +329,6 @@ export type MockupPagePlace =
   | { kind: "module"; module: string }
   | { kind: "settings"; section?: MockupSettingsSection }
   | { kind: "extension"; target: string; menu: MockupExtensionMenu };
-
-/** A sidebar widget as the viewer draws it: its markup checked, its height set. */
-export interface MockupSidebarWidgetState {
-  id: string;
-  title?: string;
-  /** Empty when the spec's markup or CSS was refused. */
-  html: string;
-  css?: string;
-  height: number;
-}
-
-/** The sidebar widgets as the viewer draws them, in order. */
-export interface MockupSidebarState {
-  widgets: MockupSidebarWidgetState[];
-  /** The workspace the sidebar header names, as the spec writes it; absent when it names none. */
-  workspace?: MockupSidebarWorkspace;
-}
-
-/** A sketch a click opens in a popover, as the viewer draws it: its markup checked, its height set. */
-export interface MockupPopoverState {
-  /** Empty when the spec's markup or CSS was refused. */
-  html: string;
-  css?: string;
-  height: number;
-}
-
-/** A top bar action as the viewer draws it. */
-export interface MockupTopBarActionState {
-  id: string;
-  icon: string;
-  label: string;
-  badge?: "dot" | number;
-  /** The id of the spec page the click opens: the `<id>` of the spec's `target.url`. */
-  page?: string;
-  popover?: MockupPopoverState;
-}
-
-/** The top bar's actions as the viewer draws them, in order. */
-export interface MockupTopBarState {
-  actions: MockupTopBarActionState[];
-}
-
-/** A dock widget as the viewer draws it: the card its chip unfolds, and the popover a click opens. */
-export interface MockupDockWidgetState {
-  id: string;
-  icon: string;
-  label: string;
-  badge?: "dot";
-  /** Empty when the spec's markup or CSS was refused. */
-  html: string;
-  css?: string;
-  height: number;
-  popover?: MockupPopoverState;
-}
-
-/** The dock's widgets as the viewer draws them, in order. */
-export interface MockupDockState {
-  widgets: MockupDockWidgetState[];
-}
 
 /** A field of an entity as the viewer draws it. */
 export interface MockupEntityField {
