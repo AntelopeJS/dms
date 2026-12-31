@@ -116,10 +116,9 @@ const camera = { isMoving: ref(false) };
         color="neutral"
         variant="outline"
         icon="i-ph-stack"
-        class="dms-overview-states-badge rounded-pill bg-default absolute top-0 left-0 shadow-md"
+        class="dms-overview-states-badge rounded-pill bg-default absolute top-0 left-0 whitespace-nowrap shadow-md"
         :aria-expanded="opened === frame.id"
         :data-dms-mockup-overview-states="frame.id"
-        data-dms-canvas-cover
         @pointerdown.stop
         @click.stop="toggle(frame.id)"
       >
@@ -145,7 +144,6 @@ const camera = { isMoving: ref(false) };
       class="dms-overview-states-tray bg-default border-default border-thin absolute top-0 left-0 w-208 rounded-lg p-3 shadow-lg"
       :aria-label="t('dms.mockup.states_of', { page: tray.page.title })"
       data-dms-mockup-overview-states-tray
-      data-dms-canvas-cover
       @pointerdown.stop
       @wheel.stop
       @click.stop
