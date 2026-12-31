@@ -18,10 +18,11 @@ export interface ImportedComment {
   state?: string;
 }
 
-/** What the import answers: what became of each comment, by its id. `missing` are on a page the mockup no longer has. */
+/** What the import answers: what became of each comment and answer, by its id. `answered` are the answers added to a conversation, `missing` the comments on a page the mockup no longer has and the answers on a comment it no longer has. */
 export interface ImportAnswer {
   added: string[];
   updated: string[];
+  answered: string[];
   unchanged: string[];
   missing: string[];
 }

@@ -65,7 +65,7 @@ function useComments(
 ) {
   const kept = useKeptComments(file);
   const current = ref<string>();
-  const isListOpen = ref(false);
+  const isListOpen = ref(file.conversations.length > 0);
   return {
     kept,
     current,
@@ -156,7 +156,8 @@ function pageBar(
 
 /**
  * The file a customer opens: the diagram of the mockup, each page at its full
- * size, the comments pinned on them, and the mail that sends them back. A
+ * size, the comments pinned on them, the replies of the team to their earlier
+ * ones, which open the list, and the mail that sends comments and answers back. A
  * comment stands out while its field has the focus, and goes away when it
  * loses it with nothing written.
  */
@@ -172,8 +173,12 @@ export const CustomerFile = defineComponent(
     const mail = ref<CustomerMail>();
     const view = ref<PageViewActions>();
 
+    const hasWritten = computed(
+      () => kept.written.value.length + kept.answers.value.length > 0,
+    );
+
     function send(): void {
-      const next = customerMail(file, kept.written.value);
+      const next = customerMail(file, kept.written.value, kept.answers.value);
       mail.value = next;
       if (next.href === undefined) saveMail(next);
       else location.href = next.href;
@@ -193,7 +198,7 @@ export const CustomerFile = defineComponent(
         label: texts.send,
         icon: "send",
         look: "main",
-        isDisabled: !kept.written.value.length,
+        isDisabled: !hasWritten.value,
         onClick: send,
       }),
     ];
@@ -201,6 +206,8 @@ export const CustomerFile = defineComponent(
     const list = () =>
       h(CustomerCommentList, {
         comments: numbered.value,
+        conversations: file.conversations,
+        answers: kept.answers.value,
         pages,
         heading: heading.value,
         current: current.value,
@@ -221,6 +228,8 @@ export const CustomerFile = defineComponent(
         },
         onSettle: on.settle,
         onRemove: kept.remove,
+        onAnswer: kept.answer,
+        onOpen: open,
       });
 
     return () => {

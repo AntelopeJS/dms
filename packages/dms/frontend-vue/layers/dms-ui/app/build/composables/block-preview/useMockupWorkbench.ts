@@ -470,6 +470,10 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
     pins: canvas.pins,
     overview: edits.overview,
     flows: edits.flows,
+    reply: async (id, reply) => {
+      await mockup.session.updateAnnotation(id, { reply });
+      return !mockup.session.hasRequestFailed.value;
+    },
   });
   const search = useMockupSearch({
     ...mockup,

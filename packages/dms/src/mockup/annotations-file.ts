@@ -52,7 +52,6 @@ const messageSchema = z.object({
   outcome: outcomeSchema.optional(),
   sentAt: z.string().optional(),
 });
-export type NoteMessage = z.infer<typeof messageSchema>;
 
 /** The reply and the outcome the AI proposes for a customer's comment, which wait for the user. */
 const proposalSchema = z.object({

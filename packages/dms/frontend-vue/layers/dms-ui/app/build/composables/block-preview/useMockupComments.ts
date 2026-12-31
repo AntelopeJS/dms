@@ -1,8 +1,9 @@
 import { computed, nextTick, ref, watch, type Ref } from "vue";
 import type { MockupPageState } from "../../utils/mockup";
-import type {
-  MockupAnnotation,
-  MockupAnnotationStatus,
+import {
+  isCustomerNote,
+  type MockupAnnotation,
+  type MockupAnnotationPatch,
 } from "../../utils/mockupAnnotations";
 import { flowsOfState, type MockupFlow } from "../../utils/mockupFlows";
 import type { MockupMode } from "../../utils/mockupModes";
@@ -13,8 +14,11 @@ import type { MockupFlows } from "./useMockupFlows";
 import type { MockupOverview } from "./useMockupOverview";
 import type { MockupPins } from "./useMockupPins";
 
+/** Which comments the panel lists: the open ones of the team, the open ones of the customer, or every resolved one. */
+export type MockupCommentsFilter = "team" | "customer" | "resolved";
+
 /** A comment of the list: its note and number, its page and the state of it it was pinned in, and the flows that show it. */
-interface MockupComment {
+export interface MockupComment {
   note: MockupAnnotation;
   number: number;
   /** None once its page was removed. */
@@ -39,6 +43,17 @@ interface CommentsOptions {
     "all" | "flow" | "picked" | "open" | "showInDiagram"
   >;
   openPage: (page: string, record?: string, state?: string) => void;
+  /** Sends the user's reply to a customer's comment; false when it was not saved. */
+  reply: (
+    id: string,
+    reply: NonNullable<MockupAnnotationPatch["reply"]>,
+  ) => Promise<boolean>;
+}
+
+/** The list a note belongs to. */
+function filterOf(note: MockupAnnotation): MockupCommentsFilter {
+  if (note.status === "resolved") return "resolved";
+  return isCustomerNote(note) ? "customer" : "team";
 }
 
 /**
@@ -48,13 +63,16 @@ interface CommentsOptions {
  * diagram shows it on its page and every step that draws that state shows it
  * too. A click on one goes to it in the tab on screen: its step on the flow
  * shown, else on the first flow that shows it, in Flows; its page on the
- * diagram, or the page itself when a page is open, in Diagram. The panel opens
- * on the resolved comments when none is open.
+ * diagram, or the page itself when a page is open, in Diagram. A customer's
+ * comment opens its conversation too, where the user sends a reply. The panel
+ * opens on the team's open comments, else the customer's, else the resolved
+ * ones.
  */
 export function useMockupComments(options: CommentsOptions) {
   const { mode, pins, flows } = options;
   const isOpen = ref(false);
-  const status = ref<MockupAnnotationStatus>("open");
+  const filter = ref<MockupCommentsFilter>("team");
+  const talking = ref<string>();
   const pageById = computed(
     () => new Map(options.pages.value.map((page) => [page.id, page])),
   );
@@ -72,11 +90,20 @@ export function useMockupComments(options: CommentsOptions) {
       };
     }),
   );
-  const hasOpen = computed(() =>
-    options.annotations.value.some((note) => note.status === "open"),
-  );
+  const counts = computed(() => {
+    const counted: Record<MockupCommentsFilter, number> = {
+      team: 0,
+      customer: 0,
+      resolved: 0,
+    };
+    for (const note of options.annotations.value) counted[filterOf(note)] += 1;
+    return counted;
+  });
   watch(isOpen, (isShown) => {
-    if (isShown) status.value = hasOpen.value ? "open" : "resolved";
+    talking.value = undefined;
+    if (!isShown) return;
+    const { team, customer } = counts.value;
+    filter.value = team ? "team" : customer ? "customer" : "resolved";
   });
   watch(mode, (now) => {
     if (now !== "pages" && now !== "flows") isOpen.value = false;
@@ -129,21 +156,35 @@ export function useMockupComments(options: CommentsOptions) {
 
   return {
     isOpen,
-    /** Which comments the panel lists: the open ones, or the resolved ones. */
-    status,
+    filter,
+    /** How many comments each list holds. */
+    counts,
     shown: computed(() =>
-      all.value.filter(({ note }) => note.status === status.value),
+      all.value.filter(({ note }) => filterOf(note) === filter.value),
     ),
-    choose: (next: MockupAnnotationStatus) => {
-      status.value = next;
+    /** The customer's comment whose conversation the panel shows. */
+    conversation: computed(() =>
+      all.value.find(({ note }) => note.id === talking.value),
+    ),
+    choose: (next: MockupCommentsFilter) => {
+      filter.value = next;
     },
+    /** Goes to `comment`, and shows its conversation when it is a customer's. */
+    pick: async (comment: MockupComment): Promise<void> => {
+      if (isCustomerNote(comment.note)) talking.value = comment.note.id;
+      await go(comment);
+    },
+    /** Back to the list from a conversation. */
+    leave: () => {
+      talking.value = undefined;
+    },
+    reply: options.reply,
     toggle: () => {
       isOpen.value = !isOpen.value;
     },
     close: () => {
       isOpen.value = false;
     },
-    go,
   };
 }
 

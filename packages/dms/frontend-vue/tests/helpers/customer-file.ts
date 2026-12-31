@@ -49,7 +49,7 @@ interface CustomerBackend {
   undrawn?: string[];
   /** What an import answers. */
   imported?: Partial<
-    Record<"added" | "updated" | "unchanged" | "missing", string[]>
+    Record<"added" | "updated" | "answered" | "unchanged" | "missing", string[]>
   >;
 }
 
@@ -96,6 +96,7 @@ function answerCustomer(
       return Promise.resolve({
         added: [],
         updated: [],
+        answered: [],
         unchanged: [],
         missing: [],
         ...imported,

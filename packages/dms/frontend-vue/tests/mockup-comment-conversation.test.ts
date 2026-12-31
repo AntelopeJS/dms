@@ -1,0 +1,145 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { defined } from "./helpers/defined";
+import {
+  annotation,
+  flush,
+  type MockupRuntime,
+  type MountedViewer,
+} from "./helpers/mockup-runtime";
+import { mountOverviewViewer, overviewDriver } from "./helpers/mockup-overview";
+
+let runtime: MockupRuntime;
+let viewer: MountedViewer;
+
+const { find, findAll, openOverview } = overviewDriver(() => viewer);
+
+const onPage = (page: string) => ({
+  page,
+  path: undefined,
+  anchor: { page },
+});
+
+const TEAM = annotation({ id: "team-1", ...onPage("p2"), text: "Tighten" });
+
+const CUSTOMER = annotation({
+  id: "customer-c1",
+  ...onPage("p1"),
+  text: "Show the VAT per line",
+  version: 3,
+  messages: [
+    {
+      id: "m1",
+      from: "team",
+      text: "The rate, the amount, or both?",
+      at: "2026-12-20T10:00:00.000Z",
+      outcome: "question",
+      sentAt: "2026-12-21T10:00:00.000Z",
+    },
+    {
+      id: "m2",
+      from: "customer",
+      text: "Both",
+      at: "2026-12-22T10:00:00.000Z",
+    },
+  ],
+  proposal: {
+    text: "Each line shows the rate and the amount.",
+    outcome: "fixed",
+    at: "2026-12-23T10:00:00.000Z",
+  },
+});
+
+afterEach(() => {
+  viewer.unmount();
+  vi.unstubAllGlobals();
+});
+
+const segment = (label: string) =>
+  defined(
+    findAll('[data-dms-mockup-comments] [role="radio"]').find(
+      (button) => button.textContent?.trim().startsWith(label) === true,
+    ),
+  );
+
+const replies = () =>
+  runtime.authFetch.mock.calls
+    .filter(([, init]) => init?.method === "PATCH")
+    .map(([url, init]) => [url, init?.body]);
+
+function replyField(): HTMLTextAreaElement {
+  const field = find("[data-dms-mockup-conversation] textarea");
+  if (!(field instanceof HTMLTextAreaElement)) {
+    throw new TypeError("the conversation shows no reply field");
+  }
+  return field;
+}
+
+async function type(text: string): Promise<void> {
+  const field = replyField();
+  field.value = text;
+  field.dispatchEvent(new Event("input"));
+  await flush();
+}
+
+describe("the conversation on a customer's comment", () => {
+  it("lists the team's comments apart from the customer's, opens a customer's comment on its conversation with the AI's proposal, and sends only the reply and outcome the user leaves (fails when a team comment opens a conversation, the proposal goes without a click, or an outcome the user took off is sent)", async () => {
+    ({ viewer, runtime } = await mountOverviewViewer(3, [TEAM, CUSTOMER]));
+    await openOverview({ boot: false });
+
+    find("[data-dms-mockup-comments-toggle]")?.click();
+    await flush();
+    const teamRows = findAll("[data-dms-mockup-comment-row]").map((row) =>
+      row.getAttribute("data-dms-mockup-comment-row"),
+    );
+    defined(find('[data-dms-mockup-comment-row="team-1"]')).click();
+    await flush();
+    const afterTeamClick = find("[data-dms-mockup-conversation]");
+
+    segment("dms.mockup.comments.filter_customer").click();
+    await flush();
+    const customerRow = defined(
+      find('[data-dms-mockup-comment-row="customer-c1"]'),
+    );
+    const waiting = customerRow.querySelector(
+      "[data-dms-mockup-comment-waiting]",
+    )?.textContent;
+    customerRow.click();
+    await flush();
+    const conversation = defined(find("[data-dms-mockup-conversation]"));
+    const proposed = replyField().value;
+    const sentLines = findAll("[data-dms-mockup-conversation-sent]").map(
+      (line) => line.textContent?.trim(),
+    );
+    const effectBefore = find(
+      "[data-dms-mockup-conversation-effect]",
+    )?.textContent?.trim();
+    const sentBeforeClick = replies();
+
+    await type("Each line shows both now.");
+    segment("dms.mockup.comments.outcome_fixed").click();
+    await flush();
+    const effectAfter = find(
+      "[data-dms-mockup-conversation-effect]",
+    )?.textContent?.trim();
+    defined(find("[data-dms-mockup-conversation-send]")).click();
+    await vi.waitFor(() => expect(replies()).toHaveLength(1));
+
+    expect(teamRows).toEqual(["team-1"]);
+    expect(afterTeamClick).toBeNull();
+    expect(waiting).toBe("dms.mockup.comments.to_check");
+    expect(conversation.textContent).toContain("Show the VAT per line");
+    expect(conversation.textContent).toContain("Both");
+    expect(proposed).toBe("Each line shows the rate and the amount.");
+    expect(sentLines[0]).toContain("dms.mockup.comments.sent_on");
+    expect(effectBefore).toBe("dms.mockup.comments.effect_fixed");
+    expect(sentBeforeClick).toEqual([]);
+    expect(effectAfter).toBe("dms.mockup.comments.effect_none");
+    expect(replies()).toEqual([
+      [
+        "/api/mockup/demo/annotations/customer-c1",
+        { reply: { text: "Each line shows both now." } },
+      ],
+    ]);
+  });
+});

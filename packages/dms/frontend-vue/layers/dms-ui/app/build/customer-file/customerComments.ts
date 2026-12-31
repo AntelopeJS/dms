@@ -24,10 +24,19 @@ export interface CustomerComment {
   text: string;
 }
 
-/** The comments of one mail or file, and the mockup they were written on. */
+/** The customer's answer to the replies of the team on one of their earlier comments. */
+export interface CustomerAnswer {
+  id: string;
+  /** The id of the comment it answers. */
+  comment: string;
+  text: string;
+}
+
+/** The comments and answers of one mail or file, and the mockup they were written on. */
 export interface CustomerComments {
   mockup: string;
   comments: CustomerComment[];
+  answers: CustomerAnswer[];
 }
 
 const CODE_START = "[DMS-STUDIO-1.";
@@ -36,12 +45,19 @@ const CODE = /\[DMS-STUDIO-1\.([\w-]+)\.([\da-z]+)\]/g;
 /** What a mail client puts into a long line: spaces, line ends, the `>` of a quoted mail and the `=` of an encoded one. No code holds one of them. */
 const MAIL_NOISE = /[\s>=\u200B]/g;
 
-/** The code that carries `comments` in a mail or a text file, whole: {@link readComments} needs nothing else of the text around it. */
-export function commentsCode({ mockup, comments }: CustomerComments): string {
+/** The code that carries `comments` and `answers` in a mail or a text file, whole: {@link readComments} needs nothing else of the text around it. A code with no answer is the one a file wrote before answers. */
+export function commentsCode({
+  mockup,
+  comments,
+  answers,
+}: CustomerComments): string {
   const payload = encodeBase64Url(
     JSON.stringify([
       mockup,
       comments.map(({ id, page, x, y, text }) => [id, page, x, y, text]),
+      ...(answers.length > 0
+        ? [answers.map(({ id, comment, text }) => [id, comment, text])]
+        : []),
     ]),
   );
   return `${CODE_START}${payload}.${textDigest(payload)}]`;
@@ -72,11 +88,31 @@ export function parseComment(
   return isComment ? { id, page, x, y, text } : undefined;
 }
 
+/** The answer `entry` holds, or undefined when any part of it is not what the file writes. */
+export function parseAnswer(
+  entry: JsonValue | undefined,
+): CustomerAnswer | undefined {
+  if (!isObjectValue(entry)) return undefined;
+  const { id, comment, text } = entry;
+  const isAnswer =
+    isString(id) &&
+    COMMENT_ID.test(id) &&
+    isString(comment) &&
+    COMMENT_ID.test(comment) &&
+    isText(text, COMMENT_MAX_LENGTH) &&
+    text.trim() !== "";
+  return isAnswer ? { id, comment, text } : undefined;
+}
+
 function parsePayload(payload: string): CustomerComments | undefined {
   const value: unknown = JSON.parse(decodeBase64Url(payload));
   if (!isJsonValue(value) || !Array.isArray(value)) return undefined;
-  const [mockup, entries] = value;
-  if (!isText(mockup, MAX_PAGE_ID_LENGTH) || !Array.isArray(entries)) {
+  const [mockup, entries, answerEntries = []] = value;
+  if (
+    !isText(mockup, MAX_PAGE_ID_LENGTH) ||
+    !Array.isArray(entries) ||
+    !Array.isArray(answerEntries)
+  ) {
     return undefined;
   }
   const comments = entries
@@ -86,7 +122,17 @@ function parsePayload(payload: string): CustomerComments | undefined {
       return parseComment({ id, page, x, y, text });
     })
     .filter((comment) => comment !== undefined);
-  return comments.length === entries.length ? { mockup, comments } : undefined;
+  const answers = answerEntries
+    .map((entry) => {
+      if (!Array.isArray(entry)) return undefined;
+      const [id, comment, text] = entry;
+      return parseAnswer({ id, comment, text });
+    })
+    .filter((answer) => answer !== undefined);
+  return comments.length === entries.length &&
+    answers.length === answerEntries.length
+    ? { mockup, comments, answers }
+    : undefined;
 }
 
 /** What reading a pasted mail or a dropped file answers: its comments, or why there are none: no code in it, or one that was cut, changed or not written by the file. */
@@ -94,12 +140,12 @@ export type CommentsReading =
   ({ ok: true } & CustomerComments) | { ok: false; reason: "none" | "broken" };
 
 /**
- * The comments of a customer in `pasted`, a mail or the text file the
- * exported file saved, whatever a mail client did to its lines. Several mails
- * pasted together add up; the first text wins for a comment they repeat, as a
- * mail quotes the ones before it under its own. Nothing is read of a text
- * with any code that is not whole: it comes from outside, so a part of it is
- * never trusted.
+ * The comments and answers of a customer in `pasted`, a mail or the text file
+ * the exported file saved, whatever a mail client did to its lines. Several
+ * mails pasted together add up; the first text wins for a comment or an answer
+ * they repeat, as a mail quotes the ones before it under its own. Nothing is
+ * read of a text with any code that is not whole: it comes from outside, so a
+ * part of it is never trusted.
  */
 export function readComments(pasted: string): CommentsReading {
   const text = pasted.replaceAll(MAIL_NOISE, "");
@@ -107,6 +153,7 @@ export function readComments(pasted: string): CommentsReading {
   if (starts === 0) return { ok: false, reason: "none" };
   const broken = { ok: false, reason: "broken" } as const;
   const comments = new Map<string, CustomerComment>();
+  const answers = new Map<string, CustomerAnswer>();
   let mockup: string | undefined;
   const codes = [...text.matchAll(CODE)];
   if (codes.length !== starts) return broken;
@@ -123,10 +170,19 @@ export function readComments(pasted: string): CommentsReading {
     for (const comment of read.comments) {
       if (!comments.has(comment.id)) comments.set(comment.id, comment);
     }
+    for (const answer of read.answers) {
+      if (!answers.has(answer.id)) answers.set(answer.id, answer);
+    }
   }
   return mockup === undefined ||
-    comments.size === 0 ||
-    comments.size > MAX_COMMENTS
+    comments.size + answers.size === 0 ||
+    comments.size > MAX_COMMENTS ||
+    answers.size > MAX_COMMENTS
     ? broken
-    : { ok: true, mockup, comments: [...comments.values()] };
+    : {
+        ok: true,
+        mockup,
+        comments: [...comments.values()],
+        answers: [...answers.values()],
+      };
 }

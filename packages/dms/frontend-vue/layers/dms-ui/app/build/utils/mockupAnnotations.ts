@@ -23,6 +23,33 @@ export interface MockupPinOffset {
   y: number;
 }
 
+/** What a reply does with a customer's comment: `fixed` and `refused` close it, `planned` and `question` leave it open. */
+export type MockupReplyOutcome = "fixed" | "refused" | "planned" | "question";
+
+export const MOCKUP_REPLY_OUTCOMES: readonly MockupReplyOutcome[] = [
+  "fixed",
+  "planned",
+  "question",
+  "refused",
+];
+
+/** One message of the conversation on a customer's comment after its text: an answer of the customer, or a reply of the team, with `sentAt` once it left in a customer file. */
+export interface MockupNoteMessage {
+  id: string;
+  from: "customer" | "team";
+  text: string;
+  at: string;
+  outcome?: MockupReplyOutcome;
+  sentAt?: string;
+}
+
+/** The reply and outcome the AI proposes for a customer's comment, which wait for the user. */
+export interface MockupReplyProposal {
+  text: string;
+  outcome: MockupReplyOutcome;
+  at: string;
+}
+
 /**
  * A reviewer's pin. `page` and `path` are where it is now: both on a block,
  * `page` alone on a page, neither when its block or page was removed.
@@ -44,6 +71,15 @@ export interface MockupAnnotation {
   resolvedVersion?: number;
   /** The state of the sketch the note was pinned on, else of its page; absent on the page itself and a sketch's own `html`. */
   state?: string;
+  /** On a customer's comment, the conversation after its text, oldest first. */
+  messages?: MockupNoteMessage[];
+  /** On a customer's comment, the reply the AI proposes. */
+  proposal?: MockupReplyProposal;
+}
+
+/** Whether `note` holds a customer's comment, imported from their file, which the team answers in a conversation. */
+export function isCustomerNote(note: Pick<MockupAnnotation, "id">): boolean {
+  return note.id.startsWith("customer-");
 }
 
 /**
@@ -62,11 +98,12 @@ export interface MockupAnnotationDraft extends MockupPinPlace {
   text: string;
 }
 
-/** What `PATCH /api/mockup/:name/annotations/:id` takes. */
+/** What `PATCH /api/mockup/:name/annotations/:id` takes; `reply` goes on a customer's comment alone. */
 export interface MockupAnnotationPatch {
   status?: MockupAnnotationStatus;
   text?: string;
   place?: MockupPinPlace;
+  reply?: { text: string; outcome?: MockupReplyOutcome };
 }
 
 function isOptionalNumber(value: Parameters<typeof isNumber>[0]): boolean {
@@ -96,6 +133,39 @@ function isOffset(
   return isRecord(value) && isFraction(value.x) && isFraction(value.y);
 }
 
+const OUTCOMES = new Set<string>(MOCKUP_REPLY_OUTCOMES);
+
+function isOutcome(
+  value: Parameters<typeof isObject>[0],
+): value is MockupReplyOutcome {
+  return isString(value) && OUTCOMES.has(value);
+}
+
+function isMessage(
+  value: Parameters<typeof isObject>[0],
+): value is MockupNoteMessage {
+  return (
+    isRecord(value) &&
+    isString(value.id) &&
+    (value.from === "customer" || value.from === "team") &&
+    isString(value.text) &&
+    isString(value.at) &&
+    (value.outcome === undefined || isOutcome(value.outcome)) &&
+    isOptionalString(value.sentAt)
+  );
+}
+
+function isProposal(
+  value: Parameters<typeof isObject>[0],
+): value is MockupReplyProposal {
+  return (
+    isRecord(value) &&
+    isString(value.text) &&
+    isOutcome(value.outcome) &&
+    isString(value.at)
+  );
+}
+
 function isAnnotation(
   value: Parameters<typeof isObject>[0],
 ): value is MockupAnnotation {
@@ -112,7 +182,10 @@ function isAnnotation(
     isOptionalString(value.resolvedAt) &&
     isOptionalNumber(value.version) &&
     isOptionalNumber(value.resolvedVersion) &&
-    isOptionalString(value.state)
+    isOptionalString(value.state) &&
+    (value.messages === undefined ||
+      (Array.isArray(value.messages) && value.messages.every(isMessage))) &&
+    (value.proposal === undefined || isProposal(value.proposal))
   );
 }
 

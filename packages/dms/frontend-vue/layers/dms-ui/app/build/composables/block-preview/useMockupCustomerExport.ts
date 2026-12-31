@@ -1,6 +1,8 @@
 import { ref, type Ref } from "vue";
 import { downloadBlob } from "#dms-core/app/utils/downloadFile";
+import { customerConversations } from "../../customer-file/customerConversations";
 import type {
+  CustomerConversation,
   CustomerFileData,
   CustomerPicture,
 } from "../../customer-file/customerFile";
@@ -15,6 +17,7 @@ import {
   type MockupModule,
   type MockupPageState,
 } from "../../utils/mockup";
+import { parseAnnotations } from "../../utils/mockupAnnotations";
 import { overviewSectionText } from "../../utils/overviewSectionText";
 import {
   type ExportJobView,
@@ -41,6 +44,14 @@ function saveHtml(html: string, fileName: string): number {
   const blob = new Blob([html], { type: "text/html;charset=utf-8" });
   downloadBlob(blob, fileName);
   return blob.size;
+}
+
+/** The conversations a file holds, of the notes `read` answers once the drawing stamped the replies it sends. */
+async function conversationsOf(
+  read: Promise<object>,
+  pages: readonly MockupPageState[],
+): Promise<CustomerConversation[]> {
+  return customerConversations(parseAnnotations(await read) ?? [], pages);
 }
 
 /** Says what was saved, how large it is, and which pages have no picture in it. */
@@ -74,7 +85,8 @@ function useExportNotices() {
  * HTML file and saves it. The comments of that file come back by mail, to
  * `address`. `isWriting` tells that every page is drawn and the browser
  * writes the file. A page that could not be drawn is named, and has no picture
- * in the file.
+ * in the file. The file holds the conversations on the customer's comments
+ * with the replies the drawing stamped sent.
  */
 export function useMockupCustomerExport(options: CustomerExportOptions) {
   const { name } = options;
@@ -122,6 +134,7 @@ export function useMockupCustomerExport(options: CustomerExportOptions) {
   function fileWith(
     pictures: ReadonlyMap<string, CustomerPicture>,
     replyTo: string,
+    conversations: CustomerConversation[],
   ): CustomerFileData {
     return customerFileData({
       id: crypto.randomUUID(),
@@ -133,6 +146,7 @@ export function useMockupCustomerExport(options: CustomerExportOptions) {
         dateStyle: "long",
       }),
       texts: customerTexts(t),
+      conversations,
       content: {
         pages: options.pages.value,
         categories: options.categories.value,
@@ -147,12 +161,15 @@ export function useMockupCustomerExport(options: CustomerExportOptions) {
   async function write(replyTo: string, drawn: FinishedExport): Promise<void> {
     isWriting.value = true;
     try {
-      const [pictures, viewer] = await Promise.all([
+      const [pictures, viewer, conversations] = await Promise.all([
         picturesOf(drawn),
         import("virtual:dms-customer-file"),
+        conversationsOf($authFetch(mockupEndpoint(name, "/annotations")), [
+          ...options.pages.value,
+        ]),
       ]);
       if (drawn.isLeft()) return;
-      const data = fileWith(pictures, replyTo);
+      const data = fileWith(pictures, replyTo, conversations);
       const fileName = `${fileNameOf(data.title)}.html`;
       announce(
         data,

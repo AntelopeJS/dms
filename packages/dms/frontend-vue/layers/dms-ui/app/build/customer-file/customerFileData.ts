@@ -17,7 +17,14 @@ import type {
 /** What a file is made of: the mockup as the Overview lays it out, the pictures of its pages, and the exporter's words. */
 export interface CustomerFileSource extends Pick<
   CustomerFileData,
-  "id" | "mockup" | "title" | "locale" | "replyTo" | "exportedOn" | "texts"
+  | "id"
+  | "mockup"
+  | "title"
+  | "locale"
+  | "replyTo"
+  | "exportedOn"
+  | "texts"
+  | "conversations"
 > {
   content: Pick<OverviewContent, "pages" | "categories" | "modules">;
   pictures: ReadonlyMap<string, CustomerPicture>;
@@ -30,7 +37,8 @@ export interface CustomerFileSource extends Pick<
 /**
  * What the file for a customer holds. Everything in it is named here, so
  * nothing else of the mockup leaves the Studio with it: no block, no fixture,
- * no build status and no comment of the team.
+ * no build status and no comment of the team. The conversations hold the
+ * customer's own comments, their answers and the replies already sent.
  */
 export function customerFileData(source: CustomerFileSource): CustomerFileData {
   const { pictures, sectionText, localize } = source;
@@ -75,6 +83,7 @@ export function customerFileData(source: CustomerFileSource): CustomerFileData {
     replyTo: source.replyTo,
     exportedOn: source.exportedOn,
     texts: source.texts,
+    conversations: source.conversations,
     pages: drawn.map(({ id, title, states = [] }) => {
       const section = sections.get(id);
       const shown = (

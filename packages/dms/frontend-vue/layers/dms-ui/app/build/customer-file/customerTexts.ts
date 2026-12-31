@@ -1,5 +1,6 @@
 const PLACEHOLDERS = {
   address: "{address}",
+  comment: "{comment}",
   comments: "{comments}",
   count: "{count}",
   date: "{date}",
@@ -15,6 +16,8 @@ export function customerTexts(
   const text = (key: string) => t(`dms.mockup.customer.${key}`, PLACEHOLDERS);
   return {
     add_comment: text("add_comment"),
+    answer_label: text("answer_label"),
+    answer_placeholder: text("answer_placeholder"),
     attach_description: text("attach_description"),
     attach_mail: text("attach_mail"),
     attach_open: text("attach_open"),
@@ -33,8 +36,11 @@ export function customerTexts(
     empty: text("empty"),
     exported_on: text("exported_on"),
     fit: text("fit"),
+    from_team: text("from_team"),
+    from_you: text("from_you"),
     hint_diagram: text("hint_diagram"),
     hint_page: text("hint_page"),
+    mail_answer: text("mail_answer"),
     mail_code: text("mail_code"),
     mail_hello: text("mail_hello"),
     mail_subject: text("mail_subject"),
@@ -42,7 +48,12 @@ export function customerTexts(
     no_picture: text("no_picture"),
     not_kept: text("not_kept"),
     open_page: text("open_page"),
+    outcome_fixed: text("outcome_fixed"),
+    outcome_planned: text("outcome_planned"),
+    outcome_question: text("outcome_question"),
+    outcome_refused: text("outcome_refused"),
     previous_page: text("previous_page"),
+    replies: text("replies"),
     send: text("send"),
     sent_description: text("sent_description"),
     sent_fallback: text("sent_fallback"),
@@ -51,6 +62,7 @@ export function customerTexts(
     states_of: text("states_of"),
     states_one: text("states_one"),
     states_other: text("states_other"),
+    yours: text("yours"),
     zoom_in: text("zoom_in"),
     zoom_out: text("zoom_out"),
   };

@@ -396,6 +396,7 @@ describe("The import of a customer's comments, when it does not go straight", ()
     pending.resolve({
       added: [],
       updated: [],
+      answered: [],
       unchanged: [],
       missing: ["comment-1"],
     });
@@ -437,7 +438,13 @@ describe("A mail pasted while an import is still going on", () => {
     const second = mailOf("comment-2");
     await studio.paste(second);
 
-    answer({ added: ["comment-1"], updated: [], unchanged: [], missing: [] });
+    answer({
+      added: ["comment-1"],
+      updated: [],
+      answered: [],
+      unchanged: [],
+      missing: [],
+    });
     await vi.waitFor(() =>
       expect(
         studio

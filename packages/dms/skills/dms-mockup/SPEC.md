@@ -1401,8 +1401,10 @@ It answers `{ path, screens, undrawn, schema }`, `undrawn` the pages printed wit
 
 `anchor` names what the note is on: a block, `{ block, steps, page? }`, the node whose `id` is `block`, then down through the child whose `id` is each of `steps`, with `page` when `block` is an id written on a root of that page; or a whole page, `{ page }`. `offset` places the pin as fractions of that box from its top left corner. A resolved annotation has `status: "resolved"` and a `resolvedAt` date. The DMS reads a version 2 file, which has no `offset`, as version 3.
 
+An annotation whose `id` starts with `customer-` is a customer's comment, imported from the file they were sent. It may hold `messages`, the rest of the conversation, oldest first, each `{ id, from, text, at, outcome?, sentAt? }`: `from` is `customer` or `team`, `outcome` (`fixed`, `refused`, `planned` or `question`) is on a reply of the team, and `sentAt` once that reply left in a customer file. `proposal`, `{ text, outcome, at }`, is the reply the AI proposed that the user has not sent yet. A reply with `fixed` or `refused` resolves the comment, `planned` and `question` keep it open, and an answer of the customer opens it again.
+
 Read and resolve them, by the first way available:
 
-1. The DMS MCP: `mockup_annotations` with `{ "mockup": "<name>", "status": "open" }` (and `page` to narrow) lists them; `mockup_resolve_annotation` with `{ "mockup": "<name>", "id": "<id>" }` resolves one. Both work in MCP mode.
-2. The HTTP API of the running DMS: `GET /api/mockup/<name>/annotations`, and `PATCH /api/mockup/<name>/annotations/<id>` with `{ "status": "resolved" }`.
-3. The file itself, when no server runs: set `status` and `resolvedAt`, keep the rest as it is.
+1. The DMS MCP: `mockup_annotations` with `{ "mockup": "<name>", "status": "open" }` (and `page` to narrow) lists them; `mockup_resolve_annotation` with `{ "mockup": "<name>", "id": "<id>" }` resolves a note of the team, and `mockup_propose_reply` with `{ "mockup": "<name>", "id": "<id>", "text": "<reply>", "outcome": "fixed" }` proposes the reply to a customer's comment, which only the user sends. All work in MCP mode.
+2. The HTTP API of the running DMS: `GET /api/mockup/<name>/annotations`, and `PATCH /api/mockup/<name>/annotations/<id>` with `{ "status": "resolved" }` for a note of the team.
+3. The file itself, when no server runs: set `status` and `resolvedAt` of a note of the team, keep the rest as it is. Leave a customer's comment to the user.
