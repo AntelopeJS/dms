@@ -834,10 +834,17 @@ body {
 
   .cf-actions {
     flex-basis: 100%;
+    flex-wrap: wrap;
   }
 
   .cf-actions .cf-button {
     flex: 1;
+  }
+
+  .cf-version,
+  .cf-version select {
+    flex-basis: 100%;
+    width: 100%;
   }
 
   .cf-hint {
