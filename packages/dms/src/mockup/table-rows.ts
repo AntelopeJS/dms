@@ -1,5 +1,5 @@
 import type { FixtureScope } from "./fixtures";
-import { checkFixture, dataUrl, fixtureKeyOf, parseRows } from "./fixtures";
+import { checkFixture, dataUrl, fixtureKeyOf, isRows } from "./fixtures";
 import type { MockupIssue, MockupNode } from "./model";
 import { fixtureQueryIssue } from "./table-param-filters";
 import { userText } from "./warning-text";
@@ -53,7 +53,7 @@ export function rowsOf(
   }
   const source = checkFixture(scope, key, at);
   if (!source) return undefined;
-  if (!parseRows(source.value)) {
+  if (!isRows(source.value)) {
     scope.issues.push(notRowsIssue(key, at));
     return undefined;
   }

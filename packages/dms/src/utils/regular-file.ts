@@ -10,7 +10,7 @@ export type RegularFileRead =
   | { kind: "refused"; reason: string };
 
 const MISSING_FILE = "ENOENT";
-const CHUNK_BYTES = 64 * 1024;
+const CHUNK_BYTES = 1024 * 1024;
 const OPEN_FLAGS =
   constants.O_RDONLY |
   (constants.O_NONBLOCK ?? 0) |

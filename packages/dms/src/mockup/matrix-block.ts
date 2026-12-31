@@ -11,7 +11,7 @@ import { MatrixSchema } from "@antelopejs/interface-dms/base/matrix-schema";
 import { z } from "zod";
 import { allowedKeysError } from "../validation";
 import type { ControllerBlock } from "./controller-blocks";
-import { checkFixture, dataUrl, fixtureKeyOf, parseRows } from "./fixtures";
+import { checkFixture, dataUrl, fixtureKeyOf, isRows } from "./fixtures";
 import type { FixtureScope } from "./fixtures";
 import type { JsonObject, MockupNode } from "./model";
 import { jsonPointer, toJsonObject, zodIssues } from "./model";
@@ -86,7 +86,7 @@ function savingTo(
   }
   const fixture = checkFixture(scope, key, at);
   if (!fixture) return undefined;
-  if (!parseRows(fixture.value)) {
+  if (!isRows(fixture.value)) {
     scope.issues.push(notRowsIssue(key, at));
     return undefined;
   }

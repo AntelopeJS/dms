@@ -127,8 +127,8 @@ export interface RecordOptions {
   group?: MockupWriteGroup;
   /** The named compositions the spec uses, as they are now. */
   uses?: CompositionUses;
-  /** The design version the spec is drawn with now. */
-  design?: DesignUse;
+  /** The design version the spec is drawn with now, read only when the write records a version. */
+  design?: () => Promise<DesignUse | undefined>;
   /** The version the write is made from, when it is not the newest one: a restore names the version it restores. */
   parent?: number;
 }
@@ -208,8 +208,10 @@ export function countPageChanges(
   previous: JsonObject | undefined,
   next: JsonObject,
 ): MockupPageCounts | undefined {
-  if (!previous) return undefined;
-  const { added, changed, removed } = diffPages(previous, next);
+  return previous && countsOf(diffPages(previous, next));
+}
+
+function countsOf({ added, changed, removed }: PageChanges): MockupPageCounts {
   return {
     added: added.length,
     changed: changed.length,
@@ -227,8 +229,16 @@ export function summarizeChange(
   previous: JsonObject | undefined,
   next: JsonObject,
 ): DescribedSummary {
-  if (!previous) return BACKEND_PHRASES.created(pagesOf(next).length);
-  const { before, after, added, changed, removed } = diffPages(previous, next);
+  return previous
+    ? summaryOfChanges(previous, next, diffPages(previous, next))
+    : BACKEND_PHRASES.created(pagesOf(next).length);
+}
+
+function summaryOfChanges(
+  previous: JsonObject,
+  next: JsonObject,
+  { before, after, added, changed, removed }: PageChanges,
+): DescribedSummary {
   const parts = joinSummaries([
     BACKEND_PHRASES.pagesAdded(added.map((entry) => entry.name)),
     BACKEND_PHRASES.pagesChanged(changed.map((entry) => entry.name)),
@@ -458,15 +468,28 @@ export function recordVersion(
   return recordIn(historyDirectory(mockupsDir, name), spec, options);
 }
 
-/** The summary and phrases a write records: the ones it gave, or those of its change when it gave no summary. */
-function summaryOf(
+/**
+ * What a version of `next` says of its change from `previous`, the version it
+ * is made from: the summary and phrases the write gave, else those of its
+ * change, then how many pages it adds, changes and removes.
+ */
+function changeOf(
   options: RecordOptions,
   previous: JsonObject | undefined,
   next: JsonObject,
-): { summary: string; phrases?: SummaryPhrase[] } {
-  return options.summary === undefined
-    ? summarizeChange(previous, next)
-    : { summary: options.summary, phrases: options.phrases };
+): Pick<MockupVersion, "summary" | "phrases" | "pages"> {
+  const changes = previous && diffPages(previous, next);
+  const { summary, phrases } =
+    options.summary !== undefined
+      ? { summary: options.summary, phrases: options.phrases }
+      : previous && changes
+        ? summaryOfChanges(previous, next, changes)
+        : BACKEND_PHRASES.created(pagesOf(next).length);
+  return {
+    summary,
+    ...(phrases && { phrases }),
+    ...(changes && { pages: countsOf(changes) }),
+  };
 }
 
 /**
@@ -485,22 +508,19 @@ export async function recordIn(
   const joined = head && joins(head, options, at) ? head : undefined;
   const earlier = joined ? await readVersionIn(directory, seqs.at(-2)) : head;
   const seq = joined ? joined.seq : (seqs.at(-1) ?? 0) + 1;
-  const pages = countPageChanges(earlier?.spec, spec);
   const parent = joined ? joined.parent : options.parent;
-  const { summary, phrases } = summaryOf(options, earlier?.spec, spec);
+  const design = await options.design?.();
   const version: MockupVersion = {
     seq,
     at: at.toISOString(),
     by: options.by,
-    summary,
-    ...(phrases && { phrases }),
-    ...(pages && { pages }),
+    ...changeOf(options, earlier?.spec, spec),
     ...(options.sealed && { sealed: true }),
     ...(options.group !== undefined && { group: options.group }),
     ...(parent !== undefined && { parent }),
     spec,
     ...(options.uses && { uses: options.uses }),
-    ...(options.design && { design: options.design }),
+    ...(design && { design }),
   };
   await mkdir(directory, { recursive: true });
   await writeAtomically(versionPath(directory, seq), JSON.stringify(version));

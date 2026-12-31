@@ -22,7 +22,7 @@ import type { FixtureScope } from "./fixtures";
 import {
   fixtureSource,
   fixtureUrl,
-  parseRows,
+  isRows,
   recordUrl,
   rowIdAt,
   rowQuery,
@@ -324,7 +324,7 @@ function generatedPageUrl(
 /** The route of a generated page on a row: its parameter, and the id of the first row of the table's fixture, which it shows while no link names one. */
 function rowRoute(table: TableForms, scope: FixtureScope) {
   const source = fixtureSource(scope, table.rows.key);
-  const rows = source ? parseRows(source.value) : undefined;
+  const rows = source && isRows(source.value) ? source.value : undefined;
   const sample = rowIdAt(rows?.[0], table.rowIdKey);
   return { param: ROW_PARAM, ...(sample !== undefined && { sample }) };
 }

@@ -1,5 +1,8 @@
 {
   "sketch": {
     "editToFrameMs": 1000
+  },
+  "mockup": {
+    "saveCpuMs": 3000
   }
 }
