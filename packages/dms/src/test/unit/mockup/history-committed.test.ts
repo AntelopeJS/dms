@@ -319,6 +319,27 @@ describe("[unit] mockup history: versions sent to a customer", () => {
     expect(await readSentImage(mockups, DESK, image)).to.deep.equal(png("b"));
   });
 
+  it("keeps a sent version as it was sent: a write by the same author right after starts a new version (fails when the write folds into the version the customer received)", async () => {
+    await markSent(mockups, DESK, second, {
+      via: "pdf",
+      images: new Map(),
+      at: at(DAY + 1000),
+    });
+    const third = specOf(page("a", "A"), page("b", "B, again"));
+    await recordVersion(mockups, DESK, third, {
+      by: "you",
+      at: at(DAY + COALESCE_WINDOW_MS / 2),
+    });
+
+    const listed = await listVersions(mockups, DESK);
+    expect(listed.map(({ seq, sent }) => [seq, sent?.length])).to.deep.equal([
+      [3, undefined],
+      [2, 1],
+      [1, undefined],
+    ]);
+    expect((await readVersion(mockups, DESK, 2))?.spec).to.deep.equal(second);
+  });
+
   it("marks no version for a spec no version holds, and lists the versions never sent without a mark (fails when a sending lands on the newest version whatever was sent)", async () => {
     const marked = await markSent(mockups, DESK, specOf(page("x", "X")), {
       via: "pdf",

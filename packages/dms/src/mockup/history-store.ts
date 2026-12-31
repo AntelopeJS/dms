@@ -155,16 +155,19 @@ export function newestStamp(
 /**
  * The newest version of `history`, when a write at `at` by `options` folds
  * into it: as {@link foldsInto} says, and never when a later file is there
- * that does not read, or that another branch brought.
+ * that does not read, or that another branch brought, or when it was sent
+ * to a customer, which keeps it as it was sent.
  */
 function foldedInto(
   history: History,
   options: RecordOptions,
   at: Date,
+  sendings: ReadonlyMap<number, unknown>,
 ): StoredVersion | undefined {
   const head = history.shown.at(-1)?.version;
   return head &&
     head.id === Math.max(...history.taken) &&
+    !sendings.has(head.id) &&
     foldsInto(head, options, at)
     ? head
     : undefined;
@@ -227,8 +230,9 @@ async function recordContent(
  * Records `spec` as the newest version of `name`, a patch of the version it
  * is made from. Writes by one author within the coalescing window of the
  * newest version, or of the same write group, replace it, as
- * {@link foldedInto} says, so a page by page build is one version. A spec
- * equal to the newest version records nothing. Every version is kept. A new
+ * {@link foldedInto} says, so a page by page build is one version, but
+ * never a version sent to a customer. A spec equal to the newest version
+ * records nothing. Every version is kept. A new
  * version shows the number past the highest, and its file is named by the
  * time it was written, so versions two branches add never share a file.
  * Callers hold the spec lock of `name`.
@@ -239,7 +243,7 @@ export function recordVersion(
   spec: JsonObject,
   options: RecordOptions,
 ): Promise<MockupVersion | undefined> {
-  return withHistory(mockupsDir, name, (history) => {
+  return withHistory(mockupsDir, name, async (history) => {
     const newest = history.shown.at(-1)?.version;
     const head = newest && {
       id: newest.id,
@@ -248,7 +252,7 @@ export function recordVersion(
     if (head && isDeepStrictEqual(head.content?.spec, spec)) return undefined;
     const at = options.at ?? new Date();
     const content = { spec, ...(options.uses && { uses: options.uses }) };
-    const folded = foldedInto(history, options, at);
+    const folded = foldedInto(history, options, at, await sendingsOf(history));
     return recordContent(history, content, options, { at, folded, head });
   });
 }
