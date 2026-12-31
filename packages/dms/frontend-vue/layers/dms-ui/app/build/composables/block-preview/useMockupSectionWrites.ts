@@ -21,6 +21,8 @@ interface SectionWritesOptions {
   spec: ComputedRef<MockupSpecDocument | undefined>;
   /** Whether the spec shown may be edited now. */
   canEdit: ComputedRef<boolean>;
+  /** The space a page added joins: the one the diagram shows, or that of the page on screen. */
+  space: Readonly<Ref<string | undefined>>;
   edit: (edit: MockupEdit, coalesceKey?: string) => void;
 }
 
@@ -41,8 +43,9 @@ export interface MockupSectionWrites {
 /**
  * Writes the changes of the sidebar's sections, from the viewer's page list
  * or the preview's sidebar, as any edit of the spec: one undoable step, the
- * keystrokes of a section's icon joined into one. Deleting a section that
- * holds pages waits for the developer to confirm it.
+ * keystrokes of a section's icon joined into one. A page added joins the
+ * space shown. Deleting a section that holds pages waits for the developer to
+ * confirm it.
  */
 export function useMockupSectionWrites(
   options: SectionWritesOptions,
@@ -65,7 +68,12 @@ export function useMockupSectionWrites(
         return;
       }
     }
-    options.edit(edit, sectionCoalesceKey(edit));
+    const space = options.space.value;
+    const placed =
+      edit.kind === "addPage" && space !== undefined
+        ? { ...edit, space }
+        : edit;
+    options.edit(placed, sectionCoalesceKey(placed));
   }
 
   const writeListed: MockupSectionWrites["writeListed"] = (edit, listed) => {

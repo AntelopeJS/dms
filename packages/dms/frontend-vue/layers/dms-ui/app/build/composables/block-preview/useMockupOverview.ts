@@ -83,6 +83,8 @@ interface OverviewOptions {
   pages: ComputedRef<readonly MockupPageState[]>;
   /** The sidebar's sections, which the frames are laid out by. */
   categories: ComputedRef<readonly MockupCategory[]>;
+  /** The space whose pages are laid out, none for every page: the pages of the others are still captured. */
+  space: Readonly<Ref<string | undefined>>;
   /** What the sidebar of each page draws besides its menu, by page id: a page is captured again when its own changes. */
   sidebars: Readonly<Ref<ReadonlyMap<string, MockupSidebarExtras>>>;
   /** The installed modules, each a section for the pages it adds or extends. */
@@ -101,7 +103,7 @@ interface OverviewOptions {
 
 /** The overview of every page of the mockup: where each frame sits, where the camera looks, and which frames are drawn live. Live frames neither change page nor are captured while its camera is moving. */
 export interface MockupOverview extends CanvasCamera {
-  /** The frames on the canvas: every page's, where the full layout puts it, or while a page is isolated, its own and those of the pages its arrows reach, laid out again around it. */
+  /** The frames on the canvas: every page's of the space shown, where the layout puts it, or while a page is isolated, its own and those of the pages its arrows reach, laid out again around it. */
   frames: ComputedRef<OverviewFrame[]>;
   /** The label above each section's frames on the canvas; none for a mockup without sections, nor while a page is isolated, whose frames the sections no longer group. */
   labels: ComputedRef<OverviewSectionLabel<OverviewSectionTitle>[]>;
@@ -212,9 +214,15 @@ function usePageLayout(
   const { processI18n } = useTranslation();
   const captured = mockupCaptures(options.name);
   const { heights, layouts, shown } = reports;
-  const pages = computed(() =>
+  const all = computed(() =>
     options.pages.value.filter((page) => !page.generated),
   );
+  const pages = computed(() => {
+    const space = options.space.value;
+    return space === undefined
+      ? all.value
+      : all.value.filter((page) => page.space === space);
+  });
   const heightOf = (page: string) =>
     (shown.value.has(page) ? heights.value.get(page) : undefined) ??
     shownCapture(
@@ -227,19 +235,22 @@ function usePageLayout(
   const exits = computed(
     () => new Map(pages.value.map((page) => [page.id, pageExits(page)])),
   );
-  const layout = computed(() =>
+  const layoutOf = (laid: readonly MockupPageState[]) =>
     layoutOverview({
-      pages: pages.value,
+      pages: laid,
       categories: options.categories.value,
       modules: options.modules.value,
       heightOf,
-    }),
+    });
+  const full = computed(() => layoutOf(all.value));
+  const layout = computed(() =>
+    options.space.value === undefined ? full.value : layoutOf(pages.value),
   );
   const frames = computed(() => layout.value.frames);
   const labels = computed(() => layout.value.labels);
   const canvases = computed((): PinCanvas[] =>
-    pages.value.flatMap((page) => {
-      const frame = frames.value.find((entry) => entry.id === page.id);
+    all.value.flatMap((page) => {
+      const frame = full.value.frames.find((entry) => entry.id === page.id);
       if (!frame) return [];
       const blocks =
         layouts.value.get(page.id) ??
@@ -328,6 +339,11 @@ export function useMockupOverview(options: OverviewOptions): MockupOverview {
     if (isShown) return;
     picked.value = undefined;
     isolatedPage.value = undefined;
+  });
+  watch(options.space, () => {
+    picked.value = undefined;
+    isolatedPage.value = undefined;
+    moves.fitAll();
   });
   const { slots, background, booted } = useLiveSlots(
     { isOpen, isCovered: options.isCovered },

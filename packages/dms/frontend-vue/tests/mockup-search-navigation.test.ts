@@ -63,6 +63,10 @@ function fakeWorkbench(name = "demo") {
   const focusNode = ref<string>("buttons");
   const openId = ref<string>();
   const spec = shallowRef<MockupSpecDocument | undefined>(SPEC);
+  const pages = ref<MockupSearchWorkbench["pages"]["value"][number][]>(
+    SPEC.pages.map(({ id, title }) => ({ id, title, paths: {} })),
+  );
+  const space = ref<string>();
   const openPage = (id: string) => {
     if (pageId.value !== id) selection.value = undefined;
     pageId.value = id;
@@ -72,7 +76,8 @@ function fakeWorkbench(name = "demo") {
     $authFetch: () =>
       Promise.resolve({ compositions: [{ name: "loyalty-banner" }] }),
     spec,
-    pages: ref(SPEC.pages.map(({ id, title }) => ({ id, title, paths: {} }))),
+    pages,
+    space,
     catalog: { byType: shallowRef(new Map([[KPI.type, KPI]])) },
     session: { annotations: shallowRef([NOTE]) },
     mode,
@@ -124,6 +129,8 @@ function fakeWorkbench(name = "demo") {
       selected,
       focusNode,
       openId,
+      pages,
+      space,
     },
   };
 }
@@ -307,6 +314,25 @@ describe("what the search keeps of what was opened", () => {
     expect(defined(defined(recent).items).map((item) => item.label)).toEqual([
       "Orders",
     ]);
+  });
+
+  it("lists the pages and blocks of the space shown and every page of no space, such as a real settings page (fails when a result of another space shows, or a page outside the spaces is held back)", async () => {
+    const { workbench, state } = fakeWorkbench();
+    state.pages.value = [
+      { id: "dashboard", title: "Dashboard", paths: {}, space: "counter" },
+      { id: "orders", title: "Orders", paths: {}, space: "handheld" },
+      { id: "settings.user.region", title: "Language", paths: {} },
+    ];
+    state.space.value = "counter";
+    const search = await mountSearch(workbench);
+    search.searchTerm.value = "any";
+    await nextTick();
+    const labelsOf = (group: string) =>
+      search.groups.value
+        .find(({ id }) => id === `mockup-search-${group}`)
+        ?.items?.map(({ label }) => label);
+    expect(labelsOf("pages")).toEqual(["Dashboard", "Language"]);
+    expect(labelsOf("blocks")).toEqual(["Revenue"]);
   });
 
   it("lists nothing until it opens, so the index is not built for a search nobody uses (fails when groups are built while it is shut)", async () => {

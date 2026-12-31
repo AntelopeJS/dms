@@ -22,12 +22,12 @@ import { followEvents } from "../../helpers/mockup-events";
 import { MOCKUP_API, serveMockupRoutes } from "../../helpers/mockup-routes";
 import { itOnPosix } from "../../helpers/posix";
 
-const SPEC_LIMIT = 8 * 1024 * 1024;
+const SPEC_LIMIT = 16 * 1024 * 1024;
 const FILE_LIMIT = 2 * SPEC_LIMIT;
 const ANSWER_MS = 5000;
 const HANG_MS = 2000;
-const ROWS = 100_000;
-const INDENTED_ROWS = 75_000;
+const ROWS = 200_000;
+const INDENTED_ROWS = 150_000;
 const FLAT_VALUES = 3_000_000;
 const ANSWERED = { timeout: ANSWER_MS, validateStatus: () => true };
 
@@ -81,6 +81,32 @@ const grownSpec = (rows: number) => ({
   ],
 });
 const SMALL = { version: 1, title: "Fixed", pages: [] };
+
+const SPACE_IDS = ["counter", "handheld", "kiosk"];
+const SPACED_PAGES = 300;
+const SPACED_ROWS = 490;
+/** How long a write and a read of the 12 MB spec may take each: both parse and compile it whole. */
+const SPACED = { ...ANSWERED, timeout: 4 * ANSWER_MS };
+
+/** One app of three spaces whose mockups were one each: 300 pages near 12 MB, past the old 8 MB cap, under the cap. */
+const spacedSpec = () => {
+  const [page] = grownSpec(SPACED_ROWS).pages;
+  return {
+    version: 1,
+    title: "Shop",
+    spaces: SPACE_IDS.map((id) => ({ id, title: id })),
+    pages: Array.from({ length: SPACED_PAGES }, (_, index) => ({
+      ...page,
+      id: `customers-${index}`,
+      space: SPACE_IDS[index % SPACE_IDS.length],
+    })),
+  };
+};
+const spacedStateSchema = z.object({
+  issues: z.array(z.object({ path: z.string() })),
+  spaces: z.array(z.object({ id: z.string() })),
+  pages: z.array(z.object({ id: z.string(), space: z.string() })),
+});
 
 /** A spec that compiles and whose fixture row holds `values` numbers: its indented layout is far larger than its compact JSON. */
 const flatSpec = (values: number) => ({
@@ -227,6 +253,32 @@ describe("[unit] a spec past the size cap", () => {
     } finally {
       await rm(join(mockups, "shared"), { recursive: true });
     }
+  });
+});
+
+describe("[unit] a mockup of several spaces", () => {
+  const served = serveMockupRoutes(
+    JSON.stringify({ version: 1, title: "Shop", pages: [] }),
+  );
+
+  it("of 300 pages and 12 MB is written by the editor and opens with every page in its space (fails at the 8 MB cap)", async () => {
+    const { owner } = served();
+    const spec = spacedSpec();
+    expect(compactBytes(spec)).to.be.within(12e6, SPEC_LIMIT);
+    const put = await owner.put(`${MOCKUP_API}/desk/spec`, { spec }, SPACED);
+    expect(put.status).to.equal(200);
+    expect(writeSchema.parse(put.data)).to.deep.equal({ ok: true, errors: [] });
+
+    const state = spacedStateSchema.parse(
+      (await owner.get(`${MOCKUP_API}/desk`, SPACED)).data,
+    );
+    expect(state.issues).to.deep.equal([]);
+    expect(state.spaces.map(({ id }) => id)).to.deep.equal(SPACE_IDS);
+    expect(state.pages).to.have.length(SPACED_PAGES);
+    expect(state.pages[SPACED_PAGES - 1]).to.deep.include({
+      id: `customers-${SPACED_PAGES - 1}`,
+      space: "kiosk",
+    });
   });
 });
 

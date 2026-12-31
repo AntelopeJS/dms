@@ -51,11 +51,14 @@ export const COMPONENT_QUERY = "component";
 /** The viewer's query naming the node the Design system tab's Focus is on. */
 export const FOCUS_QUERY = "focus";
 
+/** The viewer's query naming the space the diagram and the search show. */
+export const SPACE_QUERY = "space";
+
 /**
  * The query parameters the viewer and its preview read themselves: the
  * page, the open module store, the canvas width, the data shown,
- * the preview's state, its fixtures-only switch, and the editor's mode and
- * Components selection.
+ * the preview's state, its fixtures-only switch, the editor's mode and
+ * Components selection, and the space shown.
  */
 const VIEWER_QUERY_KEYS: ReadonlySet<string> = new Set([
   PAGE_QUERY,
@@ -67,6 +70,7 @@ const VIEWER_QUERY_KEYS: ReadonlySet<string> = new Set([
   MODE_QUERY,
   COMPONENT_QUERY,
   FOCUS_QUERY,
+  SPACE_QUERY,
 ]);
 
 /**

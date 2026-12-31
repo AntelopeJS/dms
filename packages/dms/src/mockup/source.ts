@@ -91,8 +91,11 @@ export function parseSpecObject(text: string): JsonObject | undefined {
   }
 }
 
-/** The largest spec written, in bytes of its JSON without indentation or line breaks. */
-export const MAX_SPEC_BYTES = 8 * 1024 * 1024;
+/**
+ * The largest spec written, in bytes of its JSON without indentation or line
+ * breaks: room for one app whose spaces each held a mockup of their own.
+ */
+export const MAX_SPEC_BYTES = 16 * 1024 * 1024;
 
 /**
  * The largest `spec.json` read, in bytes: twice {@link MAX_SPEC_BYTES}, room

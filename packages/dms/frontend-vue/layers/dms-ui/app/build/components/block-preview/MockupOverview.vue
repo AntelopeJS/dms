@@ -10,6 +10,7 @@ import type {
   MockupModule,
   MockupPageState,
   MockupSettings,
+  MockupSpace,
 } from "../../utils/mockup";
 import {
   mockupPageIcon,
@@ -30,6 +31,7 @@ import MockupOverviewArrows from "./MockupOverviewArrows.vue";
 import MockupOverviewFrame from "./MockupOverviewFrame.vue";
 import MockupOverviewSectionLabel from "./MockupOverviewSectionLabel.vue";
 import MockupOverviewMinimap from "./MockupOverviewMinimap.vue";
+import MockupOverviewSpaces from "./MockupOverviewSpaces.vue";
 import MockupSelectionPill from "./MockupSelectionPill.vue";
 import MockupOverviewSlot from "./MockupOverviewSlot.vue";
 import MockupOverviewStates from "./MockupOverviewStates.vue";
@@ -38,7 +40,7 @@ import MockupPinLayer from "./MockupPinLayer.vue";
 /**
  * The Overview: every page of the mockup laid out side by side on
  * `MockupCanvas` (by category, with section labels, navigation arrows, live
- * preview slots, pins, selection pill and minimap). Captured page images show
+ * preview slots, pins, selection pill, Space control and minimap). Captured page images show
  * under the few live slots that draw the picked and visible frames; isolating
  * a page lays out its neighbourhood in three bands and fits the camera on it.
  * Camera updates write CSS transforms and custom properties (`--dms-zoom`,
@@ -57,6 +59,8 @@ const props = defineProps<{
   pages: readonly MockupPageState[];
   /** The sidebar's sections. */
   categories: readonly MockupCategory[];
+  /** The mockup's spaces: the Space control shows once there are two. */
+  spaces: readonly MockupSpace[];
   /** The modules under the app's menu. */
   modules: readonly MockupModule[];
   /** The dashboard's real settings, which a page in the settings layout lists beside it. */
@@ -81,6 +85,8 @@ const emit = defineEmits<{
   open: [page: string, state?: string];
   sync: [page: string];
 }>();
+/** The space whose pages the Overview lays out, none for every page. */
+const space = defineModel<string | undefined>("space");
 
 const { t } = useI18n();
 const canvas = useTemplateRef<InstanceType<typeof MockupCanvas>>("canvas");
@@ -358,6 +364,12 @@ function onPointerDown(event: PointerEvent): void {
         :is-isolated="overview.isolated.value !== undefined"
         @action="emit('open', selected.id)"
         @isolate="toggleIsolation"
+      />
+      <MockupOverviewSpaces
+        v-if="overview.isOpen.value && spaces.length > 1"
+        v-model:space="space"
+        class="absolute top-3 right-4 z-40"
+        :spaces="spaces"
       />
       <MockupOverviewMinimap
         v-if="hasMinimap && overview.isOpen.value"

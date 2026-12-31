@@ -1,4 +1,4 @@
-import type { RegisteredPage } from "../types";
+import type { RegisteredPage, RegisteredSettings } from "../types";
 import { stampedIdIssues } from "./anchor";
 import { pageDescriptionWarnings } from "./page-descriptions";
 import { readCatalog } from "./block-catalog";
@@ -29,7 +29,7 @@ import {
   type MockupName,
   type MockupNode,
   type MockupPageState,
-  type MockupSettings,
+  type MockupSpace,
   type MockupSpec,
   type MockupState,
   type MockupTenant,
@@ -148,9 +148,31 @@ function withStateFixtures(
   return all;
 }
 
+/**
+ * `pages` with the space each is in, when the spec has spaces: the one its
+ * spec page names, else the one of the page a generated form page hangs from,
+ * else the first.
+ */
+function withSpaces(
+  pages: MockupPageState[],
+  spec: MockupSpec,
+): MockupPageState[] {
+  const first = spec.spaces?.[0]?.id;
+  if (first === undefined) return pages;
+  const written = new Map(spec.pages.map((page) => [page.id, page.space]));
+  const spaceOf = (page: MockupPageState) =>
+    written.get(page.id) ??
+    (page.generated && page.parent !== undefined
+      ? written.get(page.parent)
+      : undefined) ??
+    first;
+  return pages.map((page) => ({ ...page, space: spaceOf(page) }));
+}
+
 /** A spec compiled for the viewer. */
 export interface CompiledSpec {
   title?: string;
+  spaces?: MockupSpace[];
   categories?: MockupCategory[];
   sidebar?: MockupState["sidebar"];
   topBar?: MockupState["topBar"];
@@ -161,7 +183,7 @@ export interface CompiledSpec {
   /** `data.connection` of the spec. */
   connection?: string;
   /** The dashboard's real settings, read from the registries. */
-  settings?: MockupSettings;
+  settings?: RegisteredSettings;
   /** The pages the installed modules own, read from the registries. */
   modulePages?: RegisteredPage[];
   /** The custom components the project's modules register. */
@@ -281,6 +303,7 @@ export function compileSpec(
   const entities = compileEntities(spec);
   return {
     title: spec.title,
+    spaces: spec.spaces,
     categories: spec.categories,
     ...compileSidebar(spec.sidebar, chrome),
     ...(spec.topBar &&
@@ -292,7 +315,7 @@ export function compileSpec(
     ...(entities && { entities }),
     ...(spec.fixtures && { tenants: spec.fixtures.tenants }),
     ...(spec.data && { connection: spec.data.connection }),
-    pages: compiled,
+    pages: withSpaces(compiled, spec),
     fixtures,
     tenantFixtures: withStateFixtures(tenantFixtures(spec), spec),
     issues: [

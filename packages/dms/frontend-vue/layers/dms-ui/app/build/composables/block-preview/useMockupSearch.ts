@@ -42,8 +42,10 @@ export interface MockupSearchWorkbench {
   $authFetch: (url: string) => Promise<JsonValue>;
   spec: Readonly<Ref<MockupSpecDocument | undefined>>;
   pages: Readonly<
-    Ref<readonly Pick<MockupPageState, "id" | "title" | "paths">[]>
+    Ref<readonly Pick<MockupPageState, "id" | "title" | "paths" | "space">[]>
   >;
+  /** The space the diagram shows, whose pages alone the search lists; none lists every page. */
+  space: Readonly<Ref<string | undefined>>;
   catalog: {
     byType: Readonly<Ref<ReadonlyMap<string, MockupBlockType>>>;
   };
@@ -201,6 +203,18 @@ export function useMockupSearch(
     return all.map(({ name }) => name);
   });
 
+  const inSpace = computed(() => {
+    const space = workbench.space.value;
+    if (space === undefined) return undefined;
+    const spaces = new Map(
+      workbench.pages.value.map((page) => [page.id, page.space]),
+    );
+    return (page: string) => {
+      const pageSpace = spaces.get(page);
+      return pageSpace === undefined || pageSpace === space;
+    };
+  });
+
   const entries = computed(() =>
     mockupSearchIndex({
       pages: workbench.pages.value,
@@ -220,6 +234,7 @@ export function useMockupSearch(
           t(`dms.mockup.design_system.jump_kind_${kind}`),
         table: t("dms.mockup.search.table"),
       },
+      ...(inSpace.value && { inSpace: inSpace.value }),
     }),
   );
 

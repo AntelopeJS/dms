@@ -19,6 +19,23 @@
       }
     },
     {
+      "id": "plugin-dms-mockup-spaces",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Mock up our shop app in the DMS: the counter terminal, the staff's handheld for stock counts, and a kiosk where customers order.",
+      "expect": {
+        "skills": ["dms-mockup"],
+        "acceptable": [
+          "dms-grill",
+          "dms-best-practices",
+          "dms-page-design",
+          "dms"
+        ],
+        "avoid": ["dms-mockup-build"],
+        "mustMention": ["spaces"]
+      }
+    },
+    {
       "id": "plugin-dms-mockup-annotations-casual",
       "area": "dms",
       "style": "casual",

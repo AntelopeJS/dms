@@ -36,6 +36,7 @@ export function useMockupViewerPages(options: ViewerPagesOptions) {
     open,
     openStore,
     state: requestedState,
+    space: requestedSpace,
   } = options.route;
   const { processI18n } = useTranslation();
   const shown = computed(
@@ -58,6 +59,7 @@ export function useMockupViewerPages(options: ViewerPagesOptions) {
   const isOverview = computed(
     () => requestedPage.value === undefined && !isStoreOpen.value,
   );
+  const spaces = computed(() => shown.value?.spaces ?? []);
   return {
     shown,
     isReadOnly,
@@ -73,6 +75,20 @@ export function useMockupViewerPages(options: ViewerPagesOptions) {
     }),
     pages,
     categories: computed(() => shown.value?.categories ?? []),
+    spaces,
+    /** The space the diagram and the search show: the one the URL names, while the mockup has it and another; none shows every page. */
+    space: computed({
+      get: () => {
+        const asked = requestedSpace.value;
+        return spaces.value.length > 1 &&
+          spaces.value.some(({ id }) => id === asked)
+          ? asked
+          : undefined;
+      },
+      set: (id: string | undefined) => {
+        requestedSpace.value = id;
+      },
+    }),
     modules: computed(() => shown.value?.modules ?? []),
     settings: computed(() => shown.value?.settings),
     absentModules: computed(() => shown.value?.absentModules),

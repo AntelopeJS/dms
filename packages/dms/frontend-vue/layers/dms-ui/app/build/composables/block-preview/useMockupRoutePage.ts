@@ -15,6 +15,7 @@ import {
   MODE_QUERY,
   mockupPageQuery,
   RECORD_QUERY,
+  SPACE_QUERY,
   STATE_QUERY,
   STORE_QUERY,
 } from "../../utils/mockupLinks";
@@ -59,6 +60,8 @@ export interface MockupRoutePage {
   component: WritableComputedRef<string | undefined>;
   /** The node the Design system tab's Focus is on, `?focus=`, none in the Overview. */
   focus: WritableComputedRef<string | undefined>;
+  /** The space the diagram and the search show, `?space=`, none for every space. */
+  space: WritableComputedRef<string | undefined>;
 }
 
 const MODE_NAMES: ReadonlySet<string> = new Set(MOCKUP_MODES);
@@ -90,8 +93,9 @@ const queryKey = (query: Query): string =>
  * new entry of the browser's history, so back and forward step through them,
  * in the viewer on screen: Inertia writes its page in each entry it moves
  * to, and the viewer takes it out ({@link VIEWER_ENTRY_STATE}). The editor's
- * mode, the component it has selected and its Focus are `?mode=`,
- * `?component=` and `?focus=`, which any other change replaces, so a reload
+ * mode, the component it has selected, its Focus and the space shown are
+ * `?mode=`, `?component=`, `?focus=` and `?space=`, which any other change
+ * replaces, so a reload
  * keeps them and back skips them. What one tick writes composes: each navigation starts from the query
  * the last one asked for, not from the URL it has not reached yet, and the
  * URL of a navigation that lands while a later one is on its way is not read
@@ -211,6 +215,10 @@ export function useMockupRoutePage(): MockupRoutePage {
     focus: computed({
       get: () => asked.value[FOCUS_QUERY],
       set: (id) => navigate({ [FOCUS_QUERY]: id }, "replace"),
+    }),
+    space: computed({
+      get: () => asked.value[SPACE_QUERY],
+      set: (id) => navigate({ [SPACE_QUERY]: id }, "replace"),
     }),
   };
 }
