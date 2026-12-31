@@ -24,6 +24,8 @@ const MAX_QUESTION = 1000;
 const MAX_DETAIL = 4000;
 const MAX_NAME = 120;
 const MAX_ANSWER = 8000;
+/** The most answers one import of a customer's mail brings back. */
+const MAX_IMPORT = 500;
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 const optionalText = (max: number) => z.string().trim().max(max);
@@ -292,4 +294,113 @@ export function deleteQuestion(
     await rm(join(read.folder, `${id}.json`), { force: true });
     return { kind: "deleted" as const };
   });
+}
+
+/**
+ * Marks sent, at `at`, the questions of `name` among `ids` that a customer
+ * file the browser saved holds. Each keeps the number it shows, written down:
+ * the customer answers by it, and a question sent keeps its number over a
+ * merged one. A draft never leaves in a file and stays unmarked. Answers the
+ * ids marked, or undefined when there is no such mockup.
+ */
+export async function stampSentQuestions(
+  name: MockupName,
+  ids: ReadonlySet<number>,
+  at: Date,
+  mockupsDir: string,
+): Promise<number[] | undefined> {
+  const stamped = await locked(mockupsDir, name, async (read) => {
+    const sent: number[] = [];
+    for (const question of read.questions) {
+      if (!ids.has(question.id) || question.status === "draft") continue;
+      await writeQuestion(read.folder, {
+        ...question,
+        sentAt: at.toISOString(),
+      });
+      sent.push(question.id);
+    }
+    return { kind: "stamped" as const, sent };
+  });
+  return stamped.kind === "stamped" ? stamped.sent : undefined;
+}
+
+/** A customer's answer to the question `question`, by its id, and when they last changed it on their clock: a mail sent before carries an older one. */
+const customerAnswerSchema = z
+  .object({
+    question: z.number().int().positive(),
+    text: text(MAX_ANSWER),
+    at: z.iso.datetime({ offset: true }),
+  })
+  .strict();
+
+/** What the Studio posts to bring a customer's answers to its questions back. */
+export const questionAnswersImportSchema = z
+  .object({ answers: z.array(customerAnswerSchema).min(1).max(MAX_IMPORT) })
+  .strict();
+export type QuestionAnswersImport = z.infer<typeof questionAnswersImportSchema>;
+
+/** What became of each answer of an import, by the id of its question: added, known already or older than one known, or on a question the mockup no longer has or never sent. */
+export interface ImportedQuestionAnswers {
+  answered: number[];
+  unchanged: number[];
+  missing: number[];
+}
+
+/**
+ * Adds each answer of a customer to its question, found by its id, never by
+ * its number alone, and moves the question to process. An answer the
+ * question holds already, or one written before the newest it holds from the
+ * customer, changes nothing, so a second import or an older mail pasted last
+ * adds none. A draft takes none, as no file holds one.
+ */
+export async function importQuestionAnswers(
+  name: MockupName,
+  { answers }: QuestionAnswersImport,
+  mockupsDir: string,
+): Promise<ImportedQuestionAnswers | undefined> {
+  const imported = await locked(mockupsDir, name, async (read) => {
+    const outcome: ImportedQuestionAnswers = {
+      answered: [],
+      unchanged: [],
+      missing: [],
+    };
+    const byId = new Map(read.questions.map((entry) => [entry.id, entry]));
+    for (const { question: id, text: answer, at } of answers) {
+      const question = byId.get(id);
+      if (!question || question.status === "draft") {
+        outcome.missing.push(id);
+        continue;
+      }
+      const isKnown = (question.answers ?? []).some(
+        ({ by, writtenAt }) =>
+          by === "customer" &&
+          writtenAt !== undefined &&
+          Date.parse(writtenAt) >= Date.parse(at),
+      );
+      if (isKnown) {
+        outcome.unchanged.push(id);
+        continue;
+      }
+      const { answeredAt: _done, ...open } = question;
+      const next: StoredQuestion = {
+        ...open,
+        status: "to_process",
+        answers: [
+          ...(question.answers ?? []),
+          {
+            text: answer,
+            by: "customer",
+            at: new Date().toISOString(),
+            writtenAt: at,
+            question: question.text,
+          },
+        ],
+      };
+      await writeQuestion(read.folder, next);
+      byId.set(id, next);
+      outcome.answered.push(id);
+    }
+    return { kind: "imported" as const, outcome };
+  });
+  return imported.kind === "imported" ? imported.outcome : undefined;
 }

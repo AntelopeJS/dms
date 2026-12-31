@@ -84,6 +84,8 @@ const storedSchema = z.object({
   importedText: z.string().optional(),
   /** When the team got the customer's changed text; absent until the customer changed it. */
   importedAt: z.string().optional(),
+  /** When the customer last changed `importedText`, on their clock; absent on a comment from a file that sent no time. */
+  writtenAt: z.string().optional(),
   status: statusSchema,
   createdAt: z.string(),
   resolvedAt: z.string().optional(),

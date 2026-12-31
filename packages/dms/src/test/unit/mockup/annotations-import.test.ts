@@ -254,6 +254,37 @@ describe("[unit] mockup routes: the conversation on a customer's comment", () =>
   });
 });
 
+describe("[unit] mockup routes: a customer's mails in any order", () => {
+  const { send, reply, notes } = useImport();
+
+  it("keeps the text the customer wrote last, whichever mail comes in last, and leaves a comment the team closed since closed (fails when an older mail puts an older text back or opens the comment again)", async () => {
+    const older = {
+      ...comment("comment-1", "home", "Bigger"),
+      at: "2026-12-30T10:00:00.000Z",
+    };
+    const newer = {
+      ...comment("comment-1", "home", "Bigger, in red"),
+      at: "2026-12-30T12:00:00.000Z",
+    };
+
+    const first = await send(newer);
+    await reply("comment-1", {
+      text: "The title is red now",
+      outcome: "fixed",
+    });
+    const late = await send(older);
+    const [note] = await notes();
+
+    expect(first.data).to.have.deep.property("added", ["comment-1"]);
+    expect(late.data).to.have.deep.property("unchanged", ["comment-1"]);
+    expect(note).to.include({
+      text: "Bigger, in red",
+      importedText: "Bigger, in red",
+      status: "resolved",
+    });
+  });
+});
+
 describe("[unit] mockup routes: a customer's comments on a state of a page", () => {
   const { send, notes } = useImport();
 

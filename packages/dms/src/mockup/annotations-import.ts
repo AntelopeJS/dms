@@ -39,6 +39,7 @@ const customerCommentSchema = z
       .strict()
       .optional(),
     state: annotationPlaceSchema.shape.state,
+    at: z.iso.datetime({ offset: true }).optional(),
   })
   .strict();
 type CustomerComment = z.infer<typeof customerCommentSchema>;
@@ -91,7 +92,7 @@ export type AnnotationImportOutcome =
 async function noteOf(
   held: Held,
   id: string,
-  { text, page, offset, block, state }: CustomerComment,
+  { text, page, offset, block, state, at }: CustomerComment,
   version: number | undefined,
 ): Promise<{ kind: "note"; note: StoredAnnotation } | PlacementRefusal> {
   const places = [
@@ -111,6 +112,7 @@ async function noteOf(
       offset: place.offset,
       text,
       importedText: text,
+      ...(at !== undefined && { writtenAt: at }),
       status: "open",
       createdAt: new Date().toISOString(),
       ...(version !== undefined && { version }),
@@ -119,6 +121,19 @@ async function noteOf(
     return { kind: "note", note };
   }
   return refused;
+}
+
+/** Whether `comment` changes the text the customer gave `note`: a mail written before the one the note took, as an older one pasted last, does not. */
+function isNewerText(
+  note: StoredAnnotation,
+  { text, at }: CustomerComment,
+): boolean {
+  if ((note.importedText ?? note.text) === text) return false;
+  return (
+    at === undefined ||
+    note.writtenAt === undefined ||
+    Date.parse(at) > Date.parse(note.writtenAt)
+  );
 }
 
 /** `note` with the customer's `answer` at the end of its conversation, as the team gets it now, open again, and without the proposal of the AI, which did not read it; undefined when it holds that answer already, or one the customer wrote later. */
@@ -160,7 +175,9 @@ function answered(
 /**
  * Adds the comments of a customer as open notes on the current spec. A
  * comment imported before is not added again: its note takes the text when the
- * customer changed it since, open again, and stays where it is. A text only
+ * customer changed it since, open again, and stays where it is; a text the
+ * customer wrote before the one the note holds, from an older mail, changes
+ * nothing. A text only
  * the team changed stays as the team wrote it. An answer of the customer goes
  * at the end of the conversation on its comment and opens it again. Writes
  * nothing when the mockup does not exist, or when a new comment is on a page
@@ -188,11 +205,11 @@ export async function importAnnotations(
       for (const comment of comments) {
         const id = `${CUSTOMER_PREFIX}${comment.id}`;
         const known = notes.get(id);
-        if (known && (known.importedText ?? known.text) === comment.text) {
+        if (known && !isNewerText(known, comment)) {
           imported.unchanged.push(comment.id);
           continue;
         }
-        const { text } = comment;
+        const { text, at } = comment;
         if (known) {
           const { proposal: _stale, ...reopened } = withStatusAndText(
             known,
@@ -203,6 +220,7 @@ export async function importAnnotations(
             ...reopened,
             importedText: text,
             importedAt: new Date().toISOString(),
+            ...(at !== undefined && { writtenAt: at }),
           });
           imported.updated.push(comment.id);
           continue;

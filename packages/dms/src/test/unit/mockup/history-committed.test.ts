@@ -426,7 +426,7 @@ describe("[unit] mockup history: versions sent to a customer", () => {
   });
 
   it("lets no write fold into the version an export draws, so the drawing marks that version once it ends (fails when a write while it draws rewrites the drawn version and no version holds what was sent)", async () => {
-    expect(await sealDrawnVersion(mockups, DESK, second)).to.equal(true);
+    expect(await sealDrawnVersion(mockups, DESK, second)).to.equal(2);
     await recordVersion(mockups, DESK, specOf(page("a", "While drawing")), {
       by: "you",
       at: at(DAY + 1000),

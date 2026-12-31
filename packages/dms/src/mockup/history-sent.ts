@@ -93,22 +93,23 @@ async function keptImages(
 /**
  * Seals the newest version of `name` whose spec is `spec`, as an export does
  * before it draws that spec: no later write folds into it, so the version the
- * export marks sent once it ends still holds what it drew. Answers whether a
- * version has that spec. Callers hold the spec lock of `name`.
+ * export marks sent once it ends still holds what it drew. Answers the number
+ * that version shows, or undefined when no version has that spec. Callers
+ * hold the spec lock of `name`.
  */
 export function sealDrawnVersion(
   mockupsDir: string,
   name: MockupName,
   spec: JsonObject,
-): Promise<boolean> {
+): Promise<number | undefined> {
   return withHistory(mockupsDir, name, async (history) => {
     const drawn = versionWith(history, spec);
     const version = drawn && history.versions.get(drawn.id);
-    if (!version) return false;
+    if (!version) return undefined;
     if (!version.sealed) {
       await versionFolders.write(history.folder, { ...version, sealed: true });
     }
-    return true;
+    return drawn.number;
   });
 }
 

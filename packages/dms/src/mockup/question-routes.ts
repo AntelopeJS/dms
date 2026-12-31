@@ -14,10 +14,13 @@ import { MockupOwnerController } from "./owner-controller";
 import {
   createQuestion,
   deleteQuestion,
+  type ImportedQuestionAnswers,
+  importQuestionAnswers,
   listQuestions,
   type QuestionChange,
   questionDraftSchema,
   type QuestionList,
+  questionAnswersImportSchema,
   questionPatchSchema,
   updateQuestion,
 } from "./questions";
@@ -57,6 +60,8 @@ function idOf(raw: string): number {
  * The routes the Studio's Questions tab reads and writes a mockup's
  * questions through. A question the team adds is to answer at once; the AI
  * adds drafts with the MCP tools, which only these routes agree to.
+ * `POST :name/questions/answers` brings back the answers a customer wrote in
+ * the file exported for them, each to the question it names by id.
  */
 export function registerQuestionRoutes(mockupsDir: string) {
   class MockupQuestionController extends Controller(
@@ -81,6 +86,21 @@ export function registerQuestionRoutes(mockupsDir: string) {
       return savedOf(
         await createQuestion(nameOf(rawName), draft, "team", mockupsDir),
       );
+    }
+
+    @Post(":name/questions/answers")
+    async importAnswers(
+      @Parameter("name") rawName: string,
+      @JSONBody() body: unknown,
+    ): Promise<ImportedQuestionAnswers> {
+      await this.assertOwner();
+      const imported = await importQuestionAnswers(
+        nameOf(rawName),
+        readBody(questionAnswersImportSchema, body),
+        mockupsDir,
+      );
+      if (!imported) throw notFound("mockup");
+      return imported;
     }
 
     @Route("handler", "patch", ":name/questions/:id")
