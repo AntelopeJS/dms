@@ -1,14 +1,15 @@
 import { z } from "zod";
 import {
+  applyPatch,
   defaultMockupsDir,
   mockupBuildReader,
   parseSpecObject,
+  patchOperationSchema,
   readSpecText,
   withExtensionBaselines,
   withSpecLock,
 } from "../../mockup";
 import { defineTool, textResult } from "../tool";
-import { applyPatch, patchOperationSchema } from "../../mockup/json-patch";
 import {
   mockupArgument,
   refusedByLocks,

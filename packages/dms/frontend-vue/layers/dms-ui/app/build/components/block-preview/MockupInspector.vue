@@ -30,11 +30,8 @@ import {
   type MockupSpecDocument,
 } from "../../utils/mockupSpec";
 import { withDisplayTitles } from "../../utils/mockupTitles";
-import type {
-  MockupIssue,
-  MockupPageState,
-  MockupPageStateEntry,
-} from "../../utils/mockup";
+import type { MockupIssue, MockupPageState } from "../../utils/mockup";
+import type { MockupPageStateEntry } from "../../utils/mockupPageStateEntry";
 import type { JsonValue } from "../../../../../dms-core/app/types/json";
 import MockupBuiltBy from "./MockupBuiltBy.vue";
 import MockupInspectorField from "./MockupInspectorField.vue";

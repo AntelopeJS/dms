@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import type { MockupPageStateEntry } from "../../utils/mockup";
+import type { MockupPageStateEntry } from "../../utils/mockupPageStateEntry";
 import { moveRadio, radioTabindex } from "../../utils/radioKeys";
 
 const props = defineProps<{

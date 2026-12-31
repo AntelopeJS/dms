@@ -1,4 +1,5 @@
-import type { MockupPageState, MockupPageStateEntry } from "./mockup";
+import type { MockupPageState } from "./mockup";
+import type { MockupPageStateEntry } from "./mockupPageStateEntry";
 
 /** What joins a page's id to the name of one of its states in the id the state's picture and fixtures are kept under. */
 const STATE_SEPARATOR = "~";

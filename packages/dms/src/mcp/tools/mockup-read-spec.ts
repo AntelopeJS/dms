@@ -4,11 +4,11 @@ import {
   defaultMockupsDir,
   listedCatalogModules,
   parseSpecObject,
+  readPointer,
   readSpecText,
 } from "../../mockup";
 import { type StoreCatalogEntry, loadStoreCatalog } from "../../store";
 import { defineTool, jsonResult, textResult } from "../tool";
-import { readPointer } from "../../mockup/json-patch";
 import { mockupArgument, withMockup } from "./mockup-support";
 
 const MAX_LISTED_MEMBERS = 50;

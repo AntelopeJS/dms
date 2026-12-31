@@ -12,9 +12,9 @@ import {
   parseSpec,
   projectCompile,
   readSpecText,
+  statePageId,
   writeAtomically,
 } from "../../mockup";
-import { statePageId } from "../../mockup/page-states";
 import { analyzePages, type PageFacts } from "../mockup-verify/analysis";
 import {
   type CaptureControl,
