@@ -14,8 +14,17 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
-const { isOpen, text, comments, problem, isImporting, report, run, drop } =
-  props.importing;
+const {
+  isOpen,
+  text,
+  comments,
+  answers,
+  problem,
+  isImporting,
+  report,
+  run,
+  drop,
+} = props.importing;
 
 const titles = computed(
   () => new Map(props.pages.map((page) => [page.id, page.title])),
@@ -30,16 +39,17 @@ const pageNames = computed(() =>
 const outcome = computed(() => {
   const done = report.value;
   if (!done) return [];
-  return (["added", "updated", "unchanged"] as const).flatMap((kind) =>
-    done[kind]
-      ? [
-          t(
-            `dms.mockup.customer_import.${kind}`,
-            { count: done[kind] },
-            done[kind],
-          ),
-        ]
-      : [],
+  return (["added", "updated", "answered", "unchanged"] as const).flatMap(
+    (kind) =>
+      done[kind]
+        ? [
+            t(
+              `dms.mockup.customer_import.${kind}`,
+              { count: done[kind] },
+              done[kind],
+            ),
+          ]
+        : [],
   );
 });
 </script>
@@ -79,6 +89,25 @@ const outcome = computed(() => {
             </ul>
           </template>
         </UAlert>
+        <UAlert
+          v-if="report.missingAnswers.length"
+          color="warning"
+          variant="subtle"
+          icon="i-ph-warning"
+          :title="t('dms.mockup.customer_import.missing_answers')"
+        >
+          <template #description>
+            <ul class="flex flex-col gap-1">
+              <li
+                v-for="answer in report.missingAnswers"
+                :key="answer.id"
+                class="break-words whitespace-pre-wrap"
+              >
+                {{ answer.text }}
+              </li>
+            </ul>
+          </template>
+        </UAlert>
       </div>
       <div v-else class="flex flex-col gap-3">
         <UFormField
@@ -110,6 +139,15 @@ const outcome = computed(() => {
             )
           }}
         </p>
+        <p v-if="answers.length" class="text-default text-sm" role="status">
+          {{
+            t(
+              "dms.mockup.customer_import.found_answers",
+              { count: answers.length },
+              answers.length,
+            )
+          }}
+        </p>
       </div>
     </template>
     <template #footer>
@@ -119,7 +157,7 @@ const outcome = computed(() => {
         </UButton>
         <UButton
           v-if="!report"
-          :disabled="!comments.length"
+          :disabled="!comments.length && !answers.length"
           :loading="isImporting"
           data-dms-mockup-customer-import-run
           @click="run"

@@ -20,6 +20,7 @@ import {
   sealDrawnVersion,
   type SentVia,
   statePageId,
+  unsentReplies,
   withSpecLock,
   writeAtomically,
 } from "../../mockup";
@@ -315,7 +316,11 @@ export function startExport(request: ExportRequest): Promise<ExportStart> {
 /**
  * Starts drawing every page of the mockup as {@link startExport} does, as a
  * job that keeps the PNG of each and writes no file: the viewer makes its
- * customer file of them. Refuses what {@link startExport} refuses.
+ * customer file of them. The job names the replies to the customer's comments
+ * not sent when the drawing starts: the file may carry those alone, so a reply
+ * never reaches the customer before the version it speaks of, and the route
+ * stamps them sent once the viewer saved the file that holds them. Refuses
+ * what {@link startExport} refuses.
  */
 export function startDrawing({
   saasTenant,
@@ -333,12 +338,14 @@ export function startDrawing({
     drawing,
     "customer-file",
     async ({ screens, capture, spec }, control) => {
+      const replies = await unsentReplies(request.name, request.mockupsDir);
       const drawn = await captureScreens(capture, control, async (shots) => ({
         shots,
         printed: {
           screens,
           undrawn: screens.filter((id) => !shots.has(id)),
           schema: false,
+          replies: [...replies],
         },
       }));
       control.signal.throwIfAborted();

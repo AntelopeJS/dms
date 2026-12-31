@@ -18,6 +18,8 @@ import { ListBlockTypes } from "@antelopejs/interface-dms/base/block-types";
 import {
   annotationDraftSchema,
   annotationPatchSchema,
+} from "./annotation-requests";
+import {
   createAnnotation,
   deleteAnnotation,
   listAnnotations,
@@ -414,13 +416,21 @@ function registerCreatedRoute(engine: MockupEngine) {
 
 /** The refusal a creation or an update that changed no annotation answers with. */
 function refusal(
-  refused: PlacementRefusal | { kind: "no_mockup" } | { kind: "no_annotation" },
+  refused:
+    | PlacementRefusal
+    | { kind: "no_mockup" }
+    | { kind: "no_annotation" }
+    | { kind: "not_customer" },
 ): HTTPResult {
   switch (refused.kind) {
     case "no_mockup":
       return notFound("mockup");
     case "no_annotation":
       return notFound("annotation");
+    case "not_customer":
+      return new HTTPResult(HTTP_CONFLICT, {
+        message: "$dms.refusals.mockup.note_not_customer",
+      });
     case "no_node":
       return notFound("pageNode");
     case "ambiguous":

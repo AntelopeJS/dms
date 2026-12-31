@@ -1,5 +1,4 @@
 import { randomBytes } from "node:crypto";
-import { z } from "zod";
 import {
   anchorSite,
   type BlockTree,
@@ -10,27 +9,26 @@ import {
   onDrawnPage,
   viewOf,
 } from "./anchor";
+import type {
+  AnnotationDraft,
+  AnnotationPatch,
+  AnnotationPlace,
+  AnnotationReply,
+} from "./annotation-requests";
 import { parseSpec } from "./parse-spec";
 import {
   annotationsPath,
   exists,
-  FILE_VERSION,
-  pinOffsetSchema,
+  isCustomerNote,
   readAnnotationsFile,
-  statusSchema,
+  type ReplyOutcome,
   type StoredAnnotation,
   writeAnnotationsFile,
 } from "./annotations-file";
 import { defaultMockupsDir, mockupDirectory } from "./files";
 import { versionIds, type VersionIds } from "./history-store";
 import type { Json, JsonObject, MockupIssue, MockupName } from "./model";
-import {
-  isHeldOutsideSpec,
-  jsonPointer,
-  pageRefSchema,
-  specValueAt,
-} from "./model";
-import { SKETCH_STATE_PATTERN } from "./sketch-limits";
+import { isHeldOutsideSpec, jsonPointer, specValueAt } from "./model";
 import {
   readSpecSource,
   readSpecFile,
@@ -39,53 +37,7 @@ import {
   withSpecLock,
 } from "./source";
 
-const MAX_TEXT = 2000;
-const MAX_POINTER = 2048;
 const ID_BYTES = 12;
-
-export const annotationTextSchema = z.string().trim().min(1).max(MAX_TEXT);
-
-/** A spec JSON pointer: `""` or `/`-led segments. */
-export const pointerSchema = z
-  .string()
-  .max(MAX_POINTER)
-  .regex(/^(?:\/[^/]*)*$/);
-
-/** The named state of a page, or of a sketch, a note was pinned on, as the viewer drew it. */
-const sketchStateSchema = z.string().regex(SKETCH_STATE_PATTERN);
-
-/**
- * Where a reviewer puts a pin: on the node at the spec pointer `path` of the
- * page `page`, or on the page itself when there is no `path`, at `offset`.
- * A page the mockup draws without holding has no `path` and is named by its ref.
- * `state` names the state of the sketch drawn there, else the state the page
- * was drawn in; absent on the page itself and a sketch's default `html`.
- */
-export const annotationPlaceSchema = z
-  .object({
-    page: pageRefSchema,
-    path: pointerSchema.optional(),
-    offset: pinOffsetSchema,
-    state: sketchStateSchema.optional(),
-  })
-  .strict();
-export type AnnotationPlace = z.infer<typeof annotationPlaceSchema>;
-
-/** What a reviewer posts to pin a note: a place in the current spec, and the note. */
-export const annotationDraftSchema = annotationPlaceSchema
-  .extend({ text: annotationTextSchema })
-  .strict();
-export type AnnotationDraft = z.infer<typeof annotationDraftSchema>;
-
-/** What an update may change of an annotation: its status, its text, and where it is pinned. */
-export const annotationPatchSchema = z
-  .object({
-    status: statusSchema.optional(),
-    text: annotationTextSchema.optional(),
-    place: annotationPlaceSchema.optional(),
-  })
-  .strict();
-export type AnnotationPatch = z.infer<typeof annotationPatchSchema>;
 
 /**
  * A reviewer's pin on a mockup: a note on one block, or on one page as a
@@ -95,9 +47,10 @@ export type AnnotationPatch = z.infer<typeof annotationPatchSchema>;
  * note on a page, neither when its block or page was removed. `version` is the number of the history version the note was pinned on; a
  * note written before versions is served as pinned on the newest one.
  * `resolvedVersion` is the number of the version it was resolved on. The file stores each by the version's id.
+ * `importedText`, on a customer's comment, is what the customer wrote, which
+ * `text` may reword: only those words go back to the customer.
  */
-export type MockupAnnotation = Omit<StoredAnnotation, "importedText"> &
-  Partial<NoteSite>;
+export type MockupAnnotation = StoredAnnotation & Partial<NoteSite>;
 
 /** Why a note could not be pinned where it was asked: nothing is there, its block cannot be told apart from another, or the spec does not parse. */
 export type PlacementRefusal =
@@ -111,11 +64,12 @@ export type AnnotationCreation =
   | { kind: "no_mockup" }
   | PlacementRefusal;
 
-/** What updating an annotation answers. */
+/** What updating an annotation answers; `not_customer` refuses a reply to a note of the team. */
 export type AnnotationUpdate =
   | { kind: "updated"; annotation: MockupAnnotation }
   | { kind: "no_mockup" }
   | { kind: "no_annotation" }
+  | { kind: "not_customer" }
   | PlacementRefusal;
 
 /** The anchor a place gets, or why it gets none. */
@@ -166,11 +120,23 @@ function numberIn(ids: VersionIds, id: number | undefined): number | undefined {
   );
 }
 
+/** Whether the team got a changed text or an answer of the customer on `note` after `at`: a proposal of the AI made before then did not read it, though a merge of two branches can bring it back. */
+function isAnsweredSince(note: StoredAnnotation, at: string): boolean {
+  const since = Date.parse(at);
+  return (
+    (note.importedAt !== undefined && Date.parse(note.importedAt) > since) ||
+    (note.messages ?? []).some(
+      (message) =>
+        message.from === "customer" && Date.parse(message.at) > since,
+    )
+  );
+}
+
 /**
  * `note` with the numbers its versions show, which it stores by id, and
  * where it is in `tree` now; as stored when its block or page is gone. A
  * version the history does not show, deleted or on another branch, is left
- * out.
+ * out, and so is a proposal of the AI the customer answered since.
  */
 function located(
   note: StoredAnnotation,
@@ -178,15 +144,16 @@ function located(
   ids: VersionIds,
 ): MockupAnnotation {
   const {
-    importedText: _imported,
     version: _version,
     resolvedVersion: _resolved,
+    proposal,
     ...served
   } = note;
   const version = numberIn(ids, pinnedOn(note, ids.newest));
   const resolvedVersion = numberIn(ids, note.resolvedVersion);
   const pinned = {
     ...served,
+    ...(proposal && !isAnsweredSince(note, proposal.at) && { proposal }),
     ...(version !== undefined && { version }),
     ...(resolvedVersion !== undefined && { resolvedVersion }),
   };
@@ -385,7 +352,7 @@ async function create(
     ...(draft.state !== undefined && { state: draft.state }),
   };
   await writeAnnotationsFile(held.path, {
-    version: FILE_VERSION,
+    ...file,
     annotations: [...file.annotations, note],
   });
   return { kind: "created", annotation: await servedNow(held, note) };
@@ -434,6 +401,43 @@ export function withStatusAndText(
   };
 }
 
+/** The status each outcome leaves a customer's comment in. */
+const STATUS_AFTER: Record<ReplyOutcome, "open" | "resolved"> = {
+  fixed: "resolved",
+  refused: "resolved",
+  planned: "open",
+  question: "open",
+};
+
+/**
+ * `note` with the team's `reply` at the end of its conversation, not sent
+ * yet, and the status its outcome leaves it in. The proposal of the AI goes:
+ * the user sent their reply in its place.
+ */
+function withReply(
+  note: StoredAnnotation,
+  { text, outcome }: AnnotationReply,
+  newest: number | undefined,
+): StoredAnnotation {
+  const { proposal: _proposal, ...rest } = note;
+  const replied: StoredAnnotation = {
+    ...rest,
+    messages: [
+      ...(note.messages ?? []),
+      {
+        id: randomBytes(ID_BYTES).toString("base64url"),
+        from: "team",
+        text,
+        at: new Date().toISOString(),
+        ...(outcome && { outcome }),
+      },
+    ],
+  };
+  return outcome
+    ? withStatusAndText(replied, { status: STATUS_AFTER[outcome] }, newest)
+    : replied;
+}
+
 async function update(
   held: Held,
   id: string,
@@ -442,9 +446,12 @@ async function update(
   const file = await readAnnotationsFile(held.path);
   const index = file.annotations.findIndex((note) => note.id === id);
   if (index < 0) return { kind: "no_annotation" };
-  const { place, ...change } = patch;
+  const { place, reply, ...change } = patch;
+  const note = file.annotations[index];
+  if (reply && !isCustomerNote(note)) return { kind: "not_customer" };
   const { newest } = await versionIds(held.mockupsDir, held.name);
-  let updated = withStatusAndText(file.annotations[index], change, newest);
+  let updated = withStatusAndText(note, change, newest);
+  if (reply) updated = withReply(updated, reply, newest);
   if (place) {
     const anchored = await anchorPlace(held, place);
     if (anchored.kind !== "anchored") return anchored;
@@ -469,8 +476,10 @@ async function update(
 /**
  * Changes an annotation's text or status, or pins it at another place, which
  * anchors it, on the newest version, as {@link createAnnotation} does. `resolvedAt` and
- * `resolvedVersion` are set while it is resolved. Answers why when it cannot: the mockup or the annotation does
- * not exist, or the place is refused, which changes nothing.
+ * `resolvedVersion` are set while it is resolved. A reply goes on a customer's
+ * comment alone: `fixed` and `refused` resolve it, `planned` and `question`
+ * open it, and a reply with no outcome keeps its status. Answers why when it cannot: the mockup or the annotation does
+ * not exist, the place is refused, or a reply is on a note of the team, which changes nothing.
  */
 export async function updateAnnotation(
   name: MockupName,

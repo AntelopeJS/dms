@@ -22,8 +22,10 @@ import {
 } from "./routes";
 import { MockupStore } from "./store";
 
+export * from "./annotation-requests";
 export * from "./annotations";
 export * from "./annotations-import";
+export * from "./annotation-replies";
 export * from "./apply-notes";
 export * from "./apply-plan";
 export * from "./apply-to-page";

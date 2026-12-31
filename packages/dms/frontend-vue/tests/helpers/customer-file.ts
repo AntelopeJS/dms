@@ -47,9 +47,11 @@ async function settled(): Promise<void> {
 interface CustomerBackend {
   /** The pages the export has no picture of. */
   undrawn?: string[];
+  /** The replies the drawing names: those not sent when it started. */
+  replies?: string[];
   /** What an import answers. */
   imported?: Partial<
-    Record<"added" | "updated" | "unchanged" | "missing", string[]>
+    Record<"added" | "updated" | "answered" | "unchanged" | "missing", string[]>
   >;
 }
 
@@ -79,7 +81,7 @@ export interface CustomerStudio {
 function answerCustomer(
   runtime: MockupRuntime,
   pages: readonly { id: string }[],
-  { undrawn = [], imported = {} }: CustomerBackend,
+  { undrawn = [], replies, imported = {} }: CustomerBackend,
 ): void {
   runtime.intercept((url) => {
     if (url === `${EXPORT_URL}/pages`) {
@@ -87,7 +89,10 @@ function answerCustomer(
     }
     if (url === `${EXPORT_URL}/job-1`) {
       const screens = pages.map(({ id }) => id);
-      return Promise.resolve({ status: "done", screens, undrawn });
+      return Promise.resolve({ status: "done", screens, undrawn, replies });
+    }
+    if (url === `${EXPORT_URL}/job-1/sent`) {
+      return Promise.resolve({ sent: [] });
     }
     if (url.startsWith(`${EXPORT_URL}/job-1/pages/`)) {
       return Promise.resolve(new Blob(["png"], { type: "image/png" }));
@@ -96,6 +101,7 @@ function answerCustomer(
       return Promise.resolve({
         added: [],
         updated: [],
+        answered: [],
         unchanged: [],
         missing: [],
         ...imported,

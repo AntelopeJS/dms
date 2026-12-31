@@ -10,7 +10,7 @@ import {
 } from "@antelopejs/interface-api";
 import { z } from "zod";
 import { anchorSite, locateBlock } from "./anchor";
-import { pointerSchema } from "./annotations";
+import { pointerSchema } from "./annotation-requests";
 import { parseSpec } from "./parse-spec";
 import { MOCKUP_API } from "./fixtures";
 import { MockupOwnerController } from "./owner-controller";

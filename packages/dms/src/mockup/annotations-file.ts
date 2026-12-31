@@ -14,13 +14,57 @@ import { annotationIdSchema } from "./model";
 
 const JSON_INDENT = 2;
 
-/** The version of the annotations file this module writes. */
-export const FILE_VERSION = 3;
+/** The version of an annotations file where no customer's comment holds a conversation, which a DMS from before conversations reads too. */
+const FILE_VERSION = 3;
+
+/** The version of an annotations file where a customer's comment holds a conversation: a DMS from before conversations refuses it, so it never drops one. */
+const CONVERSATION_VERSION = 4;
 
 /** Whether a note is still to be acted on, or done. */
 export const statusSchema = z.enum(["open", "resolved"]);
 const versionNumberSchema = z.number().int().positive();
 const fractionSchema = z.number().min(0).max(1);
+
+/** The id a note of a customer's comment takes: this prefix, then the id the customer file gave the comment. */
+export const CUSTOMER_PREFIX = "customer-";
+
+/**
+ * What a reply to a customer's comment does with it: `fixed` (the page
+ * changed) and `refused` close it, `planned` and `question` (an answer of
+ * the customer is missing) leave it open.
+ */
+export const outcomeSchema = z.enum([
+  "fixed",
+  "refused",
+  "planned",
+  "question",
+]);
+export type ReplyOutcome = z.infer<typeof outcomeSchema>;
+
+/**
+ * One message of the conversation on a customer's comment after its first
+ * text: an answer of the customer, or a reply of the team. `at` is when the
+ * team got it. An answer of the customer carries `writtenAt`, when they last
+ * changed it on their clock. A reply of the team carries its `outcome`,
+ * absent when it was written with none, and `sentAt` once it left in a
+ * customer file.
+ */
+const messageSchema = z.object({
+  id: z.string(),
+  from: z.enum(["customer", "team"]),
+  text: z.string(),
+  at: z.string(),
+  writtenAt: z.string().optional(),
+  outcome: outcomeSchema.optional(),
+  sentAt: z.string().optional(),
+});
+
+/** The reply and the outcome the AI proposes for a customer's comment, which wait for the user. */
+const proposalSchema = z.object({
+  text: z.string(),
+  outcome: outcomeSchema,
+  at: z.string(),
+});
 
 /**
  * Where a pin sits on what it is on: fractions of its box, from its top left
@@ -38,6 +82,8 @@ const storedSchema = z.object({
   text: z.string(),
   /** The text the customer last sent; absent on a note of the team, and on one imported before it was kept. */
   importedText: z.string().optional(),
+  /** When the team got the customer's changed text; absent until the customer changed it. */
+  importedAt: z.string().optional(),
   status: statusSchema,
   createdAt: z.string(),
   resolvedAt: z.string().optional(),
@@ -47,16 +93,28 @@ const storedSchema = z.object({
   resolvedVersion: versionNumberSchema.optional(),
   /** The state of the sketch the note was pinned on, else of its page; absent on the page itself and a sketch's default `html`. */
   state: z.string().optional(),
+  /** On a customer's comment, the conversation after its text, oldest first. */
+  messages: z.array(messageSchema).optional(),
+  /** On a customer's comment, the reply the AI proposes, until the user sends one. */
+  proposal: proposalSchema.optional(),
 });
 export type StoredAnnotation = z.infer<typeof storedSchema>;
+
+/** Whether `note` holds a customer's comment, which the team answers in a conversation. */
+export function isCustomerNote(note: Pick<StoredAnnotation, "id">): boolean {
+  return note.id.startsWith(CUSTOMER_PREFIX);
+}
 
 /** Where a note of a version 2 file sits on its block: that version had no offset. */
 const VERSION_2_OFFSET: PinOffset = { x: 0, y: 0 };
 
-/** An annotations file as stored, a version 2 file read as version 3. The version 3 file takes `version` and `resolvedVersion` as optional fields. */
+/** An annotations file as stored, a version 2 file read as version 3. The version 3 file takes `version` and `resolvedVersion` as optional fields, and the version 4 file a conversation on a customer's comment. */
 const annotationsFileSchema = z.union([
   z.object({
-    version: z.literal(FILE_VERSION),
+    version: z.union([
+      z.literal(FILE_VERSION),
+      z.literal(CONVERSATION_VERSION),
+    ]),
     annotations: z.array(storedSchema),
   }),
   z
@@ -77,9 +135,9 @@ const annotationsFileSchema = z.union([
     })),
 ]);
 
-/** An annotations file, its notes as stored. */
+/** An annotations file: the version it was read as, and its notes as stored. */
 export interface AnnotationsFile {
-  version: typeof FILE_VERSION;
+  version: typeof FILE_VERSION | typeof CONVERSATION_VERSION;
   annotations: StoredAnnotation[];
 }
 
@@ -113,11 +171,20 @@ export async function readAnnotationsFile(
   return parsed.data;
 }
 
+/** Writes `file` as version 4 once a customer's comment holds a conversation, and never back to 3: a merge with a branch that wrote 3 would let a DMS from before conversations read one. */
 export function writeAnnotationsFile(
   path: string,
-  file: AnnotationsFile,
+  { version: read, annotations }: AnnotationsFile,
 ): Promise<void> {
-  return writeAtomically(path, `${JSON.stringify(file, null, JSON_INDENT)}\n`);
+  const version = annotations.some(
+    ({ messages = [], proposal }) => messages.length > 0 || proposal,
+  )
+    ? CONVERSATION_VERSION
+    : read;
+  return writeAtomically(
+    path,
+    `${JSON.stringify({ version, annotations }, null, JSON_INDENT)}\n`,
+  );
 }
 
 export function annotationsPath(mockupsDir: string, name: MockupName): string {

@@ -1,5 +1,6 @@
 import { computed, ref, type Ref, shallowRef, watch } from "vue";
 import {
+  type CustomerAnswer,
   type CustomerComment,
   readComments,
 } from "../../customer-file/customerComments";
@@ -10,18 +11,21 @@ import {
 import { mockupEndpoint } from "../../utils/mockup";
 import type { PinCanvas } from "../../utils/mockupPins";
 
-/** What an import did: how many comments it added, updated and knew already, and those on a page the mockup no longer has. */
+/** What an import did: how many comments it added, updated and knew already, how many answers it added to a conversation, the comments on a page the mockup no longer has, and the answers on a comment it no longer has. */
 export interface CustomerImportReport {
   added: number;
   updated: number;
+  answered: number;
   unchanged: number;
   missing: CustomerComment[];
+  missingAnswers: CustomerAnswer[];
 }
 
 /**
  * The viewer's import of a customer's comments, from the text of a mail or
  * the file attached to it. Each comes back as a note the team can hand to the
- * AI, pinned where the customer put it. The text comes from outside, so
+ * AI, pinned where the customer put it, and each answer to the team's replies
+ * joins the conversation on its comment. The text comes from outside, so
  * nothing of it is sent unless all of it is what the file writes, for this
  * mockup: `problem` says in words why it is not.
  */
@@ -48,10 +52,14 @@ export function useMockupCustomerImport(
   const reading = computed(() =>
     text.value.trim() ? readComments(text.value) : undefined,
   );
+  const isOurs = computed(
+    () => reading.value?.ok === true && reading.value.mockup === name,
+  );
   const comments = computed(() =>
-    reading.value?.ok && reading.value.mockup === name
-      ? reading.value.comments
-      : [],
+    reading.value?.ok && isOurs.value ? reading.value.comments : [],
+  );
+  const answers = computed(() =>
+    reading.value?.ok && isOurs.value ? reading.value.answers : [],
   );
   const problem = computed(() => {
     const read = reading.value;
@@ -72,8 +80,9 @@ export function useMockupCustomerImport(
 
   async function run(): Promise<void> {
     const sent = comments.value;
+    const answered = answers.value;
     const pasted = text.value;
-    if (!sent.length || isImporting.value) return;
+    if ((!sent.length && !answered.length) || isImporting.value) return;
     isImporting.value = true;
     try {
       const answer = await $authFetch<ImportAnswer>(
@@ -84,6 +93,7 @@ export function useMockupCustomerImport(
             comments: sent.map((comment) =>
               importedComment(comment, canvases.value),
             ),
+            ...(answered.length > 0 && { answers: answered }),
           },
         },
       );
@@ -92,8 +102,10 @@ export function useMockupCustomerImport(
       report.value = {
         added: answer.added.length,
         updated: answer.updated.length,
+        answered: answer.answered.length,
         unchanged: answer.unchanged.length,
         missing: sent.filter((comment) => missing.has(comment.id)),
+        missingAnswers: answered.filter((entry) => missing.has(entry.id)),
       };
       isOpen.value = true;
     } catch (error) {
@@ -107,6 +119,7 @@ export function useMockupCustomerImport(
     isOpen,
     text,
     comments,
+    answers,
     problem,
     isImporting,
     report,

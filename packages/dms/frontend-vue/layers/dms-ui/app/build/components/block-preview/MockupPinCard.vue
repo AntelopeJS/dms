@@ -1,12 +1,18 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from "vue";
 import { useEventListener } from "@vueuse/core";
-import type { MockupAnnotation } from "../../utils/mockupAnnotations";
+import {
+  customerWords,
+  isCustomerNote,
+  type MockupAnnotation,
+} from "../../utils/mockupAnnotations";
 
 /**
  * The card of one pin: the note being written for a new pin, or a note left
  * before, whose text is edited in place and which is resolved or
- * deleted from here. Escape closes it, Ctrl or Cmd with Enter saves. Only a
+ * deleted from here. A customer's comment keeps the customer's words: its
+ * card shows them and leads to its conversation, where the user replies and
+ * closes it. Escape closes it, Ctrl or Cmd with Enter saves. Only a
  * new pin's card has a button that closes it, Cancel. A read-only card, on a pin of a past version, shows the note and its status:
  * open, or resolved and on which version. A note pinned on a named state of
  * a sketch says which.
@@ -34,6 +40,7 @@ const emit = defineEmits<{
   close: [];
   resolve: [];
   remove: [];
+  converse: [];
 }>();
 
 const NOTE_MAX_LENGTH = 2000;
@@ -54,6 +61,10 @@ watch(
   (saved, before) => {
     if (text.value.trim() === (before ?? "")) text.value = saved ?? "";
   },
+);
+
+const isCustomer = computed(
+  () => props.note !== undefined && isCustomerNote(props.note),
 );
 
 const canSave = computed(
@@ -150,6 +161,38 @@ onBeforeUnmount(() => {
         {{ stateLabel }}
       </span>
     </template>
+    <template v-else-if="note && isCustomer">
+      <p class="text-muted text-xs">
+        {{ t("dms.mockup.comments.from_customer") }}
+      </p>
+      <p
+        class="text-default text-sm break-words whitespace-pre-wrap"
+        data-dms-mockup-pin-customer-text
+      >
+        {{ customerWords(note) }}
+      </p>
+      <div class="flex items-center gap-1">
+        <UButton
+          size="xs"
+          color="neutral"
+          variant="outline"
+          icon="i-ph-chat-circle-text"
+          data-dms-mockup-pin-converse
+          @click="emit('converse')"
+        >
+          {{ t("dms.mockup.comments.reply") }}
+        </UButton>
+        <UButton
+          size="xs"
+          color="error"
+          variant="ghost"
+          icon="i-ph-trash"
+          :aria-label="t('dms.mockup.delete_note')"
+          data-dms-mockup-pin-delete
+          @click="emit('remove')"
+        />
+      </div>
+    </template>
     <UTextarea
       v-else
       v-model="text"
@@ -159,7 +202,7 @@ onBeforeUnmount(() => {
       :maxlength="NOTE_MAX_LENGTH"
       :placeholder="t('dms.mockup.note_placeholder')"
     />
-    <div v-if="!readOnly" class="flex items-center gap-1">
+    <div v-if="!readOnly && !isCustomer" class="flex items-center gap-1">
       <template v-if="note">
         <UButton
           size="xs"

@@ -49,6 +49,8 @@ interface PinsOptions {
    * version's spec; undefined while the current spec is on screen.
    */
   previewed: ComputedRef<readonly MockupAnnotation[] | undefined>;
+  /** Shows the conversation on the customer's comment `id`, where the user replies to it. */
+  converse: (id: string) => void;
 }
 
 /** A note, numbered in the order the notes were left. */
@@ -107,6 +109,8 @@ export interface MockupPins {
   setText: (id: string, text: string) => Promise<void>;
   setStatus: (id: string, status: MockupAnnotationStatus) => Promise<void>;
   remove: (id: string) => Promise<void>;
+  /** Shows the conversation on the customer's comment `id`. */
+  converse: (id: string) => void;
   /** Steps back from what is going on: the armed tool, the pin being written, the open card. False when nothing was. */
   cancel: () => boolean;
 }
@@ -549,6 +553,7 @@ export function useMockupPins(options: PinsOptions): MockupPins {
       await session.deleteAnnotation(id);
       closeOnSuccess(id);
     },
+    converse: options.converse,
     cancel,
   };
 }

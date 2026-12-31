@@ -1,4 +1,4 @@
-import type { CustomerComment } from "./customerComments";
+import type { CustomerAnswer, CustomerComment } from "./customerComments";
 import { commentsCode } from "./customerComments";
 import { type CustomerFileData, fillText } from "./customerFile";
 
@@ -42,16 +42,17 @@ export function fileNameOf(title: string): string {
   );
 }
 
-/** The mail that sends `comments`, each numbered as its pin and under the title of its page, in the order of the pages. */
+/** The mail that sends `comments`, each numbered as its pin and under the title of its page, in the order of the pages, then `answers`, each under the comment it answers. */
 export function customerMail(
   file: CustomerFileData,
   comments: readonly CustomerComment[],
+  answers: readonly CustomerAnswer[] = [],
 ): CustomerMail {
   const { texts, title, replyTo } = file;
   const fileName = `${fileNameOf(title)}-comments.txt`;
   const words = {
     title,
-    comments: countedComments(file, comments.length),
+    comments: countedComments(file, comments.length + answers.length),
     file: fileName,
   };
   const subject = fillText(texts.mail_subject, words);
@@ -63,12 +64,25 @@ export function customerMail(
     );
     return own.length ? [[page.title, ...own].join(LINE)] : [];
   });
+  const answered = answers.map(({ comment, text }) => {
+    const first = file.conversations.find(({ id }) => id === comment)
+      ?.messages[0]?.text;
+    return [
+      fillText(texts.mail_answer, { comment: first?.trim() ?? "" }),
+      text.trim(),
+    ].join(LINE);
+  });
   const text = mailLines(
     [
       fillText(texts.mail_hello, words),
       ...listed,
+      ...answered,
       texts.mail_code,
-      commentsCode({ mockup: file.mockup, comments: [...comments] }),
+      commentsCode({
+        mockup: file.mockup,
+        comments: [...comments],
+        answers: [...answers],
+      }),
     ].join(LINE + LINE),
   );
   const href = hrefOf(text);

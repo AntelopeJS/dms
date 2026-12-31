@@ -9,6 +9,7 @@ import { mockupInstallModulesTool } from "./mockup-install-modules";
 import { mockupLinkComponentTool } from "./mockup-link-component";
 import { mockupModuleCatalogTool } from "./mockup-module-catalog";
 import { mockupPatchSpecTool } from "./mockup-patch-spec";
+import { mockupProposeReplyTool } from "./mockup-propose-reply";
 import { mockupReadSpecTool } from "./mockup-read-spec";
 import { mockupReportBuildTool } from "./mockup-report-build";
 import { mockupResolveAnnotationTool } from "./mockup-resolve-annotation";
@@ -17,7 +18,8 @@ import { mockupWriteSpecTool } from "./mockup-write-spec";
 
 /**
  * The tools that drive a dev-only mockup (`mockups/<name>/spec.json`, drawn on
- * `/studio`): read and resolve a reviewer's annotations, read, write or patch
+ * `/studio`): read and resolve a reviewer's annotations, propose the reply to
+ * a customer's comment, read, write or patch
  * the spec, make a custom section a reusable component (which writes
  * `design/components/<name>.json` too), link a Composition to the custom
  * component that builds it on the real page, convert a live page into one, build
@@ -31,6 +33,7 @@ import { mockupWriteSpecTool } from "./mockup-write-spec";
 export const MOCKUP_TOOLS: readonly McpTool[] = [
   mockupAnnotationsTool,
   mockupResolveAnnotationTool,
+  mockupProposeReplyTool,
   mockupReadSpecTool,
   mockupModuleCatalogTool,
   mockupInstallModulesTool,

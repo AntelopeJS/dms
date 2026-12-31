@@ -14,7 +14,7 @@ export interface DrawnPages {
 /** What an export's job answers: its progress, then its outcome. */
 export type ExportJobView =
   | { status: "running"; drawn: number; total: number }
-  | ({ status: "done" } & Partial<DrawnPages>)
+  | ({ status: "done"; replies?: string[] } & Partial<DrawnPages>)
   | { status: "failed"; message: string };
 
 /** How far the export is: the pages drawn out of all of them. */
@@ -39,6 +39,8 @@ interface ExportJobOptions {
 export interface FinishedExport extends Partial<DrawnPages> {
   /** The URL of its job. */
   url: string;
+  /** For a customer file, the replies not sent when its drawing started, by id: the file may carry those alone. */
+  replies?: string[];
   /** Whether the viewer was left since. */
   isLeft: () => boolean;
 }
@@ -87,8 +89,14 @@ export function useMockupExportJob(options: ExportJobOptions) {
     const outcome = await finished(jobUrl);
     if (outcome?.status === "failed") options.onRefused(outcome.message);
     if (outcome?.status === "done") {
-      const { screens, undrawn } = outcome;
-      await finish({ url: jobUrl, screens, undrawn, isLeft: () => isDisposed });
+      const { screens, undrawn, replies } = outcome;
+      await finish({
+        url: jobUrl,
+        screens,
+        undrawn,
+        replies,
+        isLeft: () => isDisposed,
+      });
     }
   }
 

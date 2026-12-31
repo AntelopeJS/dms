@@ -1,15 +1,18 @@
 import { z } from "zod";
 import {
-  anchorPlace,
   annotationPlaceSchema,
   annotationTextSchema,
+  pointerSchema,
+} from "./annotation-requests";
+import {
+  anchorPlace,
   type Held,
   lockedAnnotations,
   type PlacementRefusal,
-  pointerSchema,
   withStatusAndText,
 } from "./annotations";
 import {
+  CUSTOMER_PREFIX,
   pinOffsetSchema,
   readAnnotationsFile,
   type StoredAnnotation,
@@ -22,11 +25,12 @@ import { pageRefSchema } from "./model";
 
 const MAX_COMMENTS = 500;
 
-const CUSTOMER_PREFIX = "customer-";
+/** The id the customer file gives a comment or an answer. */
+const customerIdSchema = z.string().regex(/^[A-Za-z0-9_-]{8,32}$/);
 
 const customerCommentSchema = z
   .object({
-    id: z.string().regex(/^[A-Za-z0-9_-]{8,32}$/),
+    id: customerIdSchema,
     text: annotationTextSchema,
     page: pageRefSchema,
     offset: pinOffsetSchema,
@@ -39,16 +43,40 @@ const customerCommentSchema = z
   .strict();
 type CustomerComment = z.infer<typeof customerCommentSchema>;
 
-/** What the viewer posts to import a customer's comments. */
-export const annotationImportSchema = z
-  .object({ comments: z.array(customerCommentSchema).min(1).max(MAX_COMMENTS) })
+/** The customer's answer `id` to the conversation on their comment `comment`, and `at`, when they last changed it on their clock: a mail sent before carries an older one. */
+const customerAnswerSchema = z
+  .object({
+    id: customerIdSchema,
+    comment: customerIdSchema,
+    text: annotationTextSchema,
+    at: z.iso.datetime({ offset: true }),
+  })
   .strict();
+type CustomerAnswer = z.infer<typeof customerAnswerSchema>;
+
+/** What the viewer posts to import a customer's comments and their answers to the team's replies. */
+export const annotationImportSchema = z
+  .object({
+    comments: z.array(customerCommentSchema).max(MAX_COMMENTS),
+    answers: z.array(customerAnswerSchema).max(MAX_COMMENTS).optional(),
+  })
+  .strict()
+  .refine(
+    ({ comments, answers = [] }) => comments.length + answers.length > 0,
+    "An import holds a comment or an answer",
+  );
 export type AnnotationImport = z.infer<typeof annotationImportSchema>;
 
-/** What became of each comment of an import, by the id the file gave it: `missing` holds those whose page the mockup lacks now. */
+/**
+ * What became of each comment and answer of an import, by the id the file
+ * gave it: `answered` holds the answers added to a conversation or changed,
+ * and `missing` the comments whose page the mockup lacks now and the answers
+ * whose comment is gone.
+ */
 export interface ImportedAnnotations {
   added: string[];
   updated: string[];
+  answered: string[];
   unchanged: string[];
   missing: string[];
 }
@@ -93,17 +121,54 @@ async function noteOf(
   return refused;
 }
 
+/** `note` with the customer's `answer` at the end of its conversation, as the team gets it now, open again, and without the proposal of the AI, which did not read it; undefined when it holds that answer already, or one the customer wrote later. */
+function answered(
+  note: StoredAnnotation,
+  { id, text, at }: CustomerAnswer,
+  version: number | undefined,
+): StoredAnnotation | undefined {
+  const messages = note.messages ?? [];
+  const known = messages.find((message) => message.id === id);
+  if (
+    known &&
+    (known.text === text ||
+      (known.writtenAt !== undefined &&
+        Date.parse(at) <= Date.parse(known.writtenAt)))
+  ) {
+    return undefined;
+  }
+  const { proposal: _stale, ...rest } = withStatusAndText(
+    note,
+    { status: "open" },
+    version,
+  );
+  return {
+    ...rest,
+    messages: [
+      ...messages.filter((message) => message !== known),
+      {
+        id,
+        from: "customer",
+        text,
+        at: new Date().toISOString(),
+        writtenAt: at,
+      },
+    ],
+  };
+}
+
 /**
  * Adds the comments of a customer as open notes on the current spec. A
  * comment imported before is not added again: its note takes the text when the
  * customer changed it since, open again, and stays where it is. A text only
- * the team changed stays as the team wrote it. Writes nothing when the mockup
- * does not exist, or when a new comment is on a page of a spec that does not
- * parse.
+ * the team changed stays as the team wrote it. An answer of the customer goes
+ * at the end of the conversation on its comment and opens it again. Writes
+ * nothing when the mockup does not exist, or when a new comment is on a page
+ * of a spec that does not parse.
  */
 export async function importAnnotations(
   name: MockupName,
-  { comments }: AnnotationImport,
+  { comments, answers = [] }: AnnotationImport,
   mockupsDir = defaultMockupsDir(),
 ): Promise<AnnotationImportOutcome> {
   return lockedAnnotations(
@@ -116,6 +181,7 @@ export async function importAnnotations(
       const imported: ImportedAnnotations = {
         added: [],
         updated: [],
+        answered: [],
         unchanged: [],
         missing: [],
       };
@@ -128,9 +194,15 @@ export async function importAnnotations(
         }
         const { text } = comment;
         if (known) {
+          const { proposal: _stale, ...reopened } = withStatusAndText(
+            known,
+            { text, status: "open" },
+            version,
+          );
           notes.set(id, {
-            ...withStatusAndText(known, { text, status: "open" }, version),
+            ...reopened,
             importedText: text,
+            importedAt: new Date().toISOString(),
           });
           imported.updated.push(comment.id);
           continue;
@@ -140,7 +212,20 @@ export async function importAnnotations(
         if (placed.kind === "note") notes.set(id, placed.note);
         imported[placed.kind === "note" ? "added" : "missing"].push(comment.id);
       }
-      if (imported.added.length || imported.updated.length) {
+      for (const answer of answers) {
+        const id = `${CUSTOMER_PREFIX}${answer.comment}`;
+        const note = notes.get(id);
+        const next = note && answered(note, answer, version);
+        if (next) notes.set(id, next);
+        imported[note ? (next ? "answered" : "unchanged") : "missing"].push(
+          answer.id,
+        );
+      }
+      if (
+        imported.added.length ||
+        imported.updated.length ||
+        imported.answered.length
+      ) {
         await writeAnnotationsFile(held.path, {
           ...file,
           annotations: [...notes.values()],
