@@ -343,7 +343,7 @@ describe("[unit] mockup history: versions sent to a customer", () => {
     await recordVersion(mockups, DESK, second, { by: "you", at: at(DAY) });
   });
 
-  it("marks the version whose spec was sent, and keeps the image of each page it was sent with, an unchanged page's image once (fails when another version is marked, or an image is copied per sending)", async () => {
+  it("marks the version whose spec was sent, with the space of a customer file of one, and keeps the image of each page it was sent with, an unchanged page's image once (fails when another version is marked, the space is lost, or an image is copied per sending)", async () => {
     const sentFirst = await markSent(mockups, DESK, first, {
       via: "pdf",
       images: new Map([
@@ -358,6 +358,7 @@ describe("[unit] mockup history: versions sent to a customer", () => {
         ["a", png("a")],
         ["b", png("b, renamed")],
       ]),
+      space: "counter",
       at: at(3 * DAY),
     });
 
@@ -370,6 +371,7 @@ describe("[unit] mockup history: versions sent to a customer", () => {
         pages: { a: digest(png("a")), b: digest(png("b")) },
       },
     ]);
+    expect(newest?.sent?.[0]?.space).to.equal("counter");
     expect(newest?.sent?.[0]?.pages).to.deep.equal({
       a: digest(png("a")),
       b: digest(png("b, renamed")),
@@ -426,7 +428,7 @@ describe("[unit] mockup history: versions sent to a customer", () => {
   });
 
   it("lets no write fold into the version an export draws, so the drawing marks that version once it ends (fails when a write while it draws rewrites the drawn version and no version holds what was sent)", async () => {
-    expect(await sealDrawnVersion(mockups, DESK, second)).to.equal(true);
+    expect(await sealDrawnVersion(mockups, DESK, second)).to.equal(2);
     await recordVersion(mockups, DESK, specOf(page("a", "While drawing")), {
       by: "you",
       at: at(DAY + 1000),

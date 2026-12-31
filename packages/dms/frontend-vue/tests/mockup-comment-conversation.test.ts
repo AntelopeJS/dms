@@ -4,10 +4,15 @@ import { defined } from "./helpers/defined";
 import {
   annotation,
   flush,
+  mockupState,
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
-import { mountOverviewViewer, overviewDriver } from "./helpers/mockup-overview";
+import {
+  mountOverviewViewer,
+  overviewDriver,
+  overviewPages,
+} from "./helpers/mockup-overview";
 
 let runtime: MockupRuntime;
 let viewer: MountedViewer;
@@ -82,6 +87,24 @@ async function type(text: string): Promise<void> {
   field.dispatchEvent(new Event("input"));
   await flush();
 }
+
+/** A customer's comment on p1 with a reply of the team not sent yet, written in the file of the space `fileSpace`, else of every space. */
+const waiting = (id: string, fileSpace?: string) =>
+  annotation({
+    id: `customer-${id}`,
+    ...onPage("p1"),
+    text: `Comment ${id}`,
+    ...(fileSpace !== undefined && { fileSpace }),
+    messages: [
+      {
+        id: `r-${id}`,
+        from: "team",
+        text: "Noted",
+        at: "2026-12-20T10:00:00.000Z",
+        outcome: "planned",
+      },
+    ],
+  });
 
 describe("the conversation on a customer's comment", () => {
   it("lists the team's comments apart from the customer's, opens a customer's comment on its conversation with the AI's proposal, and sends only the reply and outcome the user leaves (fails when a team comment opens a conversation, the proposal goes without a click, or an outcome the user took off is sent)", async () => {
@@ -268,5 +291,56 @@ describe("a new proposal of the AI in an open conversation", () => {
 
     expect(replyField().value).toBe("Each line shows the rate and the amount.");
     expect(effect()).toBe("dms.mockup.comments.effect_question");
+  });
+
+  it("says which file takes a reply not sent yet: the next one, of every space, of the space of the comment's file, or none once that space can no longer be exported (fails when a reply that no file the Studio can export holds says it leaves with the next one)", async () => {
+    const notes = [
+      waiting("every"),
+      waiting("counter", "counter"),
+      waiting("kiosk", "kiosk"),
+    ];
+    ({ viewer, runtime } = await mountOverviewViewer(3, notes));
+    await openOverview({ boot: false });
+    find("[data-dms-mockup-comments-toggle]")?.click();
+    await flush();
+    segment("dms.mockup.comments.filter_customer").click();
+    await flush();
+    const waitsFor = async (id: string) => {
+      defined(find(`[data-dms-mockup-comment-row="customer-${id}"]`)).click();
+      await flush();
+      const line = find(
+        "[data-dms-mockup-conversation-sent]",
+      )?.textContent?.trim();
+      defined(find("[data-dms-mockup-conversation-back]")).click();
+      await flush();
+      return line;
+    };
+    const withoutSpaces = [await waitsFor("every"), await waitsFor("counter")];
+    await viewer.publish(
+      "state",
+      mockupState({
+        pages: overviewPages(3),
+        spaces: [
+          { id: "counter", title: "Counter" },
+          { id: "handheld", title: "Handheld" },
+        ],
+      }),
+    );
+    await flush();
+    const withSpaces = [
+      await waitsFor("every"),
+      await waitsFor("counter"),
+      await waitsFor("kiosk"),
+    ];
+
+    expect(withoutSpaces).toEqual([
+      "dms.mockup.comments.leaves_next",
+      "dms.mockup.comments.leaves_none",
+    ]);
+    expect(withSpaces).toEqual([
+      "dms.mockup.comments.leaves_next_every",
+      "dms.mockup.comments.leaves_next_space Counter",
+      "dms.mockup.comments.leaves_none",
+    ]);
   });
 });

@@ -72,7 +72,7 @@ const markedSent = () =>
     .map(([, init]) => init?.body);
 
 describe("the replies of the team, in the customer's file", () => {
-  it("carry only the replies sent to the customer's comments, under the customer's own words, open the list, and bring the customer's answer back to its comment (fails when a team note, a team rewording, a reply not sent yet or the AI's proposal reaches the customer, or an answer is lost on its way back or comes without the time the customer wrote it)", async () => {
+  it("carry only the replies sent to the customer's comments, under the customer's own words, open the list on them without a count of comments over them, and bring the customer's answer back to its comment (fails when a team note, a team rewording, a reply not sent yet or the AI's proposal reaches the customer, the Replied tab shows the count of comments to send, or an answer is lost on its way back or comes without the time the customer wrote it)", async () => {
     studio = await mountCustomerStudio({
       state: { pages: crmPages(), categories: CRM_CATEGORIES },
     });
@@ -84,6 +84,10 @@ describe("the replies of the team, in the customer's file", () => {
       .findAll("[data-conversation]")
       .map((entry) => entry.getAttribute("data-conversation"));
     const shown = file.find('[data-conversation="comment-1"]')?.textContent;
+    const headOnReplied = file.findAll(".cf-comments-head > *").length;
+    await file.press("To send 0");
+    const headOnToSend = file.find(".cf-comments-head h2")?.textContent;
+    await file.press("Replied 1");
     const answer = defined(file.find('[data-answer="comment-1"]'));
     answer.focus();
     await file.write("Not on the total line");
@@ -100,6 +104,8 @@ describe("the replies of the team, in the customer's file", () => {
     expect(shown).toContain("Sort by city");
     expect(shown).toContain("Sorted by city now");
     expect(shown).toContain("Fixed");
+    expect(headOnReplied).toBe(1);
+    expect(headOnToSend).toBe("0 comments");
     expect(mail).toContain("In reply to “Sort by city”\nNot on the total line");
     expect(imported).toEqual({
       comments: [],
@@ -114,10 +120,10 @@ describe("the replies of the team, in the customer's file", () => {
     });
   });
 
-  it("carry the replies the drawing named, a comment whose block was removed included, and mark sent only those the saved file holds (fails when a reply on a comment whose page is gone never leaves or shows under no page name, or one written during the drawing is marked sent)", async () => {
+  it("carry the replies the drawing named, a comment whose block was removed included, and mark sent only those the saved file holds (fails when a reply on a comment whose page is gone never leaves or shows under no page name, one written during the drawing is marked sent, or one on a comment written in the file of one space reaches the file of every space or is marked sent by it)", async () => {
     studio = await mountCustomerStudio({
       state: { pages: crmPages(), categories: CRM_CATEGORIES },
-      replies: ["m2", "gone-reply"],
+      replies: ["m2", "gone-reply", "kiosk-reply"],
     });
     studio.runtime.notes.push(
       ...NOTES,
@@ -153,6 +159,20 @@ describe("the replies of the team, in the customer's file", () => {
           },
         ],
       }),
+      annotation({
+        id: "customer-comment-5",
+        ...onLeads,
+        text: "Written in the file of the kiosk",
+        fileSpace: "kiosk",
+        messages: [
+          {
+            id: "kiosk-reply",
+            from: "team",
+            text: "Reply for the kiosk",
+            at: "2026-12-22T10:00:00.000Z",
+          },
+        ],
+      }),
     );
 
     const html = defined(await studio.exportTo(ADDRESS));
@@ -164,10 +184,38 @@ describe("the replies of the team, in the customer's file", () => {
 
     expect(html).toContain("Unsent second reply");
     expect(html).not.toContain("Unsent proposal");
+    expect(html).not.toContain("Reply for the kiosk");
     expect(removed).toContain("Page removed");
     expect(removed).toContain("Drop the banner");
     expect(removed).toContain("Dropped");
     expect(missing).toBe("Page removed");
-    expect(markedSent()).toEqual([{ replies: ["m2", "gone-reply"] }]);
+    expect(markedSent()).toEqual([
+      { replies: ["m2", "gone-reply"], questions: [] },
+    ]);
+  });
+});
+
+describe("the list of comments, in the customer's file", () => {
+  it("opens at first on a computer and not on a phone, and its button counts the replies on both (fails when the list takes half a phone's screen at first, or its button hides the replies)", async () => {
+    studio = await mountCustomerStudio({
+      state: { pages: crmPages(), categories: CRM_CATEGORIES },
+    });
+    studio.runtime.notes.push(...NOTES);
+    const html = defined(await studio.exportTo(ADDRESS));
+    const listButton = (window: CustomerFileWindow) => {
+      const shown = window.find(".cf-header [aria-pressed]");
+      return [shown?.textContent, shown?.getAttribute("aria-pressed")];
+    };
+
+    file = await openCustomerFile(html);
+    const onComputer = listButton(file);
+    const isListOnComputer = file.find(".cf-comments") !== null;
+    file.close();
+    file = await openCustomerFile(html, "phone");
+
+    expect(onComputer).toEqual(["0 comments1 reply", "true"]);
+    expect(isListOnComputer).toBe(true);
+    expect(file.find(".cf-comments")).toBeNull();
+    expect(listButton(file)).toEqual(["0 comments1 reply", "false"]);
   });
 });

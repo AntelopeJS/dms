@@ -84,15 +84,19 @@ const storedSchema = z.object({
   importedText: z.string().optional(),
   /** When the team got the customer's changed text; absent until the customer changed it. */
   importedAt: z.string().optional(),
+  /** When the customer last changed `importedText`, on their clock; absent on a comment from a file that sent no time. */
+  writtenAt: z.string().optional(),
   status: statusSchema,
   createdAt: z.string(),
   resolvedAt: z.string().optional(),
-  /** The id of the history version that was newest when the note was pinned; absent on a note written before versions. */
+  /** The id of the history version that was newest when the note was pinned, or that a customer's file showed when they wrote it; absent on a note written before versions. */
   version: versionNumberSchema.optional(),
   /** The id of the history version that was newest when the note was resolved. */
   resolvedVersion: versionNumberSchema.optional(),
   /** The state of the sketch the note was pinned on, else of its page; absent on the page itself and a sketch's default `html`. */
   state: z.string().optional(),
+  /** On a customer's comment, the space of the file it was written in; absent from a file of every space. A customer's file holds only the conversations written in a file exported as it was, for its space or for every space. */
+  fileSpace: z.string().optional(),
   /** On a customer's comment, the conversation after its text, oldest first. */
   messages: z.array(messageSchema).optional(),
   /** On a customer's comment, the reply the AI proposes, until the user sends one. */
@@ -171,13 +175,14 @@ export async function readAnnotationsFile(
   return parsed.data;
 }
 
-/** Writes `file` as version 4 once a customer's comment holds a conversation, and never back to 3: a merge with a branch that wrote 3 would let a DMS from before conversations read one. */
+/** Writes `file` as version 4 once a customer's comment holds a conversation or the space of the file it came from, and never back to 3: a merge with a branch that wrote 3 would let a DMS from before conversations read one, and drop the space that keeps the comment out of another space's file. */
 export function writeAnnotationsFile(
   path: string,
   { version: read, annotations }: AnnotationsFile,
 ): Promise<void> {
   const version = annotations.some(
-    ({ messages = [], proposal }) => messages.length > 0 || proposal,
+    ({ messages = [], proposal, fileSpace }) =>
+      messages.length > 0 || proposal || fileSpace !== undefined,
   )
     ? CONVERSATION_VERSION
     : read;

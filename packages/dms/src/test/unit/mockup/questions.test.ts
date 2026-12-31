@@ -211,6 +211,72 @@ describe("[unit] mockup questions: drafts and answers", () => {
   });
 });
 
+describe("[unit] mockup questions: answers a customer brings back", () => {
+  const { served, list, ask } = useQuestions();
+  const bring = (...answers: unknown[]) =>
+    served().owner.post(`${BASE}/desk/questions/answers`, { answers });
+
+  it("adds each answer to the question it names by id, to process, once, keeps the one the customer wrote last whichever mail comes in last, and takes none on a draft (fails when an answer lands by number on another question, comes in twice, or an older mail wins)", async () => {
+    const first = await ask({ text: "Who signs a refund?" });
+    const second = await ask({ text: "Can a refund be cash?" });
+    const draft = await createQuestion(
+      DESK,
+      { text: "Who pays the delivery?" },
+      "ai",
+      join(served().dir, "mockups"),
+    );
+    if (draft.kind !== "saved") throw new Error(draft.kind);
+    const newer = {
+      question: second.id,
+      text: "Yes, up to 50 euros.",
+      at: "2026-12-31T12:00:00.000Z",
+    };
+    const older = { ...newer, text: "No.", at: "2026-12-31T10:00:00.000Z" };
+
+    const brought = await bring(newer, {
+      question: draft.question.id,
+      text: "The customer",
+      at: "2026-12-31T12:00:00.000Z",
+    });
+    const again = await bring(newer, older);
+    const firstMail = await bring({ ...older, question: first.id });
+    const secondMail = await bring({ ...newer, question: first.id });
+    const { questions } = await list();
+    const byId = new Map(questions.map((entry) => [entry.id, entry]));
+
+    expect(brought.data).to.deep.equal({
+      answered: [second.id],
+      unchanged: [],
+      missing: [draft.question.id],
+    });
+    expect(again.data).to.deep.equal({
+      answered: [],
+      unchanged: [second.id, second.id],
+      missing: [],
+    });
+    expect([firstMail.data, secondMail.data]).to.deep.equal([
+      { answered: [first.id], unchanged: [], missing: [] },
+      { answered: [first.id], unchanged: [], missing: [] },
+    ]);
+    expect(byId.get(first.id)?.answers).to.deep.equal([
+      {
+        text: "Yes, up to 50 euros.",
+        by: "customer",
+        question: "Who signs a refund?",
+      },
+    ]);
+    expect(byId.get(second.id)).to.deep.include({ status: "to_process" });
+    expect(byId.get(second.id)?.answers).to.deep.equal([
+      {
+        text: "Yes, up to 50 euros.",
+        by: "customer",
+        question: "Can a refund be cash?",
+      },
+    ]);
+    expect(byId.get(draft.question.id)?.answers).to.equal(undefined);
+  });
+});
+
 describe("[unit] mockup questions: merged branches, links and unreadable files", () => {
   const { mockups, folder, list, ask } = useQuestions();
 
@@ -328,6 +394,60 @@ describe("[unit] mockup questions: merged branches, links and unreadable files",
     expect(read.questions.map(({ text }) => text)).to.deep.equal(["Who pays?"]);
     expect(created.id).to.not.equal(1);
     expect(await readFile(join(folder(), "1.json"), "utf8")).to.equal(newer);
+  });
+});
+
+describe("[unit] mockup questions: the numbers a customer saw", () => {
+  const { folder, list, ask } = useQuestions();
+
+  it("keeps the number a customer saw on a question sent under it, when a merged branch brings an older question under that number too, which takes the next free one (fails when a sent question shows another number than the one the customer answers by)", async () => {
+    const stored = (
+      at: string,
+      number: string,
+      text: string,
+      sentAt?: string,
+    ) => ({
+      id: Date.parse(at),
+      number,
+      text,
+      status: "open",
+      by: "team",
+      createdAt: at,
+      ...(sentAt !== undefined && { sentAt }),
+    });
+    const files = [
+      stored("2026-12-31T08:00:00.000Z", "1", "Who signs a refund?"),
+      stored("2026-12-31T09:00:00.000Z", "2", "Can a refund be cash?"),
+      stored(
+        "2026-12-31T10:00:00.000Z",
+        "2",
+        "Who pays the delivery?",
+        "2026-12-31T10:30:00.000Z",
+      ),
+    ];
+    await mkdir(folder(), { recursive: true });
+    for (const file of files) {
+      await writeFile(join(folder(), `${file.id}.json`), JSON.stringify(file));
+    }
+
+    const merged = await list();
+    await ask({ text: "Who answers the phone?" });
+    const numberIn = async (id: number) =>
+      numberSchema.parse(
+        JSON.parse(await readFile(join(folder(), `${id}.json`), "utf8")),
+      ).number;
+
+    expect(
+      merged.questions.map(({ text, number }) => [number, text]),
+    ).to.deep.equal([
+      ["1", "Who signs a refund?"],
+      ["3", "Can a refund be cash?"],
+      ["2", "Who pays the delivery?"],
+    ]);
+    expect([
+      await numberIn(files[1].id),
+      await numberIn(files[2].id),
+    ]).to.deep.equal(["3", "2"]);
   });
 });
 

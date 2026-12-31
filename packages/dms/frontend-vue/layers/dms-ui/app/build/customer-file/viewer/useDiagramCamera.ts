@@ -29,14 +29,37 @@ function spreadOf([first, second]: readonly ViewportPoint[]): number {
     : 0;
 }
 
+/** The view of `box` that shows all of it in `size`, and the one a camera starts from: its top left corner at `leastFitZoom` when all of it shows smaller. */
+function fittedViews(
+  box: PreviewRect,
+  size: ViewportSize,
+  leastFitZoom: number,
+) {
+  const isNarrow = size.width < FIT_PADDING.narrowUnder;
+  const padding = isNarrow ? FIT_PADDING.narrow : FIT_PADDING.wide;
+  const whole = fitCamera(box, size, padding);
+  const start: CanvasView =
+    whole.zoom >= leastFitZoom
+      ? whole
+      : {
+          zoom: leastFitZoom,
+          x: padding - box.x * leastFitZoom,
+          y: padding - box.y * leastFitZoom,
+        };
+  return { whole, start };
+}
+
 /**
  * Where the diagram looks from: a wheel or a drag pans it, Ctrl or ⌘ and the
  * wheel or two fingers zoom it, as the Studio's canvases do. It shows every
- * page until the reader moves it. The click a drag ends with opens nothing.
+ * page until the reader moves it, or, past `leastFitZoom`, its top left
+ * corner at that zoom, as a long flow starts. The click a drag ends with
+ * opens nothing.
  */
 export function useDiagramCamera(
   viewport: Readonly<Ref<HTMLElement | undefined>>,
   bounds: () => PreviewRect | undefined,
+  { leastFitZoom = 0 }: { leastFitZoom?: number } = {},
 ) {
   const camera = shallowRef<CanvasView>({ x: 0, y: 0, zoom: 1 });
   const isDragging = ref(false);
@@ -45,23 +68,13 @@ export function useDiagramCamera(
   let hasMoved = false;
   let floor = zoomFloor(undefined);
 
-  function fitted(): CanvasView | undefined {
+  function show(pick: "whole" | "start"): void {
     const box = bounds();
-    if (!box || !size.width || !size.height) return undefined;
-    const isNarrow = size.width < FIT_PADDING.narrowUnder;
-    return fitCamera(
-      box,
-      size,
-      isNarrow ? FIT_PADDING.narrow : FIT_PADDING.wide,
-    );
-  }
-
-  function fit(): void {
-    const view = fitted();
-    if (!view) return;
+    if (!box || !size.width || !size.height) return;
+    const view = fittedViews(box, size, leastFitZoom);
     hasMoved = false;
-    floor = zoomFloor(view);
-    camera.value = view;
+    floor = zoomFloor(view.whole);
+    camera.value = view[pick];
   }
 
   function move(view: CanvasView): void {
@@ -140,7 +153,7 @@ export function useDiagramCamera(
     const { width, height } = entry.contentRect;
     if (!width || !height) return;
     size = { width, height };
-    if (!hasMoved) fit();
+    if (!hasMoved) show("start");
   });
   onMounted(() => {
     if (!viewport.value) return;
@@ -152,7 +165,10 @@ export function useDiagramCamera(
   return {
     camera,
     isDragging,
-    fit,
+    /** Shows everything. */
+    fit: () => show("whole"),
+    /** Shows the view it starts from. */
+    reset: () => show("start"),
     step: (direction: 1 | -1) =>
       zoomBy(ZOOM_STEP ** direction, { x: size.width / 2, y: size.height / 2 }),
     /** Pans the least that shows `rect`: a page the Tab key reached. */

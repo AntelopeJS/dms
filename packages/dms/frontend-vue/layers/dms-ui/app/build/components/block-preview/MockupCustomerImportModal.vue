@@ -2,11 +2,13 @@
 import { computed } from "vue";
 import type { MockupCustomerImport } from "../../composables/block-preview/useMockupCustomerImport";
 import type { MockupPageState } from "../../utils/mockup";
+import { statePageId } from "../../utils/mockupPageStates";
 
 /**
- * Imports a customer's comments, from the mail pasted or the file dropped,
- * and says what became of them. The comments on a page the mockup no longer
- * has are listed whole: nothing else keeps them.
+ * Imports a customer's comments and answers, from the mail pasted or the
+ * file dropped, and says what became of them. The comments on a page the
+ * mockup no longer has, and the answers to a question it no longer has, are
+ * listed whole: nothing else keeps them.
  */
 const props = defineProps<{
   importing: MockupCustomerImport;
@@ -19,6 +21,7 @@ const {
   text,
   comments,
   answers,
+  questions,
   problem,
   isImporting,
   report,
@@ -26,8 +29,18 @@ const {
   drop,
 } = props.importing;
 
+/** The title of each page and of each state, by the id a comment names: a state reads as its page and its own title. */
 const titles = computed(
-  () => new Map(props.pages.map((page) => [page.id, page.title])),
+  () =>
+    new Map(
+      props.pages.flatMap(({ id, title, states = [] }) => [
+        [id, title] as const,
+        ...states.map(
+          (state) =>
+            [statePageId(id, state.name), `${title}, ${state.title}`] as const,
+        ),
+      ]),
+    ),
 );
 const pageNames = computed(() =>
   [
@@ -36,20 +49,30 @@ const pageNames = computed(() =>
     ),
   ].join(", "),
 );
+
+/** Each count of the report, with the words that say it. */
+const COUNTS = [
+  ["added", "added"],
+  ["updated", "updated"],
+  ["answered", "answered"],
+  ["unchanged", "unchanged"],
+  ["questionsAnswered", "questions_answered"],
+  ["questionsUnchanged", "questions_unchanged"],
+] as const;
+
 const outcome = computed(() => {
   const done = report.value;
   if (!done) return [];
-  return (["added", "updated", "answered", "unchanged"] as const).flatMap(
-    (kind) =>
-      done[kind]
-        ? [
-            t(
-              `dms.mockup.customer_import.${kind}`,
-              { count: done[kind] },
-              done[kind],
-            ),
-          ]
-        : [],
+  return COUNTS.flatMap(([kind, words]) =>
+    done[kind]
+      ? [
+          t(
+            `dms.mockup.customer_import.${words}`,
+            { count: done[kind] },
+            done[kind],
+          ),
+        ]
+      : [],
   );
 });
 </script>
@@ -108,6 +131,25 @@ const outcome = computed(() => {
             </ul>
           </template>
         </UAlert>
+        <UAlert
+          v-if="report.missingQuestions.length"
+          color="warning"
+          variant="subtle"
+          icon="i-ph-warning"
+          :title="t('dms.mockup.customer_import.missing_questions')"
+        >
+          <template #description>
+            <ul class="flex flex-col gap-1">
+              <li
+                v-for="answer in report.missingQuestions"
+                :key="answer.question"
+                class="break-words whitespace-pre-wrap"
+              >
+                {{ answer.text }}
+              </li>
+            </ul>
+          </template>
+        </UAlert>
       </div>
       <div v-else class="flex flex-col gap-3">
         <UFormField
@@ -148,6 +190,15 @@ const outcome = computed(() => {
             )
           }}
         </p>
+        <p v-if="questions.length" class="text-default text-sm" role="status">
+          {{
+            t(
+              "dms.mockup.customer_import.found_questions",
+              { count: questions.length },
+              questions.length,
+            )
+          }}
+        </p>
       </div>
     </template>
     <template #footer>
@@ -157,7 +208,7 @@ const outcome = computed(() => {
         </UButton>
         <UButton
           v-if="!report"
-          :disabled="!comments.length && !answers.length"
+          :disabled="!comments.length && !answers.length && !questions.length"
           :loading="isImporting"
           data-dms-mockup-customer-import-run
           @click="run"

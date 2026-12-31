@@ -1,8 +1,8 @@
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect } from "chai";
 import { z } from "zod";
-import { proposeReply } from "../../../mockup";
+import { proposeReply, readVersions, recordVersion } from "../../../mockup";
 import {
   comment,
   DESK,
@@ -251,6 +251,101 @@ describe("[unit] mockup routes: the conversation on a customer's comment", () =>
       ["team", "Each line shows both"],
       ["customer", "Not on the total"],
     ]);
+  });
+});
+
+describe("[unit] mockup routes: a customer's mails in any order", () => {
+  const { send, reply, notes, owner, mockups } = useImport();
+
+  it("keeps on a comment the version of the file it was written in, and the newest one for a mail that names none or one past it (fails when a comment shows a version recorded after the file it came from)", async () => {
+    for (const [index, id] of ["one", "two", "three"].entries()) {
+      await recordVersion(
+        mockups(),
+        DESK,
+        { version: 1, pages: [{ id }] },
+        { by: "you", at: new Date(Date.UTC(2026, 11, 1 + index * 3)) },
+      );
+    }
+    const newest = (await readVersions(mockups(), DESK)).at(-1)?.seq;
+    await send(
+      { ...comment("in-file-2", "home", "Seen in version 2"), version: 2 },
+      comment("no-version", "home", "From an older file"),
+      { ...comment("in-file-99", "home", "From no version"), version: 99 },
+    );
+    const { annotations } = z
+      .object({
+        annotations: z.array(
+          z.object({ id: z.string(), version: z.number().optional() }),
+        ),
+      })
+      .parse((await owner().get(`${BASE}/desk/annotations`)).data);
+
+    expect(newest).to.be.at.least(3);
+    expect(annotations.map(({ id, version }) => [id, version])).to.deep.equal([
+      ["customer-in-file-2", 2],
+      ["customer-no-version", newest],
+      ["customer-in-file-99", newest],
+    ]);
+  });
+
+  it("keeps on a comment the space of the file it was written in, and none for a file of every space, in a file a DMS from before conversations refuses (fails when a comment loses the space its file was exported for, so the file of another space could show it, or an older DMS can rewrite the file without it)", async () => {
+    await send(
+      {
+        ...comment("from-counter", "home", "Seen at the counter"),
+        space: "counter",
+      },
+      comment("from-every-space", "home", "Seen in every space"),
+    );
+    const { annotations } = z
+      .object({
+        annotations: z.array(
+          z.object({ id: z.string(), fileSpace: z.string().optional() }),
+        ),
+      })
+      .parse((await owner().get(`${BASE}/desk/annotations`)).data);
+
+    const stored = z
+      .object({ version: z.number() })
+      .parse(
+        JSON.parse(
+          await readFile(join(mockups(), "desk", "annotations.json"), "utf8"),
+        ),
+      );
+
+    expect(
+      annotations.map(({ id, fileSpace }) => [id, fileSpace]),
+    ).to.deep.equal([
+      ["customer-from-counter", "counter"],
+      ["customer-from-every-space", undefined],
+    ]);
+    expect(stored.version).to.equal(4);
+  });
+
+  it("keeps the text the customer wrote last, whichever mail comes in last, and leaves a comment the team closed since closed (fails when an older mail puts an older text back or opens the comment again)", async () => {
+    const older = {
+      ...comment("comment-1", "home", "Bigger"),
+      at: "2026-12-30T10:00:00.000Z",
+    };
+    const newer = {
+      ...comment("comment-1", "home", "Bigger, in red"),
+      at: "2026-12-30T12:00:00.000Z",
+    };
+
+    const first = await send(newer);
+    await reply("comment-1", {
+      text: "The title is red now",
+      outcome: "fixed",
+    });
+    const late = await send(older);
+    const [note] = await notes();
+
+    expect(first.data).to.have.deep.property("added", ["comment-1"]);
+    expect(late.data).to.have.deep.property("unchanged", ["comment-1"]);
+    expect(note).to.include({
+      text: "Bigger, in red",
+      importedText: "Bigger, in red",
+      status: "resolved",
+    });
   });
 });
 

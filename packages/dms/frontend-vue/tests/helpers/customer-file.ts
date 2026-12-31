@@ -4,6 +4,7 @@ import DmsDropZone from "../../layers/dms-ui/app/components/drop-zone/DropZone.v
 import en from "../../layers/dms-ui/app/entries/i18n/locales/ui-en-GB.json";
 import fr from "../../layers/dms-ui/app/entries/i18n/locales/ui-fr-FR.json";
 import type { MockupState } from "../../layers/dms-ui/app/entries/utils/mockup";
+import type { MockupVersionListEntry } from "../../layers/dms-ui/app/entries/utils/mockupVersions";
 import type { JsonValue } from "../../layers/dms-core/app/types/json";
 import { textDigest } from "../../layers/dms-core/app/utils/textDigest";
 import { defined } from "./defined";
@@ -22,6 +23,8 @@ import {
 
 const EXPORT_URL = "/api/mockup/demo/export";
 const IMPORT_URL = "/api/mockup/demo/annotations/import";
+const QUESTIONS_URL = "/api/mockup/demo/questions";
+const HISTORY_URL = "/api/mockup/demo/history";
 
 const PNG = { width: 2560, height: 1800 };
 
@@ -45,6 +48,8 @@ async function settled(): Promise<void> {
 
 /** What the fake backend answers to a request of the export or the import; undefined for any other. */
 interface CustomerBackend {
+  /** The pages and states the drawing drew: every page and state of the mockup by default. */
+  screens?: string[];
   /** The pages the export has no picture of. */
   undrawn?: string[];
   /** The replies the drawing names: those not sent when it started. */
@@ -53,6 +58,16 @@ interface CustomerBackend {
   imported?: Partial<
     Record<"added" | "updated" | "answered" | "unchanged" | "missing", string[]>
   >;
+  /** The questions of the mockup, as its folder keeps them. */
+  questions?: readonly object[];
+  /** What an import of answers to the questions answers, by question id. */
+  answeredQuestions?: Partial<
+    Record<"answered" | "unchanged" | "missing", number[]>
+  >;
+  /** The versions the history lists, newest first. */
+  history?: MockupVersionListEntry[];
+  /** The number the history shows for the version drawn. */
+  version?: number;
 }
 
 interface StudioOptions extends CustomerBackend {
@@ -66,8 +81,8 @@ export interface CustomerStudio {
   viewer: MountedViewer;
   runtime: MockupRuntime;
   find: (selector: string) => HTMLElement | null;
-  /** Exports the mockup to `address`, and answers the file saved: none when the address is refused. */
-  exportTo: (address: string) => Promise<string | undefined>;
+  /** Exports the mockup to `address`, of the one space `space` when it is set, and answers the file saved: none when the address is refused. */
+  exportTo: (address: string, space?: string) => Promise<string | undefined>;
   /** Opens the import and pastes `mail`. */
   paste: (mail: string) => Promise<void>;
   /** Opens the import and chooses the file `text` was attached as. */
@@ -80,22 +95,37 @@ export interface CustomerStudio {
 
 function answerCustomer(
   runtime: MockupRuntime,
-  pages: readonly { id: string }[],
-  { undrawn = [], replies, imported = {} }: CustomerBackend,
+  pages: readonly { id: string; states?: readonly { name: string }[] }[],
+  backend: CustomerBackend,
 ): void {
+  const { undrawn = [], replies, imported = {}, version } = backend;
+  const screens =
+    backend.screens ??
+    pages.flatMap(({ id, states = [] }) => [
+      id,
+      ...states.map(({ name }) => `${id}~${name}`),
+    ]);
   runtime.intercept((url) => {
     if (url === `${EXPORT_URL}/pages`) {
       return Promise.resolve({ ok: true, id: "job-1" });
     }
     if (url === `${EXPORT_URL}/job-1`) {
-      const screens = pages.map(({ id }) => id);
-      return Promise.resolve({ status: "done", screens, undrawn, replies });
+      return Promise.resolve({
+        status: "done",
+        screens,
+        undrawn,
+        replies,
+        ...(version !== undefined && { version }),
+      });
     }
     if (url === `${EXPORT_URL}/job-1/sent`) {
-      return Promise.resolve({ sent: [] });
+      return Promise.resolve({ sent: [], questions: [] });
     }
     if (url.startsWith(`${EXPORT_URL}/job-1/pages/`)) {
-      return Promise.resolve(new Blob(["png"], { type: "image/png" }));
+      const page = decodeURIComponent(url.split("/").at(-1) ?? "");
+      return Promise.resolve(
+        new Blob([`png of ${page}`], { type: "image/png" }),
+      );
     }
     if (url === IMPORT_URL) {
       return Promise.resolve({
@@ -107,21 +137,62 @@ function answerCustomer(
         ...imported,
       });
     }
-    return undefined;
+    return answerQuestionsAndHistory(url, backend);
   });
 }
 
+/** What the fake backend answers to the questions and the history the export reads, and to the answers an import brings; undefined for any other request. */
+function answerQuestionsAndHistory(
+  url: string,
+  { questions, answeredQuestions = {}, history = [] }: CustomerBackend,
+): Promise<object> | undefined {
+  if (url === `${QUESTIONS_URL}/answers`) {
+    return Promise.resolve({
+      answered: [],
+      unchanged: [],
+      missing: [],
+      ...answeredQuestions,
+    });
+  }
+  if (url === QUESTIONS_URL && questions) {
+    return Promise.resolve({ questions, unreadable: [] });
+  }
+  if (url === HISTORY_URL) {
+    return Promise.resolve({ versions: history });
+  }
+  if (url.startsWith(`${HISTORY_URL}/images/`)) {
+    const digest = url.split("/").at(-1) ?? "";
+    return Promise.resolve(new Blob([`png ${digest}`], { type: "image/png" }));
+  }
+  return undefined;
+}
+
+/** Has the browser encode each PNG into a picture that names the PNG it was drawn from, as `picture <width> of <png>`. */
 function stubPictures(): void {
-  vi.stubGlobal("createImageBitmap", () =>
-    Promise.resolve({ ...PNG, close: () => undefined }),
-  );
-  Reflect.set(HTMLCanvasElement.prototype, "getContext", () => ({
-    drawImage: () => undefined,
-    imageSmoothingQuality: "low",
+  vi.stubGlobal("createImageBitmap", async (png: Blob) => ({
+    ...PNG,
+    drawn: await png.text(),
+    close: () => undefined,
   }));
+  Reflect.set(
+    HTMLCanvasElement.prototype,
+    "getContext",
+    function context(this: HTMLCanvasElement) {
+      return {
+        drawImage: ({ drawn }: { drawn: string }) => {
+          this.dataset.drawn = drawn;
+        },
+        imageSmoothingQuality: "low",
+      };
+    },
+  );
   vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(
     function drawn(this: HTMLCanvasElement, done, mime) {
-      done(new Blob([`picture ${this.width}`], { type: mime }));
+      done(
+        new Blob([`picture ${this.width} of ${this.dataset.drawn}`], {
+          type: mime,
+        }),
+      );
     },
   );
 }
@@ -179,11 +250,16 @@ export async function mountCustomerStudio({
     viewer,
     runtime,
     find,
-    exportTo: async (address) => {
+    exportTo: async (address, space) => {
       item("dms.mockup.customer_export.menu").click();
       await flush();
       const field = find("[data-dms-mockup-customer-export-address]");
       if (field instanceof HTMLInputElement) type(field, address);
+      const spaces = find("[data-dms-mockup-customer-export-space]");
+      if (space !== undefined && spaces instanceof HTMLSelectElement) {
+        spaces.value = space;
+        spaces.dispatchEvent(new Event("change", { bubbles: true }));
+      }
       await flush();
       files.length = 0;
       defined(find("[data-dms-mockup-customer-export-run]")).click();
@@ -235,12 +311,18 @@ export interface CustomerFileWindow {
   press: (label: string) => Promise<void>;
   /** Opens a page from the diagram. */
   open: (page: string) => Promise<void>;
+  /** Clicks the element `selector` finds. */
+  click: (selector: string) => Promise<void>;
+  /** Picks the option `value` of the menu `selector` finds. */
+  choose: (selector: string, value: string) => Promise<void>;
   /** Clicks a point of the page open, in the pixels of the page. */
   clickAt: (x: number, y: number) => Promise<void>;
   /** Types in the field that has the focus. */
   write: (text: string) => Promise<void>;
   /** The texts of the comments, in the order of their numbers. */
   comments: () => string[];
+  /** The answers written to the questions, in the order of the questions. */
+  answers: () => string[];
   /** The mail the open dialog shows. */
   mail: () => string | undefined;
   /** The text files the file saved, oldest first. */
@@ -255,6 +337,7 @@ export interface CustomerFileWindow {
  */
 export async function openCustomerFile(
   html: string,
+  screen: "computer" | "phone" = "computer",
 ): Promise<CustomerFileWindow> {
   const frame = document.createElement("iframe");
   document.body.append(frame);
@@ -262,6 +345,16 @@ export async function openCustomerFile(
   const files: Blob[] = [];
   const scope = window.window;
   Object.assign(scope, { ResizeObserver: FakeResizeObserver });
+  scope.matchMedia = (media) => ({
+    media,
+    matches: screen === "phone" && media.includes("max-width"),
+    onchange: null,
+    addListener: () => undefined,
+    removeListener: () => undefined,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+    dispatchEvent: () => false,
+  });
   Object.assign(scope.URL, {
     createObjectURL: (file: Blob) => `blob:file-${files.push(file)}`,
     revokeObjectURL: () => undefined,
@@ -318,6 +411,19 @@ export async function openCustomerFile(
       send(defined(find(`[data-page="${id}"]`)));
       await settled();
     },
+    click: async (selector) => {
+      send(defined(find(selector)));
+      await settled();
+    },
+    choose: async (selector, value) => {
+      const menu = defined(find(selector));
+      if (!(menu instanceof scope.HTMLSelectElement)) {
+        throw new TypeError(`${selector} is a ${menu.tagName}, not a menu`);
+      }
+      menu.value = value;
+      menu.dispatchEvent(new Event("change", { bubbles: true }));
+      await settled();
+    },
     clickAt: async (x, y) => {
       send(defined(find("[data-sheet]")), {
         clientX: SHEET.left + x * SHEET_SCALE,
@@ -337,6 +443,7 @@ export async function openCustomerFile(
       await flush();
     },
     comments: () => fields("textarea[data-comment]"),
+    answers: () => fields("textarea[data-question-answer]"),
     mail: () => fields("textarea.cf-mail")[0],
     saved: () => Promise.all(files.map((file) => file.text())),
     close: () => frame.remove(),

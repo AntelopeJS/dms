@@ -34,6 +34,8 @@ const sentSchema = z.object({
   version: z.number().int().positive(),
   at: z.string(),
   via: z.enum(SENT_VIAS),
+  /** The space whose customer file it was, absent when the file held every space. */
+  space: z.string().optional(),
   pages: z.record(z.string(), digestSchema),
 });
 type StoredSending = z.infer<typeof sentSchema>;
@@ -93,22 +95,23 @@ async function keptImages(
 /**
  * Seals the newest version of `name` whose spec is `spec`, as an export does
  * before it draws that spec: no later write folds into it, so the version the
- * export marks sent once it ends still holds what it drew. Answers whether a
- * version has that spec. Callers hold the spec lock of `name`.
+ * export marks sent once it ends still holds what it drew. Answers the number
+ * that version shows, or undefined when no version has that spec. Callers
+ * hold the spec lock of `name`.
  */
 export function sealDrawnVersion(
   mockupsDir: string,
   name: MockupName,
   spec: JsonObject,
-): Promise<boolean> {
+): Promise<number | undefined> {
   return withHistory(mockupsDir, name, async (history) => {
     const drawn = versionWith(history, spec);
     const version = drawn && history.versions.get(drawn.id);
-    if (!version) return false;
+    if (!version) return undefined;
     if (!version.sealed) {
       await versionFolders.write(history.folder, { ...version, sealed: true });
     }
-    return true;
+    return drawn.number;
   });
 }
 
@@ -116,6 +119,8 @@ export function sealDrawnVersion(
 export interface Sending {
   via: SentVia;
   images: ReadonlyMap<string, Buffer>;
+  /** The space the customer file held, when it held one. */
+  space?: string;
   /** When it was sent; now by default. */
   at?: Date;
 }
@@ -132,7 +137,7 @@ export function markSent(
   mockupsDir: string,
   name: MockupName,
   spec: JsonObject,
-  { via, images, at = new Date() }: Sending,
+  { via, images, space, at = new Date() }: Sending,
 ): Promise<number | undefined> {
   return withHistory(mockupsDir, name, async (history) => {
     const sent = versionWith(history, spec);
@@ -145,6 +150,7 @@ export function markSent(
       version: sent.id,
       at: at.toISOString(),
       via,
+      ...(space !== undefined && { space }),
       pages,
     });
     return sent.number;

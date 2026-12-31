@@ -73,6 +73,8 @@ interface DrawnExport {
   capture: CaptureRequest;
   /** The spec the export draws, which names the version it sends. */
   spec: JsonObject;
+  /** The number the history shows for the version it draws; absent when no version holds its spec. */
+  version?: number;
 }
 
 /** What an export makes of the pages it draws: a PDF in the project, or the pictures of the customer file, which shows each page's states too. */
@@ -84,51 +86,86 @@ interface DrawnState {
   hasBlocks: boolean;
 }
 
+/** A page as an export draws it: what it holds, its states, and the space it is in when the spec has spaces. */
+type DrawnPage = PageFacts & { states: DrawnState[]; space?: string };
+
 /** What the viewer draws of each page of `spec`, by its id, with its states. */
 async function drawnPages(
   { name, mockupsDir }: ExportRequest,
   spec: MockupSpec,
-): Promise<ReadonlyMap<string, PageFacts & { states: DrawnState[] }>> {
+): Promise<ReadonlyMap<string, DrawnPage>> {
   const compiled = await compileSpecWithModules(
     name,
     spec,
     await projectCompile(mockupsDir),
   );
-  const states = new Map(
-    compiled.pages.map(({ id, states: drawn = [] }) => [
-      id,
-      drawn.map((state) => ({
-        name: state.name,
-        hasBlocks: state.tree.length > 0,
-      })),
-    ]),
-  );
+  const byId = new Map(compiled.pages.map((page) => [page.id, page]));
   return new Map(
-    analyzePages(spec, compiled).map((page) => [
-      page.id,
-      { ...page, states: states.get(page.id) ?? [] },
-    ]),
+    analyzePages(spec, compiled).map((page) => {
+      const { states = [], space } = byId.get(page.id) ?? {};
+      return [
+        page.id,
+        {
+          ...page,
+          states: states.map((state) => ({
+            name: state.name,
+            hasBlocks: state.tree.length > 0,
+          })),
+          ...(space !== undefined && { space }),
+        },
+      ];
+    }),
   );
+}
+
+/**
+ * Whether a customer file of the space `space` draws a page: one of that
+ * space, or one a flow of that space steps on, so its flows show whole. A
+ * flow is in a space when one of its steps is on a page of it or of no space,
+ * as the Studio's Flows tab lists it. Every page is drawn without a space.
+ */
+function inScope(
+  pages: ReadonlyMap<string, DrawnPage>,
+  flows: MockupSpec["flows"] = [],
+  space: string | undefined,
+): (page: string) => boolean {
+  if (space === undefined) return () => true;
+  const isOf = (page: string) => {
+    const own = pages.get(page)?.space;
+    return own === undefined || own === space;
+  };
+  const reached = new Set(
+    flows.flatMap((flow) => {
+      const steps = [
+        ...flow.steps,
+        ...(flow.branches ?? []).flatMap((branch) => branch.steps),
+      ];
+      return steps.some((step) => isOf(step.page))
+        ? steps.map((step) => step.page)
+        : [];
+    }),
+  );
+  return (page) => pages.get(page)?.space === space || reached.has(page);
 }
 
 /**
  * `spec.json` of `name` as an export draws it, recorded as a version first
  * when an editor or git changed it, with that version sealed: no write folds
  * into it while the export draws, so the version marked sent once the export
- * ends holds what it drew. Undefined when the mockup has no spec.
+ * ends holds what it drew. Answers the number that version shows beside the
+ * text, and no text when the mockup has no spec.
  */
 function drawnText(
   mockupsDir: string,
   name: MockupName,
-): Promise<string | undefined> {
+): Promise<{ text?: string; version?: number }> {
   return withSpecLock(mockupsDir, name, async () => {
     const text = await readSpecText(mockupsDir, name);
     const spec = text === undefined ? undefined : parseSpecObject(text);
-    if (text !== undefined && spec) {
-      await recordDiskText(mockupsDir, name, text);
-      await sealDrawnVersion(mockupsDir, name, spec);
-    }
-    return text;
+    if (text === undefined || !spec) return { text };
+    await recordDiskText(mockupsDir, name, text);
+    const version = await sealDrawnVersion(mockupsDir, name, spec);
+    return { text, ...(version !== undefined && { version }) };
   });
 }
 
@@ -142,9 +179,10 @@ function drawnText(
 export async function planRequest(
   request: ExportRequest,
   use: ExportUse,
+  space?: string,
 ): Promise<({ ok: true } & DrawnExport) | RefusedStart> {
   const { name, mockupsDir, origin, options } = request;
-  const text = await drawnText(mockupsDir, name);
+  const { text, version } = await drawnText(mockupsDir, name);
   if (text === undefined) {
     return {
       ok: false,
@@ -174,7 +212,9 @@ export async function planRequest(
   const { plan } = planned;
   const drawn = await drawnPages(request, read.spec);
   const withholdsLive = use === "pdf" && structureOnly();
-  const targets: CaptureRequest["pages"] = planScreens(plan)
+  const isKept = inScope(drawn, read.spec.flows, space);
+  const screens = planScreens(plan).filter(({ pageId }) => isKept(pageId));
+  const targets: CaptureRequest["pages"] = screens
     .filter(
       ({ pageId }) =>
         !(withholdsLive && drawn.get(pageId)?.drawsLiveBlocks === true),
@@ -193,8 +233,9 @@ export async function planRequest(
     ok: true,
     plan,
     spec: parseSpecObject(text) ?? {},
+    ...(version !== undefined && { version }),
     screens: [
-      ...planScreens(plan).map((screen) => screen.pageId),
+      ...screens.map((screen) => screen.pageId),
       ...targets.flatMap(({ id, state }) => (state ? [id] : [])),
     ],
     capture: {
@@ -214,11 +255,14 @@ export async function planRequest(
 async function markSentVersion(
   { mockupsDir, name }: ExportRequest,
   spec: JsonObject,
-  via: SentVia,
-  images: ScreenShots,
+  { via, images, space }: { via: SentVia; images: ScreenShots; space?: string },
 ): Promise<void> {
   try {
-    const marked = await markSent(mockupsDir, name, spec, { via, images });
+    const marked = await markSent(mockupsDir, name, spec, {
+      via,
+      images,
+      ...(space !== undefined && { space }),
+    });
     if (marked === undefined) {
       Logging.Warn(
         `[DMS] mockup "${name}": no version of its history holds the spec the export drew, so none is marked sent`,
@@ -236,9 +280,10 @@ async function startJob(
   request: ExportRequest,
   use: ExportUse,
   work: (drawn: DrawnExport, control: CaptureControl) => Promise<ExportOutcome>,
+  space?: string,
 ): Promise<ExportStart> {
   try {
-    const planned = await planRequest(request, use);
+    const planned = await planRequest(request, use, space);
     if (!planned.ok) return planned;
     const job = exportJobs.start(
       request.name,
@@ -301,7 +346,7 @@ export function startExport(request: ExportRequest): Promise<ExportStart> {
         join(mockupDirectory(mockupsDir, name), EXPORT_PDF_FILE),
         pdf,
       );
-      await markSentVersion(request, spec, "pdf", pictures);
+      await markSentVersion(request, spec, { via: "pdf", images: pictures });
       return {
         printed: {
           screens,
@@ -316,17 +361,21 @@ export function startExport(request: ExportRequest): Promise<ExportStart> {
 /**
  * Starts drawing every page of the mockup as {@link startExport} does, as a
  * job that keeps the PNG of each and writes no file: the viewer makes its
- * customer file of them. The job names the replies to the customer's comments
- * not sent when the drawing starts: the file may carry those alone, so a reply
- * never reaches the customer before the version it speaks of, and the route
- * stamps them sent once the viewer saved the file that holds them. Refuses
+ * customer file of them. With `space`, it draws the pages of that space and
+ * those its flows step on. The job names the replies to the customer's
+ * comments not sent when the drawing starts: the file may carry those alone,
+ * so a reply never reaches the customer before the version it speaks of. The
+ * drawn version is marked sent, with the PNGs, and the route stamps those
+ * replies sent, only once the viewer saved the file that holds them. Refuses
  * what {@link startExport} refuses.
  */
 export function startDrawing({
   saasTenant,
+  space,
   ...request
 }: Omit<ExportRequest, "options"> & {
   saasTenant?: string;
+  space?: string;
 }): Promise<ExportStart> {
   const options = {
     annotations: false,
@@ -337,7 +386,7 @@ export function startDrawing({
   return startJob(
     drawing,
     "customer-file",
-    async ({ screens, capture, spec }, control) => {
+    async ({ screens, capture, spec, version }, control) => {
       const replies = await unsentReplies(request.name, request.mockupsDir);
       const drawn = await captureScreens(capture, control, async (shots) => ({
         shots,
@@ -346,11 +395,20 @@ export function startDrawing({
           undrawn: screens.filter((id) => !shots.has(id)),
           schema: false,
           replies: [...replies],
+          ...(version !== undefined && { version }),
         },
       }));
       control.signal.throwIfAborted();
-      await markSentVersion(drawing, spec, "customer-file", drawn.shots);
-      return drawn;
+      return {
+        ...drawn,
+        onSaved: () =>
+          markSentVersion(drawing, spec, {
+            via: "customer-file",
+            images: drawn.shots,
+            ...(space !== undefined && { space }),
+          }),
+      };
     },
+    space,
   );
 }

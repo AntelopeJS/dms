@@ -11,11 +11,14 @@ import {
 import {
   EXPORT_PDF_FILE,
   MOCKUP_API,
+  type MockupName,
   MockupOwnerController,
   mockupDirectory,
   nameOf,
   notFound,
+  pageIdSchema,
   readBody,
+  stampSentQuestions,
   stampSentReplies,
 } from "../../mockup";
 import { dashboardOrigin } from "../tools/page-verify";
@@ -28,13 +31,18 @@ import {
 } from ".";
 import { exportOptionsSchema } from "./plan";
 
+/** What a customer file draws: the tenant SaaS mode shows, and the one space it holds, none for every page. */
 const drawingOptionsSchema = exportOptionsSchema
   .pick({ saasTenant: true })
+  .extend({ space: pageIdSchema.optional() })
   .strict();
 
-/** The replies a saved customer file holds, by id. */
+/** The replies and the questions a saved customer file holds, by id. */
 const sentRepliesSchema = z
-  .object({ replies: z.array(z.string().max(64)).max(10_000) })
+  .object({
+    replies: z.array(z.string().max(64)).max(10_000),
+    questions: z.array(z.number().int().positive()).max(10_000).optional(),
+  })
   .strict();
 
 /** What starting an export answers: the job to poll, or why the export is refused. */
@@ -48,6 +56,29 @@ function startAnswer(started: ExportStart): ExportStartAnswer {
   return { ok: false, message: started.message };
 }
 
+/** What a saved customer file of the drawing `id` of `name` holds, marked sent: its version, the replies it named and its questions. */
+async function markSaved(
+  name: MockupName,
+  id: string,
+  { replies, questions = [] }: z.infer<typeof sentRepliesSchema>,
+  mockupsDir: string,
+): Promise<{ sent: string[]; questions: number[] }> {
+  const view = exportJobs.status(name, id);
+  if (view?.status !== "done" || view.replies === undefined) {
+    throw notFound("export");
+  }
+  const named = new Set(view.replies);
+  const held = new Set(replies.filter((reply) => named.has(reply)));
+  const now = new Date();
+  await exportJobs.saved(name, id);
+  return {
+    sent: await stampSentReplies(name, held, now, mockupsDir),
+    questions:
+      (await stampSentQuestions(name, new Set(questions), now, mockupsDir)) ??
+      [],
+  };
+}
+
 /**
  * The routes of the viewer's exports, development only and platform owners
  * only like the rest of the mockup API: `POST /api/mockup/:name/export`
@@ -56,9 +87,11 @@ function startAnswer(started: ExportStart): ExportStartAnswer {
  * `GET /api/mockup/:name/export/:id` answers the job's progress, then its
  * outcome; `GET /api/mockup/:name/export/:id/pdf` answers the `export.pdf`
  * it wrote as a download, and `GET /api/mockup/:name/export/:id/pages/:page`
- * the PNG of one page. `POST /api/mockup/:name/export/:id/sent` takes the
- * replies the customer file saved of a drawing holds, and stamps sent those
- * the drawing named: a reply no saved file holds stays for the next one.
+ * the PNG of one page. `POST /api/mockup/:name/export/:id/sent` says the
+ * customer file of a drawing was saved: it marks the drawn version sent with
+ * its pictures, stamps sent the replies the file holds that the drawing named
+ * and the questions it holds, and writes down the number each question shows.
+ * A reply, a question or a version no saved file holds stays for the next one.
  */
 export function registerMockupExportRoute(mockupsDir: string) {
   class MockupExportController extends Controller(
@@ -125,19 +158,14 @@ export function registerMockupExportRoute(mockupsDir: string) {
       @Parameter("name") rawName: string,
       @Parameter("id") id: string,
       @JSONBody() body: unknown,
-    ): Promise<{ sent: string[] }> {
+    ): Promise<{ sent: string[]; questions: number[] }> {
       await this.assertOwner();
-      const name = nameOf(rawName);
-      const view = exportJobs.status(name, id);
-      if (view?.status !== "done" || view.replies === undefined) {
-        throw notFound("export");
-      }
-      const named = new Set(view.replies);
-      const { replies } = readBody(sentRepliesSchema, body ?? {});
-      const held = new Set(replies.filter((reply) => named.has(reply)));
-      return {
-        sent: await stampSentReplies(name, held, new Date(), mockupsDir),
-      };
+      return markSaved(
+        nameOf(rawName),
+        id,
+        readBody(sentRepliesSchema, body ?? {}),
+        mockupsDir,
+      );
     }
 
     @Get(":name/export/:id")

@@ -122,15 +122,20 @@ export function highestNumber(numbers: Iterable<string>): number {
 }
 
 /**
- * `questions` with the number each shows: the oldest question that holds a
- * number keeps it, and each younger one that holds it too, as two branches
- * merged may, shows the next free number. No two questions show one number.
+ * `questions` with the number each shows. Of the questions that hold one
+ * number, as two branches merged may, a question sent to a customer keeps
+ * it, since the customer answers by it, else the oldest; each other one shows
+ * the next free number. No two questions show one number.
  */
 function withShownNumbers(questions: StoredQuestion[]) {
   const oldestFirst = [...questions].sort((left, right) => left.id - right.id);
   const taken = new Set<string>();
   const clashing = new Set<number>();
-  for (const question of oldestFirst) {
+  const sentFirst = [
+    ...oldestFirst.filter(({ sentAt }) => sentAt !== undefined),
+    ...oldestFirst.filter(({ sentAt }) => sentAt === undefined),
+  ];
+  for (const question of sentFirst) {
     if (taken.has(question.number)) clashing.add(question.id);
     else taken.add(question.number);
   }

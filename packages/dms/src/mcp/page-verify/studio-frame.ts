@@ -88,6 +88,34 @@ export interface FrameShot {
 }
 
 /**
+ * The window that draws a short page `height` pixels high, as the Overview
+ * draws it, when the page in `page` is short: the viewer stretches a short
+ * page to fill its canvas, so the window shrinks until the frame is that high.
+ * Undefined, the window left as it was, while the page drawn is taller, since
+ * its own height then hides how high the canvas is.
+ */
+export async function shortPageWindow(
+  page: Page,
+  size: WindowSize,
+  height: number,
+): Promise<WindowSize | undefined> {
+  const frame = page.locator(FRAME_SELECTOR).first();
+  const before = (await frame.boundingBox())?.height ?? 0;
+  if (before <= height) return before === height ? size : undefined;
+  const fitted = {
+    width: size.width,
+    height: size.height - Math.round(before - height),
+  };
+  await page.setViewportSize(fitted);
+  await page.waitForTimeout(SETTLE_MS);
+  const after = (await frame.boundingBox())?.height ?? 0;
+  if (Math.round(after) === height) return fitted;
+  await page.setViewportSize(size);
+  await page.waitForTimeout(SETTLE_MS);
+  return undefined;
+}
+
+/**
  * A PNG of the viewer's frame, overlays hidden: the window first grows to
  * show the frame whole, or its first `maxHeight` pixels when it is taller.
  * Leave the frame undrawn out: wait for {@link frameDrawn} first.

@@ -19,6 +19,7 @@ import type { CustomerComment } from "../customerComments";
 import { type CustomerPage, fillText } from "../customerFile";
 import type { CustomerTexts } from "../customerTexts";
 import { zoomControls } from "./controls";
+import { FileImage } from "./images";
 
 const FIT_MARGIN_PX = 32;
 
@@ -46,6 +47,8 @@ interface PageViewProps {
   comments: readonly NumberedComment[];
   /** The comment being written or read, whose pin stands out and stays in view. */
   current: string | undefined;
+  /** A version sent before is shown: it takes no comment. */
+  isReadOnly: boolean;
   texts: CustomerTexts;
 }
 
@@ -90,8 +93,9 @@ function pinButton(
 
 /**
  * One page of the mockup, as wide as the room there is until it is zoomed. A
- * click pins a comment where it lands, and a pin opens its comment. A zoom
- * keeps the point in the middle of the room there.
+ * click pins a comment where it lands, and a pin opens its comment, except on
+ * a version sent before. A zoom keeps the point in the middle of the room
+ * there.
  */
 export const CustomerPageView = defineComponent(
   (props: PageViewProps, { emit, expose }: SetupContext<PageViewEvents>) => {
@@ -180,15 +184,20 @@ export const CustomerPageView = defineComponent(
                 height: `${height.value * zoom.value}px`,
               },
               "data-sheet": props.page.id,
-              onClick: (event: MouseEvent) =>
-                pinAt({ x: event.clientX, y: event.clientY }),
+              "data-read-only": props.isReadOnly ? "" : undefined,
+              onClick: (event: MouseEvent) => {
+                if (!props.isReadOnly) {
+                  pinAt({ x: event.clientX, y: event.clientY });
+                }
+              },
             },
             [
               props.page.picture
-                ? h("img", {
-                    src: props.page.picture.full,
+                ? h(FileImage, {
+                    key: props.page.picture.full,
+                    image: props.page.picture.full,
                     alt: props.page.title,
-                    draggable: false,
+                    isEager: true,
                   })
                 : h("p", { class: "cf-sheet-blank" }, props.texts.no_picture),
               props.comments.map((comment) =>
@@ -217,6 +226,7 @@ export const CustomerPageView = defineComponent(
       page: { type: Object, required: true },
       comments: { type: Array, required: true },
       current: String,
+      isReadOnly: { type: Boolean, required: true },
       texts: { type: Object, required: true },
     },
     emits: ["pin", "pick"],

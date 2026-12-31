@@ -84,6 +84,8 @@ export interface MockupAnnotation {
   state?: string;
   /** On a customer's comment, what the customer wrote, which `text` may reword. */
   importedText?: string;
+  /** On a customer's comment, the space of the file it was written in; absent from a file of every space. */
+  fileSpace?: string;
   /** On a customer's comment, the conversation after its text, oldest first. */
   messages?: MockupNoteMessage[];
   /** On a customer's comment, the reply the AI proposes. */
@@ -186,6 +188,16 @@ function isProposal(
   );
 }
 
+/** The fields of an annotation that hold a text when set. */
+const OPTIONAL_TEXTS = [
+  "page",
+  "path",
+  "resolvedAt",
+  "state",
+  "importedText",
+  "fileSpace",
+] as const satisfies readonly (keyof MockupAnnotation)[];
+
 function isAnnotation(
   value: Parameters<typeof isObject>[0],
 ): value is MockupAnnotation {
@@ -194,16 +206,12 @@ function isAnnotation(
     isString(value.id) &&
     isAnchor(value.anchor) &&
     isOffset(value.offset) &&
-    isOptionalString(value.page) &&
-    isOptionalString(value.path) &&
     isString(value.text) &&
     (value.status === "open" || value.status === "resolved") &&
     isString(value.createdAt) &&
-    isOptionalString(value.resolvedAt) &&
+    OPTIONAL_TEXTS.every((key) => isOptionalString(value[key])) &&
     isOptionalNumber(value.version) &&
     isOptionalNumber(value.resolvedVersion) &&
-    isOptionalString(value.state) &&
-    isOptionalString(value.importedText) &&
     (value.messages === undefined ||
       (Array.isArray(value.messages) && value.messages.every(isMessage))) &&
     (value.proposal === undefined || isProposal(value.proposal))

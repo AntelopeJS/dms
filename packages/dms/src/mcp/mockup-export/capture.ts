@@ -5,11 +5,19 @@ import type {
   Page,
   PdfOptions,
 } from "../page-verify/playwright";
-import { frameDrawn, shootFrame, studioUrl } from "../page-verify/studio-frame";
+import {
+  frameDrawn,
+  shootFrame,
+  shortPageWindow,
+  studioUrl,
+  type WindowSize,
+} from "../page-verify/studio-frame";
 import type { ScreenShots } from "./document";
 
 /** Wide enough that the viewer draws the 1280 px desktop frame unscaled beside its panels. */
 const VIEWPORT = { width: 2400, height: 1000 };
+/** How high the picture of a short page is, as the Overview and the Flows tab draw it, in the customer file and the PDF alike. */
+const SHORT_PAGE_HEIGHT = 800;
 const DEVICE_SCALE = 2;
 const BLANK = [
   "[data-dms-preview-section-new]",
@@ -61,15 +69,22 @@ async function readKeys(
   }
 }
 
+/** The window the pages are drawn in, fitted once a short page showed how high its canvas must be. */
+interface DrawingWindow {
+  size: WindowSize;
+  isFitted: boolean;
+}
+
 async function capturePage(
   context: BrowserContext,
   request: CaptureRequest,
   target: CaptureRequest["pages"][number],
   words: Map<string, string>,
+  window: DrawingWindow,
 ): Promise<Buffer | undefined> {
   const page = await context.newPage();
   try {
-    await page.setViewportSize(VIEWPORT);
+    await page.setViewportSize(window.size);
     await page.goto(
       studioUrl({
         name: request.name,
@@ -84,7 +99,15 @@ async function capturePage(
     if (request.keys?.length && words.size === 0) {
       await readKeys(page, request.keys, words);
     }
-    return await shootFrame(page, VIEWPORT, { blank: BLANK });
+    if (!window.isFitted) {
+      const fitted = await shortPageWindow(
+        page,
+        window.size,
+        SHORT_PAGE_HEIGHT,
+      );
+      if (fitted) Object.assign(window, { size: fitted, isFitted: true });
+    }
+    return await shootFrame(page, window.size, { blank: BLANK });
   } catch {
     return undefined;
   } finally {
@@ -133,9 +156,10 @@ export async function captureScreens<Result>(
     });
     const shots = new Map<string, Buffer>();
     const words = new Map<string, string>();
+    const window: DrawingWindow = { size: VIEWPORT, isFitted: false };
     for (const [index, target] of request.pages.entries()) {
       control.signal.throwIfAborted();
-      const shot = await capturePage(context, request, target, words);
+      const shot = await capturePage(context, request, target, words, window);
       if (shot) shots.set(target.id, shot);
       control.onDrawn(index + 1);
     }

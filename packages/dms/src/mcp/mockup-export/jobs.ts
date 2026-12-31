@@ -12,6 +12,8 @@ export interface PrintedExport {
   schema: boolean;
   /** For a customer file, the ids of the replies to the customer's comments not sent when the drawing started: the file may carry those alone. */
   replies?: string[];
+  /** For a customer file, the number the history shows for the version drawn; absent when no version holds its spec. */
+  version?: number;
 }
 
 /** What an export job ended with. */
@@ -28,6 +30,8 @@ export type ExportJobView =
 export interface ExportOutcome {
   printed: PrintedExport;
   shots?: ScreenShots;
+  /** What the export does once the viewer saved the file it made: a customer file marks the version it drew sent. */
+  onSaved?: () => Promise<void>;
 }
 
 /** The work of one export: reports each screen drawn, and stops when `signal` aborts. */
@@ -45,6 +49,9 @@ export interface StartedJob {
 interface Job extends StartedJob {
   view: ExportJobView;
   shots?: ScreenShots;
+  onSaved?: () => Promise<void>;
+  /** Set once the viewer said it saved the file, so a second report does nothing more. */
+  saved?: Promise<void>;
   abort: AbortController;
 }
 
@@ -73,8 +80,9 @@ export function createExportJobs() {
       }
     }, running.abort.signal)
       .then(
-        ({ printed, shots }): FinishedJobView => {
+        ({ printed, shots, onSaved }): FinishedJobView => {
           running.shots = shots;
+          running.onSaved = onSaved;
           return { status: "done", ...printed };
         },
         (error: unknown): FinishedJobView => ({
@@ -110,6 +118,14 @@ export function createExportJobs() {
     shot: (name: MockupName, id: string, page: string): Buffer | undefined => {
       const job = jobs.get(name);
       return job?.id === id ? job.shots?.get(page) : undefined;
+    },
+    /** Runs, once, what job `id` of `name` does once the viewer saved its file; nothing before it is done, and once another export replaced it. */
+    saved: (name: MockupName, id: string): Promise<void> => {
+      const job = jobs.get(name);
+      if (job?.id !== id || job.view.status !== "done")
+        return Promise.resolve();
+      job.saved ??= job.onSaved?.() ?? Promise.resolve();
+      return job.saved;
     },
     /** Aborts every running job and waits until each one ended, as the module stops. */
     async stop(): Promise<void> {

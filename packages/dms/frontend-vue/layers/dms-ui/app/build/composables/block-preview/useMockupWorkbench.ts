@@ -103,11 +103,9 @@ function useWorkbenchMockup(
   const pdf = useMockupViewerExport(options.name, tenancy.tenant, pages);
   const customerExport = useMockupCustomerExport({
     name: options.name,
-    title: viewed.title,
+    viewed,
     tenant: tenancy.tenant,
-    pages,
-    categories: viewed.categories,
-    modules: viewed.modules,
+    session,
   });
   const { sidebars, sidebarOf } = useMockupSidebars(
     viewed.shown,

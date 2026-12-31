@@ -1,6 +1,6 @@
 import { readAsDataUrl } from "../composables/block-preview/previewCaptureAssets";
 import { OVERVIEW_FRAME_WIDTH } from "../utils/mockupOverview";
-import type { CustomerPicture } from "./customerFile";
+import type { CustomerImage, CustomerPicture } from "./customerFile";
 
 const THUMBNAIL_WIDTH = 640;
 
@@ -33,16 +33,64 @@ async function encoded(
   return readAsDataUrl(blob);
 }
 
-/** The two pictures the file holds of a page, from the PNG the export drew of it. */
-export async function customerPicture(png: Blob): Promise<CustomerPicture> {
-  const bitmap = await createImageBitmap(png);
-  try {
-    return {
-      thumbnail: await encoded(bitmap, THUMBNAIL_WIDTH, QUALITY.thumbnail),
-      full: await encoded(bitmap, bitmap.width, QUALITY.full),
-      height: Math.round((bitmap.height * OVERVIEW_FRAME_WIDTH) / bitmap.width),
-    };
-  } finally {
-    bitmap.close();
+/** The hex SHA-1 digest of `png`, as the history names the image of a page sent. */
+async function digestOf(png: Blob): Promise<string> {
+  const hash = await crypto.subtle.digest("SHA-1", await png.arrayBuffer());
+  return Array.from(new Uint8Array(hash), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+}
+
+/** The images of a file, as {@link customerPictures} gathers them. */
+export interface CustomerPictures {
+  /** The data URL of each image, by its key. */
+  urls: ReadonlyMap<CustomerImage, string>;
+  /** The picture of a page from the PNG drawn of it, encoded once however many versions and pages show it; `digest` names the PNG when its digest is known. */
+  of: (png: Blob, digest?: string) => Promise<CustomerPicture>;
+  /** The picture of the PNG of `digest` when the file holds it already, so its PNG need not be read again. */
+  known: (digest: string) => Promise<CustomerPicture> | undefined;
+}
+
+/**
+ * The pictures a file holds of its pages, each PNG encoded once: a page sent
+ * unchanged in several versions has one picture, under the digest of its
+ * bytes. Each picture is two images, small for the diagram and the flows, and
+ * at the page's own size.
+ */
+export function customerPictures(): CustomerPictures {
+  const urls = new Map<CustomerImage, string>();
+  const byDigest = new Map<string, Promise<CustomerPicture>>();
+  const keep = (url: string): CustomerImage => {
+    const key = urls.size.toString(36);
+    urls.set(key, url);
+    return key;
+  };
+  async function encode(png: Blob): Promise<CustomerPicture> {
+    const bitmap = await createImageBitmap(png);
+    try {
+      return {
+        thumbnail: keep(
+          await encoded(bitmap, THUMBNAIL_WIDTH, QUALITY.thumbnail),
+        ),
+        full: keep(await encoded(bitmap, bitmap.width, QUALITY.full)),
+        height: Math.round(
+          (bitmap.height * OVERVIEW_FRAME_WIDTH) / bitmap.width,
+        ),
+      };
+    } finally {
+      bitmap.close();
+    }
   }
+  return {
+    urls,
+    async of(png, digest) {
+      const key = digest ?? (await digestOf(png));
+      const known = byDigest.get(key);
+      if (known) return known;
+      const picture = encode(png);
+      byDigest.set(key, picture);
+      return picture;
+    },
+    known: (digest) => byDigest.get(digest),
+  };
 }

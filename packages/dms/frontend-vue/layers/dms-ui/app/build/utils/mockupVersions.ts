@@ -55,6 +55,8 @@ export interface MockupVersionSending {
   /** When it was sent, ISO 8601. */
   at: string;
   via: MockupSentVia;
+  /** The space the customer file held; absent when it held every space. */
+  space?: string;
   pages: Record<string, string>;
 }
 
@@ -151,6 +153,7 @@ function isSending(value: unknown): value is MockupVersionSending {
     isRecord(value) &&
     isString(value.at) &&
     (value.via === "pdf" || value.via === "customer-file") &&
+    (value.space === undefined || isString(value.space)) &&
     isRecord(value.pages) &&
     Object.values(value.pages).every(isString)
   );

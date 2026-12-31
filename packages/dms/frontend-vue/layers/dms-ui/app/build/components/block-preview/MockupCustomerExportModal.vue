@@ -3,14 +3,37 @@ import { computed, ref, watch } from "vue";
 import type { MockupCustomerExport } from "../../composables/block-preview/useMockupCustomerExport";
 
 /**
- * Export for a customer: asks where the customer's comments are sent, then
- * shows how far the export is. It goes on with the dialog closed.
+ * Export for a customer: asks where the customer's comments are sent and,
+ * when the mockup has spaces, which one the file is for, then shows how far
+ * the export is. It goes on with the dialog closed.
  */
 const props = defineProps<{ exporting: MockupCustomerExport }>();
 
 const { t } = useI18n();
-const { isOpen, address, isAddress, isExporting, isWriting, progress, run } =
-  props.exporting;
+const {
+  isOpen,
+  address,
+  isAddress,
+  space,
+  spaces,
+  isExporting,
+  isWriting,
+  progress,
+  run,
+} = props.exporting;
+
+/** The value of the choice of every space, which no space id can be. */
+const EVERY_SPACE = "\u0000every";
+const spaceItems = computed(() => [
+  { label: t("dms.mockup.customer_export.space_all"), value: EVERY_SPACE },
+  ...spaces.value.map(({ id, title }) => ({ label: title, value: id })),
+]);
+const pickedSpace = computed({
+  get: () => space.value ?? EVERY_SPACE,
+  set: (picked: string) => {
+    space.value = picked === EVERY_SPACE ? undefined : picked;
+  },
+});
 
 const isRefused = ref(false);
 watch([address, isOpen], () => {
@@ -53,7 +76,12 @@ const status = computed(() => {
           {{ t("dms.mockup.customer_export.goes_on") }}
         </span>
       </div>
-      <form v-else id="dms-mockup-customer-export" @submit.prevent="start">
+      <form
+        v-else
+        id="dms-mockup-customer-export"
+        class="flex flex-col gap-4"
+        @submit.prevent="start"
+      >
         <UFormField
           :label="t('dms.mockup.customer_export.address')"
           :help="t('dms.mockup.customer_export.address_help')"
@@ -67,6 +95,18 @@ const status = computed(() => {
             class="w-full"
             autofocus
             data-dms-mockup-customer-export-address
+          />
+        </UFormField>
+        <UFormField
+          v-if="spaces.length > 1"
+          :label="t('dms.mockup.customer_export.space')"
+          :help="t('dms.mockup.customer_export.space_help')"
+        >
+          <USelect
+            v-model="pickedSpace"
+            :items="spaceItems"
+            class="w-full"
+            data-dms-mockup-customer-export-space
           />
         </UFormField>
       </form>

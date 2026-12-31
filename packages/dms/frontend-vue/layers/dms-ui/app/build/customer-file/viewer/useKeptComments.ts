@@ -2,8 +2,10 @@ import { computed, onScopeDispose, ref, type Ref, watch } from "vue";
 import {
   type CustomerAnswer,
   type CustomerComment,
+  type CustomerQuestionAnswer,
   parseAnswer,
   parseComment,
+  parseQuestionAnswer,
 } from "../customerComments";
 import type { JsonValue } from "../../../../../dms-core/app/types/json";
 import type { CustomerFileData } from "../customerFile";
@@ -84,18 +86,29 @@ function useKeptList<Entry extends { text: string }>(
 }
 
 /**
- * The comments the customer writes, and their answers to the replies of the
- * team, kept in the browser at each change so a reload loses none. `written`
- * are the comments with a text: one just pinned has none yet, and is not kept.
- * A conversation takes one answer per file, gone once its text is. Two tabs
- * of the file hold the same ones. `isKept` turns false once the browser
- * refuses to keep them, as one set to block storage does.
+ * The comments the customer writes, their answers to the replies of the team
+ * and to the questions, kept in the browser at each change so a reload, or a
+ * browser closed and opened again, loses none. `written` are the comments
+ * with a text: one just pinned has none yet, and is not kept. A conversation
+ * and a question take one answer per file, gone once its text is. Each
+ * carries when the customer last changed it, so the Studio keeps the newest
+ * whichever mail comes in last. Two tabs of the file hold the same ones.
+ * `isKept` turns false once the browser refuses to keep them, as one set to
+ * block storage does.
  */
 export function useKeptComments(
-  file: Pick<CustomerFileData, "id" | "pages" | "conversations">,
+  file: Pick<CustomerFileData, "id" | "pages" | "conversations" | "questions">,
 ) {
-  const pages = new Set(file.pages.map(({ id }) => id));
+  const pages = new Set(
+    file.pages.flatMap(({ id, states = [] }) => [
+      id,
+      ...states.map((state) => state.id),
+    ]),
+  );
   const conversations = new Set(file.conversations.map(({ id }) => id));
+  const questions = new Set(
+    file.questions.flatMap(({ id, status }) => (status === "open" ? [id] : [])),
+  );
   const isKept = ref(true);
   const { entries: comments, written } = useKeptList<CustomerComment>(
     `dms-studio-comments:${file.id}`,
@@ -113,11 +126,20 @@ export function useKeptComments(
     },
     isKept,
   );
+  const { entries: questionAnswers } = useKeptList<CustomerQuestionAnswer>(
+    `dms-studio-questions:${file.id}`,
+    (entry) => {
+      const answer = parseQuestionAnswer(entry);
+      return answer && questions.has(answer.question) ? answer : undefined;
+    },
+    isKept,
+  );
 
   return {
     comments,
     written,
     answers,
+    questionAnswers,
     isKept,
     /** Pins a comment with no text yet, and answers its id. */
     add(place: Pick<CustomerComment, "page" | "x" | "y">): string {
@@ -127,7 +149,8 @@ export function useKeptComments(
     },
     write: (id: string, text: string): void => {
       const comment = comments.value.find((entry) => entry.id === id);
-      if (comment) comment.text = text;
+      if (comment)
+        Object.assign(comment, { text, at: new Date().toISOString() });
     },
     remove: (id: string): void => {
       comments.value = comments.value.filter((comment) => comment.id !== id);
@@ -146,6 +169,19 @@ export function useKeptComments(
         answers.value = answers.value.filter((entry) => entry !== known);
       } else if (known) Object.assign(known, { text, at });
       else answers.value.push({ id: newId(), comment, text, at });
+    },
+    /** Writes the answer to the question `question`, dated now; an empty one goes. */
+    answerQuestion: (question: number, text: string): void => {
+      const known = questionAnswers.value.find(
+        (entry) => entry.question === question,
+      );
+      const at = new Date().toISOString();
+      if (!isWritten({ text })) {
+        questionAnswers.value = questionAnswers.value.filter(
+          (entry) => entry !== known,
+        );
+      } else if (known) Object.assign(known, { text, at });
+      else questionAnswers.value.push({ question, text, at });
     },
   };
 }
