@@ -28,7 +28,7 @@ const TITLE = "[data-dms-mockup-new-title]";
 const DESCRIPTION = "[data-dms-mockup-new-description]";
 const URL_INPUT = "[data-dms-mockup-new-database-url]";
 const CONNECT = "[data-dms-mockup-new-database-connect-button]";
-const ERP = "erp · postgres · erp";
+const ERP = "erp";
 const TWELVE_WORDS =
   "a back office to follow the daily orders of the shop team";
 
@@ -212,7 +212,7 @@ it("lists a project connection's tables with their fields and links, drops one o
   await settle();
   expect(tableCards(root)).toEqual(["orders / 3 fields / Linked to customers"]);
 
-  await pickSource(root, "crm · postgres · crm");
+  await pickSource(root, "crm");
   await settle();
   expect(statuses(root)).toMatchObject({ database: "not_read" });
   expect(tableCards(root)).toEqual([]);
