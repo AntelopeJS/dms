@@ -120,11 +120,15 @@ function numberIn(ids: VersionIds, id: number | undefined): number | undefined {
   );
 }
 
-/** Whether the customer answered on `note` after `at`: a proposal of the AI made before then did not read it, though a merge of two branches can bring it back. */
+/** Whether the team got a changed text or an answer of the customer on `note` after `at`: a proposal of the AI made before then did not read it, though a merge of two branches can bring it back. */
 function isAnsweredSince(note: StoredAnnotation, at: string): boolean {
-  return (note.messages ?? []).some(
-    (message) =>
-      message.from === "customer" && Date.parse(message.at) > Date.parse(at),
+  const since = Date.parse(at);
+  return (
+    (note.importedAt !== undefined && Date.parse(note.importedAt) > since) ||
+    (note.messages ?? []).some(
+      (message) =>
+        message.from === "customer" && Date.parse(message.at) > since,
+    )
   );
 }
 
@@ -348,6 +352,7 @@ async function create(
     ...(draft.state !== undefined && { state: draft.state }),
   };
   await writeAnnotationsFile(held.path, {
+    ...file,
     annotations: [...file.annotations, note],
   });
   return { kind: "created", annotation: await servedNow(held, note) };

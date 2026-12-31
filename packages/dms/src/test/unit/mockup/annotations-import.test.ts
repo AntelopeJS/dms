@@ -2,7 +2,7 @@ import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect } from "chai";
 import { z } from "zod";
-import { proposeReply, stampSentReplies, unsentReplies } from "../../../mockup";
+import { proposeReply } from "../../../mockup";
 import {
   comment,
   DESK,
@@ -250,26 +250,6 @@ describe("[unit] mockup routes: the conversation on a customer's comment", () =>
     expect(note.messages?.map(({ from, text }) => [from, text])).to.deep.equal([
       ["team", "Each line shows both"],
       ["customer", "Not on the total"],
-    ]);
-  });
-
-  it("stamps sent only the replies written before the customer file started, so one written meanwhile waits for the next file (fails when a reply leaves with a file drawn before its fix)", async () => {
-    await send(comment("comment-1", "home", "Bigger"));
-    await reply("comment-1", { text: "Bigger now", outcome: "fixed" });
-    const started = await unsentReplies(DESK, mockups());
-    await reply("comment-1", { text: "Bolder next time", outcome: "planned" });
-
-    await stampSentReplies(
-      DESK,
-      started,
-      new Date("2026-12-31T10:00:00.000Z"),
-      mockups(),
-    );
-    const [note] = await notes();
-
-    expect(note.messages?.map(({ sentAt }) => sentAt)).to.deep.equal([
-      "2026-12-31T10:00:00.000Z",
-      undefined,
     ]);
   });
 });

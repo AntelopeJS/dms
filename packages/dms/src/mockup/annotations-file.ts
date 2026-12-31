@@ -82,6 +82,8 @@ const storedSchema = z.object({
   text: z.string(),
   /** The text the customer last sent; absent on a note of the team, and on one imported before it was kept. */
   importedText: z.string().optional(),
+  /** When the team got the customer's changed text; absent until the customer changed it. */
+  importedAt: z.string().optional(),
   status: statusSchema,
   createdAt: z.string(),
   resolvedAt: z.string().optional(),
@@ -125,6 +127,7 @@ const annotationsFileSchema = z.union([
       ),
     })
     .transform(({ annotations }): AnnotationsFile => ({
+      version: FILE_VERSION,
       annotations: annotations.map((note) => ({
         ...note,
         offset: VERSION_2_OFFSET,
@@ -132,8 +135,9 @@ const annotationsFileSchema = z.union([
     })),
 ]);
 
-/** An annotations file, its notes as stored; its version follows from them as it is written. */
+/** An annotations file: the version it was read as, and its notes as stored. */
 export interface AnnotationsFile {
+  version: typeof FILE_VERSION | typeof CONVERSATION_VERSION;
   annotations: StoredAnnotation[];
 }
 
@@ -154,7 +158,7 @@ export async function readAnnotationsFile(
     text = await readFile(path, "utf8");
   } catch (error) {
     if (parseFsError(error).code === MISSING_FILE) {
-      return { annotations: [] };
+      return { version: FILE_VERSION, annotations: [] };
     }
     throw error;
   }
@@ -164,19 +168,19 @@ export async function readAnnotationsFile(
       `${path} is not an annotations file: ${parsed.error.message}`,
     );
   }
-  return { annotations: parsed.data.annotations };
+  return parsed.data;
 }
 
-/** Writes `annotations` as version 4 when a customer's comment holds a conversation, else as version 3. */
+/** Writes `file` as version 4 once a customer's comment holds a conversation, and never back to 3: a merge with a branch that wrote 3 would let a DMS from before conversations read one. */
 export function writeAnnotationsFile(
   path: string,
-  { annotations }: AnnotationsFile,
+  { version: read, annotations }: AnnotationsFile,
 ): Promise<void> {
   const version = annotations.some(
     ({ messages = [], proposal }) => messages.length > 0 || proposal,
   )
     ? CONVERSATION_VERSION
-    : FILE_VERSION;
+    : read;
   return writeAtomically(
     path,
     `${JSON.stringify({ version, annotations }, null, JSON_INDENT)}\n`,

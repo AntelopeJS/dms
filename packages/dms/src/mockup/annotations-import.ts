@@ -121,7 +121,7 @@ async function noteOf(
   return refused;
 }
 
-/** `note` with the customer's `answer` in its conversation, open again, and without the proposal of the AI, which did not read it; undefined when it holds that answer already, or one the customer wrote later. */
+/** `note` with the customer's `answer` at the end of its conversation, as the team gets it now, open again, and without the proposal of the AI, which did not read it; undefined when it holds that answer already, or one the customer wrote later. */
 function answered(
   note: StoredAnnotation,
   { id, text, at }: CustomerAnswer,
@@ -144,20 +144,16 @@ function answered(
   );
   return {
     ...rest,
-    messages: known
-      ? messages.map((message) =>
-          message.id === id ? { ...message, text, writtenAt: at } : message,
-        )
-      : [
-          ...messages,
-          {
-            id,
-            from: "customer",
-            text,
-            at: new Date().toISOString(),
-            writtenAt: at,
-          },
-        ],
+    messages: [
+      ...messages.filter((message) => message !== known),
+      {
+        id,
+        from: "customer",
+        text,
+        at: new Date().toISOString(),
+        writtenAt: at,
+      },
+    ],
   };
 }
 
@@ -203,7 +199,11 @@ export async function importAnnotations(
             { text, status: "open" },
             version,
           );
-          notes.set(id, { ...reopened, importedText: text });
+          notes.set(id, {
+            ...reopened,
+            importedText: text,
+            importedAt: new Date().toISOString(),
+          });
           imported.updated.push(comment.id);
           continue;
         }
