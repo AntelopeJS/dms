@@ -47,6 +47,7 @@ import {
   type MockupRegisteredPage,
   type MockupSettings,
 } from "./mockupSettings";
+import { isMockupFlow, type MockupFlow } from "./mockupFlows";
 import { isMockupTenants, type MockupTenant } from "./mockupTenants";
 import type { SketchScheme } from "./sketch";
 
@@ -180,6 +181,8 @@ export interface MockupState {
   specUnreadable?: string;
   /** The spaces of the mockup, in the order the Space control lists them; absent when the spec has none. */
   spaces?: MockupSpace[];
+  /** What each role does, step by step; absent when the spec has none. */
+  flows?: MockupFlow[];
   /** The sidebar's sections, in the menu's order; absent when the spec has none. */
   categories?: MockupCategory[];
   /** Absent when the spec adds nothing to the sidebar. */
@@ -398,6 +401,7 @@ function isMockupState(
     (value.specMissing === undefined || value.specMissing === true) &&
     isOptionalString(value.specUnreadable) &&
     isOptionalList(value.spaces, isMockupSpace) &&
+    isOptionalList(value.flows, isMockupFlow) &&
     isOptionalList(value.categories, isMockupCategory) &&
     hasValidParts(value) &&
     isOptionalString(value.connection) &&

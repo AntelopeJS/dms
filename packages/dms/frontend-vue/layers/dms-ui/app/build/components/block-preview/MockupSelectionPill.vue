@@ -8,8 +8,9 @@ import {
 
 /**
  * The pill at the top of a canvas tab while something is picked or isolated:
- * its icon and title, the tab's own action, and Focus, which isolates a
- * pick it can and, once it has, reads the tab's Show all. It mounts in a box whose
+ * its icon and title, the tab's own action, the tab's other actions in its
+ * slot, and Focus, which isolates a pick it can and, once it has, reads the
+ * tab's Show all. It mounts in a box whose
  * top edge is the bottom of the viewer's top bar, or of the Database view's
  * strip, so it sits at one distance below that edge on every tab. A fit keeps
  * the frames clear of it.
@@ -63,6 +64,7 @@ const text = computed(() => SELECTION_TABS[props.tab]);
       >
         {{ t(text.action.label) }}
       </UButton>
+      <slot />
       <UButton
         v-if="props.canIsolate"
         size="xs"

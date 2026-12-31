@@ -8,11 +8,11 @@ The Studio's mockup viewer lives in the Vue layer, under `build/components/block
 
 In the link texts, `B/` stands for `packages/dms/frontend-vue/layers/dms-ui/app/build/`, `C/` for `B/components/block-preview/`, `K/` for `B/composables/block-preview/` and `T/` for `B/utils/`. The link always holds the full path.
 
-## The viewer has three modes
+## The viewer has four modes
 
 `/studio/:name` is [`MockupPage`](packages/dms/src/mockup/page.ts), which draws the `DmsMockupViewer` component. Each page the viewer shows is an iframe on `/dms-preview`, [`DocsPreviewPage`](packages/dms/src/pages/public/preview/index.ts), which draws `DmsBlockPreview`.
 
-[`mockupModes.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/utils/mockupModes.ts) defines three modes, `pages`, `design` and `build`. **Build it** opens the last one, which the top bar's switch does not list. The Overview is the Pages mode with no `?page=` in the URL, and the Database explorer is an overlay on the Pages canvas, though the top bar's switch shows it as a third choice.
+[`mockupModes.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/utils/mockupModes.ts) defines four modes, `pages`, `flows`, `design` and `build`. **Build it** opens the last one, which the top bar's switch does not list. The Overview is the Pages mode with no `?page=` in the URL, and the Database explorer is an overlay on the Pages canvas, though the top bar's switch shows it as a choice of its own.
 
 | File | Owns |
 | --- | --- |
@@ -22,6 +22,8 @@ In the link texts, `B/` stands for `packages/dms/frontend-vue/layers/dms-ui/app/
 | [`C/MockupPagesMode.vue`](packages/dms/frontend-vue/layers/dms-ui/app/build/components/block-preview/MockupPagesMode.vue) | Pages mode: the page canvas, the Overview, the Database overlay and the side drawers |
 | [`C/MockupOverview.vue`](packages/dms/frontend-vue/layers/dms-ui/app/build/components/block-preview/MockupOverview.vue), [`K/useMockupOverview.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/composables/block-preview/useMockupOverview.ts), [`C/MockupOverviewSpaces.vue`](packages/dms/frontend-vue/layers/dms-ui/app/build/components/block-preview/MockupOverviewSpaces.vue) | The Overview: every page as a frame on one canvas, and the Space control that keeps one space's pages |
 | [`C/MockupOverviewStates.vue`](packages/dms/frontend-vue/layers/dms-ui/app/build/components/block-preview/MockupOverviewStates.vue), [`T/mockupPageStates.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/utils/mockupPageStates.ts) | The states of a page on the Overview: the badge under the page, the tray of their pictures it unfolds, and the hidden frames that draw them; a page drawn in one of its states, and the id its picture is kept under |
+| [`C/flows/`](packages/dms/frontend-vue/layers/dms-ui/app/build/components/block-preview/flows), [`K/useMockupFlows.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/composables/block-preview/useMockupFlows.ts), [`T/mockupFlows.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/utils/mockupFlows.ts), [`T/mockupFlowLayout.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/utils/mockupFlowLayout.ts) | Flows mode: the list by role and chapter (`MockupFlowList`), the canvas of the flow shown (`MockupFlowCanvas`, `MockupFlowStep`, `MockupFlowCard`), the flows of the space shown, and where each step and branch sits |
+| [`C/MockupPictureFrames.vue`](packages/dms/frontend-vue/layers/dms-ui/app/build/components/block-preview/MockupPictureFrames.vue) | The hidden frames that draw the pictures of the pages and states the Overview or the Flows mode lacks |
 | [`T/mockupOverviewSections.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/utils/mockupOverviewSections.ts) | Where each page sits on the Overview, by category: plain functions of the pages, with no viewer |
 | [`T/mockupOverviewArrows.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/utils/mockupOverviewArrows.ts), [`T/mockupOverviewRoutes.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/utils/mockupOverviewRoutes.ts), [`T/mockupPageExits.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/utils/mockupPageExits.ts) | The Overview's arrows, the way they run around the pages, and the buttons that name them |
 | [`C/MockupDatabase.vue`](packages/dms/frontend-vue/layers/dms-ui/app/build/components/block-preview/MockupDatabase.vue) | The Database explorer overlay, its data and its diagram |
@@ -30,7 +32,7 @@ In the link texts, `B/` stands for `packages/dms/frontend-vue/layers/dms-ui/app/
 | [`K/useMockupBuildList.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/composables/block-preview/useMockupBuildList.ts), [`T/mockupBuildList.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/utils/mockupBuildList.ts), [`K/useMockupBuildVisits.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/composables/block-preview/useMockupBuildVisits.ts) | The build page's groups and filter, the entry picked, following the agent; where its clicks lead and the way back |
 | [`K/useBuildPreviews.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/composables/block-preview/useBuildPreviews.ts), [`T/mockupBuiltPage.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/utils/mockupBuiltPage.ts) | The build page's images: the hidden frames that draw those missing, the app's page beside the mockup's, which [`built-pages.ts`](packages/dms/src/mockup/built-pages.ts) serves, and the outlines of their changes |
 | [`K/useMockupBuild.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/composables/block-preview/useMockupBuild.ts), [`T/mockupBuildPlan.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/utils/mockupBuildPlan.ts), [`T/mockupBuildRun.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/utils/mockupBuildRun.ts) | The ticked pages, the start, a page run again and the end of a build; what a build does with each page; the build the server keeps in [`build-run.ts`](packages/dms/src/mockup/build-run.ts) |
-| [`K/useMockupRoutePage.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/composables/block-preview/useMockupRoutePage.ts) | The URL state: `?page`, `?record`, `?state`, `?store`, `?mode`, `?component`, `?focus` |
+| [`K/useMockupRoutePage.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/composables/block-preview/useMockupRoutePage.ts) | The URL state: `?page`, `?record`, `?state`, `?store`, `?mode`, `?component`, `?focus`, `?flow` |
 | [`K/useWorkbenchDesign.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/composables/block-preview/useWorkbenchDesign.ts) | The Design system state that outlives a switch of mode |
 
 ## Page frames
@@ -126,6 +128,7 @@ Each part marks its elements with `data-dms-mockup-*` attributes, set in the fil
 | Selection | `selection`, `item-selection`, `overlay`, `toolbar`, `drag-handle`, `drop-*`, `move-*`, `inline-text`, `layer*`, `overview-frame`, `overview-open`, `overview-spaces`, `overview-state*`, `page-pan`, `viewer-toolbar` | `MockupEditOverlay`, `MockupLayers`, `MockupOverview`, `MockupOverviewSpaces`, `MockupOverviewStates`, `MockupCanvasTools` |
 | Inspectors | `inspector*`, `field`, `convert*`, `page-*`, `header-action*`, `database-inspector*` | `MockupInspector`, `MockupPageInspector`, `MockupPageStatePicker`, `MockupHeaderActions`, `MockupDatabaseTableInspector` |
 | Top bar | `topbar`, `crumb`, `place`, `title*`, `search*`, `mode-switch`, `preview-toggle`, `build`, `build-menu`, `health*`, `more`, `history`, `export-pdf`, `customer-export*`, `customer-import*` | `MockupTopBar`, `MockupPlaceLink`, `MockupTitle`, `MockupSearch`, `MockupHealthPanel` |
+| Flows | `flows`, `flow*` | The components of `C/flows/`, and `MockupOverview` for the pill's `data-dms-selection-flows` |
 | Build page | `build-*` | The components of `C/build-page/` |
 | Elsewhere | `pin-*`, `resolve-*`, `version-*`, `store-*`, `database-*`, `section-*`, `new-*`, `card*`, `workspace*` | The `Mockup*.vue` file of the same name |
 
@@ -142,7 +145,7 @@ Vitest files under [`packages/dms/frontend-vue/tests`](packages/dms/frontend-vue
 | Selection | `mockup-edit-mode`, `mockup-item-selection`, `components-canvas`, `canvas-camera` | [`mockup-block-popover.spec.ts`](e2e/mockup-block-popover.spec.ts), [`components-mode.mjs`](e2e/journeys/components-mode.mjs), [`components-focus.mjs`](e2e/journeys/components-focus.mjs) |
 | Inspectors | `mockup-inspector-title`, `design-inspector-controls`, `components-canvas-inspector`, `composition-inspector` | [`mockup-components.mjs`](e2e/journeys/mockup-components.mjs), [`mockup-design-radius.spec.ts`](e2e/mockup-design-radius.spec.ts) |
 | Top bar | `mockup-topbar`, `mockup-topbar-back`, `studio-chrome`, `mockup-search`, `mockup-health`, `mockup-history-panel`, `mockup-customer-file` | [`mockup-customer-file.spec.ts`](e2e/mockup-customer-file.spec.ts), [`design-health.mjs`](e2e/journeys/design-health.mjs), [`components-search.mjs`](e2e/journeys/components-search.mjs) |
-| Modes | `mockup-design-mode`, `mockup-route-mode`, `design-system-tab` | [`design-system.mjs`](e2e/journeys/design-system.mjs), [`mockup-single-mode-design.spec.ts`](e2e/mockup-single-mode-design.spec.ts) |
+| Modes | `mockup-design-mode`, `mockup-route-mode`, `design-system-tab`, `mockup-flows` | [`design-system.mjs`](e2e/journeys/design-system.mjs), [`mockup-single-mode-design.spec.ts`](e2e/mockup-single-mode-design.spec.ts) |
 
 ## From token JSON to the lint
 

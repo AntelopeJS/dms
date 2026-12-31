@@ -87,6 +87,7 @@ const {
   previewVariables,
   canvasScheme,
   canvasValues,
+  flows,
 } = props.workbench;
 const {
   elements: { preview, canvas, stage },
@@ -288,6 +289,7 @@ function tune(): void {
         :pages="pages"
         :categories="categories"
         :spaces="spaces"
+        :flows="flows.all.value"
         :modules="modules"
         :settings="settings"
         :navigation-title="title"
@@ -299,6 +301,7 @@ function tune(): void {
         :syncing="syncBuild.syncing.value"
         @open="(page, state) => openPage(page, undefined, state)"
         @sync="syncBuild.sync"
+        @flow="flows.open"
       />
       <MockupDatabase
         v-if="database.isOpen.value"

@@ -124,6 +124,7 @@ const isExporting = computed(
 );
 const viewItems = computed(() => [
   { label: t("dms.mockup.view_pages"), value: "pages" satisfies MockupView },
+  { label: t("dms.mockup.flows.title"), value: "flows" satisfies MockupView },
   {
     label: t("dms.mockup.view_database"),
     value: "database" satisfies MockupView,

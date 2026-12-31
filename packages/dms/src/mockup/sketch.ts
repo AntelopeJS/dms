@@ -5,11 +5,11 @@ import { zodIssues } from "./model";
 import { cssRefusals } from "./sketch-css";
 import { checkMarkup, type PageLink, staysInStyle } from "./sketch-html";
 import {
-  SIDEBAR_WIDGET_MAX_HEIGHT,
   SKETCH_MAX_CAPTION,
   SKETCH_MAX_HEIGHT,
   SKETCH_MAX_SOURCE,
   SKETCH_MIN_HEIGHT,
+  SKETCH_STATE_PATTERN,
 } from "./sketch-limits";
 import { userText } from "./warning-text";
 
@@ -20,15 +20,12 @@ export const SKETCH_DEFAULT_HEIGHT = 320;
 /** How tall a custom page's sketch is drawn when it sets no `height`. */
 export const SKETCH_PAGE_DEFAULT_HEIGHT = 800;
 export {
-  SIDEBAR_WIDGET_MAX_HEIGHT,
   SKETCH_MAX_CAPTION,
   SKETCH_MAX_HEIGHT,
   SKETCH_MAX_SOURCE,
   SKETCH_MIN_HEIGHT,
 };
 
-/** A state's name: a lowercase letter, then lowercase letters, digits and `-`, 32 characters at most. */
-export const SKETCH_STATE_PATTERN = /^[a-z][a-z0-9-]{0,31}$/;
 /** The name a state may not take: the sketch's own `html` is its default state. */
 export const SKETCH_DEFAULT_STATE = "default";
 

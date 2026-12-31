@@ -1,6 +1,12 @@
 import type { MockupPageState } from "./mockup";
 import type { MockupPageStateEntry } from "./mockupPageStateEntry";
 
+/** A picture to draw: the page as drawn, under the id its picture is kept by, and the id of the page it is a state of, or its own. */
+export interface MockupPicture {
+  page: MockupPageState;
+  host: string;
+}
+
 /** What joins a page's id to the name of one of its states in the id the state's picture and fixtures are kept under. */
 const STATE_SEPARATOR = "~";
 

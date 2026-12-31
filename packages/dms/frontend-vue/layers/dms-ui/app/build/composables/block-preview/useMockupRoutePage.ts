@@ -11,6 +11,7 @@ import {
 import { readQueryValue } from "../../utils/mockup";
 import {
   COMPONENT_QUERY,
+  FLOW_QUERY,
   FOCUS_QUERY,
   MODE_QUERY,
   mockupPageQuery,
@@ -25,6 +26,9 @@ import { detach } from "../detach";
 const PAGE_QUERY = "page";
 
 const DEFAULT_MODE: MockupMode = "pages";
+
+/** The modes a page opened leaves for Pages: the build page and the Flows tab, which show no page. */
+const LEFT_MODES: ReadonlySet<string> = new Set<MockupMode>(["build", "flows"]);
 
 type Query = Record<string, string>;
 
@@ -46,7 +50,7 @@ export interface MockupRoutePage {
   query: ComputedRef<Record<string, string> | undefined>;
   /** Whether the module store is open in place of a page. */
   isStoreOpen: ComputedRef<boolean>;
-  /** Opens the page `id`, on the row `record` when a link names one, in its state `state` when one is named; no `id` opens the Overview. It leaves the build page, which has no page behind it. */
+  /** Opens the page `id`, on the row `record` when a link names one, in its state `state` when one is named; no `id` opens the Overview. It leaves the build page and the Flows tab, which have no page behind them. */
   open: (id: string | undefined, record?: string, state?: string) => void;
   /** The state the page on screen is drawn in, `?state=`; setting it replaces the entry of the browser's history. */
   state: WritableComputedRef<string | undefined>;
@@ -62,6 +66,8 @@ export interface MockupRoutePage {
   focus: WritableComputedRef<string | undefined>;
   /** The space the diagram and the search show, `?space=`, none for every space. */
   space: WritableComputedRef<string | undefined>;
+  /** The flow the Flows tab shows, `?flow=`, none for the first of its list. */
+  flow: WritableComputedRef<string | undefined>;
 }
 
 const MODE_NAMES: ReadonlySet<string> = new Set(MOCKUP_MODES);
@@ -93,8 +99,9 @@ const queryKey = (query: Query): string =>
  * new entry of the browser's history, so back and forward step through them,
  * in the viewer on screen: Inertia writes its page in each entry it moves
  * to, and the viewer takes it out ({@link VIEWER_ENTRY_STATE}). The editor's
- * mode, the component it has selected, its Focus and the space shown are
- * `?mode=`, `?component=`, `?focus=` and `?space=`, which any other change
+ * mode, the component it has selected, its Focus, the space shown and the
+ * flow shown are `?mode=`, `?component=`, `?focus=`, `?space=` and
+ * `?flow=`, which any other change
  * replaces, so a reload
  * keeps them and back skips them. What one tick writes composes: each navigation starts from the query
  * the last one asked for, not from the URL it has not reached yet, and the
@@ -139,15 +146,14 @@ export function useMockupRoutePage(): MockupRoutePage {
   }
 
   function open(id: string | undefined, record?: string, state?: string): void {
-    const isOnBuild =
-      asked.value[MODE_QUERY] === ("build" satisfies MockupMode);
+    const isElsewhere = LEFT_MODES.has(asked.value[MODE_QUERY] ?? "");
     navigate(
       {
         [PAGE_QUERY]: id,
         [RECORD_QUERY]: record,
         [STATE_QUERY]: state,
         [STORE_QUERY]: undefined,
-        ...(isOnBuild && { [MODE_QUERY]: undefined }),
+        ...(isElsewhere && { [MODE_QUERY]: undefined }),
       },
       "push",
     );
@@ -219,6 +225,10 @@ export function useMockupRoutePage(): MockupRoutePage {
     space: computed({
       get: () => asked.value[SPACE_QUERY],
       set: (id) => navigate({ [SPACE_QUERY]: id }, "replace"),
+    }),
+    flow: computed({
+      get: () => asked.value[FLOW_QUERY],
+      set: (id) => navigate({ [FLOW_QUERY]: id }, "replace"),
     }),
   };
 }

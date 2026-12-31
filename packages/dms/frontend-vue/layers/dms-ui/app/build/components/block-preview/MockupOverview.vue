@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from "vue";
+import type { DropdownMenuItem } from "@nuxt/ui";
 import type { MockupOverview } from "../../composables/block-preview/useMockupOverview";
 import type { MockupPins } from "../../composables/block-preview/useMockupPins";
 import type { PreviewVariables } from "../../utils/blockPreviewMessages";
@@ -23,6 +24,7 @@ import {
   showsOpenButton,
 } from "../../utils/mockupOverview";
 import { shownCapture } from "../../utils/mockupCaptures";
+import { flowsOfPage, type MockupFlow } from "../../utils/mockupFlows";
 import type { MockupPageBuild } from "../../utils/mockupBuilt";
 import type { CanvasTool } from "../../../components/flow-canvas/useCanvasTool";
 import { shownArrows } from "../../utils/mockupOverviewArrows";
@@ -40,7 +42,8 @@ import MockupPinLayer from "./MockupPinLayer.vue";
 /**
  * The Overview: every page of the mockup laid out side by side on
  * `MockupCanvas` (by category, with section labels, navigation arrows, live
- * preview slots, pins, selection pill, Space control and minimap). Captured page images show
+ * preview slots, pins, selection pill, Space control and minimap). The pill
+ * of a page lists the flows that use it, each opening the Flows tab on it. Captured page images show
  * under the few live slots that draw the picked and visible frames; isolating
  * a page lays out its neighbourhood in three bands and fits the camera on it.
  * Camera updates write CSS transforms and custom properties (`--dms-zoom`,
@@ -61,6 +64,8 @@ const props = defineProps<{
   categories: readonly MockupCategory[];
   /** The mockup's spaces: the Space control shows once there are two. */
   spaces: readonly MockupSpace[];
+  /** The mockup's flows: the pill of a page lists those with a step on it. */
+  flows: readonly MockupFlow[];
   /** The modules under the app's menu. */
   modules: readonly MockupModule[];
   /** The dashboard's real settings, which a page in the settings layout lists beside it. */
@@ -84,6 +89,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   open: [page: string, state?: string];
   sync: [page: string];
+  flow: [id: string, page: string];
 }>();
 /** The space whose pages the Overview lays out, none for every page. */
 const space = defineModel<string | undefined>("space");
@@ -200,6 +206,21 @@ const selected = computed(() => {
   const id = picked.value ?? props.overview.isolated.value;
   return id === undefined ? undefined : pageById.value.get(id);
 });
+
+/** The flows with a step on the page the pill names, each opening it on that step. */
+const { processI18n } = useTranslation();
+const flowItems = computed((): DropdownMenuItem[][] => {
+  const page = selected.value?.id;
+  if (page === undefined) return [];
+  return [
+    flowsOfPage(props.flows, page).map((flow) => ({
+      label: processI18n(flow.title),
+      description: processI18n(flow.role),
+      onSelect: () => emit("flow", flow.id, page),
+    })),
+  ];
+});
+const flowCount = computed(() => flowItems.value[0]?.length ?? 0);
 
 function toggleIsolation(): void {
   props.overview.isolate(
@@ -364,7 +385,25 @@ function onPointerDown(event: PointerEvent): void {
         :is-isolated="overview.isolated.value !== undefined"
         @action="emit('open', selected.id)"
         @isolate="toggleIsolation"
-      />
+      >
+        <UDropdownMenu
+          v-if="flowCount > 0"
+          :items="flowItems"
+          :content="{ align: 'center' }"
+        >
+          <UButton
+            size="xs"
+            color="neutral"
+            variant="ghost"
+            icon="i-ph-path"
+            trailing-icon="i-ph-caret-down"
+            class="rounded-pill"
+            data-dms-selection-flows
+          >
+            {{ t("dms.mockup.flows.of_page", { count: flowCount }, flowCount) }}
+          </UButton>
+        </UDropdownMenu>
+      </MockupSelectionPill>
       <MockupOverviewSpaces
         v-if="overview.isOpen.value && spaces.length > 1"
         v-model:space="space"

@@ -30,7 +30,7 @@ import {
   pageRefSchema,
   specValueAt,
 } from "./model";
-import { SKETCH_STATE_PATTERN } from "./sketch";
+import { SKETCH_STATE_PATTERN } from "./sketch-limits";
 import {
   readSpecSource,
   readSpecFile,

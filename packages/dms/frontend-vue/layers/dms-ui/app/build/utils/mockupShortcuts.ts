@@ -25,7 +25,8 @@ export type MockupShortcutGroup = (typeof MOCKUP_SHORTCUT_GROUPS)[number];
  * reaches the page unless the Comment tool is armed; the DB explorer over the
  * canvas, where no key reaches the page behind it; the canvas of the
  * Design system mode, where only the tools, the history, the sheet, the zoom
- * and the canvas scheme act; or the build page, which has no canvas.
+ * and the canvas scheme act; the Flows tab, where the same act but the
+ * history; or the build page, which has no canvas.
  */
 export type MockupView =
   | "current"
@@ -35,6 +36,7 @@ export type MockupView =
   | "preview"
   | "database"
   | "design"
+  | "flows"
   | "build";
 
 const PAGE_VIEWS: readonly MockupView[] = ["current", "version"];
@@ -44,6 +46,7 @@ const CANVAS_VIEWS: readonly MockupView[] = [
   ...EVERY_VIEW,
   "preview",
   "design",
+  "flows",
 ];
 const EVERY_CANVAS: readonly MockupView[] = [...CANVAS_VIEWS, "database"];
 
@@ -90,7 +93,7 @@ export const MOCKUP_SHORTCUTS = {
   shortcuts: {
     group: "panels",
     combos: [{ key: "?", typed: true }],
-    views: [...EVERY_VIEW, "preview", "design", "build"],
+    views: [...EVERY_VIEW, "preview", "design", "flows", "build"],
   },
   search: {
     group: "panels",
@@ -169,7 +172,7 @@ export const MOCKUP_SHORTCUTS = {
   canvas_scheme: {
     group: "canvas",
     combos: [{ key: "d", shift: true }],
-    views: [...EVERY_VIEW, "design", "database"],
+    views: [...EVERY_VIEW, "design", "flows", "database"],
   },
   database_back: {
     group: "panels",

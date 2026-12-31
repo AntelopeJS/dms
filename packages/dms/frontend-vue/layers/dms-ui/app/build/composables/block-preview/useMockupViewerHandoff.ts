@@ -1,6 +1,11 @@
 import type { Ref } from "vue";
 import type { MockupPageState } from "../../utils/mockup";
-import { mockupCommand } from "../../mockups/ownAgent";
+import {
+  MOCKUP_SKILL_COMMAND,
+  type Translate,
+} from "../../mockups/createPrompt";
+import { mockupCommand, mockupReference } from "../../mockups/ownAgent";
+import { flowSteps, type MockupFlow } from "../../utils/mockupFlows";
 import { pagesToBuild } from "../../utils/mockupFrame";
 import { nodeLabel } from "../../utils/mockupOutline";
 import { layoutPathOf, nodeAt } from "../../utils/mockupSpec";
@@ -28,9 +33,28 @@ interface ViewerHandoffOptions {
   ownAgentDraft?: string;
 }
 
+/** The steps of `flow` that name a page or a state the mockup no longer has, as a prompt lists them. */
+function brokenSteps(t: Translate, flow: MockupFlow): string {
+  return flowSteps(flow)
+    .flatMap(({ missing, text, page, state }) => {
+      if (missing === undefined) return [];
+      return missing === "page"
+        ? [t("dms.mockup.flows.review_page", { text, page })]
+        : [
+            t("dms.mockup.flows.review_state", {
+              text,
+              page,
+              state: state ?? "",
+            }),
+          ];
+    })
+    .join(" ");
+}
+
 /**
  * What the viewer asks of the DMS assistant: resolve the open comments of the
- * page on screen or of every page, and write a block's custom zone. Each is a
+ * page on screen or of every page, write a block's custom zone, write the
+ * flows the mockup lacks, and fix a flow to review. Each is a
  * request to the handoff, and the runs follow the assistant's answers. The
  * prompt that builds the mockup, to copy, names the pages it builds when the
  * mockup is of an existing app; the build page hands a build over itself
@@ -85,6 +109,14 @@ export function useMockupViewerHandoff(options: ViewerHandoffOptions) {
     return handoff.commandOf(source === "build" ? buildRequest() : { source });
   }
 
+  function plan(prompt: string): void {
+    if (assistant.value) {
+      assistant.value.startConversation(prompt, { mode: "plan", send: true });
+      return;
+    }
+    handoff.fallback.value = { prompt: `${MOCKUP_SKILL_COMMAND} ${prompt}` };
+  }
+
   return {
     handoff,
     runs,
@@ -113,6 +145,25 @@ export function useMockupViewerHandoff(options: ViewerHandoffOptions) {
         prompt,
         note: t("dms.mockup.design_system.logo_prompt_attach"),
       };
+    },
+    /** Asks for the flows the mockup lacks: the assistant lists them by role and writes those the user says yes to. */
+    completeFlows: (): void => {
+      plan(
+        t("dms.mockup.flows.complete_prompt", {
+          name: mockupReference(t, handoff.mockup()),
+        }),
+      );
+    },
+    /** Asks for a fix of the flow at `index` of the spec, which is to review: the assistant proposes it and writes it once the user agrees. */
+    reviewFlow: (flow: MockupFlow, index: number): void => {
+      plan(
+        t("dms.mockup.flows.review_prompt", {
+          name: mockupReference(t, handoff.mockup()),
+          title: flow.title,
+          pointer: `/flows/${index}`,
+          steps: brokenSteps(t, flow),
+        }),
+      );
     },
     resolveComments: (): void => {
       const page = options.isOverview.value

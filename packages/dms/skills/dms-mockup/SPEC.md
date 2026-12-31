@@ -128,6 +128,7 @@ Fallback with no running DMS: `@antelopejs/dms` ships the same files at `node_mo
 - `pages`: the app's pages, as many as the spec's size allows (16 MiB of compact JSON). An empty `pages` is valid: it is how a mockup starts. `options` is optional: `theme` (`light` or `dark`), `locale`, `padding` (default `true`).
 - `design` (optional): the design system the mockup draws with, `default` for the `design/` folder or the name of a folder of `design-systems/`, in the page `id` format. Left out, the mockup draws with the platform's design system.
 - `spaces` (optional): the devices or audiences whose pages differ, such as a shop's counter, handheld and kiosk, in the order the Studio lists them, each `{ id, title }` with `id` in the page `id` format. One app is one mockup: its spaces sit above its sections, and each page belongs to one space. Make one space per device or audience, never one per role: a manager and a cashier on the same counter share its space. A page's `space` names one; a page without one is in the first space, and a form page a table generates is in the space of the page that opens it. An unknown or repeated id is an issue, and so is a page `space` in a spec with no `spaces`. With two spaces or more, the Studio's diagram shows a Space control that keeps one space's pages, arrows, search results and counts; with one or none, it shows no control.
+- `flows` (optional): what each role does, step by step, over the pages, as _Flows_ says.
 - `categories` (optional): the menu's sections, in menu order, at most 50, each `{ id, title, icon?, placement? }` with `id` in the page `id` format; `placement: "footer"` pins the section in the sidebar footer, above Modules. A page's `category` names one; a page without one is in the default section, where the dashboards stay. An unknown or repeated id is an issue. The sections follow **dms-page-design** _Group pages into sections_. The viewer's sidebar draws the app's own menu first, inert, then the spec's sections in order, each a label over its pages, the default section under the dashboard's _Pages_ header. The sidebar has no Settings group, as the dashboard's has none: the settings pages are in the settings navigation (_Settings pages_). A spec section never merges into an app section, even one with the same title. A section with no page is left out, except while the user edits in the viewer.
 - `modules` (optional): the modules the app installs, as _Modules_ says.
 - `entities` (optional): the app's data model, its tables by name, as _Entities_ says.
@@ -961,6 +962,46 @@ A page draws its base state; `states` names its others, each what a person sees 
 - On a custom page, `states` keeps the sketch's markup by name as _Sketches_ says, and a state written as an object is a page state as above.
 
 The viewer draws each state: the page editor's _States of the page_ picker, the diagram's badge under the page, which unfolds its states below it, and the customer file's page. A comment pinned while a state is drawn keeps it as its `state`; a pin on a block the state adds or its window holds lands on the page. **dms-mockup-build** builds each state as the page's code that reaches it.
+
+## Flows
+
+`flows` holds what each role does, step by step: one flow per task a person carries out, such as a seller taking back an item. A step names a page and one of its states and copies nothing of them, so a changed page changes every flow that walks through it.
+
+```json
+{
+  "flows": [
+    {
+      "id": "take-back",
+      "role": "Seller",
+      "chapter": "Sell",
+      "title": "Take back an item",
+      "description": "A seller takes back an item a customer returns and pays the customer back.",
+      "rules": ["No refund without the invoice."],
+      "steps": [
+        { "page": "sales", "text": "Nora finds the sale of the item." },
+        { "page": "sales", "state": "refund", "text": "Nora pays the customer back." }
+      ],
+      "branches": [
+        {
+          "after": 1,
+          "when": "Invoice lost",
+          "steps": [{ "page": "customers", "text": "Nora finds the sale from the customer's file." }]
+        }
+      ]
+    }
+  ]
+}
+```
+
+- `id` is in the page `id` format, once per mockup: a repeated id is an issue.
+- `role` (up to 60 characters) names who does it, as the people of the app name their job; `chapter` (up to 80) names the part of that role's work it belongs to. The Studio lists the flows by role, then by chapter, each in the order its first flow comes in `flows`.
+- `title` (up to 80) says what the person does as a short phrase; `description` (up to 300) says in one sentence what the flow is for.
+- `rules` (optional) lists the rules the person follows on the way, each one sentence up to 300 characters, which the Studio shows in full.
+- `steps` holds at least one step. A step's `page` is the id of a page of the mockup, its `state` (optional) the name of one of that page's states, left out for the page itself, and its `text` one sentence up to 300 characters of what the person does there, naming them.
+- `branches` (optional) holds the steps a person takes instead when something happens: `after` is the number of the main step it leaves from, 1 for the first and at most the number of steps, or it is an issue; `when` (up to 80) says what happens, which the Studio shows after _If_; `steps` holds at least one step.
+- A step whose page or state the mockup no longer has stays in the flow and is a warning at its `page` or `state`; the Studio marks its flow To review. Propose the page or state that does the step now, and write it once the user agrees.
+
+The viewer's Flows tab lists the flows by role and chapter and draws the steps of the chosen one side by side, each its page in its state, with each branch on a row of its own below.
 
 ## Connection access
 

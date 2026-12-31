@@ -54,11 +54,14 @@ export const FOCUS_QUERY = "focus";
 /** The viewer's query naming the space the diagram and the search show. */
 export const SPACE_QUERY = "space";
 
+/** The viewer's query naming the flow the Flows tab shows. */
+export const FLOW_QUERY = "flow";
+
 /**
  * The query parameters the viewer and its preview read themselves: the
  * page, the open module store, the canvas width, the data shown,
  * the preview's state, its fixtures-only switch, the editor's mode and
- * Components selection, and the space shown.
+ * Components selection, the space shown and the flow shown.
  */
 const VIEWER_QUERY_KEYS: ReadonlySet<string> = new Set([
   PAGE_QUERY,
@@ -71,6 +74,7 @@ const VIEWER_QUERY_KEYS: ReadonlySet<string> = new Set([
   COMPONENT_QUERY,
   FOCUS_QUERY,
   SPACE_QUERY,
+  FLOW_QUERY,
 ]);
 
 /**

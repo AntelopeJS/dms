@@ -13,11 +13,8 @@ import {
   toJsonObject,
   zodIssues,
 } from "./model";
-import {
-  SKETCH_DEFAULT_STATE,
-  SKETCH_STATE_PATTERN,
-  SKETCH_TYPE,
-} from "./sketch";
+import { SKETCH_DEFAULT_STATE, SKETCH_TYPE } from "./sketch";
+import { SKETCH_STATE_PATTERN } from "./sketch-limits";
 import { SLUG_PATTERN } from "./slug";
 import { userText } from "./warning-text";
 

@@ -52,6 +52,8 @@ interface ViewerShortcutsOptions {
   closeDatabase: () => void;
   /** The open page's zoom, which fit and reset act on while a page shows. */
   page: () => CanvasZoomControls;
+  /** The Flows tab's camera, which fit and reset act on in that mode. */
+  flows: Pick<CanvasZoom, "fitAll" | "reset">;
   /** The Design system canvas's camera, which fit and reset act on in that mode, and the Focus view's while it is open. */
   components: Pick<CanvasZoom, "fitAll" | "reset"> & {
     focusNode: Readonly<Ref<string | undefined>>;
@@ -86,6 +88,18 @@ function hasSelection(editing: MockupEditing): boolean {
   return editing.selection.value !== undefined || editing.pageSelected.value;
 }
 
+/** What the canvas shows, which decides the shortcuts that act. */
+function viewOf(options: ViewerShortcutsOptions): MockupView {
+  const mode = options.mode.value;
+  if (mode !== "pages") return mode;
+  if (options.isDatabase.value) return "database";
+  if (options.isOverview.value) {
+    return options.isReadOnly.value ? "overview_version" : "overview";
+  }
+  if (options.isPreviewing.value) return "preview";
+  return options.isReadOnly.value ? "version" : "current";
+}
+
 /**
  * The viewer's keyboard: the shortcuts table's actions, each of the view the
  * canvas shows, fired by the window's key presses outside a field, by an
@@ -118,6 +132,8 @@ export function useMockupViewerShortcuts(
         return options.components.focusNode.value === undefined
           ? options.components
           : options.components.focusCamera;
+      case "flows":
+        return options.flows;
       default:
         return options.isOverview.value ? overview : pageZoom();
     }
@@ -202,16 +218,7 @@ export function useMockupViewerShortcuts(
     close_database: always(options.closeDatabase),
   };
 
-  const view = computed((): MockupView => {
-    if (options.mode.value === "design") return "design";
-    if (options.mode.value === "build") return "build";
-    if (options.isDatabase.value) return "database";
-    if (options.isOverview.value) {
-      return options.isReadOnly.value ? "overview_version" : "overview";
-    }
-    if (options.isPreviewing.value) return "preview";
-    return options.isReadOnly.value ? "version" : "current";
-  });
+  const view = computed(() => viewOf(options));
 
   function run(event: KeyboardEvent): boolean {
     return matchShortcuts(event, view.value).some((id) => actions[id]());

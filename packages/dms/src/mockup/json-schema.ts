@@ -9,6 +9,7 @@ import {
   customLayoutsSchema,
   designSystemRefSchema,
   dockSchema,
+  flowsSchema,
   jsonObjectSchema,
   jsonSchema,
   mockupBuiltSchema,
@@ -34,10 +35,12 @@ import {
   SKETCH_MAX_HEIGHT,
   SKETCH_MAX_SOURCE,
   SKETCH_MIN_HEIGHT,
-  SKETCH_STATE_PATTERN,
   SKETCH_TYPE,
 } from "./sketch";
-import { SKETCH_HEIGHT_DESCRIPTION } from "./sketch-limits";
+import {
+  SKETCH_HEIGHT_DESCRIPTION,
+  SKETCH_STATE_PATTERN,
+} from "./sketch-limits";
 import {
   CUSTOM_PAGE_PROPERTIES,
   CUSTOM_PAGE_RULE,
@@ -385,6 +388,7 @@ export function buildMockupSchema(
           "May be empty: create the mockup first and add its pages later.",
         items: { $ref: "#/$defs/page" },
       },
+      flows: zodJsonSchema(flowsSchema),
     },
     $defs: {
       page: PAGE_DEFINITION,

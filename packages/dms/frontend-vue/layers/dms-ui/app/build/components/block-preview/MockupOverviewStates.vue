@@ -11,12 +11,9 @@ import type {
 } from "../../utils/mockup";
 import { shownCapture } from "../../utils/mockupCaptures";
 import type { MockupSidebarExtras } from "../../utils/mockupFrame";
-import {
-  OVERVIEW_MIN_HEIGHT,
-  showsStateBadges,
-} from "../../utils/mockupOverview";
+import { showsStateBadges } from "../../utils/mockupOverview";
 import { statePageId, statePagesOf } from "../../utils/mockupPageStates";
-import MockupOverviewSlot from "./MockupOverviewSlot.vue";
+import MockupPictureFrames from "./MockupPictureFrames.vue";
 
 /**
  * The states of the pages on the Overview: under each page that has some, a
@@ -40,9 +37,6 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ open: [page: string, state: string] }>();
 
-/** How many hidden frames draw the missing pictures at once. */
-const DRAWING_FRAMES = 2;
-
 const { t } = useI18n();
 const opened = ref<string>();
 const pageById = computed(
@@ -62,9 +56,12 @@ const tray = computed(() =>
     ? badges.value.find(({ page }) => page.id === opened.value)
     : undefined,
 );
-const trayPages = computed(() =>
-  tray.value ? statePagesOf([tray.value.page]) : [],
-);
+const trayPictures = computed(() => {
+  const host = tray.value?.page;
+  return host
+    ? statePagesOf([host]).map((page) => ({ page, host: host.id }))
+    : [];
+});
 
 function pictureOf(id: string) {
   return shownCapture(
@@ -75,29 +72,9 @@ function pictureOf(id: string) {
   );
 }
 
-const drawn = computed(() =>
-  trayPages.value
-    .filter((page) => {
-      const key = props.overview.captureKeys.value.get(page.id);
-      return key !== undefined && props.overview.needsCapture(page.id, key);
-    })
-    .slice(0, DRAWING_FRAMES),
-);
-
-function heightOf(page: MockupPageState): number {
-  const own = tray.value && props.overview.heightOf(tray.value.page.id);
-  return Math.max(
-    props.overview.heightOf(page.id) ?? own ?? 0,
-    OVERVIEW_MIN_HEIGHT,
-  );
-}
-
 function toggle(page: string): void {
   opened.value = opened.value === page ? undefined : page;
 }
-
-/** The camera of the hidden frames, which never moves: one object, since the frames read its ref. */
-const camera = { isMoving: ref(false) };
 </script>
 
 <template>
@@ -189,39 +166,19 @@ const camera = { isMoving: ref(false) };
       </ul>
     </section>
   </div>
-  <div
-    v-if="drawn.length > 0"
-    class="pointer-events-none invisible fixed top-0 left-0 -z-10 size-0 overflow-hidden"
-    aria-hidden="true"
-    inert
-    data-dms-mockup-overview-state-captures
-  >
-    <div
-      v-for="page in drawn"
-      :key="page.id"
-      :data-dms-mockup-overview-slot="page.id"
-    >
-      <MockupOverviewSlot
-        :page="page"
-        :pages="pages"
-        :categories="categories"
-        :modules="modules"
-        :settings="settings"
-        :title="navigationTitle"
-        :mockup="name"
-        :tenant="tenant"
-        :sidebar="sidebars.get(tray?.page.id ?? '') ?? {}"
-        :height="heightOf(page)"
-        :drawing="overview.drawingOf(page.id, false)"
-        :is-moving="camera.isMoving"
-        :variables="variables"
-        is-active
-        @report="overview.report"
-        @capture="overview.capture"
-        @capture-failed="overview.captureFailed"
-      />
-    </div>
-  </div>
+  <MockupPictureFrames
+    :overview="overview"
+    :pictures="trayPictures"
+    :pages="pages"
+    :categories="categories"
+    :modules="modules"
+    :settings="settings"
+    :navigation-title="navigationTitle"
+    :name="name"
+    :tenant="tenant"
+    :sidebars="sidebars"
+    :variables="variables"
+  />
 </template>
 
 <style scoped>
