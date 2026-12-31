@@ -42,13 +42,13 @@ export interface MockupAnnotation {
   resolvedAt?: string;
   version?: number;
   resolvedVersion?: number;
-  /** The state of the sketch the note was pinned on; absent on its own `html` and on any other block. */
+  /** The state of the sketch the note was pinned on, else of its page; absent on the page itself and a sketch's own `html`. */
   state?: string;
 }
 
 /**
  * Where a pin is put: on the node at `path` of page `page`, or on the page
- * itself without `path`, and the state of the sketch drawn there.
+ * itself without `path`, and the state of the sketch, else of the page, drawn there.
  */
 export interface MockupPinPlace {
   page: string;

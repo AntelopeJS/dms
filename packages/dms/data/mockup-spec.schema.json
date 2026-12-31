@@ -760,7 +760,11 @@
             "html": false,
             "css": false,
             "height": false,
-            "states": false
+            "states": {
+              "additionalProperties": {
+                "type": "object"
+              }
+            }
           }
         }
       ],
@@ -784,21 +788,6 @@
           "maximum": 3000,
           "default": 800,
           "description": "The frame's height in pixels until the viewer has measured the markup, and the height viewport units (vh, height:100%) resolve against. The viewer then fits the frame to the markup of the state it shows, up to 3000 px, past which the frame scrolls. Size it for the default state."
-        },
-        "states": {
-          "type": "object",
-          "maxProperties": 8,
-          "propertyNames": {
-            "pattern": "^[a-z][a-z0-9-]{0,31}$",
-            "not": {
-              "const": "default"
-            }
-          },
-          "additionalProperties": {
-            "type": "string",
-            "maxLength": 524288
-          },
-          "description": "Named states drawn in place of html, such as empty, error or loading: each its own markup, checked as html is, drawn with the same css. The frame fits each state's markup."
         },
         "id": {
           "type": "string",
@@ -916,24 +905,46 @@
                 ]
               },
               "target": {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "page"
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "const": "page"
+                      },
+                      "url": {
+                        "type": "string",
+                        "format": "starts_with",
+                        "pattern": "^page:.*"
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "url"
+                    ],
+                    "additionalProperties": false,
+                    "description": "The page of the mockup the button opens: { \"type\": \"page\", \"url\": \"page:<id>\" }."
                   },
-                  "url": {
-                    "type": "string",
-                    "format": "starts_with",
-                    "pattern": "^page:.*"
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "const": "state"
+                      },
+                      "state": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "state"
+                    ],
+                    "additionalProperties": false,
+                    "description": "The state of the page the button opens, by its name in the page's states: { \"type\": \"state\", \"state\": \"<name>\" }, such as the window an edit button opens."
                   }
-                },
-                "required": [
-                  "type",
-                  "url"
-                ],
-                "additionalProperties": false,
-                "description": "The page of the mockup the button opens: { \"type\": \"page\", \"url\": \"page:<id>\" }."
+                ]
               },
               "confirm": {
                 "type": "object",
@@ -1027,7 +1038,7 @@
               "label"
             ],
             "additionalProperties": false,
-            "description": "A button right of the page title, as a PageHeaderButton of DefaultLayout({ headerActions }) writes it: its look, the page of the mockup it opens and the dialog it asks in first."
+            "description": "A button right of the page title, as a PageHeaderButton of DefaultLayout({ headerActions }) writes it: its look, the page of the mockup or the state of its own page it opens, and the dialog it asks in first."
           }
         },
         "layout": {
@@ -1242,6 +1253,126 @@
             "maxLength": 2048,
             "pattern": "^\\/(?![/\\\\])(?:[^\\s\\p{Cc}{]|\\{(?!\\{ *[^\\s\\p{Cc}{}]+ *\\}\\})|\\{\\{ *[^\\s\\p{Cc}{}]+ *\\}\\})*$"
           }
+        },
+        "states": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9-]{0,31}$",
+            "not": {
+              "const": "default"
+            }
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "object",
+                "required": [
+                  "title"
+                ],
+                "additionalProperties": false,
+                "anyOf": [
+                  {
+                    "required": [
+                      "changes"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "window"
+                    ]
+                  }
+                ],
+                "description": "What a person sees or can do in this state of the page: a step, a refusal, a result, an empty list or an open window. Never loading nor a generic error.",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "description": "A few plain words the diagram shows under the state's picture, e.g. No order yet."
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 300,
+                    "description": "One short sentence: what the person sees or can do now."
+                  },
+                  "changes": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "op",
+                        "path"
+                      ],
+                      "properties": {
+                        "op": {
+                          "enum": [
+                            "add",
+                            "remove",
+                            "replace",
+                            "move",
+                            "copy",
+                            "test"
+                          ]
+                        },
+                        "path": {
+                          "type": "string",
+                          "pattern": "^/(tree|fixtures|headerActions|html|css|height)(/|$)",
+                          "description": "A JSON pointer into the page, under its tree, fixtures, headerActions, html, css or height, such as /fixtures/orders or /tree/0/options/title."
+                        },
+                        "from": {
+                          "type": "string",
+                          "pattern": "^/(tree|fixtures|headerActions|html|css|height)(/|$)"
+                        },
+                        "value": {}
+                      }
+                    },
+                    "description": "What changes from the page, as RFC 6902 operations on the page, applied in order: an empty list replaces a fixture with [], a refusal adds a block or changes its options."
+                  },
+                  "window": {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "title"
+                    ],
+                    "additionalProperties": false,
+                    "description": "The window the state opens over the page, drawing its blocks.",
+                    "properties": {
+                      "type": {
+                        "enum": [
+                          "modal",
+                          "drawer",
+                          "popover",
+                          "panel"
+                        ]
+                      },
+                      "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "description": {
+                        "type": "string",
+                        "maxLength": 300
+                      },
+                      "tree": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/$defs/node"
+                        },
+                        "description": "The window's blocks, top to bottom."
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "string",
+                "maxLength": 524288,
+                "description": "On a custom page only: markup drawn in place of its html, checked as html is."
+              }
+            ]
+          },
+          "description": "The page's named states, each drawn in place of the page while it is picked. The viewer, the diagram and the build show each one."
         },
         "fixtures": {
           "type": "object",
@@ -16194,7 +16325,6 @@
                 },
                 "states": {
                   "type": "object",
-                  "maxProperties": 8,
                   "propertyNames": {
                     "pattern": "^[a-z][a-z0-9-]{0,31}$",
                     "not": {
@@ -16205,7 +16335,7 @@
                     "type": "string",
                     "maxLength": 524288
                   },
-                  "description": "Named states drawn in place of html, such as empty, error or loading: each its own markup, checked as html is, drawn with the same css. The frame fits each state's markup."
+                  "description": "Named states drawn in place of html, such as an empty list or a result: each its own markup, checked as html is, drawn with the same css. The frame fits each state's markup."
                 },
                 "component": {
                   "type": "object",

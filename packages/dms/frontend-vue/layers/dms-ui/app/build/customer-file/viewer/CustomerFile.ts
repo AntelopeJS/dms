@@ -36,7 +36,12 @@ const pageOfHash = () => {
   }
 };
 
-function useOpenPage(file: CustomerFileData) {
+/** The pages one opens in turn: each page, then each of its states. */
+function pagesInTurn(file: CustomerFileData): CustomerPage[] {
+  return file.pages.flatMap((page) => [page, ...(page.states ?? [])]);
+}
+
+function useOpenPage(pages: readonly CustomerPage[]) {
   const id = ref(pageOfHash());
   const onHashChange = () => {
     id.value = pageOfHash();
@@ -44,7 +49,7 @@ function useOpenPage(file: CustomerFileData) {
   addEventListener("hashchange", onHashChange);
   onScopeDispose(() => removeEventListener("hashchange", onHashChange));
   return {
-    index: computed(() => file.pages.findIndex((page) => page.id === id.value)),
+    index: computed(() => pages.findIndex((page) => page.id === id.value)),
     open: (page: string): void => {
       id.value = page;
       location.hash = encodeURIComponent(page);
@@ -119,7 +124,8 @@ function fileHeader(file: CustomerFileData, actions: VNodeChild[]) {
 }
 
 function pageBar(
-  { pages, texts }: CustomerFileData,
+  pages: readonly CustomerPage[],
+  { texts }: CustomerFileData,
   index: number,
   open: (page: string) => void,
 ) {
@@ -132,10 +138,12 @@ function pageBar(
       onClick: () => open(pages[to]?.id ?? ""),
     });
   const section = pages[index]?.section;
+  const stateOf = pages[index]?.stateOf;
   return [
     button({ label: texts.diagram, icon: "back", onClick: () => open("") }),
     h("p", { class: "cf-where" }, [
       section && h("span", `${section}, `),
+      stateOf && h("span", `${stateOf}, `),
       h("strong", pages[index]?.title),
     ]),
     h("div", { class: "cf-steps" }, [
@@ -155,9 +163,10 @@ function pageBar(
 export const CustomerFile = defineComponent(
   ({ file }: { file: CustomerFileData }) => {
     const { texts } = file;
-    const pages = new Map(file.pages.map((page) => [page.id, page]));
-    const { index, open } = useOpenPage(file);
-    const page = computed(() => file.pages[index.value]);
+    const inTurn = pagesInTurn(file);
+    const pages = new Map(inTurn.map((page) => [page.id, page]));
+    const { index, open } = useOpenPage(inTurn);
+    const page = computed(() => inTurn[index.value]);
     const { kept, current, isListOpen, numbered, counts, heading, ...on } =
       useComments(file, page, open);
     const mail = ref<CustomerMail>();
@@ -219,7 +228,7 @@ export const CustomerFile = defineComponent(
       return h("div", { class: "cf-app" }, [
         fileHeader(file, actions()),
         h("nav", { class: "cf-bar" }, [
-          shown && pageBar(file, index.value, open),
+          shown && pageBar(inTurn, file, index.value, open),
           h(
             "p",
             { class: "cf-hint" },

@@ -46,6 +46,17 @@ export function showsOpenButton(zoom: number): boolean {
   return zoomPercent(zoom) >= OVERVIEW_OPEN_BUTTON_MIN_PERCENT;
 }
 
+/**
+ * The smallest zoom, in percent, at which the badge under a page with states
+ * shows: from farther away, the badges of a row would overlap.
+ */
+const OVERVIEW_STATE_BADGE_MIN_PERCENT = 12;
+
+/** Whether the frames drawn at `zoom` are large enough to show the badges of their states. */
+export function showsStateBadges(zoom: number): boolean {
+  return zoomPercent(zoom) >= OVERVIEW_STATE_BADGE_MIN_PERCENT;
+}
+
 /** A page of the mockup laid out on the overview's canvas. */
 export interface OverviewFrame {
   id: string;

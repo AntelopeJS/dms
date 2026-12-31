@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   anchorPlace,
+  annotationPlaceSchema,
   annotationTextSchema,
   type Held,
   lockedAnnotations,
@@ -33,6 +34,7 @@ const customerCommentSchema = z
       .object({ path: pointerSchema, offset: pinOffsetSchema })
       .strict()
       .optional(),
+    state: annotationPlaceSchema.shape.state,
   })
   .strict();
 type CustomerComment = z.infer<typeof customerCommentSchema>;
@@ -61,7 +63,7 @@ export type AnnotationImportOutcome =
 async function noteOf(
   held: Held,
   id: string,
-  { text, page, offset, block }: CustomerComment,
+  { text, page, offset, block, state }: CustomerComment,
   version: number | undefined,
 ): Promise<{ kind: "note"; note: StoredAnnotation } | PlacementRefusal> {
   const places = [
@@ -84,6 +86,7 @@ async function noteOf(
       status: "open",
       createdAt: new Date().toISOString(),
       ...(version !== undefined && { version }),
+      ...(state !== undefined && { state }),
     };
     return { kind: "note", note };
   }

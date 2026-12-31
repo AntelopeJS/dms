@@ -35,7 +35,12 @@ export interface PinCanvas {
   pageHeight?: number;
   /** The state each sketch of the page draws, by spec pointer; a pin on one of them, or on a custom page, remembers it. */
   states?: MockupSketchStates;
+  /** The state the page is drawn in, which a pin remembers when no sketch under it draws one of its own. */
+  pageState?: string;
 }
+
+/** A pointer to a block of a page's own tree: a block a state adds, or its window holds, is not one, and a pin on it is a pin on the page. */
+const PAGE_BLOCK_POINTER = /^\/pages\/\d+\/tree\//;
 
 /**
  * Where a pin shows: at a point of a page on screen, in the tray of
@@ -123,7 +128,9 @@ export function pinDropAt(point: FramePoint, canvas: PinCanvas): PinDrop {
   const under = canvas.blocks
     .flatMap(({ path, rect }) => {
       const pointer = specPointerFor(canvas.page, path);
-      return pointer !== undefined && containsPoint(rect, point)
+      return pointer !== undefined &&
+        PAGE_BLOCK_POINTER.test(pointer) &&
+        containsPoint(rect, point)
         ? [{ pointer, rect, depth: depthOf(path) }]
         : [];
     })
@@ -134,7 +141,7 @@ export function pinDropAt(point: FramePoint, canvas: PinCanvas): PinDrop {
           right.rect.width * right.rect.height,
     )[0];
   if (!under) {
-    const state = canvas.states?.get(CUSTOM_PAGE_SKETCH);
+    const state = canvas.states?.get(CUSTOM_PAGE_SKETCH) ?? canvas.pageState;
     return {
       place: {
         page: canvas.page.id,
@@ -143,7 +150,7 @@ export function pinDropAt(point: FramePoint, canvas: PinCanvas): PinDrop {
       },
     };
   }
-  const state = canvas.states?.get(under.pointer);
+  const state = canvas.states?.get(under.pointer) ?? canvas.pageState;
   return {
     place: {
       page: canvas.page.id,

@@ -72,7 +72,7 @@ interface PageFrameOptions extends FrameRenderOptions {
   /** Whether the mockup's design system was read, or failed to be: the page is drawn only then, never first in the platform's design. */
   isDesignRead: Readonly<Ref<boolean>>;
   /** Opens the page `id`, on the row `record` when a link names one. */
-  openPage: (id: string, record?: string) => void;
+  openPage: (id: string, record?: string, state?: string) => void;
   /** The frame drew the render last posted for what `activationScope` names: only that one, never a render the frame was handed before it. */
   onDrawn: (activation: string) => void;
   /** The frame, ready, was handed the render of what `activationScope` names. */
@@ -241,7 +241,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     onSelectPage: deselect,
     onLayout: (blocks, _renderId, items) => editing.setLayout(blocks, items),
     onOpen: (message) => openBlock(editing, message, bridge.post),
-    onNavigate: (id, linked) =>
+    onNavigate: (id, linked, state) =>
       options.openPage(
         id,
         linked ??
@@ -250,6 +250,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
             options.currentPage.value,
             options.record.value,
           ),
+        state,
       ),
     onTenant: options.onTenant,
     onModules: options.onModules,

@@ -29,7 +29,12 @@ import {
 } from "../implementations/dms-builder/engine/design-systems";
 import { registerCompositionRoutes } from "./composition-routes";
 import type { CompositionDefinitions } from "../utils/named-compositions";
-import { type BatchSource, batchOf, withBatchRoutes } from "./fixture-batch";
+import {
+  type BatchSource,
+  batchOf,
+  batchPageOf,
+  withBatchRoutes,
+} from "./fixture-batch";
 import { batchResponse } from "./fixture-routes";
 import { MOCKUP_API } from "./fixtures";
 import { parseSpec } from "./parse-spec";
@@ -523,7 +528,7 @@ export function registerHistoryRoutes(
     ): Promise<HTTPResult> {
       await this.assertOwner();
       const compiled = await compiledOf(rawName, rawSeq);
-      const page = compiled.state.pages.find(({ id }) => id === rawPage);
+      const page = batchPageOf(compiled.state.pages, rawPage);
       if (!page) throw notFound("page");
       const route = { name: compiled.state.name, seq: compiled.version.seq };
       return batchResponse(context, batchOf(route, compiled, page));

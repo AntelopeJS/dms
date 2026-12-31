@@ -20,6 +20,8 @@ const NO_BOX = { x: 0, y: 0, width: 0, height: 0 };
 export interface StudioView {
   name: string;
   page: string;
+  /** The state of the page drawn, when not the page itself. */
+  state?: string;
   /** The tenant SaaS mode shows. */
   tenant?: string;
   /** The dashboard origin, such as `http://localhost:3001`. */
@@ -30,6 +32,7 @@ export interface StudioView {
 export function studioUrl(view: StudioView): string {
   const url = new URL(mockupViewerPath(view.name), view.origin);
   url.searchParams.set("page", view.page);
+  if (view.state !== undefined) url.searchParams.set("state", view.state);
   url.searchParams.set("width", "desktop");
   url.searchParams.set("data", "sample");
   if (view.tenant !== undefined) url.searchParams.set("tenant", view.tenant);

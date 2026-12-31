@@ -32,6 +32,10 @@ import {
   type MockupPagePlace,
 } from "./mockupModules";
 import {
+  isPageStateEntry,
+  type MockupPageStateEntry,
+} from "./mockupPageStateEntry";
+import {
   isOptionalFooterPlacement,
   isOptionalList,
   isOptionalString,
@@ -151,6 +155,8 @@ export interface MockupPageState {
   built?: MockupBuiltRelation;
   /** Spec JSON pointer of each node, keyed by the layout path the preview gives it. */
   paths: Record<string, string>;
+  /** The page's named states, in the spec's order, each drawn in place of the page while it is picked; absent when it has none. A sketch's states are its own. */
+  states?: MockupPageStateEntry[];
 }
 
 export interface MockupState {
@@ -342,7 +348,8 @@ export function isPageState(
       actions: value.headerActions,
     }) &&
     (value.layout === undefined || isPreviewPageLayout(value.layout)) &&
-    hasPageContent(value)
+    hasPageContent(value) &&
+    isOptionalList(value.states, isPageStateEntry)
   );
 }
 

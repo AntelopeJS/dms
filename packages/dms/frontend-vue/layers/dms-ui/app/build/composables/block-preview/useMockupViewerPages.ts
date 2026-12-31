@@ -2,6 +2,7 @@ import { computed, type Ref, type ShallowRef } from "vue";
 import { isString } from "../../../../../dms-core/app/utils/type-check";
 import type { MockupState } from "../../utils/mockup";
 import { drawnPagesOf } from "../../utils/mockupDrawnPages";
+import { pageInState, pageStateOf } from "../../utils/mockupPageStates";
 import { editedIndex, type MockupSpecDocument } from "../../utils/mockupSpec";
 import type { MockupRoutePage } from "./useMockupRoutePage";
 import type { MockupVersions } from "./useMockupVersions";
@@ -34,6 +35,7 @@ export function useMockupViewerPages(options: ViewerPagesOptions) {
     isStoreOpen,
     open,
     openStore,
+    state: requestedState,
   } = options.route;
   const { processI18n } = useTranslation();
   const shown = computed(
@@ -42,10 +44,13 @@ export function useMockupViewerPages(options: ViewerPagesOptions) {
   const pages = computed(() =>
     drawnPagesOf(shown.value, (text) => processI18n(text)),
   );
-  const currentPage = computed(
+  const shownPage = computed(
     () =>
       pages.value.find((entry) => entry.id === requestedPage.value) ??
       pages.value[0],
+  );
+  const currentPage = computed(
+    () => shownPage.value && pageInState(shownPage.value, requestedState.value),
   );
   const isReadOnly = computed(
     () => options.history.previewing.value !== undefined,
@@ -80,6 +85,18 @@ export function useMockupViewerPages(options: ViewerPagesOptions) {
     openStore,
     isStoreOpen,
     currentPage,
+    /** The state the page on screen is drawn in: the one the URL names, when the page has it; none for the page itself. */
+    pageState: computed(() =>
+      shownPage.value
+        ? pageStateOf(shownPage.value, requestedState.value)
+        : undefined,
+    ),
+    /** The states of the page on screen, in the spec's order. */
+    pageStates: computed(() => shownPage.value?.states ?? []),
+    /** Draws the page on screen in its state `name`, or as itself when undefined. */
+    pickState: (name: string | undefined) => {
+      requestedState.value = name;
+    },
     /** The page the viewer works on: the current one, none while the module store is open, which no page's rows, edits or hand-offs belong to. */
     viewedPage: computed(() =>
       isStoreOpen.value ? undefined : currentPage.value,

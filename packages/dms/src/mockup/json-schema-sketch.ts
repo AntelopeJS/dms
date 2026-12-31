@@ -4,7 +4,6 @@ import {
   SKETCH_DEFAULT_STATE,
   SKETCH_MAX_HEIGHT,
   SKETCH_MAX_SOURCE,
-  SKETCH_MAX_STATES,
   SKETCH_MIN_HEIGHT,
   SKETCH_PAGE_DEFAULT_HEIGHT,
   SKETCH_STATE_PATTERN,
@@ -14,14 +13,13 @@ import { SKETCH_HEIGHT_DESCRIPTION } from "./sketch-limits";
 /** A sketch's named states, as a sketch node and a custom page write them. */
 export const SKETCH_STATES: JsonObject = {
   type: "object",
-  maxProperties: SKETCH_MAX_STATES,
   propertyNames: {
     pattern: SKETCH_STATE_PATTERN.source,
     not: { const: SKETCH_DEFAULT_STATE },
   },
   additionalProperties: { type: "string", maxLength: SKETCH_MAX_SOURCE },
   description:
-    "Named states drawn in place of html, such as empty, error or loading: each its own markup, checked as html is, drawn with the same css. The frame fits each state's markup.",
+    "Named states drawn in place of html, such as an empty list or a result: each its own markup, checked as html is, drawn with the same css. The frame fits each state's markup.",
 };
 
 /** The reusable component a sketch became, which the editor's "Convert to reusable component" writes. */
@@ -65,12 +63,12 @@ export const CUSTOM_PAGE_PROPERTIES: JsonObject = {
     default: SKETCH_PAGE_DEFAULT_HEIGHT,
     description: SKETCH_HEIGHT_DESCRIPTION,
   },
-  states: SKETCH_STATES,
 };
 
 /**
  * A custom page writes `custom: true` and its `html`, and no block in
- * `tree`; any other page writes no sketch field, and no `tree` while it is empty.
+ * `tree`; any other page writes no sketch field, no `tree` while it is empty,
+ * and each of its states as an object.
  */
 export const CUSTOM_PAGE_RULE: JsonObject = {
   anyOf: [
@@ -84,7 +82,7 @@ export const CUSTOM_PAGE_RULE: JsonObject = {
         html: false,
         css: false,
         height: false,
-        states: false,
+        states: { additionalProperties: { type: "object" } },
       },
     },
   ],

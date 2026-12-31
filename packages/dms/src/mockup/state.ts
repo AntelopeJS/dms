@@ -1,6 +1,7 @@
 import type { RegisteredPage, RegisteredSettings } from "../types";
 import type { JsonObject } from "./json";
 import type { MockupModuleComponent } from "./module-component";
+import type { StateWindowType } from "./page-states";
 import type { MockupSettingsSection } from "./settings-sections";
 import type {
   MockupCategory,
@@ -134,6 +135,26 @@ export interface MockupPageState {
   built?: MockupBuiltLink;
   /** The spec pointer of each node, keyed by its `DmsBlockPreview` layout path. */
   paths: Record<string, string>;
+  /** The states its spec page writes as objects, in the spec's order; absent when it writes none. A sketch's states are its sketch's own. */
+  states?: MockupPageStateEntry[];
+}
+
+/** A named state of a page, which the viewer draws in place of the page while it is picked. */
+export interface MockupPageStateEntry {
+  /** Its key in the page's `states`. */
+  name: string;
+  title: string;
+  description?: string;
+  /** The window the state opens over the page: its kind and title. */
+  window?: { type: StateWindowType; title: string };
+  /** The page's tree as the state changes it, the window it opens as the last root. */
+  tree: MockupNode[];
+  /** The spec pointer of each node the spec holds, keyed by layout path: in the page, or in the change that added it. */
+  paths: Record<string, string>;
+  /** The page's header buttons as the state changes them. */
+  headerActions?: MockupHeaderAction[];
+  /** The route of the state's fixture batch, as {@link MockupPageState.fixtures}. */
+  fixtures?: string;
 }
 
 /** A region of a custom layout as the viewer draws it: its markup checked, its height set. */

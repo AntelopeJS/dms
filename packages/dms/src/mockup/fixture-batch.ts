@@ -10,6 +10,7 @@ import {
   type MockupNode,
   type MockupPageState,
 } from "./model";
+import { statePageId } from "./page-states";
 import type { TenantFixtures } from "./tenancy";
 
 /**
@@ -194,7 +195,7 @@ export function readBatch(
 export function batchOf(
   route: PagesRoute,
   source: BatchSource,
-  page: Pick<MockupPageState, "id" | "tree">,
+  page: BatchPage,
   tenant?: string,
 ): FixtureBatchAnswer {
   const cacheKey = JSON.stringify([tenant, page.id]);
@@ -206,11 +207,45 @@ export function batchOf(
   return answer;
 }
 
+/** What a batch is read from: the id of its route and the tree it draws. */
+type BatchPage = Pick<MockupPageState, "id" | "tree">;
+
 /**
- * `pages` with each page that reads a fixture holding the route of its batch,
- * `?v=` the version of its content ({@link FixtureBatchAnswer.version}):
- * another page object when what it reads, or which of it a tenant sees,
- * changed, and a route a cache can keep for as long as it stays.
+ * The page or the state of a page whose batch route is `id`: a page by its
+ * id, a state by its page's id and its name, as {@link statePageId}
+ * joins them. Undefined when none is.
+ */
+export function batchPageOf(
+  pages: readonly MockupPageState[],
+  id: string,
+): BatchPage | undefined {
+  const page = pages.find((candidate) => candidate.id === id);
+  if (page) return page;
+  for (const { id: pageId, states = [] } of pages) {
+    const state = states.find(({ name }) => statePageId(pageId, name) === id);
+    if (state) return { id, tree: state.tree };
+  }
+  return undefined;
+}
+
+/** The route of the batch of `page` of `route`, or undefined when it reads no fixture. */
+function batchRouteOf(
+  route: PagesRoute,
+  source: BatchSource,
+  page: BatchPage,
+): string | undefined {
+  const { body, version } = batchOf(route, source, page);
+  return body === "{}"
+    ? undefined
+    : `${pagesPrefixOf(route)}${page.id}/fixtures?v=${version}`;
+}
+
+/**
+ * `pages` with each page and each state that reads a fixture holding the
+ * route of its batch, `?v=` the version of its content
+ * ({@link FixtureBatchAnswer.version}): another page object when what it
+ * reads, or which of it a tenant sees, changed, and a route a cache can keep
+ * for as long as it stays.
  */
 export function withBatchRoutes(
   route: PagesRoute,
@@ -218,12 +253,20 @@ export function withBatchRoutes(
   pages: readonly MockupPageState[],
 ): MockupPageState[] {
   return pages.map((page) => {
-    const { body, version } = batchOf(route, source, page);
-    return body === "{}"
-      ? page
-      : {
-          ...page,
-          fixtures: `${pagesPrefixOf(route)}${page.id}/fixtures?v=${version}`,
-        };
+    const fixtures = batchRouteOf(route, source, page);
+    const states = page.states?.map((state) => {
+      const stateRoute = batchRouteOf(route, source, {
+        id: statePageId(page.id, state.name),
+        tree: state.tree,
+      });
+      return stateRoute === undefined
+        ? state
+        : { ...state, fixtures: stateRoute };
+    });
+    return {
+      ...page,
+      ...(fixtures !== undefined && { fixtures }),
+      ...(states && { states }),
+    };
   });
 }

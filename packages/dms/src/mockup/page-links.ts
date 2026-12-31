@@ -35,6 +35,9 @@ export function mockupViewerUrl(name: string, query: string): string {
 /** The viewer's query naming the row a page with a route shows. */
 const RECORD_QUERY = "record";
 
+/** The viewer's query naming the state a page is drawn in. */
+const STATE_QUERY = "state";
+
 /** The id of the spec page `value` names, when it is a `page:<id>` link. */
 export function pageLinkTarget(value: Json | undefined): string | undefined {
   const parsed = z.string().startsWith(PAGE_LINK_PREFIX).safeParse(value);
@@ -152,13 +155,50 @@ export function headerActionLinks(
   actions: readonly MockupHeaderAction[],
   pointer: string,
   scope: LinkScope,
+  states: readonly string[],
 ): MockupHeaderAction[] {
   return actions.map((action, index) => {
-    const page = pageLinkTarget(action.target?.url);
-    if (!action.target || page === undefined) return action;
+    const { target } = action;
+    if (target?.type === "state") {
+      const url = stateLinkTo(
+        scope,
+        target.state,
+        states,
+        `${pointer}/${index}/target/state`,
+      );
+      return { ...action, target: { type: "page", url } };
+    }
+    const page = pageLinkTarget(target?.url);
+    if (!target || page === undefined) return action;
     const url = linkTo(scope, page, `${pointer}/${index}/target/url`);
-    return { ...action, target: { ...action.target, url } };
+    return { ...action, target: { ...target, url } };
   });
+}
+
+/**
+ * The viewer's URL of the page `scope` compiles drawn in its state `state`,
+ * on the row it shows, written at `pointer`. A state the page lacks is
+ * reported there, and the link draws the page.
+ */
+function stateLinkTo(
+  scope: LinkScope,
+  state: string,
+  states: readonly string[],
+  pointer: string,
+): string {
+  if (!states.includes(state)) {
+    scope.issues.push({
+      path: pointer,
+      message: `the page has no state named "${state}": its states are ${states.join(", ") || "none"}`,
+      ...userText(`No state named "${state}"`, "Name a state of the page"),
+    });
+  }
+  const param = scope.pages.get(scope.pageId)?.param;
+  const row = param === undefined ? "" : `&${RECORD_QUERY}={{params.${param}}}`;
+  return mockupViewerUrl(
+    scope.name,
+    `page=${scope.pageId}${row}&${STATE_QUERY}=${encodeURIComponent(state)}`,
+  );
 }
 
 /**

@@ -51,15 +51,15 @@ export const pointerSchema = z
   .max(MAX_POINTER)
   .regex(/^(?:\/[^/]*)*$/);
 
-/** The named state of a sketch a note was pinned on, as the viewer drew it. */
+/** The named state of a page, or of a sketch, a note was pinned on, as the viewer drew it. */
 const sketchStateSchema = z.string().regex(SKETCH_STATE_PATTERN);
 
 /**
  * Where a reviewer puts a pin: on the node at the spec pointer `path` of the
  * page `page`, or on the page itself when there is no `path`, at `offset`.
  * A page the mockup draws without holding has no `path` and is named by its ref.
- * `state` names the state of the sketch drawn there, absent for its default
- * `html` and for any other block.
+ * `state` names the state of the sketch drawn there, else the state the page
+ * was drawn in; absent on the page itself and a sketch's default `html`.
  */
 export const annotationPlaceSchema = z
   .object({

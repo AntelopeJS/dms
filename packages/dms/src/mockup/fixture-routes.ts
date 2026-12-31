@@ -12,7 +12,8 @@ import { etagMatches } from "./etag";
 import type { FixtureBatchAnswer } from "./fixture-batch";
 import { findRow, MOCKUP_API, parseRows } from "./fixtures";
 import type { Json, JsonObject } from "./model";
-import { fixtureKeySchema, jsonObjectSchema, pageIdSchema } from "./model";
+import { fixtureKeySchema, jsonObjectSchema } from "./model";
+import { drawnPageIdSchema } from "./page-states";
 import { MockupOwnerController } from "./owner-controller";
 import { checkParam, nameOf, notFound } from "./refusals";
 import type { MockupStore } from "./store";
@@ -61,7 +62,7 @@ async function readFixture(
   const { name, page, key } = context.routeParameters;
   const fixture = await store.fixture(
     nameOf(name ?? ""),
-    checkParam(pageIdSchema, page ?? "", "page"),
+    checkParam(drawnPageIdSchema, page ?? "", "page"),
     checkParam(fixtureKeySchema, key ?? "", "fixture"),
     tenantOf(context),
   );

@@ -315,6 +315,7 @@ function useWorkbenchCanvas(
           height: frame.frameHeight.value,
           pageHeight: frame.pageHeightOf(overview.heightOf(page.id)),
           states: frame.sketchStates.of(page.id),
+          pageState: mockup.pageState.value?.name,
         },
       ];
     }),

@@ -6,9 +6,11 @@ import {
   type OverviewSectionTitle,
 } from "../utils/mockupOverviewSections";
 import { pageExits } from "../utils/mockupPageExits";
+import { statePageId } from "../utils/mockupPageStates";
 import type {
   CustomerDiagram,
   CustomerFileData,
+  CustomerPage,
   CustomerPicture,
 } from "./customerFile";
 
@@ -73,14 +75,29 @@ export function customerFileData(source: CustomerFileSource): CustomerFileData {
     replyTo: source.replyTo,
     exportedOn: source.exportedOn,
     texts: source.texts,
-    pages: drawn.map(({ id, title }) => {
+    pages: drawn.map(({ id, title, states = [] }) => {
       const section = sections.get(id);
-      const picture = pictures.get(id);
+      const shown = (
+        page: Pick<CustomerPage, "id" | "title" | "stateOf">,
+      ): CustomerPage => {
+        const picture = pictures.get(page.id);
+        return {
+          ...page,
+          ...(section !== undefined && { section }),
+          ...(picture && { picture }),
+        };
+      };
       return {
-        id,
-        title,
-        ...(section !== undefined && { section }),
-        ...(picture && { picture }),
+        ...shown({ id, title }),
+        ...(states.length > 0 && {
+          states: states.map((state) =>
+            shown({
+              id: statePageId(id, state.name),
+              title: state.title,
+              stateOf: title,
+            }),
+          ),
+        }),
       };
     }),
     diagram,

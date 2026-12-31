@@ -16,8 +16,11 @@ export type Issue = (
   text: Pick<MockupIssue, "title" | "hint">,
 ) => void;
 
-/** The fields of a custom page that make it one sketch, which a page of blocks has none of. */
+/** The fields of a custom page its one sketch is drawn from. */
 export const CUSTOM_PAGE_FIELDS = ["html", "css", "height", "states"] as const;
+
+/** The fields of a custom page that a page of blocks has none of: any page may have `states`. */
+const SKETCH_PAGE_FIELDS = ["html", "css", "height"] as const;
 
 /**
  * Reports a custom page holding blocks or no `html`, and a page of blocks
@@ -48,7 +51,7 @@ export function checkCustomPages(
       }
       return;
     }
-    for (const field of CUSTOM_PAGE_FIELDS) {
+    for (const field of SKETCH_PAGE_FIELDS) {
       if (page[field] !== undefined) {
         issue(
           ["pages", index, field],

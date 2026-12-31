@@ -6,14 +6,16 @@ import {
 import type { MockupPinOffset } from "../utils/mockupAnnotations";
 import type { CustomerComment } from "./customerComments";
 import { OVERVIEW_FRAME_WIDTH } from "../utils/mockupOverview";
+import { stateOfPageId } from "../utils/mockupPageStates";
 
-/** A comment as `POST /api/mockup/:name/annotations/import` takes it: on its page, and on the block under it when there is one. */
+/** A comment as `POST /api/mockup/:name/annotations/import` takes it: on its page, and on the block under it when there is one, in the state of the page it was written on. */
 export interface ImportedComment {
   id: string;
   text: string;
   page: string;
   offset: MockupPinOffset;
   block?: { path: string; offset: MockupPinOffset };
+  state?: string;
 }
 
 /** What the import answers: what became of each comment, by its id. `missing` are on a page the mockup no longer has. */
@@ -26,13 +28,20 @@ export interface ImportAnswer {
 
 const NOWHERE = { x: 0, y: 0 } as const;
 
-/** Where a comment lands now, among the pages of `canvases`: the file holds no block, so the one under its point is found in the page as the Studio draws it. */
+/**
+ * Where a comment lands now, among the pages of `canvases`: the file holds no
+ * block, so the one under its point is found in the page as the Studio draws
+ * it. A comment on a state of a page is a comment on the page, in that state.
+ */
 export function importedComment(
-  { id, page, x, y, text }: CustomerComment,
+  { id, page: drawn, x, y, text }: CustomerComment,
   canvases: readonly PinCanvas[],
 ): ImportedComment {
+  const state = stateOfPageId(drawn);
+  const page = state?.page ?? drawn;
+  const inState = state && { state: state.state };
   const canvas = canvases.find((entry) => entry.page.id === page);
-  if (!canvas) return { id, text, page, offset: NOWHERE };
+  if (!canvas) return { id, text, page, offset: NOWHERE, ...inState };
   const point: FramePoint = {
     x: (x / OVERVIEW_FRAME_WIDTH) * canvas.width,
     y,
@@ -47,5 +56,6 @@ export function importedComment(
     ...(place.path !== undefined && {
       block: { path: place.path, offset: place.offset },
     }),
+    ...inState,
   };
 }

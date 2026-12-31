@@ -72,7 +72,7 @@ function isPlainClick(event: MouseEvent): boolean {
  */
 export function usePreviewLinks(options: PreviewLinksOptions): PreviewLinks {
   function follow(link: MockupLink): void {
-    options.post(previewNavigateMessage(link.page, link.record));
+    options.post(previewNavigateMessage(link.page, link.record, link.state));
   }
 
   function onVisit(event: Event): void {

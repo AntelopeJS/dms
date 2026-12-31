@@ -47,6 +47,10 @@ export function customerTexts(
     sent_description: text("sent_description"),
     sent_fallback: text("sent_fallback"),
     sent_title: text("sent_title"),
+    states_close: text("states_close"),
+    states_of: text("states_of"),
+    states_one: text("states_one"),
+    states_other: text("states_other"),
     zoom_in: text("zoom_in"),
     zoom_out: text("zoom_out"),
   };

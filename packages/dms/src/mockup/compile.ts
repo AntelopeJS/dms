@@ -4,7 +4,8 @@ import { pageDescriptionWarnings } from "./page-descriptions";
 import { readCatalog } from "./block-catalog";
 import { compileLayouts } from "./compile-layouts";
 import type { MockupModuleComponent } from "./module-component";
-import { compileEntry, type SpecPage, type SpecScope } from "./compile-pages";
+import { compileEntry } from "./compile-page-states";
+import type { SpecPage, SpecScope } from "./compile-pages";
 import {
   compileNode,
   type PageScope,
@@ -16,21 +17,22 @@ import { entityWarnings } from "./entity-warnings";
 import { fixtureAnswers, sampleAnswer } from "./fixture-answers";
 import { formPageModeIssues } from "./form-page-modes";
 import { materializeFixtures } from "./generate";
-import type {
-  Json,
-  JsonObject,
-  MockupCategory,
-  MockupEntityState,
-  MockupIssue,
-  MockupWarning,
-  MockupModule,
-  MockupName,
-  MockupNode,
-  MockupPageState,
-  MockupSettings,
-  MockupSpec,
-  MockupState,
-  MockupTenant,
+import {
+  isJsonObject,
+  type Json,
+  type JsonObject,
+  type MockupCategory,
+  type MockupEntityState,
+  type MockupIssue,
+  type MockupWarning,
+  type MockupModule,
+  type MockupName,
+  type MockupNode,
+  type MockupPageState,
+  type MockupSettings,
+  type MockupSpec,
+  type MockupState,
+  type MockupTenant,
 } from "./model";
 import { type LinkScope, pageGraph, sketchLinks } from "./page-links";
 import { leadOf, parentsAtLeads, placePages } from "./places";
@@ -45,6 +47,7 @@ import {
   sketchVocabulary,
   vocabularyReader,
 } from "./sketch-vocabulary";
+import { statePageId } from "./page-states";
 import { type TenantFixtures, tenantFixtures, tenantIssues } from "./tenancy";
 import { tableCaptionIssues } from "./table-title";
 
@@ -123,6 +126,26 @@ export function openOracle(
       return descriptor ? sampleAnswer(descriptor) : null;
     },
   };
+}
+
+/**
+ * `scoped` with the fixtures of each state a page of `spec` writes as an
+ * object scoped as its page's: a state changes the rows a page reads, never
+ * which entity they are.
+ */
+function withStateFixtures(
+  scoped: TenantFixtures,
+  spec: MockupSpec,
+): TenantFixtures {
+  const all = new Map(scoped);
+  for (const page of spec.pages) {
+    const own = scoped.get(page.id);
+    if (!own || !isJsonObject(page.states)) continue;
+    for (const [name, state] of Object.entries(page.states)) {
+      if (isJsonObject(state)) all.set(statePageId(page.id, name), own);
+    }
+  }
+  return all;
 }
 
 /** A spec compiled for the viewer. */
@@ -238,6 +261,7 @@ export function compileSpec(
     written: pageGraph(spec.pages),
     trees: new Map(spec.pages.map((page) => [page.id, page.tree])),
     fixtures,
+    now,
     live,
     generated: [],
     answers: fixtureAnswers(
@@ -270,7 +294,7 @@ export function compileSpec(
     ...(spec.data && { connection: spec.data.connection }),
     pages: compiled,
     fixtures,
-    tenantFixtures: tenantFixtures(spec),
+    tenantFixtures: withStateFixtures(tenantFixtures(spec), spec),
     issues: [
       ...scope.issues,
       ...tableCaptionIssues(spec),

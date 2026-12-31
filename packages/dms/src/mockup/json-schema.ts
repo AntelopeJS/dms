@@ -25,12 +25,15 @@ import {
   FIXTURES_SCHEMA,
 } from "./json-schema-entities";
 import { modulesSchema } from "./modules-schema";
+import { STATE_CHANGED_FIELDS, STATE_WINDOW_TYPES } from "./page-states";
 import {
   SKETCH_DEFAULT_HEIGHT,
+  SKETCH_DEFAULT_STATE,
   SKETCH_MAX_CAPTION,
   SKETCH_MAX_HEIGHT,
   SKETCH_MAX_SOURCE,
   SKETCH_MIN_HEIGHT,
+  SKETCH_STATE_PATTERN,
   SKETCH_TYPE,
 } from "./sketch";
 import { SKETCH_HEIGHT_DESCRIPTION } from "./sketch-limits";
@@ -227,6 +230,95 @@ const COMPONENT_NODE: JsonObject = {
 
 const PAGE_BASE = zodJsonSchema(pageBaseSchema);
 
+/** A pointer a state's change may reach: under the fields of its page a state changes. */
+const STATE_CHANGE_PATH = `^/(${STATE_CHANGED_FIELDS.join("|")})(/|$)`;
+
+/** One change a state makes to its page, as an RFC 6902 operation on the page. */
+const STATE_CHANGE: JsonObject = {
+  type: "object",
+  required: ["op", "path"],
+  properties: {
+    op: { enum: ["add", "remove", "replace", "move", "copy", "test"] },
+    path: {
+      type: "string",
+      pattern: STATE_CHANGE_PATH,
+      description:
+        "A JSON pointer into the page, under its tree, fixtures, headerActions, html, css or height, such as /fixtures/orders or /tree/0/options/title.",
+    },
+    from: { type: "string", pattern: STATE_CHANGE_PATH },
+    value: {},
+  },
+};
+
+/** A state of a page written as an object. */
+const PAGE_STATE: JsonObject = {
+  type: "object",
+  required: ["title"],
+  additionalProperties: false,
+  anyOf: [{ required: ["changes"] }, { required: ["window"] }],
+  description:
+    "What a person sees or can do in this state of the page: a step, a refusal, a result, an empty list or an open window. Never loading nor a generic error.",
+  properties: {
+    title: {
+      type: "string",
+      minLength: 1,
+      maxLength: 80,
+      description:
+        "A few plain words the diagram shows under the state's picture, e.g. No order yet.",
+    },
+    description: {
+      type: "string",
+      maxLength: 300,
+      description: "One short sentence: what the person sees or can do now.",
+    },
+    changes: {
+      type: "array",
+      items: STATE_CHANGE,
+      description:
+        "What changes from the page, as RFC 6902 operations on the page, applied in order: an empty list replaces a fixture with [], a refusal adds a block or changes its options.",
+    },
+    window: {
+      type: "object",
+      required: ["type", "title"],
+      additionalProperties: false,
+      description:
+        "The window the state opens over the page, drawing its blocks.",
+      properties: {
+        type: { enum: [...STATE_WINDOW_TYPES] },
+        title: { type: "string", minLength: 1, maxLength: 80 },
+        description: { type: "string", maxLength: 300 },
+        tree: {
+          type: "array",
+          items: NODE_REF,
+          description: "The window's blocks, top to bottom.",
+        },
+      },
+    },
+  },
+};
+
+/** A page's named states: objects on any page, and the markup of a custom page's sketch. */
+const PAGE_STATES: JsonObject = {
+  type: "object",
+  propertyNames: {
+    pattern: SKETCH_STATE_PATTERN.source,
+    not: { const: SKETCH_DEFAULT_STATE },
+  },
+  additionalProperties: {
+    anyOf: [
+      PAGE_STATE,
+      {
+        type: "string",
+        maxLength: SKETCH_MAX_SOURCE,
+        description:
+          "On a custom page only: markup drawn in place of its html, checked as html is.",
+      },
+    ],
+  },
+  description:
+    "The page's named states, each drawn in place of the page while it is picked. The viewer, the diagram and the build show each one.",
+};
+
 const PAGE_DEFINITION: JsonObject = {
   type: "object",
   required: PAGE_BASE.required ?? ["id", "title"],
@@ -235,6 +327,7 @@ const PAGE_DEFINITION: JsonObject = {
   properties: {
     ...CUSTOM_PAGE_PROPERTIES,
     ...jsonObjectSchema.parse(PAGE_BASE.properties),
+    states: PAGE_STATES,
     fixtures: FIXTURES_SCHEMA,
     tree: {
       type: "array",

@@ -45,7 +45,7 @@ const storedSchema = z.object({
   version: versionNumberSchema.optional(),
   /** The history version that was newest when the note was resolved. */
   resolvedVersion: versionNumberSchema.optional(),
-  /** The state of the sketch the note was pinned on; absent on its default `html` and on any other block. */
+  /** The state of the sketch the note was pinned on, else of its page; absent on the page itself and a sketch's default `html`. */
   state: z.string().optional(),
 });
 export type StoredAnnotation = z.infer<typeof storedSchema>;

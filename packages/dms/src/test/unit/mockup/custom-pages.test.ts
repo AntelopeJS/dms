@@ -71,13 +71,13 @@ describe("[unit] mockup custom pages", () => {
     const answers = [
       read([board({ html: "<p>x</p>", tree: [{ type: "sketch" }] })]),
       read([board({})]),
-      read([{ ...ORDERS, html: "<p>x</p>", states: { empty: "<p>y</p>" } }]),
+      read([{ ...ORDERS, html: "<p>x</p>", height: 400 }]),
     ].map((answer) => (answer.ok ? [] : answer.issues.map(({ path }) => path)));
 
     expect(answers).to.deep.equal([
       ["/pages/0/tree"],
       ["/pages/0/html"],
-      ["/pages/0/html", "/pages/0/states"],
+      ["/pages/0/html", "/pages/0/height"],
     ]);
   });
 

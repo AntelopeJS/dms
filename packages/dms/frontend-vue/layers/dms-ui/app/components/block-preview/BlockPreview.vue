@@ -3,6 +3,7 @@ import { isString } from "../../../../dms-core/app/utils/type-check";
 import { markRaw, provide, type Component } from "vue";
 import BlockPreviewIssue from "../../build/components/block-preview/BlockPreviewIssue.vue";
 import BlockPreviewSketch from "../../build/components/block-preview/BlockPreviewSketch.vue";
+import BlockPreviewWindow from "../../build/components/block-preview/BlockPreviewWindow.vue";
 import MockupModuleStore from "../../build/components/block-preview/MockupModuleStore.vue";
 import PreviewFixtureData from "../../build/components/block-preview/PreviewFixtureData.vue";
 import PreviewFrozenBlock from "../../build/components/block-preview/PreviewFrozenBlock.vue";
@@ -190,6 +191,7 @@ function componentFor(node: PreviewResolvedNode): Component | undefined {
     return markRaw(BlockPreviewIssue);
   }
   if (node.sketch) return markRaw(BlockPreviewSketch);
+  if (node.window) return markRaw(BlockPreviewWindow);
   return resolveDmsComponent(node.componentName);
 }
 
@@ -197,6 +199,7 @@ function optionsFor(node: PreviewResolvedNode) {
   const issue = node.issue ?? unregisteredIssue(node);
   if (issue) return { issue };
   if (node.sketch) return { sketch: node.sketch };
+  if (node.window) return { window: node.window };
   return node.options;
 }
 

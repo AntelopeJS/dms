@@ -11,7 +11,8 @@ import {
 import { z } from "zod";
 import { etagMatches } from "./etag";
 import { MOCKUP_API } from "./fixtures";
-import { type MockupName, pageIdSchema } from "./model";
+import { type MockupName } from "./model";
+import { drawnPageIdSchema, statePageId } from "./page-states";
 import { MockupOwnerController } from "./owner-controller";
 import {
   MAX_PAGE_CAPTURE_BODY_BYTES,
@@ -29,7 +30,21 @@ const HTTP_NOT_MODIFIED = 304;
 const CAPTURES_CACHE_CONTROL = "private, no-cache";
 
 const specPagesSchema = z.object({
-  pages: z.array(z.object({ id: z.string() })),
+  pages: z.array(
+    z.object({
+      id: z.string(),
+      states: z
+        .record(
+          z.string(),
+          z
+            .looseObject({})
+            .transform(() => true)
+            .catch(false),
+        )
+        .optional()
+        .catch(undefined),
+    }),
+  ),
 });
 
 /**
@@ -38,7 +53,8 @@ const specPagesSchema = z.object({
  * `GET /:name/captures` answers every page's in one response, with an entity
  * tag a revalidation answers 304 to. Development only, and platform owners
  * only, like the rest of the mockup API: each handler asks once. The pages a
- * mockup has are the ids `spec.json` names, read from its text rather than
+ * mockup has are the ids `spec.json` names, each state a page writes as an
+ * object included under its id, read from its text rather than
  * compiled, since the captures are read as the viewer connects and must not
  * wait for a compilation of a large spec: a spec that does not read for now
  * drops no capture and takes none.
@@ -53,7 +69,14 @@ export function registerPageCaptureRoutes(
     if (read.kind === "refused") return undefined;
     try {
       return new Set(
-        specPagesSchema.parse(JSON.parse(read.text)).pages.map(({ id }) => id),
+        specPagesSchema
+          .parse(JSON.parse(read.text))
+          .pages.flatMap(({ id, states = {} }) => [
+            id,
+            ...Object.entries(states).flatMap(([state, isObject]) =>
+              isObject ? [statePageId(id, state)] : [],
+            ),
+          ]),
       );
     } catch {
       return undefined;
@@ -92,7 +115,7 @@ export function registerPageCaptureRoutes(
     ): Promise<{ stored: true }> {
       await this.assertOwner();
       const name = nameOf(rawName);
-      const page = checkParam(pageIdSchema, rawPage, "page");
+      const page = checkParam(drawnPageIdSchema, rawPage, "page");
       const capture = parsePageCapture(body);
       if (!capture) {
         throw new HTTPResult(HTTP_BAD_REQUEST, {

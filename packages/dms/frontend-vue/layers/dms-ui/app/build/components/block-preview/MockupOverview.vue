@@ -32,6 +32,7 @@ import MockupOverviewSectionLabel from "./MockupOverviewSectionLabel.vue";
 import MockupOverviewMinimap from "./MockupOverviewMinimap.vue";
 import MockupSelectionPill from "./MockupSelectionPill.vue";
 import MockupOverviewSlot from "./MockupOverviewSlot.vue";
+import MockupOverviewStates from "./MockupOverviewStates.vue";
 import MockupPinLayer from "./MockupPinLayer.vue";
 
 /**
@@ -76,7 +77,10 @@ const props = defineProps<{
   syncing?: string;
 }>();
 
-const emit = defineEmits<{ open: [page: string]; sync: [page: string] }>();
+const emit = defineEmits<{
+  open: [page: string, state?: string];
+  sync: [page: string];
+}>();
 
 const { t } = useI18n();
 const canvas = useTemplateRef<InstanceType<typeof MockupCanvas>>("canvas");
@@ -286,6 +290,20 @@ function onPointerDown(event: PointerEvent): void {
       </div>
     </div>
     <MockupOverviewArrows :arrows="litArrows" layer="lit" />
+    <MockupOverviewStates
+      :overview="overview"
+      :pages="pages"
+      :categories="categories"
+      :modules="modules"
+      :settings="settings"
+      :navigation-title="navigationTitle"
+      :name="name"
+      :tenant="tenant"
+      :sidebars="sidebars"
+      :variables="variables"
+      :scheme="scheme"
+      @open="(page, state) => emit('open', page, state)"
+    />
     <div
       v-for="slot in slots"
       v-show="slot.page && slot.frame"

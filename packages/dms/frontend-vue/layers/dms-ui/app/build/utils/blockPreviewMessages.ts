@@ -255,6 +255,8 @@ export interface PreviewNavigateMessage {
   id: string;
   /** The row the page shows, which a link from a row passes. */
   record?: string;
+  /** The state the page is drawn in, which a header button that opens a state passes. */
+  state?: string;
 }
 
 /** Iframe → parent: the workspace switcher picked a tenant, by its id. */
@@ -456,10 +458,15 @@ export function previewSelectPageMessage(): PreviewSelectPageMessage {
 export function previewNavigateMessage(
   id: string,
   record?: string,
+  state?: string,
 ): PreviewNavigateMessage {
-  return record === undefined
-    ? { channel: PREVIEW_CHANNEL, type: "navigate", id }
-    : { channel: PREVIEW_CHANNEL, type: "navigate", id, record };
+  return {
+    channel: PREVIEW_CHANNEL,
+    type: "navigate",
+    id,
+    ...(record !== undefined && { record }),
+    ...(state !== undefined && { state }),
+  };
 }
 
 export function previewTenantMessage(id: string): PreviewTenantMessage {
@@ -500,6 +507,7 @@ interface PostedFields {
   text?: JsonValue;
   id?: JsonValue;
   record?: JsonValue;
+  state?: JsonValue;
   button?: JsonValue;
   edit?: JsonValue;
   deltaX?: JsonValue;
@@ -551,9 +559,11 @@ const OUTBOUND_PARSERS: Record<
   },
   "select-page": () => previewSelectPageMessage(),
   "select-header": () => previewSelectHeaderMessage(),
-  navigate: ({ id, record }) =>
-    isString(id) && (record === undefined || isString(record))
-      ? previewNavigateMessage(id, record)
+  navigate: ({ id, record, state }) =>
+    isString(id) &&
+    (record === undefined || isString(record)) &&
+    (state === undefined || isString(state))
+      ? previewNavigateMessage(id, record, state)
       : undefined,
   tenant: ({ id }) => (isString(id) ? previewTenantMessage(id) : undefined),
   modules: () => previewModulesMessage(),
