@@ -12,6 +12,8 @@ const MAX_COMMENTS = 500;
 const MAX_PAGE_ID_LENGTH = 200;
 const MAX_PAGE_HEIGHT = 100_000;
 const COMMENT_ID = /^[\w-]{8,32}$/;
+/** A time as `Date.prototype.toISOString` writes it. */
+const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 
 /** A comment a customer pinned on a page of the exported file. */
 export interface CustomerComment {
@@ -30,6 +32,8 @@ export interface CustomerAnswer {
   /** The id of the comment it answers. */
   comment: string;
   text: string;
+  /** When the customer last changed it, on their clock: a mail sent before carries an older one. */
+  at: string;
 }
 
 /** The comments and answers of one mail or file, and the mockup they were written on. */
@@ -56,7 +60,7 @@ export function commentsCode({
       mockup,
       comments.map(({ id, page, x, y, text }) => [id, page, x, y, text]),
       ...(answers.length > 0
-        ? [answers.map(({ id, comment, text }) => [id, comment, text])]
+        ? [answers.map(({ id, comment, text, at }) => [id, comment, text, at])]
         : []),
     ]),
   );
@@ -93,15 +97,17 @@ export function parseAnswer(
   entry: JsonValue | undefined,
 ): CustomerAnswer | undefined {
   if (!isObjectValue(entry)) return undefined;
-  const { id, comment, text } = entry;
+  const { id, comment, text, at } = entry;
   const isAnswer =
     isString(id) &&
     COMMENT_ID.test(id) &&
     isString(comment) &&
     COMMENT_ID.test(comment) &&
     isText(text, COMMENT_MAX_LENGTH) &&
-    text.trim() !== "";
-  return isAnswer ? { id, comment, text } : undefined;
+    text.trim() !== "" &&
+    isString(at) &&
+    INSTANT.test(at);
+  return isAnswer ? { id, comment, text, at } : undefined;
 }
 
 function parsePayload(payload: string): CustomerComments | undefined {
@@ -125,8 +131,8 @@ function parsePayload(payload: string): CustomerComments | undefined {
   const answers = answerEntries
     .map((entry) => {
       if (!Array.isArray(entry)) return undefined;
-      const [id, comment, text] = entry;
-      return parseAnswer({ id, comment, text });
+      const [id, comment, text, at] = entry;
+      return parseAnswer({ id, comment, text, at });
     })
     .filter((answer) => answer !== undefined);
   return comments.length === entries.length &&
@@ -142,8 +148,9 @@ export type CommentsReading =
 /**
  * The comments and answers of a customer in `pasted`, a mail or the text file
  * the exported file saved, whatever a mail client did to its lines. Several
- * mails pasted together add up; the first text wins for a comment or an answer
- * they repeat, as a mail quotes the ones before it under its own. Nothing is
+ * mails pasted together add up; the first text wins for a comment they
+ * repeat, as a mail quotes the ones before it under its own, and the one the
+ * customer changed last for an answer. Nothing is
  * read of a text with any code that is not whole: it comes from outside, so a
  * part of it is never trusted.
  */
@@ -171,7 +178,8 @@ export function readComments(pasted: string): CommentsReading {
       if (!comments.has(comment.id)) comments.set(comment.id, comment);
     }
     for (const answer of read.answers) {
-      if (!answers.has(answer.id)) answers.set(answer.id, answer);
+      const known = answers.get(answer.id);
+      if (!known || answer.at > known.at) answers.set(answer.id, answer);
     }
   }
   return mockup === undefined ||

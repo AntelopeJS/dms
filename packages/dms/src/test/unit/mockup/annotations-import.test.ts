@@ -282,13 +282,24 @@ describe("[unit] mockup routes: the conversation on a customer's comment", () =>
     );
 
     const first = await answer(
-      { id: "answer-0001", comment: "comment-1", text: "Not on the total" },
-      { id: "answer-0002", comment: "gone-comment", text: "Hello?" },
+      {
+        id: "answer-0001",
+        comment: "comment-1",
+        text: "Not on the total",
+        at: "2026-12-30T10:00:00.000Z",
+      },
+      {
+        id: "answer-0002",
+        comment: "gone-comment",
+        text: "Hello?",
+        at: "2026-12-30T10:00:00.000Z",
+      },
     );
     const again = await answer({
       id: "answer-0001",
       comment: "comment-1",
       text: "Not on the total",
+      at: "2026-12-30T10:00:00.000Z",
     });
     const [note] = await notes();
 
@@ -325,6 +336,40 @@ describe("[unit] mockup routes: the conversation on a customer's comment", () =>
     expect(note.messages?.map(({ sentAt }) => sentAt)).to.deep.equal([
       "2026-12-31T10:00:00.000Z",
       undefined,
+    ]);
+  });
+});
+
+describe("[unit] mockup routes: a customer's answer the team imports twice", () => {
+  const { send, answer, notes } = useImport();
+
+  it("keeps the text the customer wrote last, whichever mail comes in last (fails when an older mail undoes a newer answer, or a newer one is refused)", async () => {
+    await send(comment("comment-1", "home", "Show the VAT per line"));
+    const written = (text: string, at: string) => ({
+      id: "answer-0001",
+      comment: "comment-1",
+      text,
+      at,
+    });
+
+    const newer = await answer(
+      written("Per line and total", "2026-12-30T10:00:00.000Z"),
+    );
+    const older = await answer(written("Per line", "2026-12-29T10:00:00.000Z"));
+    const kept = await notes();
+    const newest = await answer(
+      written("Total only", "2026-12-31T10:00:00.000Z"),
+    );
+    const [note] = await notes();
+
+    expect(newer.data).to.have.deep.property("answered", ["answer-0001"]);
+    expect(older.data).to.have.deep.property("unchanged", ["answer-0001"]);
+    expect(kept[0].messages?.map(({ text }) => text)).to.deep.equal([
+      "Per line and total",
+    ]);
+    expect(newest.data).to.have.deep.property("answered", ["answer-0001"]);
+    expect(note.messages?.map(({ text }) => text)).to.deep.equal([
+      "Total only",
     ]);
   });
 });

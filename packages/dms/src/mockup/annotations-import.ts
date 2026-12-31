@@ -41,12 +41,13 @@ const customerCommentSchema = z
   .strict();
 type CustomerComment = z.infer<typeof customerCommentSchema>;
 
-/** The customer's answer `id` to the conversation on their comment `comment`. */
+/** The customer's answer `id` to the conversation on their comment `comment`, and `at`, when they last changed it on their clock: a mail sent before carries an older one. */
 const customerAnswerSchema = z
   .object({
     id: customerIdSchema,
     comment: customerIdSchema,
     text: annotationTextSchema,
+    at: z.iso.datetime({ offset: true }),
   })
   .strict();
 type CustomerAnswer = z.infer<typeof customerAnswerSchema>;
@@ -118,15 +119,22 @@ async function noteOf(
   return refused;
 }
 
-/** `note` with the customer's `answer` in its conversation, open again, and without the proposal of the AI, which did not read it; undefined when it holds that answer already. */
+/** `note` with the customer's `answer` in its conversation, open again, and without the proposal of the AI, which did not read it; undefined when it holds that answer already, or one the customer wrote later. */
 function answered(
   note: StoredAnnotation,
-  { id, text }: CustomerAnswer,
+  { id, text, at }: CustomerAnswer,
   version: number | undefined,
 ): StoredAnnotation | undefined {
   const messages = note.messages ?? [];
   const known = messages.find((message) => message.id === id);
-  if (known?.text === text) return undefined;
+  if (
+    known &&
+    (known.text === text ||
+      (known.writtenAt !== undefined &&
+        Date.parse(at) <= Date.parse(known.writtenAt)))
+  ) {
+    return undefined;
+  }
   const { proposal: _stale, ...rest } = withStatusAndText(
     note,
     { status: "open" },
@@ -136,11 +144,17 @@ function answered(
     ...rest,
     messages: known
       ? messages.map((message) =>
-          message.id === id ? { ...message, text } : message,
+          message.id === id ? { ...message, text, writtenAt: at } : message,
         )
       : [
           ...messages,
-          { id, from: "customer", text, at: new Date().toISOString() },
+          {
+            id,
+            from: "customer",
+            text,
+            at: new Date().toISOString(),
+            writtenAt: at,
+          },
         ],
   };
 }

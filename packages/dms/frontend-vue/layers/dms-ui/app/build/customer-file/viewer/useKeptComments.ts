@@ -138,13 +138,14 @@ export function useKeptComments(
         (comment) => comment.id !== id || isWritten(comment),
       );
     },
-    /** Writes the answer to the conversation `comment`; an empty one goes. */
+    /** Writes the answer to the conversation `comment`, dated now; an empty one goes. */
     answer: (comment: string, text: string): void => {
       const known = answers.value.find((entry) => entry.comment === comment);
+      const at = new Date().toISOString();
       if (!isWritten({ text })) {
         answers.value = answers.value.filter((entry) => entry !== known);
-      } else if (known) known.text = text;
-      else answers.value.push({ id: newId(), comment, text });
+      } else if (known) Object.assign(known, { text, at });
+      else answers.value.push({ id: newId(), comment, text, at });
     },
   };
 }

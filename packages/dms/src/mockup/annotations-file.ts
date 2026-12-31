@@ -40,15 +40,18 @@ export type ReplyOutcome = z.infer<typeof outcomeSchema>;
 
 /**
  * One message of the conversation on a customer's comment after its first
- * text: an answer of the customer, or a reply of the team. A reply of the
- * team carries its `outcome`, absent when it was written with none, and
- * `sentAt` once it left in a customer file.
+ * text: an answer of the customer, or a reply of the team. `at` is when the
+ * team got it. An answer of the customer carries `writtenAt`, when they last
+ * changed it on their clock. A reply of the team carries its `outcome`,
+ * absent when it was written with none, and `sentAt` once it left in a
+ * customer file.
  */
 const messageSchema = z.object({
   id: z.string(),
   from: z.enum(["customer", "team"]),
   text: z.string(),
   at: z.string(),
+  writtenAt: z.string().optional(),
   outcome: outcomeSchema.optional(),
   sentAt: z.string().optional(),
 });

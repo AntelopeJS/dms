@@ -13,6 +13,9 @@ import { annotation } from "./helpers/mockup-runtime";
 
 const ADDRESS = "studio@example.com";
 const anyId: unknown = expect.stringMatching(/^[\da-f]{16}$/);
+const writtenAt: unknown = expect.stringMatching(
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/,
+);
 
 const onLeads = { page: "leads", path: undefined, anchor: { page: "leads" } };
 
@@ -69,7 +72,7 @@ const markedSent = () =>
     .map(([, init]) => init?.body);
 
 describe("the replies of the team, in the customer's file", () => {
-  it("carry only the replies sent to the customer's comments, under the customer's own words, open the list, and bring the customer's answer back to its comment (fails when a team note, a team rewording, a reply not sent yet or the AI's proposal reaches the customer, or an answer is lost on its way back)", async () => {
+  it("carry only the replies sent to the customer's comments, under the customer's own words, open the list, and bring the customer's answer back to its comment (fails when a team note, a team rewording, a reply not sent yet or the AI's proposal reaches the customer, or an answer is lost on its way back or comes without the time the customer wrote it)", async () => {
     studio = await mountCustomerStudio({
       state: { pages: crmPages(), categories: CRM_CATEGORIES },
     });
@@ -105,6 +108,7 @@ describe("the replies of the team, in the customer's file", () => {
           id: anyId,
           comment: "comment-1",
           text: "Not on the total line",
+          at: writtenAt,
         },
       ],
     });
