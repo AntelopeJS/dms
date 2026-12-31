@@ -59,6 +59,7 @@ export * from "./from-page";
 export * from "./from-page-sketch";
 export * from "./history";
 export * from "./history-changes";
+export { diffJson } from "./history-diff";
 export { forgetHistory } from "./history-legacy";
 export { HISTORY_FOLDER, historyDirectory } from "./history-lineage";
 export * from "./history-sent";

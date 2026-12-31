@@ -11,6 +11,7 @@ import { MCP_TOOLS } from "../../mcp/tools";
 import {
   defaultMockupsDir,
   forgetHistory,
+  listVersions,
   MISSING_FILE,
   mockupNameSchema,
   parseFsError,
@@ -99,6 +100,10 @@ export interface Workspace {
   mockups(): string;
   /** The text of `mockups/<NAME>/spec.json`. */
   specBytes(): Promise<string>;
+  /** The names in `mockups/<NAME>/`, sorted. */
+  files(): Promise<string[]>;
+  /** The versions of `mockups/<NAME>`, newest first. */
+  versions(): ReturnType<typeof listVersions>;
 }
 
 /**
@@ -138,5 +143,8 @@ export function useWorkspace(): Workspace {
     mockups: defaultMockupsDir,
     specBytes: () =>
       readFile(join(defaultMockupsDir(), NAME, "spec.json"), "utf8"),
+    files: async () => (await readdir(join(defaultMockupsDir(), NAME))).sort(),
+    versions: () =>
+      listVersions(defaultMockupsDir(), mockupNameSchema.parse(NAME)),
   };
 }

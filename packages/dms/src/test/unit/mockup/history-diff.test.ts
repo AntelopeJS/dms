@@ -1,12 +1,12 @@
 import { expect } from "chai";
 import fc from "fast-check";
 import {
+  diffJson,
   isJsonObject,
   type Json,
   jsonSchema,
   patchInPlace,
 } from "../../../mockup";
-import { diffJson } from "../../../mockup/history-diff";
 
 /** A small random number source, so one seed always makes the same edits. */
 function randomOf(seed: number): (below: number) => number {
