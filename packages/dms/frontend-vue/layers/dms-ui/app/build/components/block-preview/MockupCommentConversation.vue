@@ -2,6 +2,7 @@
 import { computed, ref, watch } from "vue";
 import type { MockupComment } from "../../composables/block-preview/useMockupComments";
 import {
+  MOCKUP_OUTCOME_COLORS,
   MOCKUP_REPLY_OUTCOMES,
   type MockupReplyOutcome,
 } from "../../utils/mockupAnnotations";
@@ -135,9 +136,15 @@ async function sendReply(): Promise<void> {
               : t("dms.mockup.comments.from_team")
           }}
         </span>
-        <span v-if="message.outcome" class="text-highlighted font-medium">
+        <UBadge
+          v-if="message.outcome"
+          size="sm"
+          variant="soft"
+          :color="MOCKUP_OUTCOME_COLORS[message.outcome]"
+          :data-dms-mockup-conversation-outcome-badge="message.outcome"
+        >
           {{ t(`dms.mockup.comments.outcome_${message.outcome}`) }}
-        </span>
+        </UBadge>
       </p>
       <p class="text-default break-words whitespace-pre-wrap">
         {{ message.text }}

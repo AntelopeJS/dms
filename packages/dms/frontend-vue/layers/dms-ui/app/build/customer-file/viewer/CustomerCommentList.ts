@@ -47,15 +47,9 @@ interface CommentListEvents {
   open: (page: string) => void;
 }
 
-/** What the team's last reply on `conversation` did with it, in words. */
-function outcomeOf(
-  { messages }: CustomerConversation,
-  texts: CustomerTexts,
-): string | undefined {
-  const outcome = messages
-    .filter((message) => message.from === "team")
-    .at(-1)?.outcome;
-  return outcome && texts[`outcome_${outcome}`];
+/** What the team's last reply on `conversation` did with it. */
+function outcomeOf({ messages }: CustomerConversation) {
+  return messages.filter((message) => message.from === "team").at(-1)?.outcome;
 }
 
 /** A conversation: its page, its messages and what became of it, then the field of the customer's answer. */
@@ -64,7 +58,7 @@ function conversationEntry(
   props: CommentListProps,
   emit: SetupContext<CommentListEvents>["emit"],
 ) {
-  const outcome = outcomeOf(conversation, props.texts);
+  const outcome = outcomeOf(conversation);
   return h(
     "li",
     {
@@ -80,7 +74,12 @@ function conversationEntry(
           isDisabled: !props.pages.has(conversation.page),
           onClick: () => emit("open", conversation.page),
         }),
-        outcome && h("span", { class: "cf-outcome" }, outcome),
+        outcome &&
+          h(
+            "span",
+            { class: "cf-outcome", "data-outcome": outcome },
+            props.texts[`outcome_${outcome}`],
+          ),
       ]),
       ...conversation.messages.map(({ from, text }) =>
         h("div", { class: "cf-message", "data-from": from }, [

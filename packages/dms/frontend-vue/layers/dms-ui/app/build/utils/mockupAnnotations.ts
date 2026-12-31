@@ -33,6 +33,17 @@ export const MOCKUP_REPLY_OUTCOMES: readonly MockupReplyOutcome[] = [
   "refused",
 ];
 
+/** The color of each outcome's badge: done, in progress, waiting on the customer, closed. */
+export const MOCKUP_OUTCOME_COLORS: Record<
+  MockupReplyOutcome,
+  "success" | "info" | "warning" | "neutral"
+> = {
+  fixed: "success",
+  planned: "info",
+  question: "warning",
+  refused: "neutral",
+};
+
 /** One message of the conversation on a customer's comment after its text: an answer of the customer, or a reply of the team, with `sentAt` once it left in a customer file. */
 export interface MockupNoteMessage {
   id: string;

@@ -609,9 +609,32 @@ body {
 
 .cf-outcome {
   flex: none;
-  color: var(--ui-text-highlighted);
+  padding: 0 calc(var(--spacing) * 1.5);
+  border: var(--border-width-thin) solid var(--ui-border);
+  border-radius: var(--radius-sm);
+  background: var(--ui-bg-elevated);
+  color: var(--ui-text-muted);
   font-size: var(--text-xs);
   font-weight: var(--font-weight-medium);
+  line-height: calc(var(--spacing) * 5);
+}
+
+.cf-outcome[data-outcome="fixed"] {
+  border-color: var(--dms-success-line);
+  background: var(--dms-success-tint);
+  color: var(--ui-success);
+}
+
+.cf-outcome[data-outcome="planned"] {
+  border-color: var(--dms-info-line);
+  background: var(--dms-info-tint);
+  color: var(--ui-info);
+}
+
+.cf-outcome[data-outcome="question"] {
+  border-color: var(--dms-warning-line);
+  background: var(--dms-warning-tint);
+  color: var(--ui-warning);
 }
 
 .cf-message {
