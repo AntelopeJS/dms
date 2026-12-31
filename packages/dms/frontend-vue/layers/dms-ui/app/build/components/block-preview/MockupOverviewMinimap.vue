@@ -6,9 +6,8 @@ import type { MinimapCanvas } from "../../composables/block-preview/useCanvasCam
  * The minimap of a canvas of the mockup editor, the Overview's pages or the
  * Design system's board and cards, a component of its own so that a pan or a
  * zoom redraws the minimap alone: the canvas itself draws nothing of the
- * camera. Its box has the
- * minimap's size before the minimap loads, so a canvas that marks it as a
- * cover keeps the first fit clear of it.
+ * camera. Its box has the minimap's size before the minimap loads, so a canvas
+ * that marks it as a cover keeps the first fit clear of it.
  */
 const props = defineProps<{ canvas: MinimapCanvas }>();
 </script>
