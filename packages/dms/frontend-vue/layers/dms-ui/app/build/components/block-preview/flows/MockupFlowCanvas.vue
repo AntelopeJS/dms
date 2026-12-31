@@ -148,34 +148,38 @@ function openStep(frame: FlowFrame | undefined): void {
       @open="openStep(frame)"
     />
     <template #screen>
-      <MockupFlowCard
-        class="absolute start-3 top-3 z-40"
-        :flow="flow"
-        @review="emit('review')"
-      />
-      <MockupSelectionPill
-        v-if="picked"
-        tab="flows"
-        :title="pickedPage?.title ?? picked.step.page"
-        :icon="pickedPage && mockupPageIcon(pickedPage)"
-        :is-isolated="false"
-        :has-action="picked.step.missing !== 'page'"
-        :can-isolate="false"
-        @action="openStep(picked)"
-      >
-        <UButton
-          v-if="picked.step.missing !== 'page'"
-          size="xs"
-          color="neutral"
-          variant="ghost"
-          icon="i-ph-graph"
-          class="rounded-pill"
-          data-dms-mockup-flow-diagram
-          @click="emit('diagram', picked.step.page)"
-        >
-          {{ t("dms.mockup.flows.show_in_diagram") }}
-        </UButton>
-      </MockupSelectionPill>
+      <div class="pointer-events-none absolute inset-x-0 top-0 z-40 flex">
+        <MockupFlowCard
+          class="pointer-events-auto m-3 shrink-0"
+          :flow="flow"
+          @review="emit('review')"
+        />
+        <div class="relative flex-1">
+          <MockupSelectionPill
+            v-if="picked"
+            tab="flows"
+            :title="pickedPage?.title ?? picked.step.page"
+            :icon="pickedPage && mockupPageIcon(pickedPage)"
+            :is-isolated="false"
+            :has-action="picked.step.missing !== 'page'"
+            :can-isolate="false"
+            @action="openStep(picked)"
+          >
+            <UButton
+              v-if="picked.step.missing !== 'page'"
+              size="xs"
+              color="neutral"
+              variant="ghost"
+              icon="i-ph-graph"
+              class="rounded-pill"
+              data-dms-mockup-flow-diagram
+              @click="emit('diagram', picked.step.page)"
+            >
+              {{ t("dms.mockup.flows.show_in_diagram") }}
+            </UButton>
+          </MockupSelectionPill>
+        </div>
+      </div>
       <MockupOverviewMinimap
         v-if="isOpen"
         class="absolute right-4 bottom-4 z-50"

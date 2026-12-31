@@ -122,9 +122,8 @@ export function useMockupFlows(options: FlowsOptions) {
     const frame = frames.value.find(({ step }) => step.page === waiting);
     waiting = undefined;
     picked.value = frame?.id;
-    const box = withTexts(
-      frame ? [frame] : frames.value.slice(0, OPENING_STEPS),
-    );
+    const opening = frames.value.filter(({ number }) => number !== undefined);
+    const box = withTexts(frame ? [frame] : opening.slice(0, OPENING_STEPS));
     if (box && camera.fit(box)) aimed = id;
   }
   watch([() => flow.value?.id, isOpen, viewport.hasSize], aim, {
