@@ -95,6 +95,15 @@
   font-size: var(--text-xs);
 }
 
+.cf-arrow-branch {
+  stroke: var(--ui-primary);
+  stroke-dasharray: calc(var(--cf-line) * 8) calc(var(--cf-line) * 6);
+}
+
+.cf-arrows .cf-arrow-head-branch path {
+  fill: var(--ui-primary);
+}
+
 .cf-step {
   position: absolute;
   padding: 0;

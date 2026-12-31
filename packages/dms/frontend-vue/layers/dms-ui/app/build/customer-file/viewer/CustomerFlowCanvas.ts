@@ -29,7 +29,11 @@ import { useDiagramCamera } from "./useDiagramCamera";
 /** The least zoom a flow opens at: a longer flow opens on its first steps, and the reader pans to the rest. */
 const FLOW_OPEN_ZOOM = 0.2;
 
-const HEAD_ID = "cf-flow-head";
+/** The ids of the arrow heads: of the main row, and of a branch, drawn in the accent colour as the Studio draws it. */
+const HEADS = {
+  main: "cf-flow-arrow",
+  branch: "cf-flow-branch-arrow",
+} as const;
 
 /** `flow` as the Studio lays it out, its steps by the id of the picture each shows. */
 export const asLaidOut = (flow: CustomerFlow): MockupFlow => ({
@@ -52,6 +56,7 @@ function stepFrame(
   const { step, number, when } = frame;
   const title = page?.stateOf ?? page?.title ?? step.page;
   const state = page?.stateOf === undefined ? undefined : page.title;
+  const named = state === undefined ? title : `${title}, ${state}`;
   return h(
     "button",
     {
@@ -59,7 +64,7 @@ function stepFrame(
       type: "button",
       class: "cf-step",
       style: rectStyle(frame.rect),
-      "aria-label": fillText(texts.open_page, { title }),
+      "aria-label": fillText(texts.open_page, { title: named }),
       "data-step": frame.id,
       "data-page": step.page,
       onClick: onOpen,
@@ -158,21 +163,26 @@ export const CustomerFlowCanvas = defineComponent(
                 },
                 [
                   h("svg", { class: "cf-arrows", "aria-hidden": "true" }, [
-                    h("defs", [
-                      h(
-                        "marker",
-                        {
-                          id: HEAD_ID,
-                          viewBox: "0 0 10 10",
-                          refX: 9,
-                          refY: 5,
-                          markerWidth: 6,
-                          markerHeight: 6,
-                          orient: "auto",
-                        },
-                        h("path", { d: "M 0 0 L 10 5 L 0 10 z" }),
+                    h(
+                      "defs",
+                      Object.entries(HEADS).map(([kind, id]) =>
+                        h(
+                          "marker",
+                          {
+                            key: id,
+                            id,
+                            class: `cf-arrow-head-${kind}`,
+                            viewBox: "0 0 10 10",
+                            refX: 9,
+                            refY: 5,
+                            markerWidth: 6,
+                            markerHeight: 6,
+                            orient: "auto",
+                          },
+                          h("path", { d: "M 0 0 L 10 5 L 0 10 z" }),
+                        ),
                       ),
-                    ]),
+                    ),
                     layout.value.arrows.map((arrow) =>
                       h("path", {
                         key: arrow.id,
@@ -181,7 +191,7 @@ export const CustomerFlowCanvas = defineComponent(
                           arrow.isBranch && "cf-arrow-branch",
                         ],
                         d: flowArrowPath(arrow.points),
-                        "marker-end": `url(#${HEAD_ID})`,
+                        "marker-end": `url(#${arrow.isBranch ? HEADS.branch : HEADS.main})`,
                       }),
                     ),
                   ]),

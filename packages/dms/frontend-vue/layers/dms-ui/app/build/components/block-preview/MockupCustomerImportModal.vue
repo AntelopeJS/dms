@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import type { MockupCustomerImport } from "../../composables/block-preview/useMockupCustomerImport";
 import type { MockupPageState } from "../../utils/mockup";
+import { statePageId } from "../../utils/mockupPageStates";
 
 /**
  * Imports a customer's comments and answers, from the mail pasted or the
@@ -28,8 +29,18 @@ const {
   drop,
 } = props.importing;
 
+/** The title of each page and of each state, by the id a comment names: a state reads as its page and its own title. */
 const titles = computed(
-  () => new Map(props.pages.map((page) => [page.id, page.title])),
+  () =>
+    new Map(
+      props.pages.flatMap(({ id, title, states = [] }) => [
+        [id, title] as const,
+        ...states.map(
+          (state) =>
+            [statePageId(id, state.name), `${title}, ${state.title}`] as const,
+        ),
+      ]),
+    ),
 );
 const pageNames = computed(() =>
   [

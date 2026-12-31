@@ -23,7 +23,7 @@ const {
 } = props.exporting;
 
 /** The value of the choice of every space, which no space id can be. */
-const EVERY_SPACE = "";
+const EVERY_SPACE = "\u0000every";
 const spaceItems = computed(() => [
   { label: t("dms.mockup.customer_export.space_all"), value: EVERY_SPACE },
   ...spaces.value.map(({ id, title }) => ({ label: title, value: id })),

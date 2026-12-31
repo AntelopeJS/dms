@@ -23,6 +23,8 @@ interface StatesOptions {
   frame: OverviewFrame;
   page: CustomerPage;
   isOpen: boolean;
+  /** How many comments each page or state has, by its id. */
+  counts: ReadonlyMap<string, number>;
   texts: CustomerTexts;
   /** Unfolds the states, or folds them when they are open. */
   toggle: () => void;
@@ -83,14 +85,18 @@ function statesTray(
 }
 
 /**
- * Under a page of the diagram that has states, the badge with their count,
- * and once it is pressed the pictures of the states below the page, over the
+ * Under a page of the diagram that has states, the badge with their count
+ * and the comments on them, and once it is pressed the pictures of the states below the page, over the
  * diagram and without moving it. Nothing for a page without states.
  */
 export function pageStates(options: StatesOptions) {
-  const { frame, page, isOpen, texts, toggle } = options;
+  const { frame, page, isOpen, counts, texts, toggle } = options;
   const states = page.states ?? [];
   if (states.length === 0) return undefined;
+  const comments = states.reduce(
+    (sum, state) => sum + (counts.get(state.id) ?? 0),
+    0,
+  );
   const { rect } = frame;
   return h(
     "div",
@@ -118,6 +124,8 @@ export function pageStates(options: StatesOptions) {
               count: states.length,
             },
           ),
+          comments > 0 &&
+            h("span", { class: "cf-count" }, [icon("comment"), comments]),
         ],
       ),
       isOpen && statesTray(page, states, options),

@@ -211,6 +211,7 @@ describe("the flows of a customer's file", () => {
       (flow) => file.find(`[data-flow="${flow}"] .cf-count-badge`)?.textContent,
     );
     await file.press("Send by email");
+    await studio.paste(defined(file.mail()));
 
     expect(listed).toEqual(["sell", "return", "receive"]);
     expect(shown).toBe("sell");
@@ -225,6 +226,9 @@ describe("the flows of a customer's file", () => {
     expect(file.find("header")?.textContent).toContain("2 comments");
     expect(file.mail()).toContain(
       "Page 1\n2. Bigger total\n\nPage 2, state Card refused\n1. Say why the card was refused",
+    );
+    expect(studio.find('[role="dialog"]')?.textContent).toContain(
+      "2 comments, on Page 2, Card refused, Page 1",
     );
   });
 

@@ -172,6 +172,7 @@ export const CustomerDiagram = defineComponent(
                     frame,
                     page,
                     isOpen: opened.value === frame.id,
+                    counts: props.counts,
                     texts: props.texts,
                     toggle: () => {
                       opened.value =
