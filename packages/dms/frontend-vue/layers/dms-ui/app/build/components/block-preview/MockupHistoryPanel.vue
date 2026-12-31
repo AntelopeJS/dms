@@ -98,6 +98,19 @@ function commentsLabel(count: number): string {
   return t("dms.mockup.history_comments", { count }, count);
 }
 
+/** How and when `version` was last sent, and how many times it was sent before, as one sentence. */
+function sentLabel(
+  version: ShownVersion,
+  sending: MockupVersionSending,
+): string {
+  const before = (version.sent?.length ?? 1) - 1;
+  return t(
+    SENT_KEYS[sending.via],
+    { time: formatActivityTime(sending.at, locale.value), count: before },
+    before,
+  );
+}
+
 /** The newest time `version` was sent to a customer, as a list of one; empty when it never was. */
 function newestSending(version: ShownVersion): MockupVersionSending[] {
   return version.sent?.slice(-1) ?? [];
@@ -286,32 +299,13 @@ function pageCounts(version: MockupVersionSummary) {
                 class="mt-1"
                 :data-dms-mockup-version-sent="sending.via"
               >
-                <p
-                  class="text-success text-2xs flex flex-wrap items-center gap-x-1"
-                >
+                <p class="text-success text-2xs flex items-center gap-1">
                   <UIcon
                     name="i-ph-paper-plane-tilt"
-                    class="size-3.5"
+                    class="size-3.5 flex-none"
                     aria-hidden="true"
                   />
-                  <span>{{ t(SENT_KEYS[sending.via]) }}</span>
-                  <span aria-hidden="true">·</span>
-                  <time :datetime="sending.at">
-                    {{ formatActivityTime(sending.at, locale) }}
-                  </time>
-                  <span
-                    v-if="(version.sent?.length ?? 0) > 1"
-                    :data-dms-mockup-version-sent-times="version.sent?.length"
-                  >
-                    ·
-                    {{
-                      t(
-                        "dms.mockup.history_sent_times",
-                        { count: version.sent?.length },
-                        version.sent?.length ?? 0,
-                      )
-                    }}
-                  </span>
+                  <span>{{ sentLabel(version, sending) }}</span>
                 </p>
                 <ul
                   v-if="sentImageUrl"

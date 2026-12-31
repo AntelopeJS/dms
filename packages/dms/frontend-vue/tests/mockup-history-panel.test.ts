@@ -201,7 +201,7 @@ describe("mockup history panel: the versions sent to a customer", () => {
   ];
   const sentImageUrl = (digest: string) => `/images/${digest}`;
 
-  it("marks only the versions sent, with how they were last sent and the image of each page sent then (fails when a version never sent is marked, or the first sending shows instead of the newest)", () => {
+  it("marks only the versions sent, with how and when they were last sent, how many times before, and the image of each page sent then (fails when a version never sent is marked, or the first sending shows instead of the newest)", () => {
     mount(SENT, undefined, { sentImageUrl });
 
     expect(
@@ -210,7 +210,7 @@ describe("mockup history panel: the versions sent to a customer", () => {
         row.querySelector<HTMLElement>("[data-dms-mockup-version-sent]")
           ?.dataset.dmsMockupVersionSent,
         row
-          .querySelector("[data-dms-mockup-version-sent-times]")
+          .querySelector("[data-dms-mockup-version-sent] p")
           ?.textContent?.trim(),
         [...row.querySelectorAll("img")].map((image) => [
           image.alt,
@@ -222,18 +222,14 @@ describe("mockup history panel: the versions sent to a customer", () => {
       [
         "2",
         "customer-file",
-        "· dms.mockup.history_sent_times 2",
+        "dms.mockup.history_sent_customer_file 08:00,1",
         [
           ["home", `/images/${HOME}`],
           ["orders", `/images/${ORDERS_AGAIN}`],
         ],
       ],
-      ["1", "pdf", undefined, []],
+      ["1", "pdf", "dms.mockup.history_sent_pdf 08:00,0", []],
     ]);
-    expect(
-      findAll('[data-dms-mockup-version="2"] [data-dms-mockup-version-sent]')[0]
-        ?.textContent,
-    ).toContain("dms.mockup.history_sent_customer_file");
   });
 
   it("reads each sending from the list answer and refuses a malformed one (fails when the parser drops the sendings, or takes a page image that is not a digest string or an unknown way of sending)", () => {
