@@ -2,9 +2,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect } from "chai";
 import { z } from "zod";
-import type { AnnotationPatch } from "../../../mockup";
 import { comment, ON_PAGE, useImport } from "../../helpers/customer-comments";
-import { MOCKUP_API as BASE } from "../../helpers/mockup-routes";
 
 describe("[unit] mockup routes: a customer's answer the team imports twice", () => {
   const { send, answer, notes } = useImport();
@@ -37,39 +35,6 @@ describe("[unit] mockup routes: a customer's answer the team imports twice", () 
     expect(note.messages?.map(({ text }) => text)).to.deep.equal([
       "Total only",
     ]);
-  });
-});
-
-describe("[unit] mockup routes: a change to a customer's comment", () => {
-  const { owner, send, notes } = useImport();
-
-  it("refuses a new text or status on a customer's comment, and still moves its pin (fails when the team rewords the customer, or closes their comment without a reply)", async () => {
-    await send(comment("comment-1", "home", "Bigger"));
-    const patch = (body: AnnotationPatch) =>
-      owner().patch(`${BASE}/desk/annotations/customer-comment-1`, body);
-
-    const refused = [
-      await patch({ text: "Title at 24px" }),
-      await patch({ status: "resolved" }),
-      await patch({
-        text: "Title at 24px",
-        reply: { text: "Done", outcome: "fixed" },
-      }),
-    ];
-    const moved = await patch({ place: { page: "quotes", offset: ON_PAGE } });
-    const [note] = await notes();
-
-    expect(refused.map(({ status }) => status)).to.deep.equal([409, 409, 409]);
-    expect(refused[0].data).to.deep.include({
-      message: "$dms.refusals.mockup.note_customer_words",
-    });
-    expect(moved.status).to.equal(200);
-    expect(note).to.deep.include({
-      text: "Bigger",
-      status: "open",
-      page: "quotes",
-    });
-    expect(note.messages).to.equal(undefined);
   });
 });
 

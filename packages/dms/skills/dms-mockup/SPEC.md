@@ -1406,5 +1406,5 @@ An annotation whose `id` starts with `customer-` is a customer's comment, import
 Read and resolve them, by the first way available:
 
 1. The DMS MCP: `mockup_annotations` with `{ "mockup": "<name>", "status": "open" }` (and `page` to narrow) lists them; `mockup_resolve_annotation` with `{ "mockup": "<name>", "id": "<id>" }` resolves a note of the team, and `mockup_propose_reply` with `{ "mockup": "<name>", "id": "<id>", "text": "<reply>", "outcome": "fixed" }` proposes the reply to a customer's comment, which only the user sends. All work in MCP mode.
-2. The HTTP API of the running DMS: `GET /api/mockup/<name>/annotations`, and `PATCH /api/mockup/<name>/annotations/<id>` with `{ "status": "resolved" }` for a note of the team.
-3. The file itself, when no server runs: set `status` and `resolvedAt` of a note of the team, keep the rest as it is. Leave a customer's comment to the user.
+2. The HTTP API of the running DMS: `GET /api/mockup/<name>/annotations`, and `PATCH /api/mockup/<name>/annotations/<id>` with `{ "status": "resolved" }` for a note of the team. Never send it for a customer's comment: propose its reply with `mockup_propose_reply`, and the user sends it.
+3. The file itself, when no server runs: set `status` and `resolvedAt` of a note of the team, keep the rest as it is. Leave a customer's comment to the user: never change its `status` or `text`, and put the reply you would propose in your report.
