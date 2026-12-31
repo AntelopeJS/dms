@@ -1006,6 +1006,7 @@
       "new_files_count": "{name} was not added: {count} files at most.",
       "new_database_label": "Database (optional)",
       "new_database_source": "Draw it over",
+      "new_database_source_database": "{engine} database {database}",
       "new_database_none": "No database",
       "new_database_new": "Connect a new database…",
       "new_database_access": "Access",

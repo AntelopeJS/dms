@@ -56,3 +56,8 @@ export function engineOfScheme(scheme: string): DatabaseEngine | undefined {
     ENGINES[engine].schemes.includes(protocol),
   );
 }
+
+/** The engine of a connection the project lists, by the name its catalog gives it: MariaDB has its own there. */
+export function engineListed(name: string): DatabaseEngine | undefined {
+  return name === "mariadb" ? "mysql" : engineOfScheme(name);
+}

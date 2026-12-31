@@ -8,10 +8,11 @@ import {
 import type { UrlProblem } from "./database/connectUrl";
 import {
   DATABASE_ENGINES,
+  engineListed,
   ENGINES,
   type DatabaseEngine,
 } from "./database/engines";
-import type { ConnectionAccess } from "./database/types";
+import type { ConnectionAccess, DatabaseConnection } from "./database/types";
 import {
   existingSource,
   NEW_DATABASE,
@@ -49,11 +50,28 @@ const engine = ref<DatabaseEngine>("postgres");
 const url = ref("");
 const problem = ref<UrlProblem>();
 
+/** The engine's product name, with the database when the connection's id does not already say it. */
+function describeConnection({
+  id,
+  engine: name,
+  database,
+}: DatabaseConnection) {
+  const listed = name ? engineListed(name) : undefined;
+  const product = listed ? ENGINES[listed].label : name;
+  if (!database || database === id) return product;
+  if (!product) return database;
+  return t("dms.mockup.new_database_source_database", {
+    engine: product,
+    database,
+  });
+}
+
 const sourceItems = computed(() => [
   { label: t("dms.mockup.new_database_none"), value: NO_DATABASE },
-  ...section.connections.value.map(({ id, engine: kind, database }) => ({
-    label: [id, kind, database].filter(Boolean).join(" · "),
-    value: existingSource(id),
+  ...section.connections.value.map((connection) => ({
+    label: connection.id,
+    description: describeConnection(connection),
+    value: existingSource(connection.id),
   })),
   { label: t("dms.mockup.new_database_new"), value: NEW_DATABASE },
 ]);

@@ -85,6 +85,7 @@ it("offers the project's connections that answer, and a new one, with no databas
   route({
     connections: [
       { id: "erp", engine: "postgres", database: "erp" },
+      { id: "legacy", engine: "mariadb", database: "shop_2019" },
       { id: "broken", error: "timeout" },
     ],
   });
@@ -94,9 +95,15 @@ it("offers the project's connections that answer, and a new one, with no databas
   expect(select).toBeInstanceOf(HTMLSelectElement);
   expect(optionLabels(root)).toEqual([
     "No database",
-    "erp · postgres · erp",
+    "erp",
+    "legacy",
     "Connect a new database…",
   ]);
+  expect(
+    [...root.querySelectorAll<HTMLElement>("option[data-description]")].map(
+      (option) => option.dataset.description,
+    ),
+  ).toEqual(["PostgreSQL", "MySQL / MariaDB database shop_2019"]);
   expect(select instanceof HTMLSelectElement && select.selectedIndex).toBe(0);
   expect(builderCalls().map(([url]) => url)).toEqual([
     "/api/builder/database/connections",
@@ -129,7 +136,7 @@ it("draws the mockup over a connection of the project with the access chosen, an
   const root = await openForm();
   await type(root, "[data-dms-mockup-new-title]", "Shop");
 
-  await pickSource(root, "erp · postgres · erp");
+  await pickSource(root, "erp");
   await click(
     root.querySelector(
       '[data-dms-mockup-new-database-access] [data-radio="read-write"]',
@@ -165,7 +172,7 @@ it("reads a project connection's tables, every one ticked, and only the ticked o
   const root = await openForm();
   await type(root, "[data-dms-mockup-new-title]", "Shop");
 
-  await pickSource(root, "erp · postgres · erp");
+  await pickSource(root, "erp");
   await settle();
 
   const box = (relation: string) => {
@@ -208,7 +215,7 @@ it("says a project connection's tables could not be read, and still creates over
   const root = await openForm();
   await type(root, "[data-dms-mockup-new-title]", "Shop");
 
-  await pickSource(root, "erp · postgres · erp");
+  await pickSource(root, "erp");
   await settle();
 
   expect(

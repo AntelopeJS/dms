@@ -14,7 +14,7 @@ import {
   type ConnectTarget,
   type UrlProblem,
 } from "./connectUrl";
-import { engineOfScheme, type DatabaseEngine } from "./engines";
+import { engineListed, type DatabaseEngine } from "./engines";
 import {
   type FollowAsked,
   FOLLOW_LIMIT_MS,
@@ -142,11 +142,6 @@ function settle(c: Connector, run: number, next: ConnectPhase): void {
 
 function fail(c: Connector, run: number, failure: ConnectFailure): void {
   settle(c, run, { kind: "failed", failure });
-}
-
-/** The engine of a connection the project lists, by the name its catalog gives it: MariaDB has its own there. */
-function engineListed(name: string): DatabaseEngine | undefined {
-  return name === "mariadb" ? "mysql" : engineOfScheme(name);
 }
 
 async function otherEngine(
