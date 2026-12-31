@@ -5,6 +5,7 @@ import {
   type Page,
   shootFrame,
 } from "../../../mcp/page-verify";
+import { frameDrawn } from "../../../mcp/page-verify/studio-frame";
 import { domPage } from "../../helpers/dom-page";
 
 interface Box {
@@ -141,5 +142,48 @@ describe("[unit] studio frame capture", () => {
     expect(png.toString()).to.equal("frame-png");
     expect(record.viewports).to.deep.equal([]);
     expect(record.frameShots).to.have.length(1);
+  });
+});
+
+/** The page view whose frame the viewer acknowledges drawn, and fades in, once `waits` polls went by; never when `waits` is undefined. */
+function drawingPage(waits: number | undefined) {
+  const base = domPage({
+    content:
+      '<div data-dms-mockup-canvas><div data-dms-mockup-activation="rendering"><iframe style="opacity: 0"></iframe></div></div>',
+  });
+  let polls = 0;
+  const show = () =>
+    base.locator("[data-dms-mockup-activation]").evaluateAll(([stage]) => {
+      stage?.setAttribute("data-dms-mockup-activation", "drawn");
+      stage?.setAttribute("data-dms-mockup-acknowledged", "true");
+      stage?.querySelector("iframe")?.setAttribute("style", "opacity: 1");
+    });
+  const page: Page = {
+    ...base,
+    waitForTimeout: async (ms) => {
+      polls += 1;
+      if (polls === waits) await show();
+      return base.waitForTimeout(ms);
+    },
+  };
+  const isShown = () =>
+    base
+      .locator("[data-dms-mockup-acknowledged] iframe")
+      .evaluateAll((frames) => frames.length > 0);
+  return { page, isShown };
+}
+
+describe("[unit] studio frame drawn", () => {
+  it("waits for the viewer to show the page its frame acknowledged drawn, not for the frame element", async () => {
+    const { page, isShown } = drawingPage(8);
+
+    expect(await frameDrawn(page, false)).to.equal(true);
+    expect(await isShown()).to.equal(true);
+  });
+
+  it("reports a frame that never acknowledges its page undrawn, so the export names it", async () => {
+    const { page } = drawingPage(undefined);
+
+    expect(await frameDrawn(page, false)).to.equal(false);
   });
 });

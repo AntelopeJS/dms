@@ -12,8 +12,12 @@ const hidden = (selectors: readonly string[]) =>
 const BOTTOM_MARGIN_PX = 80;
 /** How long the frame takes to settle at a new window height. */
 const SETTLE_MS = 500;
-/** How long the viewer may take to draw the frame of a page with no block. */
-const EMPTY_FRAME_TIMEOUT_MS = 10_000;
+/** The frame once the viewer has its acknowledgment that it drew the page open. */
+const ACKNOWLEDGED_FRAME =
+  "[data-dms-mockup-canvas] [data-dms-mockup-acknowledged] > iframe";
+/** How long the viewer may take to show the page drawn in its frame. */
+const FRAME_TIMEOUT_MS = 30_000;
+const POLL_MS = 250;
 const NO_BOX = { x: 0, y: 0, width: 0, height: 0 };
 
 /** What the viewer is asked to draw: a page of a mockup, at the desktop width, on sample data. */
@@ -39,19 +43,34 @@ export function studioUrl(view: StudioView): string {
   return url.href;
 }
 
-/** Waits until the viewer draws its frame, its blocks too when the page has any; false when it does not in time. */
+/** Whether the frame of the page view shows the page: the frame acknowledged it drawn, and the frame has faded in over the canvas. */
+function isShown(page: Page): Promise<boolean> {
+  return page
+    .locator(ACKNOWLEDGED_FRAME)
+    .evaluateAll((frames) =>
+      frames.some(
+        (frame) =>
+          frame.ownerDocument.defaultView?.getComputedStyle(frame).opacity ===
+          "1",
+      ),
+    );
+}
+
+/**
+ * Waits until the viewer shows its frame with the page drawn in it, its
+ * blocks settled too when the page has any; false when it does not within
+ * {@link FRAME_TIMEOUT_MS}. Until the frame acknowledges the page drawn, the
+ * viewer keeps it transparent over the empty canvas.
+ */
 export async function frameDrawn(
   page: Page,
   hasBlocks: boolean,
 ): Promise<boolean> {
-  if (hasBlocks) return (await drawnPreview(page)) !== undefined;
-  const deadline = Date.now() + EMPTY_FRAME_TIMEOUT_MS;
-  while ((await page.locator(FRAME_SELECTOR).count()) === 0) {
-    if (Date.now() > deadline) return false;
-    await page.waitForTimeout(SETTLE_MS);
+  for (let waited = 0; !(await isShown(page)); waited += POLL_MS) {
+    if (waited >= FRAME_TIMEOUT_MS) return false;
+    await page.waitForTimeout(POLL_MS);
   }
-  await page.waitForTimeout(SETTLE_MS * 2);
-  return true;
+  return !hasBlocks || (await drawnPreview(page)) !== undefined;
 }
 
 /** The size of the window a frame is shown in. */

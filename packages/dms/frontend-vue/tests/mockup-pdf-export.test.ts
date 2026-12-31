@@ -45,7 +45,8 @@ function exporter(
       fetch,
       onRefused: (message) => refusals.push(message),
       onFailure: (error) => failures.push(error),
-      onDone: () => done.push(saved.join()),
+      onDone: (undrawn) =>
+        done.push([saved.join(), ...undrawn].join(" undrawn ")),
       wait,
     }),
   );
@@ -97,6 +98,15 @@ describe("the viewer's Export PDF button", () => {
     const { pdf, done } = exporter(undefined, api);
     await pdf.run();
     expect(done).toEqual(["fleet-crm.pdf"]);
+  });
+
+  it("names, once the PDF was saved, the pages it has no picture of (fails when a page the export could not draw goes unsaid)", async () => {
+    const api = backend({ ok: true, id: "job-1" }, [
+      { status: "done", screens: ["home", "devis"], undrawn: ["devis"] },
+    ]);
+    const { pdf, done } = exporter(undefined, api);
+    await pdf.run();
+    expect(done).toEqual(["fleet-crm.pdf undrawn devis"]);
   });
 
   it("announces nothing when the download fails (fails when onDone runs on a download that threw)", async () => {

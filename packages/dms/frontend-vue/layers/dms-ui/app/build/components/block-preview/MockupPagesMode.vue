@@ -211,6 +211,9 @@ function tune(): void {
             class="relative"
             :style="stageStyle"
             :data-dms-mockup-activation="activation.phase.value"
+            :data-dms-mockup-acknowledged="
+              activation.isAcknowledged.value || undefined
+            "
           >
             <img
               v-if="activation.image.value && currentPage"

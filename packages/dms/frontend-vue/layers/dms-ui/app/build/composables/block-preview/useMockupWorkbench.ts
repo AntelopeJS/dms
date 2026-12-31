@@ -99,7 +99,7 @@ function useWorkbenchMockup(
     computed(() => viewed.shown.value?.tenants),
     options.initialTenant,
   );
-  const pdf = useMockupViewerExport(options.name, tenancy.tenant);
+  const pdf = useMockupViewerExport(options.name, tenancy.tenant, pages);
   const customerExport = useMockupCustomerExport({
     name: options.name,
     title: viewed.title,
