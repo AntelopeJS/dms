@@ -8,6 +8,7 @@ import { useDesignHealth } from "./useDesignHealth";
 import { type WorkbenchDesign, useWorkbenchDesign } from "./useWorkbenchDesign";
 import { useMockupBuild } from "./useMockupBuild";
 import { useMockupCatalog } from "./useMockupCatalog";
+import { useMockupComments } from "./useMockupComments";
 import { useMockupCustomerExport } from "./useMockupCustomerExport";
 import { useMockupCustomerImport } from "./useMockupCustomerImport";
 import { useMockupDatabase } from "./useMockupDatabase";
@@ -19,7 +20,6 @@ import { useMockupOverview } from "./useMockupOverview";
 import { useMockupOwnAgentDraft } from "./useMockupOwnAgentDraft";
 import { useMockupPageFrame } from "./useMockupPageFrame";
 import { useMockupPanels } from "./useMockupPanels";
-import { useMockupPins } from "./useMockupPins";
 import { type MockupRoutePage, useMockupRoutePage } from "./useMockupRoutePage";
 import { useMockupSearch } from "./useMockupSearch";
 import { useMockupSectionWrites } from "./useMockupSectionWrites";
@@ -33,6 +33,7 @@ import { useMockupViewerExport } from "./useMockupViewerExport";
 import { useMockupViewerHandoff } from "./useMockupViewerHandoff";
 import { useMockupViewerPages } from "./useMockupViewerPages";
 import { useSettledPreviewVariables } from "./useSettledPreviewVariables";
+import { useWorkbenchPins } from "./useWorkbenchPins";
 import { useWorkbenchVersions } from "./useWorkbenchVersions";
 import { useMockupViewerShortcuts } from "./useMockupViewerShortcuts";
 import { useMockupViewerTool } from "./useMockupViewerTool";
@@ -306,30 +307,14 @@ function useWorkbenchCanvas(
   keys: { openSearch: () => void; closePanel: () => boolean },
 ) {
   const { editing, overview, previewVariables, isDesignRead } = edits;
-  const { spec, history, viewedPage, isOverview, isReadOnly, database } =
-    mockup;
-  const pins = useMockupPins({
-    session: mockup.session,
-    spec,
-    canvases: computed(() => {
-      if (isOverview.value) return overview.canvases.value;
-      const page = viewedPage.value;
-      if (!page) return [];
-      return [
-        {
-          page,
-          blocks: editing.rects.value,
-          width: frame.frameWidth.value,
-          height: frame.frameHeight.value,
-          pageHeight: frame.pageHeightOf(overview.heightOf(page.id)),
-          states: frame.sketchStates.of(page.id),
-          pageState: mockup.pageState.value?.name,
-        },
-      ];
-    }),
-    toFrame: (client) =>
-      isOverview.value ? overview.toFrame(client) : frame.toFrame(client),
-    previewed: computed(() => history.previewing.value?.annotations),
+  const { spec, history, isOverview, isReadOnly, database } = mockup;
+  const pins = useWorkbenchPins({
+    ...mockup,
+    mode: studio.mode,
+    overview,
+    flows: edits.flows,
+    rects: editing.rects,
+    frame: () => frame,
   });
   const viewerTool = useMockupViewerTool({
     isPlacing: pins.isPlacing,
@@ -429,7 +414,7 @@ function useWorkbenchCanvas(
 /**
  * Everything the mockup editor's top bar and modes read: the mockup's session
  * and spec, the current mode, the project's design system and its health, and
- * what the Pages mode edits and draws. Health and the histories float over a
+ * what the Pages mode edits and draws. Health, the Comments panel and the histories float over a
  * canvas one at a time, so opening one closes the others.
  * `isPageOpen` tells whether a page of the spec is on screen: not the
  * Overview, the DB explorer, nor another mode than Pages.
@@ -477,6 +462,14 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
     openSearch: () => search.open(),
     closePanel: () => versions.closePanel(),
   });
+  const comments = useMockupComments({
+    ...mockup,
+    annotations: mockup.session.annotations,
+    mode: studio.mode,
+    pins: canvas.pins,
+    overview: edits.overview,
+    flows: edits.flows,
+  });
   const search = useMockupSearch({
     ...mockup,
     ...studio,
@@ -489,6 +482,7 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
     design: studio.design,
     mode: studio.mode,
     health,
+    comments,
   });
   const { designVersions } = versions;
   const building = useMockupBuild({
@@ -521,6 +515,7 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
     isPageOpen,
     search,
     building,
+    comments,
     ...canvas,
   };
 }

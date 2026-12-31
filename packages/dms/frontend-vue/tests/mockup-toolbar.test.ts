@@ -204,7 +204,7 @@ describe("the toolbar of a mockup with no pages", () => {
 });
 
 describe("the shared controls of the toolbar on a page", () => {
-  it("holds Comment and the canvas scheme between the history and the zoom, where the view's own controls go (fails when the slot's controls move to an end of the toolbar, or one is dropped)", async () => {
+  it("holds Comment, the Comments panel and the canvas scheme between the history and the zoom, where the view's own controls go (fails when the slot's controls move to an end of the toolbar, or one is dropped)", async () => {
     await mountBuilder();
 
     const order = [
@@ -223,6 +223,7 @@ describe("the shared controls of the toolbar on a page", () => {
       "data-dms-canvas-undo",
       "data-dms-canvas-redo",
       "data-dms-mockup-comment",
+      "data-dms-mockup-comments-toggle",
       "data-dms-canvas-scheme",
       "data-dms-canvas-zoom-out",
       "data-dms-canvas-zoom-level",

@@ -1119,6 +1119,15 @@
       "open_comments": "{count} open comment | {count} open comments",
       "resolve_ai": "Resolve with AI",
       "copy_prompt": "Copy the prompt",
+      "comments": {
+        "title": "Comments",
+        "close": "Close the comments",
+        "shown": "Comments shown",
+        "none_open": "No open comment.",
+        "none_resolved": "No resolved comment.",
+        "no_page": "Page removed",
+        "no_flow": "In no flow"
+      },
       "rename_title": "Rename mockup",
       "studio": {
         "name": "Studio",

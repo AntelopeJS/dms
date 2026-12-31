@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { MockupWorkbench } from "../../../composables/block-preview/useMockupWorkbench";
+import MockupCanvasChrome from "../MockupCanvasChrome.vue";
 import MockupCanvasTools from "../MockupCanvasTools.vue";
+import MockupCommentsPanel from "../MockupCommentsPanel.vue";
 import MockupOverviewSpaces from "../MockupOverviewSpaces.vue";
 import MockupPictureFrames from "../MockupPictureFrames.vue";
 import MockupFlowCanvas from "./MockupFlowCanvas.vue";
@@ -13,6 +15,8 @@ import MockupFlowList from "./MockupFlowList.vue";
  * and the Space control over it chooses the space.
  * Without a flow, the tab says what flows are and offers Complete, which asks
  * the AI for them. The pictures its steps lack are drawn while it shows.
+ * Comments are pinned on its steps as on the diagram, and the Comments panel
+ * floats over it.
  */
 const props = defineProps<{ workbench: MockupWorkbench }>();
 
@@ -37,6 +41,14 @@ const {
   openPage,
   completeFlows,
   reviewFlow,
+  pins,
+  comments,
+  isReadOnly,
+  toolMode,
+  handoff,
+  runs,
+  resolveComments,
+  copy,
 } = props.workbench;
 
 const isOpen = computed(() => mode.value === "flows");
@@ -68,6 +80,7 @@ function review(): void {
         :flows="flows"
         :flow="flow"
         :overview="overview"
+        :pins="pins"
         :pages="pages"
         :scheme="canvasScheme"
         :tool="viewerTool"
@@ -116,7 +129,21 @@ function review(): void {
         class="absolute top-3 right-4 z-40"
         :spaces="spaces"
       />
+      <MockupCanvasChrome
+        v-if="flow"
+        :is-locked="isReadOnly"
+        :pins="pins"
+        :mode="toolMode"
+        :is-unclaimed="handoff.isUnclaimed.value"
+        :is-resolving="runs.isRunning('resolve-comments')"
+        @resolve="resolveComments"
+        @copy-prompt="copy('resolve-comments')"
+      />
       <MockupCanvasTools v-if="flow" :workbench="workbench" view="flows" />
+      <MockupCommentsPanel
+        v-if="isOpen && comments.isOpen.value"
+        :comments="comments"
+      />
     </div>
     <MockupPictureFrames
       v-if="isOpen"
