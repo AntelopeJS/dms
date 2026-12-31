@@ -58,6 +58,8 @@ const NO_BLOCK_OPTIONS = [
   "builder_create_frontend_layer",
   "mockup_resolve_annotation",
   "mockup_propose_reply",
+  "mockup_ask_question",
+  "mockup_question_answered",
   "mockup_write_spec",
   "mockup_patch_spec",
   "mockup_convert_to_component",

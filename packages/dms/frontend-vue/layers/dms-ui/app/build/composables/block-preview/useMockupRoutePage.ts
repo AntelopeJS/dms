@@ -27,8 +27,12 @@ const PAGE_QUERY = "page";
 
 const DEFAULT_MODE: MockupMode = "pages";
 
-/** The modes a page opened leaves for Pages: the build page and the Flows tab, which show no page. */
-const LEFT_MODES: ReadonlySet<string> = new Set<MockupMode>(["build", "flows"]);
+/** The modes a page opened leaves for Pages: the build page, the Flows tab and the Questions tab, which show no page. */
+const LEFT_MODES: ReadonlySet<string> = new Set<MockupMode>([
+  "build",
+  "flows",
+  "questions",
+]);
 
 type Query = Record<string, string>;
 

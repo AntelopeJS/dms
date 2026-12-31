@@ -67,6 +67,8 @@ const TAKES_NO_FREE_FORM_VALUE: readonly string[] = [
   "builder_create_frontend_layer",
   "mockup_resolve_annotation",
   "mockup_propose_reply",
+  "mockup_ask_question",
+  "mockup_question_answered",
   "mockup_convert_to_component",
   "mockup_link_component",
   "mockup_from_page",

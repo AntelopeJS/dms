@@ -21,6 +21,11 @@ import {
   parseMockupPresence,
   type MockupPresence,
 } from "./mockupPresence";
+import {
+  MOCKUP_QUESTIONS_EVENT,
+  parseQuestionList,
+  type MockupQuestionList,
+} from "./mockupQuestions";
 
 export interface MockupStreamHandlers {
   /** The state, whole: on connect, and again when the stream reconnects. */
@@ -32,6 +37,8 @@ export interface MockupStreamHandlers {
   onBuild: (run: MockupBuildRun | null) => void;
   /** Who is on the mockup and which blocks they hold, on connect and after each change. */
   onPresence: (presence: MockupPresence) => void;
+  /** The questions for the customer, after each change of them. */
+  onQuestions: (questions: MockupQuestionList) => void;
   /** Whether the stream is open: false from the session's end until the feed is attached again. */
   onConnection: (isConnected: boolean) => void;
 }
@@ -73,6 +80,11 @@ function dispatch(
       if (presence) handlers.onPresence(presence);
       return;
     }
+    case MOCKUP_QUESTIONS_EVENT: {
+      const questions = parseQuestionList(payload);
+      if (questions) handlers.onQuestions(questions);
+      return;
+    }
   }
 }
 
@@ -81,8 +93,9 @@ function dispatch(
  * by `endpoint` (a mockup's `/events/feed`) with `viewer` naming the browser
  * session: its compiled state on attach and after each save of the spec, its
  * annotations after each change of the notes or of the spec, which moves the
- * notes' blocks, its build on attach and after each change of it, and who is
- * on it and which blocks they hold after each change of either. The feed rides the
+ * notes' blocks, its build on attach and after each change of it, its
+ * questions after each change of them, and who is on it and which blocks
+ * they hold after each change of either. The feed rides the
  * connection the browser's tabs share, and is attached again, the state sent
  * whole, on each session the tab opens. Events that are not valid are
  * ignored.

@@ -50,6 +50,7 @@ import { annotationIdSchema } from "./model";
 import { registerFromPageRoute } from "./from-page-routes";
 import { BUILDER_PAGES, type LivePages } from "./live-page";
 import { registerHistoryRoutes } from "./history-routes";
+import { registerQuestionRoutes } from "./question-routes";
 import type {
   MockupCreated,
   MockupEvent,
@@ -322,6 +323,7 @@ export function registerMockupRoutes(engine: MockupEngine) {
   }
   registerCreatedRoute(engine);
   registerAnnotationRoutes(store);
+  registerQuestionRoutes(store.mockupsDir);
   registerBuildRoutes(store);
   registerFixtureRoutes(store);
   registerSpecRoutes(store.mockupsDir, engine.presence, store.buildReader);

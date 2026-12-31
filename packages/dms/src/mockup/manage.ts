@@ -5,6 +5,7 @@ import { queued } from "../utils";
 import { removeLegacyHistory, renameLegacyHistory } from "./history";
 import { forgetHistory } from "./history-legacy";
 import { HISTORY_FOLDER } from "./history-lineage";
+import { QUESTIONS_FOLDER } from "./questions-file";
 import {
   ANNOTATIONS_FILE,
   BUILD_FILE,
@@ -230,6 +231,7 @@ async function copyMockup(
           BUILD_FILE,
           EXPORT_PDF_FILE,
           HISTORY_FOLDER,
+          QUESTIONS_FOLDER,
         ].some((file) => source === join(original, file)),
     });
     await writeFile(join(staging, SPEC_FILE), copied.text, "utf8");
