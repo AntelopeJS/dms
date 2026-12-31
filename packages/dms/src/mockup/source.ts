@@ -25,17 +25,19 @@ import {
   writeAtomically,
 } from "./files";
 import {
-  amendNewest,
   type DesignUse,
-  historyDirectory,
   type MockupVersion,
-  newestVersion,
-  readNewestVersionIn,
   type RecordOptions,
-  recordVersion,
-  removeHistory,
-  versionStamp,
+  removeLegacyHistory,
 } from "./history";
+import { forgetHistory } from "./history-legacy";
+import { historyDirectory } from "./history-lineage";
+import {
+  amendNewest,
+  newestSpec,
+  newestStamp,
+  recordVersion,
+} from "./history-store";
 import { keepingHistory } from "./keeping-history";
 import type {
   Json,
@@ -376,25 +378,16 @@ async function isNewestSpec(
   name: MockupName,
   spec: JsonObject,
 ): Promise<boolean> {
-  const newest = await readNewestVersionIn(historyDirectory(mockupsDir, name));
-  return newest !== undefined && isDeepStrictEqual(newest.spec, spec);
+  const newest = await newestSpec(mockupsDir, name);
+  return newest !== undefined && isDeepStrictEqual(newest, spec);
 }
 
 /**
  * For each mockup's history, the digest of a spec text its newest version
- * holds, and the stamp that version's file had when it was found to: while
- * the file keeps that stamp, the text needs no read of the version.
+ * holds, and the stamp that version had when it was found to: while it keeps
+ * that stamp, the text needs no rebuild of the version.
  */
 const newestTexts = new Map<string, { stamp: string; digest: SpecDigest }>();
-
-/** The stamp of the file of the newest version of `name`, or undefined when it has none. */
-async function newestStamp(
-  mockupsDir: string,
-  name: MockupName,
-): Promise<string | undefined> {
-  const seq = await newestVersion(mockupsDir, name);
-  return seq === undefined ? undefined : versionStamp(mockupsDir, name, seq);
-}
 
 /** Notes that the newest version of `name`, whose file has `stamp`, holds the spec text of `digest`. Callers hold the spec lock of `name`. */
 function noteNewestText(
@@ -585,15 +578,19 @@ function setNow(mockupsDir: string, name: MockupName): SpecSetter {
 }
 
 /**
- * Deletes the versions kept under `name`, which was just given to a new
- * mockup: they are those of a mockup whose folder was removed by hand.
+ * Deletes the legacy versions kept under `name`, which was just given to a
+ * new mockup: they are those of a mockup whose folder was removed by hand,
+ * and would move into the new mockup's history.
  */
 export function startHistory(
   mockupsDir: string,
   name: MockupName,
 ): Promise<void> {
+  forgetHistory(mockupsDir, name);
   return withSpecLock(mockupsDir, name, () =>
-    keepingHistory(`mockup "${name}"`, () => removeHistory(mockupsDir, name)),
+    keepingHistory(`mockup "${name}"`, () =>
+      removeLegacyHistory(mockupsDir, name),
+    ),
   );
 }
 

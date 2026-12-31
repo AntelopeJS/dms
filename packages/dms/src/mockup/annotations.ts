@@ -22,7 +22,7 @@ import {
   writeAnnotationsFile,
 } from "./annotations-file";
 import { defaultMockupsDir, mockupDirectory } from "./files";
-import { newestVersion } from "./history";
+import { versionIds, type VersionIds } from "./history-store";
 import type { Json, JsonObject, MockupIssue, MockupName } from "./model";
 import {
   isHeldOutsideSpec,
@@ -92,9 +92,9 @@ export type AnnotationPatch = z.infer<typeof annotationPatchSchema>;
  * whole, at `offset` of its box. The file stores `anchor` and no location.
  * `page` and `path` are where the note is now, the page the viewer draws it on
  * and its block's spec pointer, set when a note is served: `page` alone for a
- * note on a page, neither when its block or page was removed. `version` is the history version the note was pinned on; a
+ * note on a page, neither when its block or page was removed. `version` is the number of the history version the note was pinned on; a
  * note written before versions is served as pinned on the newest one.
- * `resolvedVersion` is the version it was resolved on.
+ * `resolvedVersion` is the number of the version it was resolved on. The file stores each by the version's id.
  */
 export type MockupAnnotation = Omit<StoredAnnotation, "importedText"> &
   Partial<NoteSite>;
@@ -156,15 +156,40 @@ function pinnedOn(
   return note.version ?? newest;
 }
 
-/** `note` with its version, and where it is in `tree` now; as stored when its block or page is gone. */
+/** The number version `id` shows in `ids`, a version moved from the history kept outside the mockup named by its number there, or undefined when it shows none. */
+function numberIn(ids: VersionIds, id: number | undefined): number | undefined {
+  if (id === undefined) return undefined;
+  const moved = ids.legacyIds.get(id);
+  return (
+    ids.numberOf.get(id) ??
+    (moved === undefined ? undefined : ids.numberOf.get(moved))
+  );
+}
+
+/**
+ * `note` with the numbers its versions show, which it stores by id, and
+ * where it is in `tree` now; as stored when its block or page is gone. A
+ * version the history does not show, deleted or on another branch, is left
+ * out.
+ */
 function located(
   note: StoredAnnotation,
   tree: BlockTree | undefined,
-  newest: number | undefined,
+  ids: VersionIds,
 ): MockupAnnotation {
-  const { importedText: _imported, ...served } = note;
-  const version = pinnedOn(note, newest);
-  const pinned = version === undefined ? served : { ...served, version };
+  const {
+    importedText: _imported,
+    version: _version,
+    resolvedVersion: _resolved,
+    ...served
+  } = note;
+  const version = numberIn(ids, pinnedOn(note, ids.newest));
+  const resolvedVersion = numberIn(ids, note.resolvedVersion);
+  const pinned = {
+    ...served,
+    ...(version !== undefined && { version }),
+    ...(resolvedVersion !== undefined && { resolvedVersion }),
+  };
   const site = tree ? locateAnchor(tree, note.anchor) : undefined;
   return site ? { ...pinned, ...site } : pinned;
 }
@@ -220,9 +245,9 @@ async function readPlaced(
   const file = await readAnnotationsFile(annotationsPath(mockupsDir, name));
   const spec = (await readSpecSource(mockupsDir, name))?.spec;
   const tree = viewOf(spec);
-  const newest = await newestVersion(mockupsDir, name);
+  const ids = await versionIds(mockupsDir, name);
   return {
-    notes: file.annotations.map((note) => located(note, tree, newest)),
+    notes: file.annotations.map((note) => located(note, tree, ids)),
     spec,
     tree,
   };
@@ -268,11 +293,11 @@ export async function listVersionAnnotations(
 ): Promise<MockupAnnotation[] | undefined> {
   if (!(await exists(mockupDirectory(mockupsDir, name)))) return undefined;
   const file = await readAnnotationsFile(annotationsPath(mockupsDir, name));
-  const newest = await newestVersion(mockupsDir, name);
+  const ids = await versionIds(mockupsDir, name);
   const tree = viewOf(spec);
   return file.annotations
-    .filter((note) => pinnedOn(note, newest) === seq)
-    .map((note) => onDrawnPage(tree, located(note, tree, newest)));
+    .filter((note) => numberIn(ids, pinnedOn(note, ids.newest)) === seq)
+    .map((note) => onDrawnPage(tree, located(note, tree, ids)));
 }
 
 /**
@@ -284,10 +309,10 @@ export async function countAnnotationsByVersion(
   mockupsDir = defaultMockupsDir(),
 ): Promise<ReadonlyMap<number, number>> {
   const file = await readAnnotationsFile(annotationsPath(mockupsDir, name));
-  const newest = await newestVersion(mockupsDir, name);
+  const ids = await versionIds(mockupsDir, name);
   const counts = new Map<number, number>();
   for (const note of file.annotations) {
-    const version = pinnedOn(note, newest);
+    const version = numberIn(ids, pinnedOn(note, ids.newest));
     if (version !== undefined) {
       counts.set(version, (counts.get(version) ?? 0) + 1);
     }
@@ -337,8 +362,8 @@ async function servedNow(
   note: StoredAnnotation,
 ): Promise<MockupAnnotation> {
   const tree = await currentTree(held.mockupsDir, held.name);
-  const newest = await newestVersion(held.mockupsDir, held.name);
-  return onDrawnPage(tree, located(note, tree, newest));
+  const ids = await versionIds(held.mockupsDir, held.name);
+  return onDrawnPage(tree, located(note, tree, ids));
 }
 
 async function create(
@@ -348,7 +373,7 @@ async function create(
   const file = await readAnnotationsFile(held.path);
   const anchored = await anchorPlace(held, draft);
   if (anchored.kind !== "anchored") return anchored;
-  const version = await newestVersion(held.mockupsDir, held.name);
+  const version = (await versionIds(held.mockupsDir, held.name)).newest;
   const note: StoredAnnotation = {
     id: randomBytes(ID_BYTES).toString("base64url"),
     anchor: anchored.anchor,
@@ -418,7 +443,7 @@ async function update(
   const index = file.annotations.findIndex((note) => note.id === id);
   if (index < 0) return { kind: "no_annotation" };
   const { place, ...change } = patch;
-  const newest = await newestVersion(held.mockupsDir, held.name);
+  const { newest } = await versionIds(held.mockupsDir, held.name);
   let updated = withStatusAndText(file.annotations[index], change, newest);
   if (place) {
     const anchored = await anchorPlace(held, place);

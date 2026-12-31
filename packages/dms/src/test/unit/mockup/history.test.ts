@@ -1,9 +1,10 @@
-import { readdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { readFile, stat, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { mock } from "node:test";
 import { expect } from "chai";
 import {
   COALESCE_WINDOW_MS,
+  deleteMockup,
   deleteVersion,
   HISTORY_LIMIT,
   historyDirectory,
@@ -11,8 +12,7 @@ import {
   readVersion,
   readVersions,
   recordVersion,
-  removeHistory,
-  renameHistory,
+  renameMockup,
   withSpecLock,
   writeSpec,
 } from "../../../mockup";
@@ -23,7 +23,9 @@ import {
   page,
   specOf,
   START,
+  rewriteVersion,
   useProject,
+  versionFile,
 } from "../../helpers/mockup-history";
 
 describe("[unit] mockup history: recording", () => {
@@ -33,9 +35,9 @@ describe("[unit] mockup history: recording", () => {
     mockups = project();
   });
 
-  it("keeps the versions next to mockups/, out of the project's git tree", () => {
+  it("keeps the versions in the mockup's folder, so they are committed with its spec", () => {
     expect(historyDirectory(mockups, DESK)).to.equal(
-      join(dirname(mockups), ".antelope", "mockup-history", "desk"),
+      join(mockups, "desk", "history"),
     );
   });
 
@@ -104,12 +106,11 @@ describe("[unit] mockup history: recording", () => {
     const [folded] = await listVersions(mockups, DESK);
     expect(folded?.pages).to.deep.equal({ added: 2, changed: 0, removed: 0 });
 
-    const stored = await readVersion(mockups, DESK, 2);
-    if (!stored) throw new Error("version 2 was recorded");
-    const { seq, at: when, by, summary, spec } = stored;
-    await writeFile(
-      join(historyDirectory(mockups, DESK), "2.json"),
-      JSON.stringify({ seq, at: when, by, summary, spec }),
+    await rewriteVersion(
+      mockups,
+      DESK,
+      2,
+      ({ pages: _pages, ...stored }) => stored,
     );
 
     const [older] = await listVersions(mockups, DESK);
@@ -128,24 +129,23 @@ describe("[unit] mockup history: recording", () => {
     expect(await readVersions(mockups, DESK)).to.have.length(1);
   });
 
-  it("numbers a version after a newest one that does not read, and keeps the older ones (fails when it starts again at 1 over the first version)", async () => {
+  it("records a version after a newest one that does not read, in a file of its own, and keeps the older ones (fails when a write replaces the file of another version)", async () => {
     const first = specOf(page("a", "A"));
     await recordVersion(mockups, DESK, first, { by: "ai", at: at(0) });
     await recordVersion(mockups, DESK, specOf(page("b", "B")), {
       by: "you",
       at: at(1000),
     });
-    await writeFile(join(historyDirectory(mockups, DESK), "2.json"), '{"seq":');
+    const broken = await versionFile(mockups, DESK, 2);
+    await writeFile(broken, '{"seq":');
 
     const next = specOf(page("c", "C"));
     await recordVersion(mockups, DESK, next, { by: "ai", at: at(2000) });
 
     expect(
-      (await readVersions(mockups, DESK)).map(({ seq, spec }) => [seq, spec]),
-    ).to.deep.equal([
-      [1, first],
-      [3, next],
-    ]);
+      (await readVersions(mockups, DESK)).map(({ spec }) => spec),
+    ).to.deep.equal([first, next]);
+    expect(await readFile(broken, "utf8")).to.equal('{"seq":');
   });
 });
 
@@ -232,14 +232,14 @@ describe("[unit] mockup history: coalescing", () => {
   });
 });
 
-describe("[unit] mockup history: pruning", () => {
+describe("[unit] mockup history: keeping every version", () => {
   const project = useProject();
   let mockups = "";
   beforeEach(() => {
     mockups = project();
   });
 
-  it(`keeps the last ${HISTORY_LIMIT} versions`, async () => {
+  it(`keeps every version, past the ${HISTORY_LIMIT} a design system keeps, and reads the first one back (fails when old versions are pruned)`, async () => {
     const total = HISTORY_LIMIT + 7;
     for (let index = 1; index <= total; index += 1) {
       await recordVersion(mockups, DESK, specOf(page("a", `Title ${index}`)), {
@@ -248,11 +248,39 @@ describe("[unit] mockup history: pruning", () => {
       });
     }
 
-    const files = await readdir(historyDirectory(mockups, DESK));
-    const seqs = (await readVersions(mockups, DESK)).map(({ seq }) => seq);
-    expect(files).to.have.length(HISTORY_LIMIT);
-    expect(seqs[0]).to.equal(total - HISTORY_LIMIT + 1);
-    expect(seqs.at(-1)).to.equal(total);
+    const seqs = (await listVersions(mockups, DESK)).map(({ seq }) => seq);
+    expect(seqs).to.have.length(total);
+    expect(seqs.at(-1)).to.equal(1);
+    expect((await readVersion(mockups, DESK, 1))?.spec).to.deep.equal(
+      specOf(page("a", "Title 1")),
+    );
+  });
+
+  it("stores a later version as the change from the version it was made from, not a copy (fails when each version holds the whole spec)", async () => {
+    const pages = Array.from({ length: 40 }, (_, index) =>
+      page(`p${index}`, `Page ${index}`, "x".repeat(2000)),
+    );
+    await recordVersion(mockups, DESK, specOf(...pages), {
+      by: "ai",
+      at: at(0),
+    });
+    const changed = pages.map((entry, index) =>
+      index === 7 ? page(entry.id, "Renamed", "x".repeat(2000)) : entry,
+    );
+    await recordVersion(mockups, DESK, specOf(...changed), {
+      by: "you",
+      at: at(10 * COALESCE_WINDOW_MS),
+    });
+
+    const [first, second] = await Promise.all(
+      [1, 2].map(
+        async (seq) => (await stat(await versionFile(mockups, DESK, seq))).size,
+      ),
+    );
+    expect(second).to.be.below(first / 50);
+    expect((await readVersion(mockups, DESK, 2))?.spec).to.deep.equal(
+      specOf(...changed),
+    );
   });
 });
 
@@ -320,12 +348,12 @@ describe("[unit] mockup history: moving a mockup", () => {
   it("renames and removes its history with it", async () => {
     await writeSpec(mockups, DESK, specOf(page("a", "A")), { by: "ai" });
     const desk2 = nameOf("desk-2");
-    await renameHistory(mockups, DESK, desk2);
+    await renameMockup(mockups, DESK, { name: desk2 });
 
     expect(await readVersions(mockups, DESK)).to.deep.equal([]);
     expect(await readVersions(mockups, desk2)).to.have.length(1);
 
-    await removeHistory(mockups, desk2);
+    await deleteMockup(mockups, desk2);
     expect(await readVersions(mockups, desk2)).to.deep.equal([]);
   });
 });

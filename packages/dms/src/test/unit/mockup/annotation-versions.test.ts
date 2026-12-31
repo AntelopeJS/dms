@@ -10,6 +10,7 @@ import {
   listVersionAnnotations,
   readVersion,
   updateAnnotation,
+  versionIds,
   writeSpec,
 } from "../../../mockup";
 import {
@@ -86,6 +87,16 @@ async function stored() {
   ).annotations;
 }
 
+/** For each stored note, the numbers the versions it stores by id show: the one it was pinned on, and the one it was resolved on. */
+async function storedPins(): Promise<Array<Array<number | undefined>>> {
+  const { numberOf } = await versionIds(defaultMockupsDir(), MOCKUP);
+  return (await stored()).map((note) =>
+    [note.version, note.resolvedVersion].map((id) =>
+      id === undefined ? undefined : numberOf.get(id),
+    ),
+  );
+}
+
 describe("[unit] mockup annotation versions", () => {
   useWorkspace();
 
@@ -96,7 +107,7 @@ describe("[unit] mockup annotation versions", () => {
     const second = await annotate("home", FIRST_BLOCK, "on two");
 
     expect([first.version, second.version]).to.deep.equal([1, 2]);
-    expect((await stored()).map(({ version }) => version)).to.deep.equal([
+    expect((await storedPins()).map(([version]) => version)).to.deep.equal([
       1, 2,
     ]);
     expect(
@@ -181,7 +192,7 @@ describe("[unit] mockup annotation versions", () => {
     expect((await served(note.id)).version).to.equal(2);
     await resolve(note.id);
 
-    expect((await stored())[0]).to.include({ version: 2, resolvedVersion: 2 });
+    expect((await storedPins())[0]).to.deep.equal([2, 2]);
   });
 
   it("reads a version 2 file, whose notes have neither offset nor version, as pinned on the newest version (fails when the old file stops reading)", async () => {

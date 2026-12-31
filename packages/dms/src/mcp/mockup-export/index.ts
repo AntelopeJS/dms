@@ -1,18 +1,26 @@
 import { join } from "node:path";
 import { structureOnly } from "../../config";
+import { Logging } from "@antelopejs/interface-core/logging";
 import {
   compileSpecWithModules,
   EXPORT_PDF_FILE,
+  type JsonObject,
   listAnnotationsInSpec,
   loadModuleContext,
+  markSent,
   type MockupName,
   mockupDirectory,
   moduleStates,
   type MockupSpec,
   parseSpec,
+  parseSpecObject,
   projectCompile,
   readSpecText,
+  recordDiskText,
+  sealDrawnVersion,
+  type SentVia,
   statePageId,
+  withSpecLock,
   writeAtomically,
 } from "../../mockup";
 import { analyzePages, type PageFacts } from "../mockup-verify/analysis";
@@ -23,7 +31,7 @@ import {
   printSheet,
 } from "./capture";
 import { type ExportOutcome, exportJobs, type StartedJob } from "./jobs";
-import { exportDocument, exportFooter } from "./document";
+import { exportDocument, exportFooter, type ScreenShots } from "./document";
 import {
   describeRefusal,
   type ExportOptions,
@@ -62,6 +70,8 @@ interface DrawnExport {
   plan: ExportPlan;
   screens: string[];
   capture: CaptureRequest;
+  /** The spec the export draws, which names the version it sends. */
+  spec: JsonObject;
 }
 
 /** What an export makes of the pages it draws: a PDF in the project, or the pictures of the customer file, which shows each page's states too. */
@@ -101,6 +111,27 @@ async function drawnPages(
 }
 
 /**
+ * `spec.json` of `name` as an export draws it, recorded as a version first
+ * when an editor or git changed it, with that version sealed: no write folds
+ * into it while the export draws, so the version marked sent once the export
+ * ends holds what it drew. Undefined when the mockup has no spec.
+ */
+function drawnText(
+  mockupsDir: string,
+  name: MockupName,
+): Promise<string | undefined> {
+  return withSpecLock(mockupsDir, name, async () => {
+    const text = await readSpecText(mockupsDir, name);
+    const spec = text === undefined ? undefined : parseSpecObject(text);
+    if (text !== undefined && spec) {
+      await recordDiskText(mockupsDir, name, text);
+      await sealDrawnVersion(mockupsDir, name, spec);
+    }
+    return text;
+  });
+}
+
+/**
  * What an export prints and which pages it draws, or why it cannot start. A
  * PDF in the project shows no picture of a page that draws a registered page's
  * real blocks with `ai.analyst: "structure"`, since the agent that sees no row
@@ -112,7 +143,7 @@ export async function planRequest(
   use: ExportUse,
 ): Promise<({ ok: true } & DrawnExport) | RefusedStart> {
   const { name, mockupsDir, origin, options } = request;
-  const text = await readSpecText(mockupsDir, name);
+  const text = await drawnText(mockupsDir, name);
   if (text === undefined) {
     return {
       ok: false,
@@ -160,6 +191,7 @@ export async function planRequest(
   return {
     ok: true,
     plan,
+    spec: parseSpecObject(text) ?? {},
     screens: [
       ...planScreens(plan).map((screen) => screen.pageId),
       ...targets.flatMap(({ id, state }) => (state ? [id] : [])),
@@ -171,6 +203,32 @@ export async function planRequest(
       origin,
     },
   };
+}
+
+/**
+ * Marks the version of `request`'s mockup whose spec the export drew as sent
+ * to a customer, with the images it drew of its pages. A failure is logged and
+ * the export stands.
+ */
+async function markSentVersion(
+  { mockupsDir, name }: ExportRequest,
+  spec: JsonObject,
+  via: SentVia,
+  images: ScreenShots,
+): Promise<void> {
+  try {
+    const marked = await markSent(mockupsDir, name, spec, { via, images });
+    if (marked === undefined) {
+      Logging.Warn(
+        `[DMS] mockup "${name}": no version of its history holds the spec the export drew, so none is marked sent`,
+      );
+    }
+  } catch (error) {
+    Logging.Warn(
+      `[DMS] mockup "${name}": the version the export drew could not be marked sent`,
+      error,
+    );
+  }
 }
 
 async function startJob(
@@ -217,12 +275,13 @@ export function startExport(request: ExportRequest): Promise<ExportStart> {
   return startJob(
     request,
     "pdf",
-    async ({ plan, screens, capture }, control) => {
-      const { pdf, drawn } = await captureScreens(
+    async ({ plan, screens, capture, spec }, control) => {
+      const { pdf, drawn, pictures } = await captureScreens(
         { ...capture, keys: planTitleKeys(plan) },
         control,
         async (shots, context, words) => ({
           drawn: new Set(shots.keys()),
+          pictures: shots,
           pdf: await printSheet(context, {
             html: exportDocument(translatedPlan(plan, words), name, shots),
             pdf: {
@@ -241,6 +300,7 @@ export function startExport(request: ExportRequest): Promise<ExportStart> {
         join(mockupDirectory(mockupsDir, name), EXPORT_PDF_FILE),
         pdf,
       );
+      await markSentVersion(request, spec, "pdf", pictures);
       return {
         printed: {
           screens,
@@ -268,17 +328,22 @@ export function startDrawing({
     includeSchema: false,
     ...(saasTenant !== undefined && { saasTenant }),
   };
+  const drawing = { ...request, options };
   return startJob(
-    { ...request, options },
+    drawing,
     "customer-file",
-    ({ screens, capture }, control) =>
-      captureScreens(capture, control, async (shots) => ({
+    async ({ screens, capture, spec }, control) => {
+      const drawn = await captureScreens(capture, control, async (shots) => ({
         shots,
         printed: {
           screens,
           undrawn: screens.filter((id) => !shots.has(id)),
           schema: false,
         },
-      })),
+      }));
+      control.signal.throwIfAborted();
+      await markSentVersion(drawing, spec, "customer-file", drawn.shots);
+      return drawn;
+    },
   );
 }

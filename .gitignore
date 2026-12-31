@@ -41,6 +41,9 @@ i18n-registry.generated.ts
 Antelopejs-DMS-Dashboard v1.1/
 
 
+# The versions the playground's seeded mockups gather while it runs
+packages/dms/playground/mockups/*/history/
+
 # The throwaway apps the builder specs rewrite
 .test-app-*/
 

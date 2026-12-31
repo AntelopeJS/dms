@@ -16,7 +16,7 @@ import {
   writeAnnotationsFile,
 } from "./annotations-file";
 import { defaultMockupsDir } from "./files";
-import { newestVersion } from "./history";
+import { versionIds } from "./history-store";
 import type { MockupName } from "./model";
 import { pageRefSchema } from "./model";
 
@@ -111,7 +111,7 @@ export async function importAnnotations(
     name,
     async (held): Promise<AnnotationImportOutcome> => {
       const file = await readAnnotationsFile(held.path);
-      const version = await newestVersion(mockupsDir, name);
+      const version = (await versionIds(mockupsDir, name)).newest;
       const notes = new Map(file.annotations.map((note) => [note.id, note]));
       const imported: ImportedAnnotations = {
         added: [],

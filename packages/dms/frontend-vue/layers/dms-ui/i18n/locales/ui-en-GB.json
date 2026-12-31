@@ -1433,6 +1433,8 @@
       "history_delete_failed": "The version could not be deleted.",
       "history_from": "from v{number}",
       "history_version": "v{number}",
+      "history_sent_pdf": "Sent as a PDF at {time} | Sent as a PDF at {time}, and once before | Sent as a PDF at {time}, and {count} times before",
+      "history_sent_customer_file": "Sent as a customer file at {time} | Sent as a customer file at {time}, and once before | Sent as a customer file at {time}, and {count} times before",
       "history_phrase": {
         "created": "Created with {count} pages | Created with {count} page | Created with {count} pages",
         "pages_added": "Added {names} | Added {names} and {count} more | Added {names} and {count} more",

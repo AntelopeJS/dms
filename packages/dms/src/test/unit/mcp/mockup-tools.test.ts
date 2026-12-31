@@ -1,4 +1,4 @@
-import { readdir, readFile, stat } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { expect } from "chai";
@@ -241,9 +241,8 @@ function writesOrRefusesSpecs(): void {
     });
     expect(text).to.equal(`${JSON.stringify(valid, null, 2)}\n`);
     expect(parseSpec(text)).to.have.property("ok", true);
-    expect(await readdir(join(workspace.mockups(), NAME))).to.deep.equal([
-      "spec.json",
-    ]);
+    expect(await workspace.files()).to.deep.equal(["history", "spec.json"]);
+    expect(await workspace.versions()).to.have.lengthOf(1);
   });
 
   it("records the chat as the source of a spec the chat's session writes, over the source the agent set", async () => {
@@ -270,9 +269,10 @@ function writesOrRefusesSpecs(): void {
     );
   });
 
-  it("refuses an invalid spec at exact pointers and leaves the old file byte-identical", async () => {
+  it("refuses an invalid spec at exact pointers and leaves the old file byte-identical, with no version added", async () => {
     await write.call({ mockup: NAME, spec: spec(sketch("<p>old</p>")) });
     const before = await workspace.specBytes();
+    const versions = await workspace.versions();
 
     const result = await answer(
       write,
@@ -295,9 +295,8 @@ function writesOrRefusesSpecs(): void {
       /^no block type is registered as "NoSuchBlock" in DMS /,
     );
     expect(await workspace.specBytes()).to.equal(before);
-    expect(await readdir(join(workspace.mockups(), NAME))).to.deep.equal([
-      "spec.json",
-    ]);
+    expect(await workspace.files()).to.deep.equal(["history", "spec.json"]);
+    expect(await workspace.versions()).to.deep.equal(versions);
   });
 
   it("refuses a broken envelope at its pointer and creates no file for a new mockup", async () => {
