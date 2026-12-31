@@ -917,6 +917,7 @@
         "note_ambiguous_ids": "Another block has the same ids as this one, so a note cannot tell them apart: give one of them another id",
         "lock_spec_invalid": "spec.json is not a valid spec, so the block cannot get an id",
         "note_spec_invalid": "spec.json is not a valid spec, so a note cannot be placed on it",
+        "note_not_customer": "Only a customer's comment takes a reply: a note of the team is resolved as it is",
         "row_not_object": "A row is a JSON object",
         "exists": "Another mockup already has this name",
         "no_free_name": "No free name for the copy: give one",

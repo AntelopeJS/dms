@@ -499,6 +499,7 @@ function describesSafeMode(): void {
       expect(effects).to.deep.equal({
         mockup_annotations: "read",
         mockup_resolve_annotation: "builder",
+        mockup_propose_reply: "builder",
         mockup_read_spec: "read",
         mockup_module_catalog: "read",
         mockup_install_modules: "project",

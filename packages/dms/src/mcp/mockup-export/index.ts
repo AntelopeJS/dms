@@ -19,7 +19,9 @@ import {
   recordDiskText,
   sealDrawnVersion,
   type SentVia,
+  stampSentReplies,
   statePageId,
+  unsentReplies,
   withSpecLock,
   writeAtomically,
 } from "../../mockup";
@@ -231,6 +233,25 @@ async function markSentVersion(
   }
 }
 
+/**
+ * Stamps the replies `ids` of `request`'s mockup sent, as the customer file
+ * that holds them is made. A failure is logged and the export stands: those
+ * replies wait for the next file.
+ */
+async function stampReplies(
+  { mockupsDir, name }: ExportRequest,
+  ids: ReadonlySet<string>,
+): Promise<void> {
+  try {
+    await stampSentReplies(name, ids, new Date(), mockupsDir);
+  } catch (error) {
+    Logging.Warn(
+      `[DMS] mockup "${name}": the replies the customer file holds could not be marked sent`,
+      error,
+    );
+  }
+}
+
 async function startJob(
   request: ExportRequest,
   use: ExportUse,
@@ -315,7 +336,10 @@ export function startExport(request: ExportRequest): Promise<ExportStart> {
 /**
  * Starts drawing every page of the mockup as {@link startExport} does, as a
  * job that keeps the PNG of each and writes no file: the viewer makes its
- * customer file of them. Refuses what {@link startExport} refuses.
+ * customer file of them. The replies to the customer's comments written before
+ * the drawing starts are stamped sent as it ends, and the file holds those
+ * alone, so a reply never reaches the customer before the version it speaks
+ * of. Refuses what {@link startExport} refuses.
  */
 export function startDrawing({
   saasTenant,
@@ -333,6 +357,7 @@ export function startDrawing({
     drawing,
     "customer-file",
     async ({ screens, capture, spec }, control) => {
+      const replies = await unsentReplies(request.name, request.mockupsDir);
       const drawn = await captureScreens(capture, control, async (shots) => ({
         shots,
         printed: {
@@ -343,6 +368,7 @@ export function startDrawing({
       }));
       control.signal.throwIfAborted();
       await markSentVersion(drawing, spec, "customer-file", drawn.shots);
+      await stampReplies(drawing, replies);
       return drawn;
     },
   );

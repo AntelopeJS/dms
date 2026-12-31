@@ -15,8 +15,11 @@ import {
   annotationsPath,
   exists,
   FILE_VERSION,
+  isCustomerNote,
+  outcomeSchema,
   pinOffsetSchema,
   readAnnotationsFile,
+  type ReplyOutcome,
   statusSchema,
   type StoredAnnotation,
   writeAnnotationsFile,
@@ -77,12 +80,19 @@ export const annotationDraftSchema = annotationPlaceSchema
   .strict();
 export type AnnotationDraft = z.infer<typeof annotationDraftSchema>;
 
-/** What an update may change of an annotation: its status, its text, and where it is pinned. */
+/** A reply of the team to a customer's comment, and what it does with it; one with no outcome leaves its status as it is. */
+export const annotationReplySchema = z
+  .object({ text: annotationTextSchema, outcome: outcomeSchema.optional() })
+  .strict();
+export type AnnotationReply = z.infer<typeof annotationReplySchema>;
+
+/** What an update may change of an annotation: its status, its text, where it is pinned, and on a customer's comment the reply the user sends. */
 export const annotationPatchSchema = z
   .object({
     status: statusSchema.optional(),
     text: annotationTextSchema.optional(),
     place: annotationPlaceSchema.optional(),
+    reply: annotationReplySchema.optional(),
   })
   .strict();
 export type AnnotationPatch = z.infer<typeof annotationPatchSchema>;
@@ -111,11 +121,12 @@ export type AnnotationCreation =
   | { kind: "no_mockup" }
   | PlacementRefusal;
 
-/** What updating an annotation answers. */
+/** What updating an annotation answers; `not_customer` refuses a reply to a note of the team. */
 export type AnnotationUpdate =
   | { kind: "updated"; annotation: MockupAnnotation }
   | { kind: "no_mockup" }
   | { kind: "no_annotation" }
+  | { kind: "not_customer" }
   | PlacementRefusal;
 
 /** The anchor a place gets, or why it gets none. */
@@ -434,6 +445,43 @@ export function withStatusAndText(
   };
 }
 
+/** The status each outcome leaves a customer's comment in. */
+const STATUS_AFTER: Record<ReplyOutcome, "open" | "resolved"> = {
+  fixed: "resolved",
+  refused: "resolved",
+  planned: "open",
+  question: "open",
+};
+
+/**
+ * `note` with the team's `reply` at the end of its conversation, not sent
+ * yet, and the status its outcome leaves it in. The proposal of the AI goes:
+ * the user sent their reply in its place.
+ */
+function withReply(
+  note: StoredAnnotation,
+  { text, outcome }: AnnotationReply,
+  newest: number | undefined,
+): StoredAnnotation {
+  const { proposal: _proposal, ...rest } = note;
+  const replied: StoredAnnotation = {
+    ...rest,
+    messages: [
+      ...(note.messages ?? []),
+      {
+        id: randomBytes(ID_BYTES).toString("base64url"),
+        from: "team",
+        text,
+        at: new Date().toISOString(),
+        ...(outcome && { outcome }),
+      },
+    ],
+  };
+  return outcome
+    ? withStatusAndText(replied, { status: STATUS_AFTER[outcome] }, newest)
+    : replied;
+}
+
 async function update(
   held: Held,
   id: string,
@@ -442,9 +490,12 @@ async function update(
   const file = await readAnnotationsFile(held.path);
   const index = file.annotations.findIndex((note) => note.id === id);
   if (index < 0) return { kind: "no_annotation" };
-  const { place, ...change } = patch;
+  const { place, reply, ...change } = patch;
+  const note = file.annotations[index];
+  if (reply && !isCustomerNote(note)) return { kind: "not_customer" };
   const { newest } = await versionIds(held.mockupsDir, held.name);
-  let updated = withStatusAndText(file.annotations[index], change, newest);
+  let updated = withStatusAndText(note, change, newest);
+  if (reply) updated = withReply(updated, reply, newest);
   if (place) {
     const anchored = await anchorPlace(held, place);
     if (anchored.kind !== "anchored") return anchored;
@@ -469,8 +520,10 @@ async function update(
 /**
  * Changes an annotation's text or status, or pins it at another place, which
  * anchors it, on the newest version, as {@link createAnnotation} does. `resolvedAt` and
- * `resolvedVersion` are set while it is resolved. Answers why when it cannot: the mockup or the annotation does
- * not exist, or the place is refused, which changes nothing.
+ * `resolvedVersion` are set while it is resolved. A reply goes on a customer's
+ * comment alone: `fixed` and `refused` resolve it, `planned` and `question`
+ * open it, and a reply with no outcome keeps its status. Answers why when it cannot: the mockup or the annotation does
+ * not exist, the place is refused, or a reply is on a note of the team, which changes nothing.
  */
 export async function updateAnnotation(
   name: MockupName,

@@ -4,6 +4,12 @@ import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
 import {
+  mockupNameSchema,
+  proposeReply,
+  stampSentReplies,
+  unsentReplies,
+} from "../../../mockup";
+import {
   MOCKUP_API as BASE,
   serveMockupRoutes,
 } from "../../helpers/mockup-routes";
@@ -33,9 +39,22 @@ const notesSchema = z.object({
       path: z.string().optional(),
       offset: z.object({ x: z.number(), y: z.number() }),
       state: z.string().optional(),
+      messages: z
+        .array(
+          z.object({
+            from: z.string(),
+            text: z.string(),
+            outcome: z.string().optional(),
+            sentAt: z.string().optional(),
+          }),
+        )
+        .optional(),
+      proposal: z.object({ text: z.string() }).optional(),
     }),
   ),
 });
+
+const DESK = mockupNameSchema.parse("desk");
 
 const comment = (id: string, page: string, text: string) => ({
   id,
@@ -63,8 +82,13 @@ function useImport() {
 
   return {
     owner: () => owner,
+    mockups: () => join(dir, "mockups"),
     send: (...comments: unknown[]) =>
       owner.post(`${BASE}/desk/annotations/import`, { comments }),
+    answer: (...answers: unknown[]) =>
+      owner.post(`${BASE}/desk/annotations/import`, { comments: [], answers }),
+    reply: (comment: string, reply: { text: string; outcome?: string }) =>
+      owner.patch(`${BASE}/desk/annotations/customer-${comment}`, { reply }),
     notes: async () =>
       notesSchema.parse((await owner.get(`${BASE}/desk/annotations`)).data)
         .annotations,
@@ -87,6 +111,7 @@ describe("[unit] mockup routes: a customer's comments", () => {
     expect(imported.data).to.deep.equal({
       added: ["on-block-1", "on-page-1"],
       updated: [],
+      answered: [],
       unchanged: [],
       missing: ["on-ghost-1"],
     });
@@ -183,6 +208,120 @@ describe("[unit] mockup routes: a customer's comments", () => {
     );
     expect(await notes()).to.deep.equal([]);
     expect(noMockup.status).to.equal(404);
+  });
+});
+
+describe("[unit] mockup routes: the conversation on a customer's comment", () => {
+  const { owner, mockups, send, answer, reply, notes } = useImport();
+
+  it("closes a comment on a fixed or refused reply alone, opens it on a planned one, and takes no reply on a note of the team (fails when a reply written by hand closes it, or a team note gets a conversation)", async () => {
+    await send(
+      comment("comment-1", "home", "Show the VAT per line"),
+      comment("comment-2", "quotes", "Refund in cash"),
+    );
+    const team = await owner().post(`${BASE}/desk/annotations`, {
+      page: "home",
+      text: "Ours",
+      offset: ON_PAGE,
+    });
+    const { id: teamId } = z.object({ id: z.string() }).parse(team.data);
+
+    const statuses = [
+      await reply("comment-1", { text: "The rate, the amount, or both?" }),
+      await reply("comment-1", { text: "Both?", outcome: "question" }),
+      await reply("comment-1", {
+        text: "Each line shows both",
+        outcome: "fixed",
+      }),
+      await reply("comment-2", { text: "Card only", outcome: "refused" }),
+      await reply("comment-2", { text: "Under 50 euros", outcome: "planned" }),
+    ].map(({ data }) => z.object({ status: z.string() }).parse(data).status);
+    const onTeam = await owner().patch(`${BASE}/desk/annotations/${teamId}`, {
+      reply: { text: "Hello", outcome: "fixed" },
+    });
+    const [first, second, own] = await notes();
+
+    expect(statuses).to.deep.equal([
+      "open",
+      "open",
+      "resolved",
+      "resolved",
+      "open",
+    ]);
+    expect(first.messages).to.deep.equal([
+      { from: "team", text: "The rate, the amount, or both?" },
+      { from: "team", text: "Both?", outcome: "question" },
+      { from: "team", text: "Each line shows both", outcome: "fixed" },
+    ]);
+    expect(second.messages?.map(({ outcome }) => outcome)).to.deep.equal([
+      "refused",
+      "planned",
+    ]);
+    expect(onTeam.status).to.equal(409);
+    expect(onTeam.data).to.deep.include({
+      message: "$dms.refusals.mockup.note_not_customer",
+    });
+    expect(own).to.not.have.property("messages");
+  });
+
+  it("opens a closed comment again on the customer's answer, drops the proposal the AI made before it, and takes each answer once (fails when an answer leaves the comment closed, comes in twice, or the AI's stale reply stays to send)", async () => {
+    await send(comment("comment-1", "home", "Show the VAT per line"));
+    await reply("comment-1", {
+      text: "Each line shows both",
+      outcome: "fixed",
+    });
+    await proposeReply(
+      DESK,
+      "customer-comment-1",
+      { text: "Stale", outcome: "planned" },
+      mockups(),
+    );
+
+    const first = await answer(
+      { id: "answer-0001", comment: "comment-1", text: "Not on the total" },
+      { id: "answer-0002", comment: "gone-comment", text: "Hello?" },
+    );
+    const again = await answer({
+      id: "answer-0001",
+      comment: "comment-1",
+      text: "Not on the total",
+    });
+    const [note] = await notes();
+
+    expect(first.data).to.deep.equal({
+      added: [],
+      updated: [],
+      answered: ["answer-0001"],
+      unchanged: [],
+      missing: ["answer-0002"],
+    });
+    expect(again.data).to.have.deep.property("unchanged", ["answer-0001"]);
+    expect(note.status).to.equal("open");
+    expect(note.proposal).to.equal(undefined);
+    expect(note.messages?.map(({ from, text }) => [from, text])).to.deep.equal([
+      ["team", "Each line shows both"],
+      ["customer", "Not on the total"],
+    ]);
+  });
+
+  it("stamps sent only the replies written before the customer file started, so one written meanwhile waits for the next file (fails when a reply leaves with a file drawn before its fix)", async () => {
+    await send(comment("comment-1", "home", "Bigger"));
+    await reply("comment-1", { text: "Bigger now", outcome: "fixed" });
+    const started = await unsentReplies(DESK, mockups());
+    await reply("comment-1", { text: "Bolder next time", outcome: "planned" });
+
+    await stampSentReplies(
+      DESK,
+      started,
+      new Date("2026-12-31T10:00:00.000Z"),
+      mockups(),
+    );
+    const [note] = await notes();
+
+    expect(note.messages?.map(({ sentAt }) => sentAt)).to.deep.equal([
+      "2026-12-31T10:00:00.000Z",
+      undefined,
+    ]);
   });
 });
 

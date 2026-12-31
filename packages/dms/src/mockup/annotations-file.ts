@@ -22,6 +22,45 @@ export const statusSchema = z.enum(["open", "resolved"]);
 const versionNumberSchema = z.number().int().positive();
 const fractionSchema = z.number().min(0).max(1);
 
+/** The id a note of a customer's comment takes: this prefix, then the id the customer file gave the comment. */
+export const CUSTOMER_PREFIX = "customer-";
+
+/**
+ * What a reply to a customer's comment does with it: `fixed` (the page
+ * changed) and `refused` close it, `planned` and `question` (an answer of
+ * the customer is missing) leave it open.
+ */
+export const outcomeSchema = z.enum([
+  "fixed",
+  "refused",
+  "planned",
+  "question",
+]);
+export type ReplyOutcome = z.infer<typeof outcomeSchema>;
+
+/**
+ * One message of the conversation on a customer's comment after its first
+ * text: an answer of the customer, or a reply of the team. A reply of the
+ * team carries its `outcome`, absent when it was written with none, and
+ * `sentAt` once it left in a customer file.
+ */
+const messageSchema = z.object({
+  id: z.string(),
+  from: z.enum(["customer", "team"]),
+  text: z.string(),
+  at: z.string(),
+  outcome: outcomeSchema.optional(),
+  sentAt: z.string().optional(),
+});
+export type NoteMessage = z.infer<typeof messageSchema>;
+
+/** The reply and the outcome the AI proposes for a customer's comment, which wait for the user. */
+const proposalSchema = z.object({
+  text: z.string(),
+  outcome: outcomeSchema,
+  at: z.string(),
+});
+
 /**
  * Where a pin sits on what it is on: fractions of its box, from its top left
  * corner, so the pin stays at the same spot of a block on every frame width.
@@ -47,8 +86,17 @@ const storedSchema = z.object({
   resolvedVersion: versionNumberSchema.optional(),
   /** The state of the sketch the note was pinned on, else of its page; absent on the page itself and a sketch's default `html`. */
   state: z.string().optional(),
+  /** On a customer's comment, the conversation after its text, oldest first. */
+  messages: z.array(messageSchema).optional(),
+  /** On a customer's comment, the reply the AI proposes, until the user sends one. */
+  proposal: proposalSchema.optional(),
 });
 export type StoredAnnotation = z.infer<typeof storedSchema>;
+
+/** Whether `note` holds a customer's comment, which the team answers in a conversation. */
+export function isCustomerNote(note: Pick<StoredAnnotation, "id">): boolean {
+  return note.id.startsWith(CUSTOMER_PREFIX);
+}
 
 /** Where a note of a version 2 file sits on its block: that version had no offset. */
 const VERSION_2_OFFSET: PinOffset = { x: 0, y: 0 };
