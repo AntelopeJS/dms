@@ -168,7 +168,10 @@ test("a customer opens the exported file from the disk with no network, comments
       .toBeLessThan(4);
   }
   await pins.first().click();
-  await expect(
-    studio.locator("[data-dms-mockup-pin-card] textarea"),
-  ).toHaveValue(ON_BLOCK.text);
+  const card = studio.locator("[data-dms-mockup-pin-card]");
+  await expect(card.locator("[data-dms-mockup-pin-customer-text]")).toHaveText(
+    ON_BLOCK.text,
+  );
+  await expect(card.locator("textarea")).toHaveCount(0);
+  await expect(card.locator("[data-dms-mockup-pin-status]")).toHaveCount(0);
 });
