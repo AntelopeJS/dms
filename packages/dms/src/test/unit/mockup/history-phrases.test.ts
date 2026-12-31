@@ -1,10 +1,6 @@
-import { writeFile } from "node:fs/promises";
-import { join } from "node:path";
 import { expect } from "chai";
 import {
-  historyDirectory,
   listVersions,
-  readVersion,
   readVersions,
   recordVersion,
   summarizeChange,
@@ -13,6 +9,7 @@ import {
   at,
   DESK,
   page,
+  rewriteVersion,
   specOf,
   useProject,
 } from "../../helpers/mockup-history";
@@ -179,12 +176,11 @@ describe("[unit] mockup history: phrases", () => {
       by: "you",
       at: at(0),
     });
-    const stored = await readVersion(mockups, DESK, 1);
-    if (!stored) throw new Error("version 1 was recorded");
-    const { seq, at: when, by, summary, spec } = stored;
-    await writeFile(
-      join(historyDirectory(mockups, DESK), "1.json"),
-      JSON.stringify({ seq, at: when, by, summary, spec }),
+    await rewriteVersion(
+      mockups,
+      DESK,
+      1,
+      ({ phrases: _phrases, ...stored }) => stored,
     );
 
     const [older] = await listVersions(mockups, DESK);
@@ -197,15 +193,10 @@ describe("[unit] mockup history: phrases", () => {
       by: "you",
       at: at(0),
     });
-    const stored = await readVersion(mockups, DESK, 1);
-    if (!stored) throw new Error("version 1 was recorded");
-    await writeFile(
-      join(historyDirectory(mockups, DESK), "1.json"),
-      JSON.stringify({
-        ...stored,
-        phrases: [{ kind: "Not A Kind", values: { count: [1] } }],
-      }),
-    );
+    await rewriteVersion(mockups, DESK, 1, (stored) => ({
+      ...stored,
+      phrases: [{ kind: "Not A Kind", values: { count: [1] } }],
+    }));
 
     const [version] = await listVersions(mockups, DESK);
     expect(version?.summary).to.equal("Created with 1 page");

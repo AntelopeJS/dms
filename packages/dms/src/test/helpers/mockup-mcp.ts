@@ -10,10 +10,10 @@ import type { McpTool } from "../../mcp/tool";
 import { MCP_TOOLS } from "../../mcp/tools";
 import {
   defaultMockupsDir,
+  forgetHistory,
   MISSING_FILE,
   mockupNameSchema,
   parseFsError,
-  removeHistory,
   withSpecLock,
 } from "../../mockup";
 
@@ -110,7 +110,7 @@ async function clear(): Promise<void> {
   const name = mockupNameSchema.parse(NAME);
   await withSpecLock(defaultMockupsDir(), name, async () => {
     await rm(join(defaultMockupsDir(), NAME), { recursive: true, force: true });
-    await removeHistory(defaultMockupsDir(), name);
+    forgetHistory(defaultMockupsDir(), name);
   });
 }
 

@@ -4,6 +4,7 @@ import { expect } from "chai";
 import { z } from "zod";
 import {
   designHistoryDirectory,
+  forgetHistory,
   keepDesign,
   listDesignVersions,
   parseMockupName,
@@ -15,6 +16,7 @@ import {
 import { DEFAULT_DESIGN_SYSTEM } from "../../../implementations/dms-builder/engine/design-systems";
 import { MOCKUP_API, serveMockupRoutes } from "../../helpers/mockup-routes";
 import { themeText } from "../../helpers/design-versions";
+import { writeLegacyHistory } from "../../helpers/mockup-history";
 
 const HISTORY = `${MOCKUP_API}/desk/history`;
 
@@ -88,10 +90,16 @@ function useDesk() {
 
   beforeEach(async () => {
     await Promise.all(
-      [".antelope", "design", "design-systems"].map((folder) =>
+      [
+        ".antelope",
+        "design",
+        "design-systems",
+        join("mockups", "desk", "history"),
+      ].map((folder) =>
         rm(join(root(), folder), { recursive: true, force: true }),
       ),
     );
+    if (DESK) forgetHistory(join(root(), "mockups"), DESK);
     await writeFile(
       join(root(), "mockups", "desk", "spec.json"),
       JSON.stringify(spec("Home")),
@@ -181,20 +189,17 @@ describe("[unit] the design version a mockup version records", function () {
     expect(kept.map(({ seq }) => seq)).to.deep.equal([1]);
   });
 
-  it("answers no design for a version recorded without one", async () => {
-    await mkdir(join(root(), ".antelope", "mockup-history", "desk"), {
-      recursive: true,
-    });
-    await writeFile(
-      join(root(), ".antelope", "mockup-history", "desk", "1.json"),
-      JSON.stringify({
+  it("answers no design for a version recorded without one, moved from the history kept outside the mockup", async () => {
+    if (!DESK) throw new Error("desk is a mockup name");
+    await writeLegacyHistory(join(root(), "mockups"), DESK, [
+      {
         seq: 1,
         at: new Date().toISOString(),
         by: "you",
         summary: "Old",
         spec: spec("Home"),
-      }),
-    );
+      },
+    ]);
 
     const [old] = await listed();
     const answer = version.parse((await owner().get(`${HISTORY}/1`)).data);

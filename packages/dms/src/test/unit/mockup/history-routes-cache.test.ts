@@ -2,6 +2,8 @@ import { readFile, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
+import { parseMockupName } from "../../../mockup";
+import { versionFile as fileOf } from "../../helpers/mockup-history";
 import { MOCKUP_API, serveMockupRoutes } from "../../helpers/mockup-routes";
 
 const HISTORY = `${MOCKUP_API}/desk/history`;
@@ -50,8 +52,10 @@ describe("[unit] mockup history routes: a version is compiled once while its fil
   before(async () => {
     const { owner: client, dir } = served();
     owner = client;
-    versionFile = join(dir, ".antelope", "mockup-history", "desk", "1.json");
     await owner.get(`${MOCKUP_API}/desk`);
+    const desk = parseMockupName("desk");
+    if (!desk) throw new Error("desk is a mockup name");
+    versionFile = await fileOf(join(dir, "mockups"), desk, 1);
   });
 
   async function readAll(): Promise<unknown[]> {

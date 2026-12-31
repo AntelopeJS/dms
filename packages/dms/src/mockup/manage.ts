@@ -2,7 +2,9 @@ import { randomBytes } from "node:crypto";
 import { cp, lstat, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { queued } from "../utils";
-import { removeHistory, renameHistory } from "./history";
+import { removeLegacyHistory, renameLegacyHistory } from "./history";
+import { forgetHistory } from "./history-legacy";
+import { HISTORY_FOLDER } from "./history-lineage";
 import {
   ANNOTATIONS_FILE,
   BUILD_FILE,
@@ -106,7 +108,9 @@ function renameLocked(
         mockupDirectory(mockupsDir, name),
         mockupDirectory(mockupsDir, target),
       );
-      await renameHistory(mockupsDir, name, target);
+      forgetHistory(mockupsDir, name);
+      forgetHistory(mockupsDir, target);
+      await renameLegacyHistory(mockupsDir, name, target);
     }
     return { kind: "done", name: target };
   });
@@ -128,7 +132,8 @@ export function deleteMockup(
       recursive: true,
       force: true,
     });
-    await removeHistory(mockupsDir, name);
+    forgetHistory(mockupsDir, name);
+    await removeLegacyHistory(mockupsDir, name);
     return { kind: "done" };
   });
 }
@@ -219,9 +224,13 @@ async function copyMockup(
     await cp(original, staging, {
       recursive: true,
       filter: (source) =>
-        ![SPEC_FILE, ANNOTATIONS_FILE, BUILD_FILE, EXPORT_PDF_FILE].some(
-          (file) => source === join(original, file),
-        ),
+        ![
+          SPEC_FILE,
+          ANNOTATIONS_FILE,
+          BUILD_FILE,
+          EXPORT_PDF_FILE,
+          HISTORY_FOLDER,
+        ].some((file) => source === join(original, file)),
     });
     await writeFile(join(staging, SPEC_FILE), copied.text, "utf8");
     await rename(staging, destination);

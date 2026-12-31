@@ -1,8 +1,22 @@
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { mock } from "node:test";
-import { type MockupName, parseMockupName } from "../../mockup";
+import {
+  historyDirectory,
+  type JsonObject,
+  jsonObjectSchema,
+  legacyHistoryDirectory,
+  type MockupName,
+  parseMockupName,
+} from "../../mockup";
 
 export function nameOf(raw: string): MockupName {
   const name = parseMockupName(raw);
@@ -42,4 +56,52 @@ export function useProject(): () => string {
 
 export function at(offsetMs: number): Date {
   return new Date(START + offsetMs);
+}
+
+/** The file of the version of `name` that shows the number `seq`, as it was given when made. */
+export async function versionFile(
+  mockups: string,
+  name: MockupName,
+  seq: number,
+): Promise<string> {
+  const folder = historyDirectory(mockups, name);
+  for (const file of await readdir(folder)) {
+    if (!/^\d+\.json$/.test(file)) continue;
+    const path = join(folder, file);
+    const stored = jsonObjectSchema.safeParse(
+      JSON.parse(await readFile(path, "utf8")),
+    );
+    if (stored.success && stored.data.number === seq) return path;
+  }
+  throw new Error(`no file of ${folder} holds version ${seq}`);
+}
+
+/** Rewrites the file of version `seq` of `name` as `change` makes what it holds, as an older release or a hand edit left it. */
+export async function rewriteVersion(
+  mockups: string,
+  name: MockupName,
+  seq: number,
+  change: (stored: JsonObject) => JsonObject,
+): Promise<void> {
+  const path = await versionFile(mockups, name, seq);
+  const stored = jsonObjectSchema.parse(
+    JSON.parse(await readFile(path, "utf8")),
+  );
+  await writeFile(path, JSON.stringify(change(stored)));
+}
+
+/** Writes `versions` as the history of `name` was kept before it moved into the mockup's folder: a full copy each, under `.antelope/mockup-history/<name>/<seq>.json`. */
+export async function writeLegacyHistory(
+  mockups: string,
+  name: MockupName,
+  versions: ReadonlyArray<JsonObject & { seq: number }>,
+): Promise<void> {
+  const folder = legacyHistoryDirectory(mockups, name);
+  await mkdir(folder, { recursive: true });
+  for (const version of versions) {
+    await writeFile(
+      join(folder, `${version.seq}.json`),
+      JSON.stringify(version),
+    );
+  }
 }

@@ -4,8 +4,6 @@ import {
   defaultMockupsDir,
   designHistoryDirectory,
   endMockupEngine,
-  historyDirectory,
-  mockupNameSchema,
   projectRootOf,
   startMockupEngine,
 } from "../../../mockup";
@@ -27,35 +25,32 @@ function removeEmpty(
   }
 }
 
-/** `mockups/`, the folder of every mockup's history, and the folder of every design system's history, which a mockup's save begins. */
+/** `mockups/`, whose mockups hold their history, and the folder of every design system's history, which a mockup's save begins. */
 function writtenFolders() {
   const mockups = defaultMockupsDir();
-  const histories = path.dirname(
-    historyDirectory(mockups, mockupNameSchema.parse("mockup")),
-  );
   const designs = path.dirname(
     designHistoryDirectory(projectRootOf(mockups), "default"),
   );
-  return { mockups, histories, designs };
+  return { mockups, designs };
 }
 
 /** The folders whose entries the suite's writes add. */
 function entryFolders(): string[] {
-  const { mockups, histories, designs } = writtenFolders();
-  return [mockups, histories, designs];
+  const { mockups, designs } = writtenFolders();
+  return [mockups, designs];
 }
 
-/** {@link entryFolders}, then the `.antelope/` that holds the histories. */
+/** {@link entryFolders}, then the `.antelope/` that holds the design histories. */
 function engineFolders(): string[] {
-  const { histories } = writtenFolders();
-  return [...entryFolders(), path.dirname(histories)];
+  const { designs } = writtenFolders();
+  return [...entryFolders(), path.dirname(designs)];
 }
 
 /**
  * Runs the mockup engine for a suite, as the project runs in development, so the mockup tools work
- * instead of refusing. The tools write under `mockups/` of the project, each mockup's history
- * under `.antelope/mockup-history/` beside it, and the design version a save was made with under
- * `.antelope/design-history/`, so the suite puts all three back as it found them.
+ * instead of refusing. The tools write under `mockups/` of the project, each mockup's history in
+ * its own folder, and the design version a save was made with under `.antelope/design-history/`,
+ * so the suite puts both back as it found them.
  */
 export function useMockupEngine(): MockupEngine {
   const found = new Map<string, ReadonlySet<string>>();

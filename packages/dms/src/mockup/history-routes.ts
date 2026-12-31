@@ -39,15 +39,14 @@ import { batchResponse } from "./fixture-routes";
 import { MOCKUP_API } from "./fixtures";
 import { parseSpec } from "./parse-spec";
 import { BACKEND_PHRASES } from "./summary-phrases";
+import type { DesignUse, MockupVersion, MockupVersionSummary } from "./history";
+import { type MockupVersionSending, readSentImage } from "./history-sent";
 import {
   deleteVersion,
-  type DesignUse,
   listVersions,
-  type MockupVersion,
-  type MockupVersionSummary,
   readVersion,
   versionStamp,
-} from "./history";
+} from "./history-store";
 import type {
   Json,
   JsonObject,
@@ -86,6 +85,8 @@ export interface MockupVersionListEntry extends Omit<
   comments: number;
   /** The design version it was made with, and whether that is still the newest of its system. */
   design?: MockupDesignState;
+  /** Each time it was sent to a customer, oldest first, with the image of each page sent, which `GET /api/mockup/:name/history/images/:digest` answers. */
+  sent?: MockupVersionSending[];
 }
 
 /** What `GET /api/mockup/:name/history` answers. */
@@ -448,6 +449,24 @@ export function registerHistoryRoutes(
         throw notFound("mockup");
       }
       return { versions: await listedVersions(mockupsDir, name) };
+    }
+
+    /** The PNG image of a page a version was sent with, named by the digest of its bytes, which never changes. */
+    @Get(":name/history/images/:digest")
+    async sentImage(
+      @Parameter("name") rawName: string,
+      @Parameter("digest") digest: string,
+    ): Promise<void> {
+      await this.assertOwner();
+      const image = await readSentImage(mockupsDir, nameOf(rawName), digest);
+      if (image === undefined) throw notFound("capture");
+      const { response } = this.requestContext;
+      response.addHeader("Content-Length", String(image.length));
+      response.addHeader(
+        "Cache-Control",
+        "private, max-age=31536000, immutable",
+      );
+      response.getWriteStream("image/png").end(image);
     }
 
     @Get(":name/history/:seq")

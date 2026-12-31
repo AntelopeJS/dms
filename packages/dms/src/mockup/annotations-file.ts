@@ -41,9 +41,9 @@ const storedSchema = z.object({
   status: statusSchema,
   createdAt: z.string(),
   resolvedAt: z.string().optional(),
-  /** The history version that was newest when the note was pinned; absent on a note written before versions. */
+  /** The id of the history version that was newest when the note was pinned; absent on a note written before versions. */
   version: versionNumberSchema.optional(),
-  /** The history version that was newest when the note was resolved. */
+  /** The id of the history version that was newest when the note was resolved. */
   resolvedVersion: versionNumberSchema.optional(),
   /** The state of the sketch the note was pinned on, else of its page; absent on the page itself and a sketch's default `html`. */
   state: z.string().optional(),

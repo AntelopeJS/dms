@@ -1,4 +1,4 @@
-import { mkdir, readdir, readFile, rename, rm, stat } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
@@ -12,7 +12,7 @@ import { type SummaryPhrase, summaryPhrasesSchema } from "./summary-phrases";
 export const MOCKUP_AUTHORS = ["ai", "you", "disk"] as const;
 export type MockupAuthor = (typeof MOCKUP_AUTHORS)[number];
 
-/** How many versions of one mockup are kept; older ones are pruned. */
+/** How many versions of one design system or named composition are kept; older ones are pruned. A mockup keeps every version. */
 export const HISTORY_LIMIT = 50;
 
 /** Writes by one author closer together than this share one version. */
@@ -47,7 +47,7 @@ export type CompositionUses = Record<
   z.infer<typeof usedDefinitionSchema>
 >;
 
-const designUseSchema = z.object({
+export const designUseSchema = z.object({
   system: z.string(),
   seq: z.number().int().positive(),
 });
@@ -55,7 +55,7 @@ const designUseSchema = z.object({
 /** The design version a mockup version was made with: the system that drew it, and its version of that system. */
 export type DesignUse = z.infer<typeof designUseSchema>;
 
-const pageCountsSchema = z.object({
+export const pageCountsSchema = z.object({
   added: z.number().int().nonnegative(),
   changed: z.number().int().nonnegative(),
   removed: z.number().int().nonnegative(),
@@ -63,6 +63,9 @@ const pageCountsSchema = z.object({
 
 /** How many pages a version added, changed and removed against the version before it. */
 export type MockupPageCounts = z.infer<typeof pageCountsSchema>;
+
+/** The uses of a version, as {@link CompositionUses} holds them. */
+export const compositionUsesSchema = z.record(z.string(), usedDefinitionSchema);
 
 const versionSchema = z.object({
   seq: z.number().int().positive(),
@@ -84,13 +87,21 @@ const versionSchema = z.object({
    */
   parent: z.number().int().positive().optional().catch(undefined),
   spec: jsonObjectSchema,
-  uses: z.record(z.string(), usedDefinitionSchema).optional().catch(undefined),
+  uses: compositionUsesSchema.optional().catch(undefined),
   /** Absent from a version recorded before design versions were kept. */
   design: designUseSchema.optional().catch(undefined),
 });
 
 /** One recorded state of a mockup's spec. */
 export type MockupVersion = z.infer<typeof versionSchema>;
+
+/** What a version says of itself besides its number, the version it was made from and its content. */
+export const versionMetaSchema = versionSchema.omit({
+  seq: true,
+  parent: true,
+  spec: true,
+  uses: true,
+});
 
 /** A version as the list shows it, without its spec. */
 export interface MockupVersionSummary {
@@ -131,10 +142,14 @@ export interface RecordOptions {
 const VERSION_FILE = /^(\d+)\.json$/;
 
 /**
- * Where the versions of `name` live: `.antelope/mockup-history/<name>` next
- * to the `mockups/` directory, so they stay out of the project's git tree.
+ * Where the versions of `name` lived before they were kept with the mockup:
+ * `.antelope/mockup-history/<name>` next to the `mockups/` directory, out of
+ * the project's git tree, each a full copy of the spec.
  */
-export function historyDirectory(mockupsDir: string, name: MockupName): string {
+export function legacyHistoryDirectory(
+  mockupsDir: string,
+  name: MockupName,
+): string {
   return join(dirname(mockupsDir), ".antelope", "mockup-history", name);
 }
 
@@ -142,7 +157,8 @@ function versionPath(directory: string, seq: number): string {
   return join(directory, `${seq}.json`);
 }
 
-async function versionSeqs(directory: string): Promise<number[]> {
+/** The numbers of the version files of `directory`, lowest first, read or not. */
+export async function versionSeqsIn(directory: string): Promise<number[]> {
   let files: string[];
   try {
     files = await readdir(directory);
@@ -180,53 +196,18 @@ export async function readVersionsIn(
   directory: string,
 ): Promise<MockupVersion[]> {
   const versions = await Promise.all(
-    (await versionSeqs(directory)).map((seq) => readVersionIn(directory, seq)),
+    (await versionSeqsIn(directory)).map((seq) =>
+      readVersionIn(directory, seq),
+    ),
   );
   return versions.flatMap((version) => version ?? []);
-}
-
-/** The versions of `name`, oldest first; a file that does not read is skipped. */
-export function readVersions(
-  mockupsDir: string,
-  name: MockupName,
-): Promise<MockupVersion[]> {
-  return readVersionsIn(historyDirectory(mockupsDir, name));
-}
-
-/** One version of `name`, or undefined when there is none with that number. */
-export function readVersion(
-  mockupsDir: string,
-  name: MockupName,
-  seq: number,
-): Promise<MockupVersion | undefined> {
-  return readVersionIn(historyDirectory(mockupsDir, name), seq);
-}
-
-/**
- * What tells the file of version `seq` of `name` apart from any other write
- * of it, or undefined when there is none: every write replaces the file.
- */
-export async function versionStamp(
-  mockupsDir: string,
-  name: MockupName,
-  seq: number,
-): Promise<string | undefined> {
-  try {
-    const { ino, mtimeMs, size } = await stat(
-      versionPath(historyDirectory(mockupsDir, name), seq),
-    );
-    return `${ino}:${mtimeMs}:${size}`;
-  } catch (error) {
-    if (parseFsError(error).code === MISSING_FILE) return undefined;
-    throw error;
-  }
 }
 
 /** The number of the newest version kept in `directory`, or undefined when it has none. */
 export async function newestVersionIn(
   directory: string,
 ): Promise<number | undefined> {
-  return (await versionSeqs(directory)).at(-1);
+  return (await versionSeqsIn(directory)).at(-1);
 }
 
 /** The newest version kept in `directory`, or undefined when it has none or does not read. */
@@ -234,14 +215,6 @@ export async function readNewestVersionIn(
   directory: string,
 ): Promise<MockupVersion | undefined> {
   return readVersionIn(directory, await newestVersionIn(directory));
-}
-
-/** The number of the newest version of `name`, or undefined when it has none. */
-export function newestVersion(
-  mockupsDir: string,
-  name: MockupName,
-): Promise<number | undefined> {
-  return newestVersionIn(historyDirectory(mockupsDir, name));
 }
 
 /**
@@ -285,50 +258,12 @@ export async function listVersionsIn(
     .reverse();
 }
 
-/** The versions of `name` as a list shows them, newest first. */
-export function listVersions(
-  mockupsDir: string,
-  name: MockupName,
-): Promise<MockupVersionSummary[]> {
-  return listVersionsIn(historyDirectory(mockupsDir, name));
-}
-
-/** How a deletion of one version ended: it is gone, it is the current one, or there is none with that number. */
-export type VersionDeletion = "deleted" | "current" | "missing";
-
-/**
- * Deletes version `seq` of `name`. The newest version is the mockup as it is
- * and stays; the others keep their numbers. A version made from the deleted
- * one is made from the version the deleted one was made from. Callers hold
- * the spec lock of `name`.
- */
-export async function deleteVersion(
-  mockupsDir: string,
-  name: MockupName,
-  seq: number,
-): Promise<VersionDeletion> {
-  const directory = historyDirectory(mockupsDir, name);
-  const seqs = await versionSeqs(directory);
-  if (!seqs.includes(seq)) return "missing";
-  if (seqs.at(-1) === seq) return "current";
-  const versions = await readVersions(mockupsDir, name);
-  const parents = resolveParents(versions);
-  const inherited = parents.get(seq);
-  await Promise.all(
-    versions
-      .filter((version) => parents.get(version.seq) === seq)
-      .map((child) =>
-        writeAtomically(
-          versionPath(directory, child.seq),
-          JSON.stringify({ ...child, parent: inherited }),
-        ),
-      ),
-  );
-  await rm(versionPath(directory, seq), { force: true });
-  return "deleted";
-}
-
-function joins(head: MockupVersion, options: RecordOptions, at: Date): boolean {
+/** Whether a write by `options` at `at` folds into `head`, the newest version, instead of making one of its own. */
+export function foldsInto(
+  head: Pick<MockupVersion, "sealed" | "by" | "group" | "at">,
+  options: RecordOptions,
+  at: Date,
+): boolean {
   if (head.sealed || options.sealed || head.by !== options.by) return false;
   if (head.group !== undefined || options.group !== undefined) {
     return head.group === options.group;
@@ -338,38 +273,22 @@ function joins(head: MockupVersion, options: RecordOptions, at: Date): boolean {
 }
 
 /**
- * Records `spec` as the newest version of `name`, and prunes what passes
- * {@link HISTORY_LIMIT}. Writes by one author within
- * {@link COALESCE_WINDOW_MS} of the newest version replace it, so a page by
- * page build is one version. A write with a group replaces the newest version
- * when that version has the same group, however long ago, and never one with
- * another group or none. A spec equal to the newest version records nothing.
- * The number follows the highest on disk, read or not.
- * Callers hold the spec lock of `name`.
- */
-export function recordVersion(
-  mockupsDir: string,
-  name: MockupName,
-  spec: JsonObject,
-  options: RecordOptions,
-): Promise<MockupVersion | undefined> {
-  return recordIn(historyDirectory(mockupsDir, name), spec, options);
-}
-
-/**
- * Records `spec` as the newest version kept in `directory`, as
- * {@link recordVersion} does. Callers hold the lock of what `directory` keeps.
+ * Records `spec` as the newest version kept in `directory`, a full copy of
+ * it, and prunes what passes {@link HISTORY_LIMIT}. A write folds into the
+ * newest version as {@link foldsInto} says, and a spec equal to the newest
+ * version records nothing. The number follows the highest on disk, read or
+ * not. Callers hold the lock of what `directory` keeps.
  */
 export async function recordIn(
   directory: string,
   spec: JsonObject,
   options: RecordOptions,
 ): Promise<MockupVersion | undefined> {
-  const seqs = await versionSeqs(directory);
+  const seqs = await versionSeqsIn(directory);
   const head = await readVersionIn(directory, seqs.at(-1));
   if (head && isDeepStrictEqual(head.spec, spec)) return undefined;
   const at = options.at ?? new Date();
-  const joined = head && joins(head, options, at) ? head : undefined;
+  const joined = head && foldsInto(head, options, at) ? head : undefined;
   const earlier = joined ? await readVersionIn(directory, seqs.at(-2)) : head;
   const seq = joined ? joined.seq : (seqs.at(-1) ?? 0) + 1;
   const parent = joined ? joined.parent : options.parent;
@@ -396,34 +315,14 @@ export async function recordIn(
   return version;
 }
 
-/**
- * Takes the change of a spec that kept its content (ids stamped, a build
- * recorded) into the newest version, when that version held the spec as it
- * was: the stamp is the same state, not a new one.
- */
-export async function amendNewest(
-  mockupsDir: string,
-  name: MockupName,
-  before: JsonObject,
-  after: JsonObject,
-): Promise<void> {
-  const directory = historyDirectory(mockupsDir, name);
-  const head = await readNewestVersionIn(directory);
-  if (!head || !isDeepStrictEqual(head.spec, before)) return;
-  await writeAtomically(
-    versionPath(directory, head.seq),
-    JSON.stringify({ ...head, spec: after }),
-  );
-}
-
-/** Moves the versions of `from` to `to`, as a renamed mockup keeps its history. */
-export async function renameHistory(
+/** Moves the legacy versions of `from` to `to`, as a renamed mockup keeps the history it has not moved over yet. */
+export async function renameLegacyHistory(
   mockupsDir: string,
   from: MockupName,
   to: MockupName,
 ): Promise<void> {
-  const source = historyDirectory(mockupsDir, from);
-  const target = historyDirectory(mockupsDir, to);
+  const source = legacyHistoryDirectory(mockupsDir, from);
+  const target = legacyHistoryDirectory(mockupsDir, to);
   await rm(target, { recursive: true, force: true });
   try {
     await mkdir(dirname(target), { recursive: true });
@@ -433,12 +332,12 @@ export async function renameHistory(
   }
 }
 
-/** Deletes the versions of `name`, as a deleted mockup leaves none behind. */
-export async function removeHistory(
+/** Deletes the legacy versions of `name`, as a deleted mockup leaves none behind and a new one starts with none. */
+export async function removeLegacyHistory(
   mockupsDir: string,
   name: MockupName,
 ): Promise<void> {
-  await rm(historyDirectory(mockupsDir, name), {
+  await rm(legacyHistoryDirectory(mockupsDir, name), {
     recursive: true,
     force: true,
   });

@@ -1,12 +1,7 @@
 import { join } from "node:path";
 import { expect } from "chai";
 import { z } from "zod";
-import {
-  compileSpec,
-  mockupNameSchema,
-  readVersions,
-  recordVersion,
-} from "../../../mockup";
+import { compileSpec, mockupNameSchema, readVersions } from "../../../mockup";
 import { createClient } from "../../helpers/http";
 import { stubPages } from "../../helpers/live-page";
 import { shippedExampleSpec } from "../../helpers/mockup";
@@ -17,6 +12,7 @@ import {
   SPEC,
   specOf,
 } from "../../helpers/mockup-create";
+import { writeLegacyHistory } from "../../helpers/mockup-history";
 import { parsed } from "../../helpers/mockup-issues";
 import { MOCKUP_API, serveMockupRoutes } from "../../helpers/mockup-routes";
 
@@ -77,7 +73,15 @@ describe("[unit] POST /api/mockup: create a mockup", () => {
       mockupNameSchema.parse(name),
     );
     for (const name of names) {
-      await recordVersion(mockups, name, old, { by: "you" });
+      await writeLegacyHistory(mockups, name, [
+        {
+          seq: 1,
+          at: new Date().toISOString(),
+          by: "you",
+          summary: "Old",
+          spec: old,
+        },
+      ]);
     }
 
     await owner.post(MOCKUP_API, { title: "Orders" });
