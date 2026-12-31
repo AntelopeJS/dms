@@ -62,8 +62,8 @@ export interface CustomerMessage {
 export interface CustomerConversation {
   /** The id the file that took the comment gave it, which an answer names. */
   id: string;
-  /** The id of the page it is on, of its state when it was written on one. */
-  page: string;
+  /** The id of the page it is on, of its state when it was written on one; absent when its block or page was removed since. */
+  page?: string;
   /** Their comment first. */
   messages: CustomerMessage[];
 }

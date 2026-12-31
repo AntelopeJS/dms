@@ -52,6 +52,7 @@ export function customerTexts(
     outcome_planned: text("outcome_planned"),
     outcome_question: text("outcome_question"),
     outcome_refused: text("outcome_refused"),
+    page_removed: text("page_removed"),
     previous_page: text("previous_page"),
     replies: text("replies"),
     send: text("send"),

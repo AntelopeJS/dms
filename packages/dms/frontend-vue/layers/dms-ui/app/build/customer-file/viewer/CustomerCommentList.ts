@@ -52,13 +52,14 @@ function outcomeOf({ messages }: CustomerConversation) {
   return messages.filter((message) => message.from === "team").at(-1)?.outcome;
 }
 
-/** A conversation: its page, its messages and what became of it, then the field of the customer's answer. */
+/** A conversation: its page, or that it was removed, its messages and what became of it, then the field of the customer's answer. */
 function conversationEntry(
   conversation: CustomerConversation,
   props: CommentListProps,
   emit: SetupContext<CommentListEvents>["emit"],
 ) {
   const outcome = outcomeOf(conversation);
+  const { page } = conversation;
   return h(
     "li",
     {
@@ -69,10 +70,15 @@ function conversationEntry(
     [
       h("div", { class: "cf-entry-head" }, [
         button({
-          label: props.pages.get(conversation.page)?.title ?? "",
+          label:
+            page === undefined
+              ? props.texts.page_removed
+              : (props.pages.get(page)?.title ?? ""),
           class: "cf-entry-page",
-          isDisabled: !props.pages.has(conversation.page),
-          onClick: () => emit("open", conversation.page),
+          isDisabled: page === undefined || !props.pages.has(page),
+          onClick: () => {
+            if (page !== undefined) emit("open", page);
+          },
         }),
         outcome &&
           h(

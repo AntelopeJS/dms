@@ -13,7 +13,7 @@ const CUSTOMER_PREFIX = "customer-";
  * The conversations a customer file holds, of `notes`: each comment of the
  * customer the team replied to in a file sent before or in this one, with
  * their answers, on the state of its page the file draws when it was written
- * on one. This file sends the replies of `sending` it holds, and `replies`
+ * on one, and on no page once its block or page was removed. This file sends the replies of `sending` it holds, and `replies`
  * names them. A note of the team, another reply not sent yet and the AI's
  * proposal stay in the Studio.
  */
@@ -27,7 +27,7 @@ export function customerConversations(
   );
   const replies: string[] = [];
   const conversations = notes.flatMap((note): CustomerConversation[] => {
-    if (!isCustomerNote(note) || note.page === undefined) return [];
+    if (!isCustomerNote(note)) return [];
     const said = (note.messages ?? []).filter(
       (message) =>
         message.from === "customer" ||
@@ -38,14 +38,16 @@ export function customerConversations(
     for (const { id, sentAt } of said) {
       if (sentAt === undefined && sending.has(id)) replies.push(id);
     }
+    const { page, state } = note;
     return [
       {
         id: note.id.slice(CUSTOMER_PREFIX.length),
-        page:
-          note.state !== undefined &&
-          statesOf.get(note.page)?.includes(note.state)
-            ? statePageId(note.page, note.state)
-            : note.page,
+        ...(page !== undefined && {
+          page:
+            state !== undefined && statesOf.get(page)?.includes(state)
+              ? statePageId(page, state)
+              : page,
+        }),
         messages: [
           { from: "customer", text: customerWords(note) },
           ...said.map(({ from, text, outcome }) => ({

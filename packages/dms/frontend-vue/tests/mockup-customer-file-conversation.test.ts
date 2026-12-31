@@ -114,7 +114,7 @@ describe("the replies of the team, in the customer's file", () => {
     });
   });
 
-  it("carry the replies the drawing named, and mark sent only those the saved file holds (fails when a reply on a comment whose page is gone, or one written during the drawing, is marked sent)", async () => {
+  it("carry the replies the drawing named, a comment whose block was removed included, and mark sent only those the saved file holds (fails when a reply on a comment whose page is gone never leaves, or one written during the drawing is marked sent)", async () => {
     studio = await mountCustomerStudio({
       state: { pages: crmPages(), categories: CRM_CATEGORIES },
       replies: ["m2", "gone-reply"],
@@ -140,10 +140,14 @@ describe("the replies of the team, in the customer's file", () => {
     );
 
     const html = defined(await studio.exportTo(ADDRESS));
+    file = await openCustomerFile(html);
+    const removed = file.find('[data-conversation="comment-3"]')?.textContent;
 
     expect(html).toContain("Unsent second reply");
-    expect(html).not.toContain("Dropped");
     expect(html).not.toContain("Unsent proposal");
-    expect(markedSent()).toEqual([{ replies: ["m2"] }]);
+    expect(removed).toContain("Page removed");
+    expect(removed).toContain("Drop the banner");
+    expect(removed).toContain("Dropped");
+    expect(markedSent()).toEqual([{ replies: ["m2", "gone-reply"] }]);
   });
 });
