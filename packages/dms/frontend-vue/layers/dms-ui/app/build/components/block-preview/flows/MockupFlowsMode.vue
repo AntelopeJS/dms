@@ -13,10 +13,10 @@ import MockupFlowList from "./MockupFlowList.vue";
  * The Flows tab: what each role does, step by step. The flows of the space
  * shown are listed by role and chapter beside the canvas of the one shown,
  * and the Space control over it chooses the space.
- * Without a flow, the tab says what flows are and offers Complete, which asks
- * the AI for them. The pictures its steps lack are drawn while it shows.
- * Comments are pinned on its steps as on the diagram, and the Comments panel
- * floats over it.
+ * Without a flow, the tab says what flows are and offers Create the flows,
+ * which asks the AI for them. The pictures its steps lack are drawn while it
+ * shows. Comments are pinned on its steps as on the diagram, and the Comments
+ * panel floats over it.
  */
 const props = defineProps<{ workbench: MockupWorkbench }>();
 
@@ -85,6 +85,7 @@ function review(): void {
         :scheme="canvasScheme"
         :tool="viewerTool"
         :is-open="isOpen"
+        :has-panel="comments.isOpen.value"
         @open="(page, state) => openPage(page, undefined, state)"
         @diagram="flows.showInDiagram"
         @review="review"
@@ -119,7 +120,7 @@ function review(): void {
             data-dms-mockup-flows-complete
             @click="completeFlows"
           >
-            {{ t("dms.mockup.flows.complete") }}
+            {{ t("dms.mockup.flows.create") }}
           </UButton>
         </div>
       </div>

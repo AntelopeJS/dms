@@ -41,7 +41,7 @@ const text = computed(() => SELECTION_TABS[props.tab]);
   >
     <div
       role="toolbar"
-      class="bg-default ring-default text-highlighted rounded-pill pointer-events-auto flex items-center gap-1 p-1 ps-3 text-sm shadow-md ring"
+      class="bg-default ring-default text-highlighted rounded-pill pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1 p-1 ps-3 text-sm shadow-md ring"
       :data-dms-selection-pill="tab"
       v-bind="{ [CANVAS_COVER_ATTRIBUTE]: '' }"
     >

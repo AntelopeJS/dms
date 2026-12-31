@@ -52,7 +52,7 @@ describe("the minimap of the Overview", () => {
       frames().map((frame) => frame.dataset.dmsCanvasMinimapFrame),
     ).toEqual(["p1", "p2", "p3"]);
     expect(findAll("[data-dms-canvas-minimap-view]")).toHaveLength(1);
-    const placed = defined(find(MINIMAP)).classList;
+    const placed = defined(find(MINIMAP)?.parentElement).classList;
     expect(placed.contains("bottom-4")).toBe(true);
     expect(placed.contains("right-4")).toBe(true);
   });

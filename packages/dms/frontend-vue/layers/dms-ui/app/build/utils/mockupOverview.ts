@@ -298,29 +298,61 @@ export function fitCamera(
   };
 }
 
+/** What a cover in a corner may keep a fit out of: nothing, its strip down a side, or its strip across the top or the bottom. */
+function stripsOf(
+  cover: CanvasCover,
+  size: ViewportSize,
+): (CanvasCover | undefined)[] {
+  return [
+    undefined,
+    { ...cover, y: 0, height: size.height },
+    { ...cover, x: 0, width: size.width },
+  ];
+}
+
 /**
  * The camera that shows the whole of `bounds` clear of `covers`. A cover in a
- * corner takes its strip of the viewport only when the fit without it draws
- * `bounds`, with `margin` around it, under the cover.
+ * corner takes a strip of the viewport only when a fit without it draws
+ * `bounds`, with `margin` around it, under the cover, and it takes the side
+ * or the edge that leaves `bounds` the largest.
  */
 export function fitClear(
   bounds: PreviewRect,
   size: ViewportSize,
   covers: readonly CanvasCover[],
-  { padding, margin }: { padding: number; margin: number },
+  {
+    padding,
+    margin,
+    maxZoom,
+  }: { padding: number; margin: number; maxZoom?: number },
 ): CanvasView {
   const fitPast = (kept: readonly CanvasCover[]) =>
-    fitCamera(bounds, roomOf(size, kept), padding);
-  const wide = fitPast(covers.filter(({ isCorner }) => !isCorner));
-  const drawn = {
-    x: wide.x + bounds.x * wide.zoom - margin,
-    y: wide.y + bounds.y * wide.zoom - margin,
-    width: bounds.width * wide.zoom + margin * 2,
-    height: bounds.height * wide.zoom + margin * 2,
+    fitCamera(bounds, roomOf(size, kept), padding, maxZoom);
+  const corners = covers.filter(({ isCorner }) => isCorner);
+  const isClear = ({ x, y, zoom }: CanvasView) => {
+    const drawn = {
+      x: x + bounds.x * zoom - margin,
+      y: y + bounds.y * zoom - margin,
+      width: bounds.width * zoom + margin * 2,
+      height: bounds.height * zoom + margin * 2,
+    };
+    return !corners.some((cover) => overlaps(drawn, cover));
   };
-  return covers.some((cover) => cover.isCorner && overlaps(drawn, cover))
-    ? fitPast(covers)
-    : wide;
+  const choices = corners.reduce<CanvasCover[][]>(
+    (kept, corner) =>
+      kept.flatMap((taken) =>
+        stripsOf(corner, size).map((strip) =>
+          strip ? [...taken, strip] : taken,
+        ),
+      ),
+    [covers.filter(({ isCorner }) => !isCorner)],
+  );
+  const clear = choices.map(fitPast).filter(isClear);
+  const [first = fitPast(covers), ...others] = clear;
+  return others.reduce(
+    (best, next) => (next.zoom > best.zoom ? next : best),
+    first,
+  );
 }
 
 function panToShow(
