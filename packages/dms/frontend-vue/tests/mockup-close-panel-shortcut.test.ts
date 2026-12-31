@@ -13,6 +13,7 @@ const VIEWS: readonly MockupView[] = [
   "preview",
   "database",
   "design",
+  "flows",
 ];
 
 describe("the shortcut that closes the floating panel", () => {

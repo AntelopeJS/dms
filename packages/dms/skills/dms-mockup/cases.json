@@ -36,6 +36,23 @@
       }
     },
     {
+      "id": "plugin-dms-mockup-flows",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Mock up our repair shop app in the DMS: the front desk takes a device in, the technician repairs it, and the manager approves the quotes. Show what each of them does, step by step.",
+      "expect": {
+        "skills": ["dms-mockup"],
+        "acceptable": [
+          "dms-grill",
+          "dms-best-practices",
+          "dms-page-design",
+          "dms"
+        ],
+        "avoid": ["dms-mockup-build"],
+        "mustMention": ["flows"]
+      }
+    },
+    {
       "id": "plugin-dms-mockup-annotations-casual",
       "area": "dms",
       "style": "casual",

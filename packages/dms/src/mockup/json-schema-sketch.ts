@@ -6,9 +6,11 @@ import {
   SKETCH_MAX_SOURCE,
   SKETCH_MIN_HEIGHT,
   SKETCH_PAGE_DEFAULT_HEIGHT,
-  SKETCH_STATE_PATTERN,
 } from "./sketch";
-import { SKETCH_HEIGHT_DESCRIPTION } from "./sketch-limits";
+import {
+  SKETCH_HEIGHT_DESCRIPTION,
+  SKETCH_STATE_PATTERN,
+} from "./sketch-limits";
 
 /** A sketch's named states, as a sketch node and a custom page write them. */
 export const SKETCH_STATES: JsonObject = {

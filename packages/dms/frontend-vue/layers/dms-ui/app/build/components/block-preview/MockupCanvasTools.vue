@@ -28,7 +28,8 @@ interface CanvasTool {
  * zoom out, its level, which resets to 100%, and in, and fit, of that tab's
  * camera: the Overview's while it shows and the page's otherwise in Pages,
  * the Design system canvas's, whose fit shows the board and every card, or
- * Focus's own while the Design system's Focus view is open. Every tab has light or
+ * Focus's own while the Design system's Focus view is open, or the flow's in
+ * Flows, which has no undo since it edits nothing. Every tab has light or
  * dark for the canvas alone (Shift+D) and the design system chip, which picks
  * the system the mockup uses; Pages adds the comment tool before them. Undo and redo walk the spec's history in
  * Pages and the design system's in the other tabs. Select, Hand and Comment
@@ -64,6 +65,7 @@ const {
   components,
   isEmpty,
   viewerTool,
+  flows,
 } = props.workbench;
 const { isPlacing } = props.workbench.pins;
 const { pageCamera } = props.workbench.frame;
@@ -78,12 +80,19 @@ const isShown = computed(
         (!database.isOpen.value || database.camera.value !== undefined))),
 );
 
-const canUndo = computed(() =>
-  isPages.value ? editor.canUndo.value && canEdit.value : design.canUndo.value,
-);
-const canRedo = computed(() =>
-  isPages.value ? editor.canRedo.value && canEdit.value : design.canRedo.value,
-);
+const isFlows = computed(() => props.view === "flows");
+const canUndo = computed(() => {
+  if (isFlows.value) return false;
+  return isPages.value
+    ? editor.canUndo.value && canEdit.value
+    : design.canUndo.value;
+});
+const canRedo = computed(() => {
+  if (isFlows.value) return false;
+  return isPages.value
+    ? editor.canRedo.value && canEdit.value
+    : design.canRedo.value;
+});
 
 function commentTool(): CanvasTool {
   return {
@@ -126,6 +135,7 @@ const slotGroups = computed(() =>
 const overviewControls = sharedCamera(overview);
 const designControls = sharedCamera(components);
 const focusControls = sharedCamera(components.focusCamera);
+const flowsControls = sharedCamera(flows);
 
 /** What the toolbar's zoom drives, what its fit is called and what scopes it, of the tab. */
 const zoom = computed(() => {
@@ -142,6 +152,12 @@ const zoom = computed(() => {
             fit: t("dms.mockup.components_focus_fit"),
             scope: "components-focus",
           };
+    case "flows":
+      return {
+        camera: flowsControls,
+        fit: t("dms.mockup.flows.fit"),
+        scope: "flows",
+      };
     default:
       if (isDatabase.value && database.camera.value) {
         return {

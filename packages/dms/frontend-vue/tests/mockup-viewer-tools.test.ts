@@ -215,6 +215,7 @@ describe("the tool keys in the shortcuts table", () => {
       "overview",
       "overview_version",
       "preview",
+      "flows",
     ] as const) {
       expect(fired(view, "v"), view).toEqual(["pointer_tool"]);
       expect(fired(view, "h"), view).toEqual(["hand_tool"]);

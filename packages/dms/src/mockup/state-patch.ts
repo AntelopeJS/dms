@@ -33,6 +33,7 @@ const STATE_FIELDS = allFields([
   "modulePages",
   "moduleComponents",
   "absentModules",
+  "flows",
   "issues",
   "warnings",
 ]);

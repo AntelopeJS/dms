@@ -30,6 +30,7 @@ const STATE_FIELDS = allFields([
   "specMissing",
   "specUnreadable",
   "spaces",
+  "flows",
   "categories",
   "sidebar",
   "topBar",

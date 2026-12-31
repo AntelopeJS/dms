@@ -56,6 +56,7 @@ describe("the editor's tabs", () => {
         .map((segment) => segment.getAttribute("aria-label")),
     ).toEqual([
       "dms.mockup.view_pages",
+      "dms.mockup.flows.title",
       "dms.mockup.view_database",
       "dms.mockup.mode_design",
     ]);

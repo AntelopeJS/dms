@@ -4,6 +4,7 @@ import type {
   MockupSidebarState,
   MockupTopBarState,
 } from "./chrome-state";
+import type { MockupFlowState } from "./flow-model";
 import type { JsonObject } from "./json";
 import type { MockupModuleComponent } from "./module-component";
 import type { StateWindowType } from "./page-states";
@@ -395,6 +396,8 @@ export interface MockupState {
   /** The ids of the catalog modules the mockup lacks, neither run by the project nor listed by the spec: the sidebar draws no widget of theirs. Absent when the mockup has them all, or the catalog was not read. */
   absentModules?: string[];
   pages: MockupPageState[];
+  /** What each role does, step by step, over the pages, each step checked against them; absent when the spec has none. */
+  flows?: MockupFlowState[];
   /** Empty when the spec is valid. */
   issues: MockupIssue[];
   /** What the spec likely does not show as meant, such as a key a block does not know; the viewer draws it anyway. */
@@ -416,6 +419,7 @@ const STATE_PART_KEYS = [
   "modulePages",
   "moduleComponents",
   "absentModules",
+  "flows",
 ] as const satisfies readonly (keyof MockupState)[];
 
 /** The parts of a {@link MockupState} a spec may leave out, each absent rather than undefined when it does. */

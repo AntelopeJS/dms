@@ -748,6 +748,147 @@
       "items": {
         "$ref": "#/$defs/page"
       }
+    },
+    "flows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "role": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "Who does it, as the people of the app name their job: Seller. The Studio lists the flows by role, then by chapter."
+          },
+          "chapter": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "What part of the role's work it belongs to, which groups the role's flows: Sell."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "What the person does, as a short phrase: Take back an item."
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "description": "One sentence saying what the flow is for."
+          },
+          "rules": {
+            "description": "The rules the person follows on the way, each one sentence, which the Studio shows in full above the steps.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            }
+          },
+          "steps": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "page": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9~][a-z0-9._~-]{0,127}$",
+                  "description": "The id of the page the person is on. The step draws the page as it is now, so a changed page changes the flow."
+                },
+                "state": {
+                  "description": "The name of one of the page's states, a key of its states. Left out, the step draws the page itself.",
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{0,31}$"
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300,
+                  "description": "One sentence, in plain words, of what the person does on the page, naming them: Nora scans the invoice."
+                }
+              },
+              "required": [
+                "page",
+                "text"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "branches": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "after": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991,
+                  "description": "The number of the main step the branch leaves from, as the Studio numbers them: 1 for the first."
+                },
+                "when": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80,
+                  "description": "What happens, in a few words, which the Studio shows after If: Invoice lost."
+                },
+                "steps": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "page": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9~][a-z0-9._~-]{0,127}$",
+                        "description": "The id of the page the person is on. The step draws the page as it is now, so a changed page changes the flow."
+                      },
+                      "state": {
+                        "description": "The name of one of the page's states, a key of its states. Left out, the step draws the page itself.",
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]{0,31}$"
+                      },
+                      "text": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300,
+                        "description": "One sentence, in plain words, of what the person does on the page, naming them: Nora scans the invoice."
+                      }
+                    },
+                    "required": [
+                      "page",
+                      "text"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "after",
+                "when",
+                "steps"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "role",
+          "chapter",
+          "title",
+          "description",
+          "steps"
+        ],
+        "additionalProperties": false
+      },
+      "description": "What each role does, step by step, over the pages: one flow per task a person carries out. A step points to a page and one of its states and keeps no copy of it, so a changed page changes every flow that uses it. A step whose page or state is gone is kept and the flow is marked To review."
     }
   },
   "$defs": {

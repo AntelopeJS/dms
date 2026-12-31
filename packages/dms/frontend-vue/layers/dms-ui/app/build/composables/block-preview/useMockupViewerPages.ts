@@ -89,6 +89,8 @@ export function useMockupViewerPages(options: ViewerPagesOptions) {
         requestedSpace.value = id;
       },
     }),
+    /** The flow the Flows tab shows, as the URL names it: none for the first of its list. */
+    flow: options.route.flow,
     modules: computed(() => shown.value?.modules ?? []),
     settings: computed(() => shown.value?.settings),
     absentModules: computed(() => shown.value?.absentModules),

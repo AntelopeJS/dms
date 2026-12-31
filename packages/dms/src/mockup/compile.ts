@@ -13,6 +13,7 @@ import {
 } from "./compile-nodes";
 import { readOnlyConnectionIssues } from "./data-access";
 import { compileEntities, entityIssues } from "./entities";
+import { compileFlows } from "./compile-flows";
 import { entityWarnings } from "./entity-warnings";
 import { fixtureAnswers, sampleAnswer } from "./fixture-answers";
 import { formPageModeIssues } from "./form-page-modes";
@@ -191,6 +192,8 @@ export interface CompiledSpec {
   /** The catalog modules the mockup lacks: neither run by the project nor listed by the spec. */
   absentModules?: string[];
   pages: MockupPageState[];
+  /** The spec's flows, each step checked against `pages`; absent when it has none. */
+  flows?: MockupState["flows"];
   /** Each spec page's fixtures, keyed by page id. */
   fixtures: Map<string, JsonObject>;
   /** The fixtures that answer the rows of a tenant-scoped entity, by page id. */
@@ -301,6 +304,7 @@ export function compileSpec(
   const compiled = entries.map((entry) => compileEntry(entry, scope));
   compiled.push(...scope.generated);
   const entities = compileEntities(spec);
+  const flows = compileFlows(spec.flows, compiled);
   return {
     title: spec.title,
     spaces: spec.spaces,
@@ -316,6 +320,7 @@ export function compileSpec(
     ...(spec.fixtures && { tenants: spec.fixtures.tenants }),
     ...(spec.data && { connection: spec.data.connection }),
     pages: withSpaces(compiled, spec),
+    ...(flows.flows && { flows: flows.flows }),
     fixtures,
     tenantFixtures: withStateFixtures(tenantFixtures(spec), spec),
     issues: [
@@ -332,6 +337,7 @@ export function compileSpec(
       ...entityWarnings(spec),
       ...scope.warnings,
       ...scope.answers.warnings,
+      ...flows.warnings,
     ],
     uses: [...scope.used].sort(),
   };

@@ -13,6 +13,7 @@ import { useMockupCustomerImport } from "./useMockupCustomerImport";
 import { useMockupDatabase } from "./useMockupDatabase";
 import { useMockupDocument } from "./useMockupDocument";
 import { useMockupEditing } from "./useMockupEditing";
+import { useMockupFlows } from "./useMockupFlows";
 import { useMockupLocks } from "./useMockupLocks";
 import { useMockupOverview } from "./useMockupOverview";
 import { useMockupOwnAgentDraft } from "./useMockupOwnAgentDraft";
@@ -225,6 +226,7 @@ function useWorkbenchEditing(
     locks,
     editing,
     overview,
+    flows: useMockupFlows({ ...mockup, mode, overview }),
     previewVariables,
     isDesignRead,
     customerImport,
@@ -333,7 +335,7 @@ function useWorkbenchCanvas(
     isPlacing: pins.isPlacing,
     isActive: computed(() => {
       if (studio.mode.value === "pages") return !database.isOpen.value;
-      return studio.mode.value === "design";
+      return studio.mode.value !== "build";
     }),
   });
   watch([studio.mode, database.isOpen], () => {
@@ -362,14 +364,14 @@ function useWorkbenchCanvas(
     isReadOnly,
     isPreviewing,
     showsShortcuts: mockup.showsShortcuts,
-    openSearch: keys.openSearch,
-    closePanel: keys.closePanel,
+    ...keys,
     chooseTool: (tool) => viewerTool.choose(tool),
     closePage: mockup.closePage,
     closeBuild: () => (studio.mode.value = "pages"),
     stepBackDatabase: database.stepBack,
     closeDatabase: database.close,
     page: () => frame.pageCamera,
+    flows: edits.flows,
     ...studio,
   });
 

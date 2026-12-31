@@ -19,6 +19,7 @@ import {
   duplicateIds,
   topBarSchema,
 } from "./chrome-model";
+import { flowIssues, flowsSchema } from "./flow-model";
 import { relativeRouteSchema } from "./route-patterns";
 import {
   categoriesSchema,
@@ -40,6 +41,7 @@ export * from "./tenant-rows";
 export * from "./header-action";
 export * from "./chrome-model";
 export * from "./chrome-state";
+export * from "./flow-model";
 export * from "./page-model";
 import { customLayoutsSchema } from "./layout-model";
 import { layoutIssues } from "./layouts";
@@ -364,6 +366,7 @@ export const specSchema = z
     layouts: customLayoutsSchema.optional(),
     modules: z.array(z.union([z.string(), customModuleSchema])).optional(),
     pages: z.array(specPageSchema),
+    flows: flowsSchema.optional(),
   })
   .strict()
   .superRefine((spec, context) => {
@@ -377,6 +380,7 @@ export const specSchema = z
     checkParents(spec.pages, issue);
     checkCustomPages(spec.pages, issue);
     duplicateIds(spec.spaces ?? [], ["spaces"], "space", issue);
+    flowIssues(spec.flows ?? [], issue);
     duplicateIds(
       spec.categories ?? [],
       ["categories"],

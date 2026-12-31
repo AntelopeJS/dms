@@ -35,10 +35,38 @@ export function pagesLinkingTo(
   return pages.filter((page) => page.id !== id && linksTo(page, id));
 }
 
+/** `steps` with each step on the page `from` on the page `to`. */
+function movedSteps(steps: JsonValue[], from: string, to: string): JsonValue[] {
+  return steps.map((step) =>
+    isJsonObject(step) && step.page === from ? { ...step, page: to } : step,
+  );
+}
+
+/** `flows` with each step on the page `from`, a branch's included, on the page `to`. */
+function withFlowSteps(flows: JsonValue[], from: string, to: string) {
+  return flows.map((flow): JsonValue => {
+    if (!isJsonObject(flow)) return flow;
+    const { steps, branches } = flow;
+    return {
+      ...flow,
+      ...(Array.isArray(steps) && { steps: movedSteps(steps, from, to) }),
+      ...(Array.isArray(branches) && {
+        branches: branches.map((branch): JsonValue => {
+          if (!isJsonObject(branch) || !Array.isArray(branch.steps)) {
+            return branch;
+          }
+          return { ...branch, steps: movedSteps(branch.steps, from, to) };
+        }),
+      }),
+    };
+  });
+}
+
 /**
  * `spec` with every reference to the page `from` naming `to`: the `parent` of
- * its sub-pages, each `page:<from>` string at any depth, and each
- * `href="page:<from>"` of a sketch's markup. The page itself is left as it is.
+ * its sub-pages, each `page:<from>` string at any depth, each
+ * `href="page:<from>"` of a sketch's markup, and each step of a flow on it.
+ * The page itself is left as it is.
  */
 export function withPageReferences(
   spec: MockupSpecDocument,
@@ -56,8 +84,10 @@ export function withPageReferences(
     (_key, value: JsonValue) => (isString(value) ? relinked(value) : value),
   );
   const next = (isJsonObject(read) && parseMockupSpec(read)) || spec;
+  const flows = isJsonObject(read) ? read.flows : undefined;
   return {
     ...next,
+    ...(Array.isArray(flows) && { flows: withFlowSteps(flows, from, to) }),
     pages: next.pages.map((page) =>
       page.parent === from ? { ...page, parent: to } : page,
     ),

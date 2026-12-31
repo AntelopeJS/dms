@@ -1,5 +1,5 @@
 /** The tabs of the editor's canvases that name what is selected in one pill. */
-export type SelectionTab = "overview" | "database" | "design";
+export type SelectionTab = "overview" | "flows" | "database" | "design";
 
 /** What the pill of a tab reads: the middle action, and the label of the Isolate button once it is pressed. */
 export interface SelectionTabText {
@@ -14,6 +14,13 @@ const INSPECT = {
 
 export const SELECTION_TABS: Record<SelectionTab, SelectionTabText> = {
   overview: {
+    action: {
+      label: "dms.mockup.overview_open_button",
+      icon: "i-ph-arrow-square-out",
+    },
+    showAll: "dms.mockup.overview_show_all",
+  },
+  flows: {
     action: {
       label: "dms.mockup.overview_open_button",
       icon: "i-ph-arrow-square-out",
