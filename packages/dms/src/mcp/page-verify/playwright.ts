@@ -16,6 +16,8 @@ export interface ContextOptions {
   locale: string;
   colorScheme: "light";
   deviceScaleFactor?: number;
+  /** Emulates `prefers-reduced-motion: reduce`: charts and transitions draw their last frame at once. */
+  reducedMotion?: "reduce";
 }
 
 export interface Browser {

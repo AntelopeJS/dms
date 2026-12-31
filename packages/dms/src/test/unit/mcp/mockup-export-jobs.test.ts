@@ -4,6 +4,8 @@ import {
   type ExportOutcome,
   type ExportWork,
   type PrintedExport,
+  type Ticker,
+  UNREAD_JOB_REASON,
 } from "../../../mcp/mockup-export";
 import { mockupNameSchema } from "../../../mockup";
 
@@ -32,6 +34,26 @@ function controlledWork(outcome: ExportOutcome = { printed: PRINTED }) {
     finish: () => settle?.finish(),
     fail: (error: Error) => settle?.fail(error),
     aborted: () => signal?.aborted,
+    reason: () =>
+      signal?.reason instanceof Error ? signal.reason.message : "",
+  };
+}
+
+/** A ticker the test fires by hand, which counts the jobs it still ticks for. */
+function manualTicker() {
+  const ticking = new Set<() => void>();
+  const ticker: Ticker = (tick) => {
+    ticking.add(tick);
+    return () => ticking.delete(tick);
+  };
+  return {
+    ticker,
+    fire: (times: number) => {
+      for (let time = 0; time < times; time += 1) {
+        for (const tick of ticking) tick();
+      }
+    },
+    running: () => ticking.size,
   };
 }
 
@@ -137,5 +159,45 @@ describe("mockup export jobs", () => {
     export_.fail(new Error("This operation was aborted"));
     await stopping;
     expect(stopped).to.equal(true);
+  });
+});
+
+describe("mockup export jobs a Studio follows", () => {
+  it("stops a polled job once nobody read its status for 10 ticks, with a reason the Studio shows (fails when a left Studio keeps Chromium drawing, or the job stops a tick early)", async () => {
+    const ticks = manualTicker();
+    const jobs = createExportJobs(ticks.ticker);
+    const export_ = controlledWork();
+    const started = jobs.start(FLEET, 2, export_.work, { polled: true });
+    if (started === undefined) throw new Error("the job did not start");
+    ticks.fire(9);
+    expect(export_.aborted()).to.equal(false);
+    ticks.fire(1);
+    expect(export_.aborted()).to.equal(true);
+    export_.fail(new Error(export_.reason()));
+    expect(await started.finished).to.deep.equal({
+      status: "failed",
+      message: `The export could not run: ${UNREAD_JOB_REASON}`,
+    });
+    expect(ticks.running()).to.equal(0);
+  });
+
+  it("keeps a polled job read once a minute, as a hidden tab reads it, and a job its caller awaits unread (fails when a hidden tab or mockup_export_pdf loses its export)", async () => {
+    const ticks = manualTicker();
+    const jobs = createExportJobs(ticks.ticker);
+    const polled = controlledWork();
+    const read = jobs.start(FLEET, 2, polled.work, { polled: true });
+    const awaited = controlledWork();
+    jobs.start(OTHER, 2, awaited.work);
+    if (read === undefined) throw new Error("the job did not start");
+    for (let minute = 0; minute < 30; minute += 1) {
+      ticks.fire(2);
+      jobs.status(FLEET, read.id);
+    }
+    expect(polled.aborted()).to.equal(false);
+    expect(awaited.aborted()).to.equal(false);
+    polled.finish();
+    awaited.finish();
+    await read.finished;
+    expect(ticks.running()).to.equal(0);
   });
 });

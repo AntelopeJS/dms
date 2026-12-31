@@ -54,6 +54,8 @@ export interface ExportRequest {
   /** The dashboard origin, such as `http://localhost:3001`. */
   origin: string;
   options: ExportOptions;
+  /** Whether the caller reads the job's status as it runs, as the Studio does: the job stops once nobody read it for 5 minutes. */
+  polled?: boolean;
 }
 
 /** What starting an export answers: its job, or why there is none. */
@@ -289,6 +291,7 @@ async function startJob(
       request.name,
       planned.capture.pages.length,
       (onDrawn, signal) => work(planned, { onDrawn, signal }),
+      { polled: request.polled === true },
     );
     return job
       ? { ok: true, ...job }

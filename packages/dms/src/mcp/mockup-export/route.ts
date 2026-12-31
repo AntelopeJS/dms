@@ -85,7 +85,7 @@ async function markSaved(
  * starts printing the PDF as a job with the options of its JSON body, and
  * `POST /api/mockup/:name/export/pages` drawing the picture of each page;
  * `GET /api/mockup/:name/export/:id` answers the job's progress, then its
- * outcome; `GET /api/mockup/:name/export/:id/pdf` answers the `export.pdf`
+ * outcome, and a job it has not answered for 5 minutes stops; `GET /api/mockup/:name/export/:id/pdf` answers the `export.pdf`
  * it wrote as a download, and `GET /api/mockup/:name/export/:id/pages/:page`
  * the PNG of one page. `POST /api/mockup/:name/export/:id/sent` says the
  * customer file of a drawing was saved: it marks the drawn version sent with
@@ -114,6 +114,7 @@ export function registerMockupExportRoute(mockupsDir: string) {
         mockupsDir,
         origin: dashboardOrigin(),
         options: options.data,
+        polled: true,
       });
       return startAnswer(started);
     }
@@ -134,6 +135,7 @@ export function registerMockupExportRoute(mockupsDir: string) {
           name,
           mockupsDir,
           origin: dashboardOrigin(),
+          polled: true,
           ...options.data,
         }),
       );
