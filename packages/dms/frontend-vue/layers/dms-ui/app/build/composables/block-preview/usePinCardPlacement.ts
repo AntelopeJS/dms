@@ -1,4 +1,4 @@
-import { shallowRef } from "vue";
+import { shallowRef, watch } from "vue";
 import { useRafFn } from "@vueuse/core";
 import type { PreviewRect } from "../../utils/blockPreviewMessages";
 import type { FramePoint } from "../../utils/mockupPins";
@@ -150,8 +150,9 @@ function measure(
 
 /**
  * The `transform` of an open card drawn on `point` of `layer` at the size
- * `unscaled` gives back. It is measured on every frame, since the camera
- * moves the canvas without rendering anything again.
+ * `unscaled` gives back. While a card is open it is measured on every frame,
+ * since the camera moves the canvas without rendering anything again; a
+ * layer with no card runs nothing.
  */
 export function usePinCardPlacement(
   layer: () => HTMLElement | null,
@@ -159,14 +160,26 @@ export function usePinCardPlacement(
   point: () => FramePoint | undefined,
 ) {
   const offset = shallowRef<FramePoint>();
-  useRafFn(() => {
-    const on = layer();
-    const drawn = card();
-    const at = point();
-    const next = on && drawn && at ? measure(on, drawn, at) : undefined;
-    if (next?.x === offset.value?.x && next?.y === offset.value?.y) return;
-    offset.value = next;
-  });
+  const frames = useRafFn(
+    () => {
+      const on = layer();
+      const drawn = card();
+      const at = point();
+      const next = on && drawn && at ? measure(on, drawn, at) : undefined;
+      if (next?.x === offset.value?.x && next?.y === offset.value?.y) return;
+      offset.value = next;
+    },
+    { immediate: false },
+  );
+  watch(
+    () => point() !== undefined,
+    (isOpen) => {
+      if (isOpen) return frames.resume();
+      frames.pause();
+      offset.value = undefined;
+    },
+    { immediate: true },
+  );
   return (unscaled: string) => {
     const at = offset.value;
     const move = at
