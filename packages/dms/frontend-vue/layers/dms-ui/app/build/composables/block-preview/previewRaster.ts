@@ -7,11 +7,20 @@ const MAX_SIDE_PX = 16_384;
 const IMAGE_TYPE = "image/webp";
 const IMAGE_QUALITY = 0.8;
 
-/** Draws an SVG, `width` by `height` pixels, to an image. */
+/** Resolves once a capture may take its next step. */
+export type CapturePause = () => Promise<void>;
+
+/** Lets the tasks waiting run first, so each step of a capture is a task of its own and the page around the frame draws between them. */
+export function nextTask(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve));
+}
+
+/** Draws an SVG, `width` by `height` pixels, to an image, waiting on `pause` between its steps. */
 export type Rasterizer = (
   svg: string,
   width: number,
   height: number,
+  pause?: CapturePause,
 ) => Promise<Blob>;
 
 /** A canvas `width` by `height` pixels, at least one each, and its context. */
@@ -31,21 +40,24 @@ function canvasOf(width: number, height: number) {
  * lays a `<foreignObject>` out at the size it is drawn at, so an SVG drawn
  * straight at half its width would match the style rules of a narrow screen
  * and hide what they hide there, such as the sidebar. A side longer than
- * {@link MAX_SIDE_PX} is cut there.
+ * {@link MAX_SIDE_PX} is cut there. Each drawing waits on `pause` first.
  */
 export async function rasterize(
   svg: string,
   width: number,
   height: number,
+  pause: CapturePause = nextTask,
 ): Promise<Blob> {
   const image = new Image();
   image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   await image.decode();
+  await pause();
   const full = canvasOf(
     Math.min(width, MAX_SIDE_PX),
     Math.min(height, MAX_SIDE_PX),
   );
   full.context.drawImage(image, 0, 0);
+  await pause();
   const scale = Math.min(CAPTURE_SCALE, MAX_SIDE_PX / Math.max(width, height));
   const { canvas, context } = canvasOf(width * scale, height * scale);
   context.drawImage(

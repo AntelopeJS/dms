@@ -168,6 +168,7 @@ function toggle(page: string): void {
   </div>
   <MockupPictureFrames
     :overview="overview"
+    :is-moving="overview.isMoving"
     :pictures="trayPictures"
     :pages="pages"
     :categories="categories"

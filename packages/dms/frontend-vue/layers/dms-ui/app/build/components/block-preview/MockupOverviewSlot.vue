@@ -7,11 +7,12 @@ import {
   watch,
   type Ref,
 } from "vue";
-import { useTimeoutFn } from "@vueuse/core";
+import { until, useTimeoutFn } from "@vueuse/core";
 import type { OverviewReport } from "../../composables/block-preview/useMockupOverview";
 import type { PageDrawing } from "../../utils/mockupPageDrawing";
 import { usePreviewFrame } from "../../composables/block-preview/usePreviewFrame";
 import {
+  previewHoldMessage,
   previewInspectMessage,
   previewMinHeightMessage,
   previewVariablesMessage,
@@ -65,11 +66,14 @@ import { mockupPreviewPath } from "../../utils/mockupPreview";
  * `drawing.key`, and while the camera rests, a page that `wantsCapture` has
  * its preview draw it to an image, which the slot hands up; a capture the
  * iframe was asked to draw another page during is dropped, since it may show
- * that page. The pointer never reaches the iframe: the canvas pans and
- * zooms, and the frame around it opens the page. The iframe is a compositing
- * layer of its own: without it, every move of the canvas has the browser
- * sort the painted pieces of every live page into layers again, about 26 ms
- * a frame with ten pages, where the layer only moves on the screen.
+ * that page. The iframe shares the window's main thread, so while the camera
+ * moves the slot hands its preview no page, and holds the capture under way
+ * (a `hold` message) until the camera rests. The pointer never reaches the
+ * iframe: the canvas pans and zooms, and the frame around it opens the page.
+ * The iframe is a compositing layer of its own: without it, every move of
+ * the canvas has the browser sort the painted pieces of every live page into
+ * layers again, about 26 ms a frame with ten pages, where the layer only
+ * moves on the screen.
  */
 const props = defineProps<{
   page: MockupPageState;
@@ -174,6 +178,7 @@ async function sync(): Promise<void> {
   asked = { page: page.id, key: props.drawing.key, render, scope };
   drawTimeout.start();
   const read = await fixturesForRender(batches, page, tenant, reportFailure);
+  await until(props.isMoving).toBe(false);
   if (render !== renders || page !== props.page || !read) return;
   const { fixtures } = read;
   bridge.post({
@@ -213,6 +218,7 @@ const bridge = usePreviewFrame({
     fallback.stop();
     emit("booted");
     bridge.post(previewVariablesMessage(props.variables));
+    bridge.post(previewHoldMessage(props.isMoving.value));
     syncWhenActive();
   },
   onSelect: () => undefined,
@@ -297,6 +303,10 @@ watch(
 watch(
   () => props.variables,
   (variables) => bridge.post(previewVariablesMessage(variables)),
+);
+watch(
+  () => props.isMoving.value,
+  (isMoving) => bridge.post(previewHoldMessage(isMoving)),
 );
 watch(
   [

@@ -121,6 +121,7 @@ function review(): void {
     <MockupPictureFrames
       v-if="isOpen"
       :overview="overview"
+      :is-moving="flows.isMoving"
       :pictures="flows.pictures.value"
       :pages="pages"
       :categories="categories"

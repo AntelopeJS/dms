@@ -50,9 +50,11 @@ import { parseSectionEdit } from "./mockupSectionEdits";
 import { isRecord, PREVIEW_CHANNEL } from "./blockPreviewChannel";
 import {
   isCaptureRequestMessage,
+  isHoldMessage,
   parseCaptureAnswer,
   type PreviewCaptureAnswer,
   type PreviewCaptureRequestMessage,
+  type PreviewHoldMessage,
 } from "./blockPreviewCapture";
 import {
   isVariablesMessage,
@@ -158,6 +160,7 @@ export type PreviewInboundMessage =
   | PreviewMinHeightMessage
   | PreviewDismissMessage
   | PreviewCaptureRequestMessage
+  | PreviewHoldMessage
   | PreviewHelloMessage
   | PreviewMeasureMessage
   | PreviewVariablesMessage;
@@ -363,6 +366,7 @@ export function parsePreviewMessage(
     isMinHeightMessage(data) ||
     isDismissMessage(data) ||
     isCaptureRequestMessage(data) ||
+    isHoldMessage(data) ||
     isHelloMessage(data) ||
     isMeasureMessage(data) ||
     isVariablesMessage(data)

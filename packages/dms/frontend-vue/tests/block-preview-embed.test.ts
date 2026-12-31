@@ -356,11 +356,35 @@ describe("embedded block preview captures", () => {
     postFromParent({ channel: PREVIEW_CHANNEL, type: "capture", id: 7 });
     await vi.waitFor(() => expect(sent()).toHaveLength(2));
 
-    expect(capture).toHaveBeenCalledWith(host);
+    expect(capture).toHaveBeenCalledWith(host, expect.any(Function));
     expect(sent()).toContainEqual({
       channel: PREVIEW_CHANNEL,
       type: "capture",
       id: 7,
+      image,
+    });
+  });
+
+  it("holds a capture at its next step while the parent holds the frame, and answers once it lets go (fails when a held capture goes on drawing, which stalls a canvas the parent pans)", async () => {
+    const image = new Blob(["webp"], { type: "image/webp" });
+    mount(undefined, async (_frame, pause) => {
+      await pause();
+      return image;
+    });
+    const isAnswered = () =>
+      sent().some((message) => message.type === "capture");
+
+    postFromParent({ channel: PREVIEW_CHANNEL, type: "hold", held: true });
+    postFromParent({ channel: PREVIEW_CHANNEL, type: "capture", id: 9 });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(isAnswered()).toBe(false);
+
+    postFromParent({ channel: PREVIEW_CHANNEL, type: "hold", held: false });
+    await vi.waitFor(() => expect(isAnswered()).toBe(true));
+    expect(sent()).toContainEqual({
+      channel: PREVIEW_CHANNEL,
+      type: "capture",
+      id: 9,
       image,
     });
   });
