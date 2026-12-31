@@ -20,18 +20,23 @@ const emit = defineEmits<{
 
 <template>
   <template v-if="!isLocked">
-    <MockupPinTray :pins="pins" class="absolute start-3 top-3 z-40" />
+    <MockupPinTray
+      :pins="pins"
+      class="absolute start-3 top-3 z-40"
+      data-dms-canvas-overlay
+    />
     <div
       v-if="mode"
       class="pointer-events-none absolute inset-x-0 top-3 z-40 flex flex-col items-center gap-2"
     >
-      <MockupModeBanner v-if="mode" :mode="mode" />
+      <MockupModeBanner v-if="mode" :mode="mode" data-dms-canvas-overlay />
     </div>
     <div
       class="pointer-events-none absolute inset-x-0 bottom-20 z-40 flex justify-center"
     >
       <MockupResolveBar
         class="pointer-events-auto"
+        data-dms-canvas-overlay
         :count="pins.openCount.value"
         :is-unclaimed="isUnclaimed"
         :is-resolving="isResolving"

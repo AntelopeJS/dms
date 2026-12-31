@@ -138,6 +138,7 @@ defineExpose({
 <template>
   <div
     ref="viewport"
+    data-dms-canvas-viewport
     tabindex="0"
     role="region"
     class="bg-muted touch-none overflow-clip outline-none select-none"
