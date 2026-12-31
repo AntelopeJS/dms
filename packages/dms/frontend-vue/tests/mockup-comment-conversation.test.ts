@@ -234,4 +234,33 @@ describe("a new proposal of the AI in an open conversation", () => {
     expect(untouched).toBe("Next month");
     expect(replyField().value).toBe("Each line shows both now.");
   });
+
+  it("keeps the outcome the user picked on a proposal when the AI proposes again (fails when a new proposal swaps the outcome and the text the user was reading)", async () => {
+    ({ viewer, runtime } = await mountOverviewViewer(3, [CUSTOMER]));
+    await openOverview({ boot: false });
+    const effect = () =>
+      find("[data-dms-mockup-conversation-effect]")?.textContent?.trim();
+
+    find("[data-dms-mockup-comments-toggle]")?.click();
+    await flush();
+    defined(find('[data-dms-mockup-comment-row="customer-c1"]')).click();
+    await flush();
+    segment("dms.mockup.comments.outcome_question").click();
+    await flush();
+    await viewer.publish("annotations", {
+      annotations: [
+        {
+          ...CUSTOMER,
+          proposal: {
+            text: "In the spring",
+            outcome: "planned",
+            at: "2026-12-25T10:00:00.000Z",
+          },
+        },
+      ],
+    });
+
+    expect(replyField().value).toBe("Each line shows the rate and the amount.");
+    expect(effect()).toBe("dms.mockup.comments.effect_question");
+  });
 });

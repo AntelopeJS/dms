@@ -33,17 +33,21 @@ const text = ref("");
 const outcome = ref<MockupReplyOutcome>();
 const isSending = ref(false);
 
-/** The proposal last put in the reply box: a new one replaces it only while the box still holds it, or nothing. */
-let proposed = "";
+/** The text and the outcome of the proposal last put in the reply box: a new one replaces it only while the box holds it as proposed, or is empty with no outcome. */
+let proposedText = "";
+let proposedOutcome: MockupReplyOutcome | undefined;
 
 watch(
   () => [note.value.id, note.value.proposal?.at],
   ([id], shown) => {
-    const isWritten = text.value.trim() !== "" && text.value !== proposed;
-    if (id === shown?.[0] && isWritten) return;
-    proposed = note.value.proposal?.text ?? "";
-    text.value = proposed;
-    outcome.value = note.value.proposal?.outcome;
+    const isEmpty = text.value.trim() === "" && outcome.value === undefined;
+    const isProposed =
+      text.value === proposedText && outcome.value === proposedOutcome;
+    if (id === shown?.[0] && !isEmpty && !isProposed) return;
+    proposedText = note.value.proposal?.text ?? "";
+    proposedOutcome = note.value.proposal?.outcome;
+    text.value = proposedText;
+    outcome.value = proposedOutcome;
   },
   { immediate: true },
 );
