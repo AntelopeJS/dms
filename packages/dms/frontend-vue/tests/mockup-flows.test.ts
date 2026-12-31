@@ -143,9 +143,7 @@ function layOutMinimap(): void {
       const isMinimap =
         this.matches("[data-dms-canvas-cover]") &&
         this.querySelector("[data-dms-canvas-minimap]") !== null;
-      return isMinimap
-        ? MINIMAP
-        : new DOMRect();
+      return isMinimap ? MINIMAP : new DOMRect();
     },
   );
 }

@@ -195,8 +195,9 @@ describe("the minimap of the Design system canvas", () => {
 
     const minimap = inDesign(mounted, MINIMAP);
     expect(minimap).not.toBeNull();
-    expect(minimap?.classList.contains("bottom-20")).toBe(true);
-    expect(minimap?.classList.contains("right-4")).toBe(true);
+    const placed = minimap?.parentElement?.classList;
+    expect(placed?.contains("bottom-20")).toBe(true);
+    expect(placed?.contains("right-4")).toBe(true);
     expect(inDesign(mounted, "[data-dms-canvas-minimap-view]")).not.toBeNull();
     expect(frames(mounted)).toEqual(["board", ...cards]);
   });
