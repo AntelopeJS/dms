@@ -15,6 +15,7 @@ import {
   customerPictures,
 } from "../../customer-file/customerPictures";
 import { customerTexts } from "../../customer-file/customerTexts";
+import { publishedOf } from "../../customer-file/customerStaging";
 import { mockupEndpoint, type MockupPageState } from "../../utils/mockup";
 import { parseAnnotations } from "../../utils/mockupAnnotations";
 import {
@@ -152,6 +153,61 @@ interface FileParts {
   conversations: CustomerConversation[];
 }
 
+/** The drawing of the pages of the mockup `name`, as the tenant `tenant` sees them, of the space `shown` or of every space, which hands them to `finish`. */
+function drawingOf(
+  authFetch: ReturnType<typeof useAuthFetch>["$authFetch"],
+  name: string,
+  { tenant, shown }: { tenant: string | undefined; shown: string | undefined },
+  finish: (made: FinishedExport) => Promise<void>,
+) {
+  return {
+    start: () =>
+      authFetch<ExportStartAnswer>(mockupEndpoint(name, "/export/pages"), {
+        method: "POST",
+        body: {
+          ...(tenant !== undefined && { saasTenant: tenant }),
+          ...(shown !== undefined && { space: shown }),
+        },
+      }),
+    urlOf: (id: string) =>
+      mockupEndpoint(name, `/export/${encodeURIComponent(id)}`),
+    finish,
+  };
+}
+
+/**
+ * Publishes `data`, the file of the drawing at `url`, for the staging: each
+ * of its `images` once by its digest, then the file, which the server marks
+ * sent with the `replies` and the questions it holds.
+ */
+async function sendToStaging(
+  authFetch: ReturnType<typeof useAuthFetch>["$authFetch"],
+  name: string,
+  url: string,
+  data: CustomerFileData,
+  {
+    images,
+    replies,
+  }: { images: ReadonlyMap<string, string>; replies: readonly string[] },
+): Promise<void> {
+  const published = await publishedOf(data, images);
+  for (const [digest, image] of published.images) {
+    await authFetch(mockupEndpoint(name, `/staging/images/${digest}`), {
+      method: "PUT",
+      body: image,
+      headers: { "Content-Type": image.type },
+    });
+  }
+  await authFetch(`${url}/staging`, {
+    method: "POST",
+    body: {
+      file: published.file,
+      replies,
+      questions: data.questions.map(({ id }) => id),
+    },
+  });
+}
+
 /** Says what was saved, how large it is, and which pages have no picture in it. */
 function useExportNotices() {
   const { t, locale } = useI18n();
@@ -267,7 +323,11 @@ function useFileParts({ name, viewed, session }: CustomerExportOptions) {
  * not be drawn is named, and has no picture in the file. The file holds the
  * conversations on the customer's comments, with the replies sent before and
  * those not sent when the drawing started. Once it is saved, the version it
- * shows, those replies and its questions are marked sent.
+ * shows, those replies and its questions are marked sent. `publish` puts the
+ * same file on the staging instead, with no address: the server keeps it in
+ * the mockup's `staging/` folder, which the staging serves to read and
+ * comment, and marks it sent the same way; `isPublishing` tells which of
+ * the two the drawing under way is for.
  */
 export function useMockupCustomerExport(options: CustomerExportOptions) {
   const { name } = options;
@@ -284,6 +344,7 @@ export function useMockupCustomerExport(options: CustomerExportOptions) {
     if (!spaces.some(({ id }) => id === space.value)) space.value = undefined;
   });
   const isWriting = ref(false);
+  const isPublishing = ref(false);
   const job = useMockupExportJob({
     status: (url) => $authFetch<ExportJobView>(url),
     onRefused: (message) =>
@@ -331,6 +392,44 @@ export function useMockupCustomerExport(options: CustomerExportOptions) {
     }
   }
 
+  async function publish(
+    shown: string | undefined,
+    made: FinishedExport,
+  ): Promise<void> {
+    isWriting.value = true;
+    try {
+      const drawn = await files.partsOf(made, shown);
+      if (made.isLeft()) return;
+      const data = files.fileWith("", drawn.parts);
+      await sendToStaging($authFetch, name, made.url, data, drawn);
+      isOpen.value = false;
+      toast.add({
+        color: "success",
+        title: t("dms.mockup.customer_export.published"),
+      });
+    } catch (error) {
+      presenter.presentError(error, {
+        fallbackKey: "dms.mockup.customer_export.publish_failed",
+      });
+    } finally {
+      isWriting.value = false;
+    }
+  }
+
+  function draw(
+    finish: (shown: string | undefined, made: FinishedExport) => Promise<void>,
+  ): Promise<void> {
+    const shown = space.value;
+    return job.run(
+      drawingOf(
+        $authFetch,
+        name,
+        { tenant: options.tenant.value, shown },
+        (made) => finish(shown, made),
+      ),
+    );
+  }
+
   const isAddress = () => ADDRESS.test(address.value.trim());
 
   return {
@@ -342,24 +441,16 @@ export function useMockupCustomerExport(options: CustomerExportOptions) {
     isExporting: job.isExporting,
     isWriting,
     progress: job.progress,
+    isPublishing,
     async run(): Promise<void> {
       if (!isAddress()) return;
       const replyTo = address.value.trim();
-      const tenant = options.tenant.value;
-      const shown = space.value;
-      await job.run({
-        start: () =>
-          $authFetch<ExportStartAnswer>(mockupEndpoint(name, "/export/pages"), {
-            method: "POST",
-            body: {
-              ...(tenant !== undefined && { saasTenant: tenant }),
-              ...(shown !== undefined && { space: shown }),
-            },
-          }),
-        urlOf: (id) =>
-          mockupEndpoint(name, `/export/${encodeURIComponent(id)}`),
-        finish: (made) => write(replyTo, shown, made),
-      });
+      isPublishing.value = false;
+      await draw((shown, made) => write(replyTo, shown, made));
+    },
+    async publish(): Promise<void> {
+      isPublishing.value = true;
+      await draw(publish);
     },
   };
 }

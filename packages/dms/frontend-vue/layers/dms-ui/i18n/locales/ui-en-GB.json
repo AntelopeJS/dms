@@ -1169,6 +1169,18 @@
         "mockups_hint": "Back to the mockups",
         "new_mockup": "New mockup"
       },
+      "staging": {
+        "permission_title": "See and comment the mockups",
+        "permission_description": "Opens the Studio of this server: reads the mockups the team published and comments on them.",
+        "list_description": "The mockups the team published for you. Open one to read its pages and its flows, comment on them and answer the questions.",
+        "empty_title": "No mockup published yet",
+        "empty_description": "The team publishes its mockups here from its Studio.",
+        "load_failed": "The mockups could not be read",
+        "save_failed": "What you wrote could not be saved",
+        "card_pages": "{count} page | {count} pages",
+        "card_comments": "{count} comment | {count} comments",
+        "card_version": "Version {number}"
+      },
       "build_hint": "See what a build changes, then start it",
       "export_pdf": "Export PDF",
       "export_pdf_running": "Exporting…",
@@ -1214,6 +1226,7 @@
         "mail_question": "Question {number}: {question}",
         "mail_state": "{page}, state {state}",
         "mail_subject": "{title}: {comments}",
+        "member": "A member",
         "next_page": "Next page",
         "no_picture": "No picture of this page",
         "not_in_version": "Not in version {number}",
@@ -1284,7 +1297,12 @@
         "done_file": "{file}, {size} MB",
         "undrawn": "These pages have no picture in the file",
         "not_sent": "The file is saved, but its version, replies and questions are not marked sent. Export again to mark them.",
-        "failed": "The export for a customer failed"
+        "failed": "The export for a customer failed",
+        "publish": "Publish for the staging",
+        "publish_hint": "Or publish it on the staging server, where every member whose role holds the “See and comment the mockups” permission reads it and comments on it in the app.",
+        "publishing": "Publishing for the staging…",
+        "published": "The mockup is published for the staging",
+        "publish_failed": "The mockup could not be published for the staging"
       },
       "customer_import": {
         "menu": "Import a customer’s comments…",
@@ -1582,6 +1600,7 @@
       "history_version": "v{number}",
       "history_sent_pdf": "Sent as a PDF at {time} | Sent as a PDF at {time}, and once before | Sent as a PDF at {time}, and {count} times before",
       "history_sent_customer_file": "Sent as a customer file at {time} | Sent as a customer file at {time}, and once before | Sent as a customer file at {time}, and {count} times before",
+      "history_sent_staging": "Published for the staging at {time} | Published for the staging at {time}, and once before | Published for the staging at {time}, and {count} times before",
       "history_phrase": {
         "created": "Created with {count} pages | Created with {count} page | Created with {count} pages",
         "pages_added": "Added {names} | Added {names} and {count} more | Added {names} and {count} more",

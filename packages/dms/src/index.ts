@@ -58,6 +58,7 @@ import {
   getHtmlRenderConfig,
   isBuilderEnabled,
   isDocsPreviewEnabled,
+  isStudioOnStaging,
   recordProjectPath,
 } from "./config";
 import {
@@ -137,6 +138,7 @@ let releaseExportScratch: () => Promise<void> = () => Promise.resolve();
 let globalRealtimeConfig: RealtimeConfig | undefined;
 let mcp: typeof import("./mcp") | undefined;
 let mockup: typeof import("./mockup") | undefined;
+let stagingStudio: typeof import("./mockup/staging") | undefined;
 
 export async function construct(config: Config): Promise<void> {
   const { dev, env, projectPath } = await GetRuntimeInfo();
@@ -178,6 +180,9 @@ export async function construct(config: Config): Promise<void> {
       isBuilderEnabled(dev) ? mockup.BUILDER_PAGES : undefined,
     );
     await (await import("./mcp")).startMockupExport(mockup.defaultMockupsDir());
+  } else if (isStudioOnStaging(dev)) {
+    stagingStudio = await import("./mockup/staging");
+    stagingStudio.startStagingStudio();
   }
 
   mcp = await import("./mcp");
@@ -352,6 +357,7 @@ export function destroy(): void {
   cancelDeferredNotifications();
   closeDevReloadStreams();
   mockup?.endMockupEngine();
+  stagingStudio?.endStagingStudio();
 }
 
 function onModulesStarted(): void {

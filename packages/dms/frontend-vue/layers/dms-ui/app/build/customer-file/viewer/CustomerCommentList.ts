@@ -16,12 +16,15 @@ import type { CustomerTexts } from "../customerTexts";
 import { button, tabButton } from "./controls";
 import { OUTCOME_TONES, stateBadge } from "./stateBadge";
 import type { NumberedComment } from "./CustomerPageView";
+import type { OtherReply } from "../customerLive";
 
 interface CommentListProps {
   comments: readonly NumberedComment[];
   /** Their earlier comments the team replied to. */
   conversations: readonly CustomerConversation[];
   answers: readonly CustomerAnswer[];
+  /** On the staging Studio, the other members' replies on the conversations, read only. */
+  otherReplies: readonly OtherReply[];
   pages: ReadonlyMap<string, CustomerPage>;
   /** How many comments there are, in words. */
   heading: string;
@@ -95,6 +98,16 @@ function conversationEntry(
           text,
         ),
       ),
+      ...props.otherReplies
+        .filter(({ comment }) => comment === conversation.id)
+        .flatMap(({ id, text, author }) => [
+          h(
+            "p",
+            { key: id, class: "cf-message", "data-from": "customer" },
+            text,
+          ),
+          h("p", { class: "cf-entry-foot" }, author || props.texts.member),
+        ]),
       version !== undefined &&
         h(
           "p",
@@ -121,11 +134,33 @@ function conversationEntry(
   );
 }
 
+/** Another member's comment on the staging Studio: its page, its words and who wrote it, to read only. */
+function othersEntry(
+  { id, number, page, text, author }: NumberedComment,
+  { pages, texts }: Pick<CommentListProps, "pages" | "texts">,
+  onPick: (id: string) => void,
+) {
+  return h("li", { key: id, class: "cf-entry", "data-entry": id }, [
+    h("div", { class: "cf-entry-head" }, [
+      h("span", { class: "cf-number", "aria-hidden": "true" }, number),
+      button({
+        label: pages.get(page)?.title ?? "",
+        class: "cf-entry-page",
+        onClick: () => onPick(id),
+      }),
+    ]),
+    h("p", { class: "cf-message", "data-from": "customer" }, text),
+    h("p", { class: "cf-entry-foot" }, author || texts.member),
+  ]);
+}
+
 /**
  * The comments of the file under To send, in the order they were pinned, each
  * written and edited in place, one left without a text going away; and under
  * Replied, the customer's earlier comments the team replied to, each with what
- * became of it and a field to answer it. A comment pinned shows To send.
+ * became of it and a field to answer it. A comment pinned shows To send. On
+ * the staging Studio, the other members' comments and replies show among
+ * them with who wrote them, to read only.
  */
 export const CustomerCommentList = defineComponent(
   (props: CommentListProps, { emit }: SetupContext<CommentListEvents>) => {
@@ -144,8 +179,12 @@ export const CustomerCommentList = defineComponent(
       if (document.activeElement !== event.target) emit("settle", id);
     }
 
-    const entry = ({ id, number, page, text }: NumberedComment) =>
-      h("li", { key: id, class: "cf-entry", "data-entry": id }, [
+    const entry = (comment: NumberedComment) => {
+      if (comment.author !== undefined) {
+        return othersEntry(comment, props, (id) => emit("pick", id));
+      }
+      const { id, number, page, text } = comment;
+      return h("li", { key: id, class: "cf-entry", "data-entry": id }, [
         h("div", { class: "cf-entry-head" }, [
           h("span", { class: "cf-number", "aria-hidden": "true" }, number),
           button({
@@ -177,6 +216,7 @@ export const CustomerCommentList = defineComponent(
           onBlur: (event: FocusEvent) => onBlur(event, id),
         }),
       ]);
+    };
 
     const tab = ref<"send" | "replied">(
       props.conversations.length > 0 && props.comments.length === 0
@@ -255,6 +295,7 @@ export const CustomerCommentList = defineComponent(
       comments: { type: Array, required: true },
       conversations: { type: Array, required: true },
       answers: { type: Array, required: true },
+      otherReplies: { type: Array, required: true },
       pages: { type: Map, required: true },
       heading: { type: String, required: true },
       current: String,

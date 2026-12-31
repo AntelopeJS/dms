@@ -5,7 +5,8 @@ import type { MockupCustomerExport } from "../../composables/block-preview/useMo
 /**
  * Export for a customer: asks where the customer's comments are sent and,
  * when the mockup has spaces, which one the file is for, then shows how far
- * the export is. It goes on with the dialog closed.
+ * the export is. It goes on with the dialog closed. Publish for the staging
+ * puts the same file on the staging, and needs no address.
  */
 const props = defineProps<{ exporting: MockupCustomerExport }>();
 
@@ -18,8 +19,10 @@ const {
   spaces,
   isExporting,
   isWriting,
+  isPublishing,
   progress,
   run,
+  publish,
 } = props.exporting;
 
 /** The value of the choice of every space, which no space id can be. */
@@ -46,7 +49,13 @@ function start(): void {
 }
 
 const status = computed(() => {
-  if (isWriting.value) return t("dms.mockup.customer_export.writing");
+  if (isWriting.value) {
+    return t(
+      isPublishing.value
+        ? "dms.mockup.customer_export.publishing"
+        : "dms.mockup.customer_export.writing",
+    );
+  }
   if (!progress.value) return t("dms.mockup.customer_export.starting");
   return t("dms.mockup.customer_export.drawing", { ...progress.value });
 });
@@ -109,12 +118,25 @@ const status = computed(() => {
             data-dms-mockup-customer-export-space
           />
         </UFormField>
+        <p class="text-muted text-xs">
+          {{ t("dms.mockup.customer_export.publish_hint") }}
+        </p>
       </form>
     </template>
     <template #footer>
       <div class="flex w-full justify-end gap-2">
         <UButton color="neutral" variant="ghost" @click="isOpen = false">
           {{ t("dms.mockup.close") }}
+        </UButton>
+        <UButton
+          v-if="!isExporting"
+          color="neutral"
+          variant="outline"
+          icon="i-lucide-cloud-upload"
+          data-dms-mockup-customer-export-publish
+          @click="publish"
+        >
+          {{ t("dms.mockup.customer_export.publish") }}
         </UButton>
         <UButton
           v-if="!isExporting"

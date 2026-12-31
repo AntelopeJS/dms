@@ -59,6 +59,7 @@ export function customerTexts(
     mail_question: text("mail_question"),
     mail_state: text("mail_state"),
     mail_subject: text("mail_subject"),
+    member: text("member"),
     next_page: text("next_page"),
     no_picture: text("no_picture"),
     not_in_version: text("not_in_version"),

@@ -11,6 +11,7 @@ import {
   watch,
 } from "vue";
 import { type CustomerImage, IMAGE_ID_PREFIX } from "../customerFile";
+import { liveImage } from "./live";
 
 /** How far outside the screen an image starts to load, so a pan rarely shows one blank. */
 const AHEAD_PX = 400;
@@ -29,13 +30,14 @@ if (!isRead.value) {
 
 const urls = new Map<CustomerImage, string>();
 
-/** The data URL of the image `key`, read from its element the first time it is shown. */
+/** The data URL of the image `key`, read from its element the first time it is shown; a file shown live on the staging Studio, which holds none, asks the Studio for it. */
 function urlOf(key: CustomerImage): string | undefined {
   const known = urls.get(key);
   if (known !== undefined) return known;
   const url = document.getElementById(`${IMAGE_ID_PREFIX}${key}`)?.textContent;
-  if (url) urls.set(key, url);
-  return url ?? undefined;
+  if (!url) return liveImage(key);
+  urls.set(key, url);
+  return url;
 }
 
 const seen = new WeakMap<Element, () => void>();

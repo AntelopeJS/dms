@@ -47,8 +47,8 @@ export interface MockupVersionDesign {
   platform: boolean;
 }
 
-/** How a customer received a version: the PDF export, or the file exported for a customer. */
-export type MockupSentVia = "pdf" | "customer-file";
+/** How a customer received a version: the PDF export, the file exported for a customer, or that file published for the staging. */
+export type MockupSentVia = "pdf" | "customer-file" | "staging";
 
 /** One time a version was sent to a customer, with the image of each page sent, by page id, named by the digest of its bytes. */
 export interface MockupVersionSending {
@@ -152,7 +152,9 @@ function isSending(value: unknown): value is MockupVersionSending {
   return (
     isRecord(value) &&
     isString(value.at) &&
-    (value.via === "pdf" || value.via === "customer-file") &&
+    (value.via === "pdf" ||
+      value.via === "customer-file" ||
+      value.via === "staging") &&
     (value.space === undefined || isString(value.space)) &&
     isRecord(value.pages) &&
     Object.values(value.pages).every(isString)

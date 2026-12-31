@@ -47,6 +47,7 @@ export default defineConfig({
           bootstrapSecret: process.env.DMS_BOOTSTRAP_SECRET,
         },
         docsPreview: true,
+        studio: { staging: process.env.DMS_STUDIO_STAGING === "1" },
       },
     },
     playground: {

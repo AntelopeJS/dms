@@ -12,12 +12,15 @@ import {
 } from "../customerFile";
 import type { CustomerTexts } from "../customerTexts";
 import { button } from "./controls";
+import type { OtherAnswer } from "../customerLive";
 import { stateBadge } from "./stateBadge";
 
 interface QuestionsProps {
   questions: readonly CustomerQuestion[];
   /** The customer's answers not sent yet. */
   answers: readonly CustomerQuestionAnswer[];
+  /** On the staging Studio, the other members' answers, read only. */
+  otherAnswers: readonly OtherAnswer[];
   flows: ReadonlyMap<string, CustomerFlow>;
   pages: ReadonlyMap<string, CustomerPage>;
   texts: CustomerTexts;
@@ -76,6 +79,12 @@ function openQuestion(
       question.detail &&
         h("p", { class: "cf-question-detail" }, question.detail),
       linkOf(question, props, emit),
+      ...props.otherAnswers
+        .filter((other) => other.question === question.id)
+        .flatMap(({ text, author }) => [
+          h("p", { class: "cf-reply" }, text),
+          h("p", { class: "cf-entry-foot" }, author || props.texts.member),
+        ]),
       h("textarea", {
         id: field,
         class: "cf-field",
@@ -169,6 +178,7 @@ export const CustomerQuestions = defineComponent(
     props: {
       questions: { type: Array, required: true },
       answers: { type: Array, required: true },
+      otherAnswers: { type: Array, required: true },
       flows: { type: Map, required: true },
       pages: { type: Map, required: true },
       texts: { type: Object, required: true },

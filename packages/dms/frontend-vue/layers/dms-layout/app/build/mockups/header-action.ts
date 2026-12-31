@@ -7,11 +7,13 @@ import {
 export const MOCKUPS_ACTION_ID = "dms-mockups";
 
 /**
- * Dev only: the header's STUDIO button, which opens the Studio and shows
- * engaged on any of its pages, shown to the platform owner alone.
+ * The header's STUDIO button, which opens the Studio and shows engaged on any
+ * of its pages, shown to whoever the site layout lets open the Studio's list:
+ * the platform owner alone in development, and every member whose role holds
+ * See and comment the mockups on a staging that serves the Studio. A server
+ * that serves no Studio has no such page, so the button stays hidden.
  */
 export default defineDmsPlugin(() => {
-  const isOwner = useIsOwner();
   const router = useDmsRouter();
   const route = useDmsRoute();
   registerHeaderAction({
@@ -20,7 +22,12 @@ export default defineDmsPlugin(() => {
     text: "Studio",
     label: "$mockups.header.open",
     order: 90,
-    isVisible: () => isOwner.value,
+    isVisible: () => {
+      const studio = findPageRoute(STUDIO_PATH);
+      return (
+        studio?.pattern === STUDIO_PATH && studio.metadata.hasAccess === true
+      );
+    },
     isActive: () => isStudioPath(route.path),
     onSelect: () => detach(router.push(STUDIO_PATH)),
   });

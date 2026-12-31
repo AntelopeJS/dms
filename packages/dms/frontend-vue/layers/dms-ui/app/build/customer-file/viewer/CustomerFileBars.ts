@@ -18,6 +18,8 @@ interface HeaderOptions {
   replies: string | undefined;
   isListOpen: boolean;
   canSend: boolean;
+  /** Shown live on the staging Studio, which saves the comments as they change: no button sends them. */
+  isLive: boolean;
   onVersion: (number: number | undefined) => void;
   onComments: () => void;
   onSend: () => void;
@@ -87,13 +89,14 @@ export function fileHeader(file: CustomerFileData, options: HeaderOptions) {
         isPressed: options.isListOpen,
         onClick: options.onComments,
       }),
-      button({
-        label: texts.send,
-        icon: "send",
-        look: "main",
-        isDisabled: !options.canSend,
-        onClick: options.onSend,
-      }),
+      !options.isLive &&
+        button({
+          label: texts.send,
+          icon: "send",
+          look: "main",
+          isDisabled: !options.canSend,
+          onClick: options.onSend,
+        }),
     ]),
   ]);
 }

@@ -4,23 +4,37 @@ import { z } from "zod";
 import {
   Controller,
   Get,
+  HTTPResult,
   JSONBody,
   Parameter,
   Post,
+  Put,
+  RawBody,
+  ReadBody,
 } from "@antelopejs/interface-api";
 import {
   EXPORT_PDF_FILE,
   MOCKUP_API,
   type MockupName,
   MockupOwnerController,
+  type SentVia,
   mockupDirectory,
   nameOf,
   notFound,
   pageIdSchema,
   readBody,
+  parsed,
   stampSentQuestions,
   stampSentReplies,
 } from "../../mockup";
+import {
+  keepPublishedImage,
+  MAX_PUBLISHED_IMAGE_BYTES,
+  missingImages,
+  parseDigest,
+  publishedFileSchema,
+  writePublished,
+} from "../../mockup/staging";
 import { dashboardOrigin } from "../tools/page-verify";
 import {
   type ExportJobView,
@@ -45,6 +59,20 @@ const sentRepliesSchema = z
   })
   .strict();
 
+/** What publishing a drawing for the staging takes: the file, without its images, and the replies and questions it holds. */
+const publishSchema = sentRepliesSchema.extend({ file: publishedFileSchema });
+
+/** The most the published file holds, its images apart. */
+const PUBLISH_BODY_LIMIT = 8 * 1024 * 1024;
+
+const HTTP_BAD_REQUEST = 400;
+
+/** The 400 of an image refused for the staging, by why. */
+const IMAGE_REFUSALS = {
+  digest: "$dms.refusals.mockup.published_image_digest",
+  type: "$dms.refusals.mockup.published_image_type",
+} as const;
+
 /** What starting an export answers: the job to poll, or why the export is refused. */
 export type ExportStartAnswer =
   | { ok: true; id: string }
@@ -56,12 +84,13 @@ function startAnswer(started: ExportStart): ExportStartAnswer {
   return { ok: false, message: started.message };
 }
 
-/** What a saved customer file of the drawing `id` of `name` holds, marked sent: its version, the replies it named and its questions. */
+/** What a saved customer file of the drawing `id` of `name` holds, marked sent as `via` says: its version, the replies it named and its questions. */
 async function markSaved(
   name: MockupName,
   id: string,
   { replies, questions = [] }: z.infer<typeof sentRepliesSchema>,
   mockupsDir: string,
+  via: SentVia = "customer-file",
 ): Promise<{ sent: string[]; questions: number[] }> {
   const view = exportJobs.status(name, id);
   if (view?.status !== "done" || view.replies === undefined) {
@@ -70,7 +99,7 @@ async function markSaved(
   const named = new Set(view.replies);
   const held = new Set(replies.filter((reply) => named.has(reply)));
   const now = new Date();
-  await exportJobs.saved(name, id);
+  await exportJobs.saved(name, id, via);
   return {
     sent: await stampSentReplies(name, held, now, mockupsDir),
     questions:
@@ -206,4 +235,67 @@ export function registerMockupExportRoute(mockupsDir: string) {
     }
   }
   return MockupExportController;
+}
+
+/**
+ * The routes that publish a customer file for the staging, in the mockup's
+ * `staging/` folder: `PUT /api/mockup/:name/staging/images/:digest` keeps
+ * one of its images, and `POST /api/mockup/:name/export/:id/staging` the
+ * file of the drawing `id`, whose version, replies and questions are marked
+ * sent as the export of a file marks them, the version sent on the staging.
+ * The staging only reads what was published.
+ */
+export function registerStagingPublishRoute(mockupsDir: string) {
+  class StagingPublishController extends Controller(
+    MOCKUP_API,
+    MockupOwnerController,
+  ) {
+    @Put(":name/staging/images/:digest")
+    async keepImage(
+      @Parameter("name") rawName: string,
+      @Parameter("digest") rawDigest: string,
+      @RawBody(MAX_PUBLISHED_IMAGE_BYTES) bytes: Buffer,
+    ): Promise<{ digest: string }> {
+      await this.assertOwner();
+      const digest = parseDigest(rawDigest);
+      if (!digest) throw notFound("capture");
+      const refused = await keepPublishedImage(
+        mockupsDir,
+        nameOf(rawName),
+        digest,
+        bytes,
+      );
+      if (refused) {
+        throw new HTTPResult(HTTP_BAD_REQUEST, {
+          message: IMAGE_REFUSALS[refused],
+        });
+      }
+      return { digest };
+    }
+
+    @Post(":name/export/:id/staging")
+    async publish(
+      @Parameter("name") rawName: string,
+      @Parameter("id") id: string,
+    ): Promise<{ sent: string[]; questions: number[] }> {
+      await this.assertOwner();
+      const name = nameOf(rawName);
+      const { file, ...held } = parsed(
+        publishSchema,
+        await ReadBody(this.requestContext, PUBLISH_BODY_LIMIT),
+      );
+      if ((await missingImages(mockupsDir, name, file)).length > 0) {
+        throw new HTTPResult(HTTP_BAD_REQUEST, {
+          message: "$dms.refusals.mockup.published_image_missing",
+        });
+      }
+      const view = exportJobs.status(name, id);
+      if (view?.status !== "done" || view.replies === undefined) {
+        throw notFound("export");
+      }
+      await writePublished(mockupsDir, name, file);
+      return markSaved(name, id, held, mockupsDir, "staging");
+    }
+  }
+  return StagingPublishController;
 }

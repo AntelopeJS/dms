@@ -1,0 +1,225 @@
+import {
+  Context,
+  Controller,
+  Delete,
+  Get,
+  JSONBody,
+  Parameter,
+  Put,
+  type RequestContext,
+} from "@antelopejs/interface-api";
+import { IfAuthUser } from "@antelopejs/interface-dms/auth";
+import type { User } from "@antelopejs/interface-dms/auth/db";
+import { RoleModel, TenantMemberModel } from "@antelopejs/interface-dms/db";
+import { TenantScopedModel } from "@antelopejs/interface-dms/tenant-scoped-model";
+import { assertPermission } from "../../implementations/dms/page";
+import {
+  answerBodySchema,
+  commentBodySchema,
+  commentCount,
+  deleteComment,
+  feedbackIdSchema,
+  feedbackOf,
+  type FeedbackView,
+  replyBodySchema,
+  writeAnswer,
+  writeComment,
+  writeReply,
+} from "./feedback";
+import { nameOf, notFound, readBody } from "../refusals";
+import type { MockupName } from "../model";
+import {
+  listPublished,
+  parseDigest,
+  type PublishedFile,
+  readPublished,
+  readPublishedImage,
+} from "./published";
+
+/** Where the staging Studio's routes live, apart from the development Studio's `/api/mockup`. */
+export const STUDIO_STAGING_API = "/api/studio";
+
+/** The permission a role holds to see the mockups published for the staging and comment on them. */
+export const STUDIO_PERMISSION_ID = "studio";
+
+/** A mockup published for the staging, as its list shows it. */
+export interface PublishedSummary {
+  name: MockupName;
+  title: string;
+  pages: number;
+  version?: number;
+  /** The comments the members wrote on it. */
+  comments: number;
+  /** The small picture of its first page, by its digest. */
+  image?: string;
+}
+
+/** What `GET /api/studio/:name` answers: the published file, what the members wrote on it, and who asks. */
+export interface PublishedMockup {
+  file: PublishedFile;
+  feedback: FeedbackView[];
+}
+
+/** A question's id, as its file names it: a positive whole number, such as the time it was asked in milliseconds. */
+const QUESTION_ID = /^[1-9]\d{0,15}$/;
+
+/** The mockups published for the staging in `mockupsDir`, as their list shows them. */
+async function summariesOf(mockupsDir: string): Promise<PublishedSummary[]> {
+  const published = await listPublished(mockupsDir);
+  return Promise.all(
+    published.map(async ({ name, file }) => ({
+      name,
+      title: file.title,
+      pages: file.pages.length,
+      ...(file.version !== undefined && { version: file.version }),
+      comments: await commentCount(name),
+      ...(file.pages[0]?.picture && {
+        image: file.pages[0].picture.thumbnail,
+      }),
+    })),
+  );
+}
+
+/** The id of a comment or a reply as the route names it, or a 404. */
+function feedbackId(raw: string): string {
+  const id = feedbackIdSchema.safeParse(raw);
+  if (!id.success) throw notFound("annotation");
+  return id.data;
+}
+
+/**
+ * The staging Studio's routes, which read the files the mockups published
+ * for the staging and write nothing but the members' comments, replies and
+ * answers, in the database: `GET /api/studio` lists those mockups,
+ * `GET /api/studio/:name` answers one's file and what the members wrote on
+ * it, `GET /api/studio/:name/images/:digest` an image that file shows,
+ * `PUT` and `DELETE /api/studio/:name/comments/:id` write and delete the
+ * caller's comment, `PUT /api/studio/:name/replies/:id` their reply on a
+ * conversation and `PUT /api/studio/:name/answers/:question` their answer to
+ * a question. Each refuses a caller who does not hold
+ * {@link STUDIO_PERMISSION_ID}.
+ */
+export function registerStagingRoutes(mockupsDir: string) {
+  class StudioStagingController extends Controller(STUDIO_STAGING_API) {
+    @Context()
+    declare requestContext: RequestContext;
+
+    @TenantScopedModel(RoleModel)
+    declare roleModel: RoleModel;
+
+    @TenantScopedModel(TenantMemberModel)
+    declare memberModel: TenantMemberModel;
+
+    @IfAuthUser()
+    declare user: User | undefined;
+
+    /** The caller, once they hold the permission. */
+    async reader(): Promise<string> {
+      await assertPermission(this, STUDIO_PERMISSION_ID);
+      return this.user?._id ?? "";
+    }
+
+    async published(
+      rawName: string,
+    ): Promise<{ name: MockupName; file: PublishedFile; me: string }> {
+      const me = await this.reader();
+      const name = nameOf(rawName);
+      const file = await readPublished(mockupsDir, name);
+      if (!file) throw notFound("mockup");
+      return { name, file, me };
+    }
+
+    @Get("/")
+    async list(): Promise<{ mockups: PublishedSummary[] }> {
+      await this.reader();
+      return { mockups: await summariesOf(mockupsDir) };
+    }
+
+    @Get(":name")
+    async read(@Parameter("name") rawName: string): Promise<PublishedMockup> {
+      const { name, file, me } = await this.published(rawName);
+      return { file, feedback: await feedbackOf(name, me) };
+    }
+
+    @Get(":name/images/:digest")
+    async image(
+      @Parameter("name") rawName: string,
+      @Parameter("digest") rawDigest: string,
+    ): Promise<void> {
+      const { name, file } = await this.published(rawName);
+      const digest = parseDigest(rawDigest);
+      const image =
+        digest && (await readPublishedImage(mockupsDir, name, file, digest));
+      if (!image) throw notFound("capture");
+      const { response } = this.requestContext;
+      response.addHeader("Content-Length", String(image.bytes.length));
+      response.addHeader(
+        "Cache-Control",
+        "private, max-age=31536000, immutable",
+      );
+      response.getWriteStream(image.type).end(image.bytes);
+    }
+
+    @Put(":name/comments/:id")
+    async comment(
+      @Parameter("name") rawName: string,
+      @Parameter("id") rawId: string,
+      @JSONBody() body: unknown,
+    ): Promise<FeedbackView> {
+      const written = await writeComment(
+        await this.published(rawName),
+        feedbackId(rawId),
+        readBody(commentBodySchema, body),
+      );
+      if (!written.ok) throw notFound(written.refusal);
+      return written.value;
+    }
+
+    @Delete(":name/comments/:id")
+    async uncomment(
+      @Parameter("name") rawName: string,
+      @Parameter("id") rawId: string,
+    ): Promise<{ id: string }> {
+      const { name, me } = await this.published(rawName);
+      const id = feedbackId(rawId);
+      if (!(await deleteComment(name, id, me))) throw notFound("annotation");
+      return { id };
+    }
+
+    @Put(":name/replies/:id")
+    async reply(
+      @Parameter("name") rawName: string,
+      @Parameter("id") rawId: string,
+      @JSONBody() body: unknown,
+    ): Promise<{ reply?: FeedbackView }> {
+      const written = await writeReply(
+        await this.published(rawName),
+        feedbackId(rawId),
+        readBody(replyBodySchema, body),
+      );
+      if (!written.ok) throw notFound(written.refusal);
+      return written.value ? { reply: written.value } : {};
+    }
+
+    @Put(":name/answers/:question")
+    async answer(
+      @Parameter("name") rawName: string,
+      @Parameter("question") rawQuestion: string,
+      @JSONBody() body: unknown,
+    ): Promise<{ answer?: FeedbackView }> {
+      const context = await this.published(rawName);
+      const question = Number(rawQuestion);
+      if (!QUESTION_ID.test(rawQuestion) || !Number.isSafeInteger(question)) {
+        throw notFound("question");
+      }
+      const written = await writeAnswer(
+        context,
+        question,
+        readBody(answerBodySchema, body),
+      );
+      if (!written.ok) throw notFound(written.refusal);
+      return written.value ? { answer: written.value } : {};
+    }
+  }
+  return StudioStagingController;
+}

@@ -405,9 +405,9 @@ export function startDrawing({
       control.signal.throwIfAborted();
       return {
         ...drawn,
-        onSaved: () =>
+        onSaved: (via) =>
           markSentVersion(drawing, spec, {
-            via: "customer-file",
+            via,
             images: drawn.shots,
             ...(space !== undefined && { space }),
           }),

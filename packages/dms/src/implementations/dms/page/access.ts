@@ -152,6 +152,30 @@ export async function assertPlatformOwner(
   assert(isOwner, HTTP_FORBIDDEN, ERROR_UNAUTHORIZED);
 }
 
+/**
+ * Refuses a request whose caller does not hold `permissionId` in its tenant,
+ * as a page's guard refuses it: 401 when it carries no session, 403 when the
+ * caller's roles do not grant it or the tenant access gate denies them. The
+ * platform owner holds every permission.
+ */
+export async function assertPermission(
+  request: PlatformOwnerCheck,
+  permissionId: string,
+): Promise<void> {
+  assert(request.user, HTTP_UNAUTHORIZED, ERROR_UNAUTHENTICATED);
+  const context = await buildAccessContext(
+    request.user,
+    request.memberModel,
+    request.roleModel,
+    getRequestTenantId(request.requestContext),
+  );
+  assert(
+    await HasPermission(context.gated.permissions, permissionId),
+    HTTP_FORBIDDEN,
+    ERROR_UNAUTHORIZED,
+  );
+}
+
 export function buildUngatedAccessContext(
   access: AccessContext,
 ): RequestAccessContext {

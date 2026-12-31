@@ -5,6 +5,7 @@ export * from "./auditEvents.stream";
 export * from "./mcpActionProposals.table";
 export * from "./memberAiCredentials.table";
 export * from "./memberTokens.table";
+export * from "./mockupFeedback.table";
 export * from "./oauthAuthorizations.table";
 export * from "./oauthClients.table";
 export * from "./setupToken.table";

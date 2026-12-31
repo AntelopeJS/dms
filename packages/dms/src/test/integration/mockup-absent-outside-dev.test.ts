@@ -1,14 +1,20 @@
+import { pageRoutePath } from "@antelopejs/interface-dms/page";
 import { expect } from "chai";
 import { authorizedClient, registerUser } from "../helpers/auth";
 import { resetDatabase } from "../helpers/db";
 
 const HTTP_NOT_FOUND = 404;
-const MOCKUP_ROUTES = ["/api/mockup", "/api/mockup/schema"];
+const MOCKUP_ROUTES = [
+  "/api/mockup",
+  "/api/mockup/schema",
+  "/api/studio",
+  pageRoutePath("/studio", "/pagelayout"),
+];
 
 describe("[integration] mockup routes outside development, as a deployed build starts the module", () => {
   beforeEach(resetDatabase);
 
-  it("serves none of the mockup routes, not even to the platform owner", async () => {
+  it("serves none of the mockup routes nor the Studio's page while studio.staging is off, not even to the platform owner", async () => {
     const owner = authorizedClient(
       (await registerUser({ owner: true })).accessToken,
     );

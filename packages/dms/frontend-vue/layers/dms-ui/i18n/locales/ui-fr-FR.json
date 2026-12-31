@@ -1169,6 +1169,18 @@
         "mockups_hint": "Retour aux maquettes",
         "new_mockup": "Nouvelle maquette"
       },
+      "staging": {
+        "permission_title": "Voir et commenter les maquettes",
+        "permission_description": "Ouvre le Studio de ce serveur : lit les maquettes publiées par l’équipe et les commente.",
+        "list_description": "Les maquettes que l’équipe a publiées pour vous. Ouvrez-en une pour lire ses pages et ses parcours, les commenter et répondre aux questions.",
+        "empty_title": "Aucune maquette publiée",
+        "empty_description": "L’équipe publie ici ses maquettes depuis son Studio.",
+        "load_failed": "Les maquettes n’ont pas pu être lues",
+        "save_failed": "Ce que vous avez écrit n’a pas pu être enregistré",
+        "card_pages": "{count} page | {count} pages",
+        "card_comments": "{count} commentaire | {count} commentaires",
+        "card_version": "Version {number}"
+      },
       "build_hint": "Voir ce que le build change, puis le lancer",
       "export_pdf": "Exporter en PDF",
       "export_pdf_running": "Export…",
@@ -1214,6 +1226,7 @@
         "mail_question": "Question {number} : {question}",
         "mail_state": "{page}, état {state}",
         "mail_subject": "{title} : {comments}",
+        "member": "Un membre",
         "next_page": "Page suivante",
         "no_picture": "Pas d’image de cette page",
         "not_in_version": "Absente de la version {number}",
@@ -1284,7 +1297,12 @@
         "done_file": "{file}, {size} Mo",
         "undrawn": "Ces pages n’ont pas d’image dans le fichier",
         "not_sent": "Le fichier est enregistré, mais sa version, ses réponses et ses questions ne sont pas marquées envoyées. Exportez à nouveau pour les marquer.",
-        "failed": "L’export pour un client a échoué"
+        "failed": "L’export pour un client a échoué",
+        "publish": "Publier sur la préproduction",
+        "publish_hint": "Ou publiez-la sur le serveur de préproduction, où chaque membre dont le rôle donne la permission « Voir et commenter les maquettes » la lit et la commente dans l’application.",
+        "publishing": "Publication sur la préproduction…",
+        "published": "La maquette est publiée sur la préproduction",
+        "publish_failed": "La maquette n’a pas pu être publiée sur la préproduction"
       },
       "customer_import": {
         "menu": "Importer les commentaires d’un client…",
@@ -1582,6 +1600,7 @@
       "history_version": "v{number}",
       "history_sent_pdf": "Envoyée en PDF à {time} | Envoyée en PDF à {time}, et une fois auparavant | Envoyée en PDF à {time}, et {count} fois auparavant",
       "history_sent_customer_file": "Envoyée en fichier client à {time} | Envoyée en fichier client à {time}, et une fois auparavant | Envoyée en fichier client à {time}, et {count} fois auparavant",
+      "history_sent_staging": "Publiée sur la préproduction à {time} | Publiée sur la préproduction à {time}, et une fois auparavant | Publiée sur la préproduction à {time}, et {count} fois auparavant",
       "history_phrase": {
         "created": "Créée avec {count} page | Créée avec {count} page | Créée avec {count} pages",
         "pages_added": "Ajout de {names} | Ajout de {names} et {count} autre | Ajout de {names} et {count} autres",

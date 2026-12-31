@@ -69,6 +69,7 @@ const AUTHOR_KEYS: Record<MockupVersionAuthor, string> = {
 const SENT_KEYS: Record<MockupSentVia, string> = {
   pdf: "dms.mockup.history_sent_pdf",
   "customer-file": "dms.mockup.history_sent_customer_file",
+  staging: "dms.mockup.history_sent_staging",
 };
 
 const COUNT_KINDS = [

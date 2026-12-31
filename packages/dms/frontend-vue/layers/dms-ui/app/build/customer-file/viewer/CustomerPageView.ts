@@ -28,6 +28,8 @@ const PAGE_ZOOM = { min: 0.1, max: 3 } as const;
 /** A comment with its number, which its pin, its entry in the list and the mail all show. */
 export interface NumberedComment extends CustomerComment {
   number: number;
+  /** Who wrote it, when another member did on the staging Studio: it is read only. */
+  author?: string;
 }
 
 const clamp = (value: number, least: number, most: number) =>

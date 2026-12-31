@@ -13,6 +13,7 @@ import {
   AgentConnectionModel,
   McpActionProposalModel,
   MemberTokenModel,
+  MockupFeedbackModel,
   OAuthAuthorizationModel,
   type PendingErasureHook,
   UserErasureModel,
@@ -95,6 +96,13 @@ export async function eraseNotificationsTogether(
   for (const { userId } of members) searchedTogether.add(userId);
 }
 
+/** Takes the user's name off the comments, replies and answers they wrote on the staging Studio. */
+async function eraseMockupFeedback({
+  userId,
+}: UserDeletedHookPayload): Promise<void> {
+  await GetModel(MockupFeedbackModel).forgetAuthor(userId);
+}
+
 /** Ends the invitations a removed member sent in the workspace they leave. */
 async function endInvitesOfRemoved({
   tenantId,
@@ -109,6 +117,7 @@ const HANDLERS = [
   eraseExports,
   eraseSentInvitations,
   eraseNotificationsAndInvitations,
+  eraseMockupFeedback,
 ];
 
 /**

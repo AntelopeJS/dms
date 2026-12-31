@@ -22,6 +22,7 @@ import { CustomerFlows } from "./CustomerFlows";
 import { CustomerPageView, type PageViewActions } from "./CustomerPageView";
 import { CustomerQuestions } from "./CustomerQuestions";
 import { CustomerSendDialog, saveMail } from "./CustomerSendDialog";
+import type { CustomerLive } from "../customerLive";
 import { useComments } from "./useComments";
 
 const pageOfHash = () => {
@@ -131,6 +132,7 @@ function useFileView(file: CustomerFileData) {
 
 interface FileState {
   file: CustomerFileData;
+  live: CustomerLive | undefined;
   page: ComputedRef<CustomerPage | undefined>;
   open: (page: string) => void;
   comments: ReturnType<typeof useComments>;
@@ -142,6 +144,7 @@ interface FileState {
 /** The comments of the file and the conversations on earlier ones, beside what it shows. */
 function commentList({
   file,
+  live,
   page,
   open,
   comments,
@@ -153,6 +156,7 @@ function commentList({
     comments: comments.numbered.value,
     conversations: file.conversations,
     answers: kept.answers.value,
+    otherReplies: live?.others.replies ?? [],
     pages: shown.latest,
     heading: comments.heading.value,
     current: comments.current.value,
@@ -199,7 +203,7 @@ function pageShown(state: FileState, page: CustomerPage) {
 
 /** What the file shows under its bars: the view picked or the page open, then the comments. */
 function mainContent(state: FileState) {
-  const { file, open, comments, shown, view } = state;
+  const { file, live, open, comments, shown, view } = state;
   const page = state.page.value;
   const mode = view.mode.value;
   const flowsById = new Map(file.flows.map((entry) => [entry.id, entry]));
@@ -230,6 +234,7 @@ function mainContent(state: FileState) {
       h(CustomerQuestions, {
         questions: file.questions,
         answers: comments.kept.questionAnswers.value,
+        otherAnswers: live?.others.answers ?? [],
         flows: flowsById,
         pages: shown.latest,
         texts: file.texts,
@@ -277,9 +282,11 @@ function versionBanner({ file, shown }: FileState) {
  * the replies of the team to their earlier comments, the versions sent before,
  * and the mail that sends comments and answers back. A comment made from a
  * flow and one made from All pages are one comment on the same page and state.
+ * Shown `live` on the staging Studio, it sends no mail: the Studio saves each
+ * comment, reply and answer as it changes, and it shows the other members'.
  */
 export const CustomerFile = defineComponent(
-  ({ file }: { file: CustomerFileData }) => {
+  ({ file, live }: { file: CustomerFileData; live?: CustomerLive }) => {
     const inTurn = pagesInTurn(file);
     const { index, open } = useOpenPage(inTurn);
     const shown = useVersionShown(file, inTurn);
@@ -288,11 +295,12 @@ export const CustomerFile = defineComponent(
       const id = inTurn[index.value]?.id;
       return id === undefined ? undefined : shown.pages.value.get(id);
     });
-    const comments = useComments(file, page, open);
+    const comments = useComments(file, page, open, live);
     const { kept } = comments;
     const mail = ref<CustomerMail>();
     const state: FileState = {
       file,
+      live,
       page,
       open,
       comments,
@@ -327,6 +335,7 @@ export const CustomerFile = defineComponent(
           replies: comments.replies,
           isListOpen: comments.isListOpen.value,
           canSend: hasWritten.value,
+          isLive: live !== undefined,
           onVersion: (number) => {
             shown.version.value = number;
           },
@@ -359,5 +368,8 @@ export const CustomerFile = defineComponent(
           }),
       ]);
   },
-  { name: "CustomerFile", props: { file: { type: Object, required: true } } },
+  {
+    name: "CustomerFile",
+    props: { file: { type: Object, required: true }, live: Object },
+  },
 );
