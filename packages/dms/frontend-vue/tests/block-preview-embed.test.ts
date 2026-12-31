@@ -371,22 +371,15 @@ describe("embedded block preview captures", () => {
       await pause();
       return image;
     });
-    const isAnswered = () =>
-      sent().some((message) => message.type === "capture");
+    const answer = { channel: PREVIEW_CHANNEL, type: "capture", id: 9, image };
 
     postFromParent({ channel: PREVIEW_CHANNEL, type: "hold", held: true });
     postFromParent({ channel: PREVIEW_CHANNEL, type: "capture", id: 9 });
     await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(isAnswered()).toBe(false);
+    expect(sent()).not.toContainEqual(answer);
 
     postFromParent({ channel: PREVIEW_CHANNEL, type: "hold", held: false });
-    await vi.waitFor(() => expect(isAnswered()).toBe(true));
-    expect(sent()).toContainEqual({
-      channel: PREVIEW_CHANNEL,
-      type: "capture",
-      id: 9,
-      image,
-    });
+    await vi.waitFor(() => expect(sent()).toContainEqual(answer));
   });
 
   it("answers a capture it could not draw with why, so the parent never waits for an image that is not coming (fails when a failed capture stays silent)", async () => {

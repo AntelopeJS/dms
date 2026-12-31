@@ -17,6 +17,7 @@ import {
 import type { PreviewBlockRect } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
 import { OVERVIEW_MIN_HEIGHT } from "../layers/dms-ui/app/entries/utils/mockupOverview";
+import { budget } from "./helpers/budgets";
 import { overviewPages } from "./helpers/mockup-overview";
 
 let app: App | undefined;
@@ -121,11 +122,18 @@ describe("what a live frame reports to the Overview", () => {
     const overview = mountOverview();
     const frames = overview.frames.value;
     const arrows = overview.arrows.value;
+    const layouts = new Set([frames]);
+    const routings = new Set([arrows]);
 
-    overview.report("p1", { height: OVERVIEW_MIN_HEIGHT - 100 });
+    for (const page of ["p1", "p2"]) {
+      overview.report(page, { height: OVERVIEW_MIN_HEIGHT - 100 });
+      layouts.add(overview.frames.value);
+      routings.add(overview.arrows.value);
+    }
 
-    expect(overview.frames.value).toBe(frames);
-    expect(overview.arrows.value).toBe(arrows);
+    const ceiling = budget("overview", "layoutsPerPictureAtFrameHeight");
+    expect(layouts.size - 1).toBeLessThanOrEqual(ceiling);
+    expect(routings.size - 1).toBeLessThanOrEqual(ceiling);
     overview.report("p1", { height: OVERVIEW_MIN_HEIGHT + 100 });
     expect(overview.frames.value[0]?.rect.height).toBe(
       OVERVIEW_MIN_HEIGHT + 100,

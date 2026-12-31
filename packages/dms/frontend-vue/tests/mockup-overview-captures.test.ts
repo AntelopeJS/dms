@@ -15,6 +15,7 @@ import {
   overviewPages,
 } from "./helpers/mockup-overview";
 import { stubObjectUrls } from "./helpers/object-urls";
+import { budget } from "./helpers/budgets";
 import { defined } from "./helpers/defined";
 
 let viewer: MountedViewer;
@@ -114,6 +115,28 @@ describe("capturing the pages of the Overview", () => {
     await restAfterMove();
 
     expect(asked()).toHaveLength(1);
+  });
+
+  it("holds the frames while the camera moves, and shows a picture that lands mid-move once it rests (fails when a picture swaps in during a pan, which repaints every frame of the canvas, or the preview is never told to hold)", async () => {
+    await openBoard(3);
+    const posted = spyOn("p2");
+    await drawFrom("p2", LAYOUT);
+
+    await wheel({ deltaX: 20 });
+    await answerCapture("p2", webp());
+    const shownWhileMoving = imageOf("p2") === null ? 0 : 1;
+
+    expect(shownWhileMoving).toBeLessThanOrEqual(
+      budget("overview", "picturesShownWhileMoving"),
+    );
+    expect(posted).toContainEqual(
+      expect.objectContaining({ type: "hold", held: true }),
+    );
+    await restAfterMove();
+    expect(imageOf("p2")).not.toBeNull();
+    expect(posted).toContainEqual(
+      expect.objectContaining({ type: "hold", held: false }),
+    );
   });
 
   it("keeps the image of every page, so a frame whose page left the live set still shows it and no page is blank (fails when a page that gives up its slot goes back to a placeholder)", async () => {
