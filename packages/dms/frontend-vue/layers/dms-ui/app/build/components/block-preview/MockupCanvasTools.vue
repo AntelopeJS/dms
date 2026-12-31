@@ -31,7 +31,8 @@ interface CanvasTool {
  * Focus's own while the Design system's Focus view is open, or the flow's in
  * Flows, which has no undo since it edits nothing. Every tab has light or
  * dark for the canvas alone (Shift+D) and the design system chip, which picks
- * the system the mockup uses; Pages adds the comment tool before them. Undo and redo walk the spec's history in
+ * the system the mockup uses; Pages and Flows add the comment tool and the
+ * button of the Comments panel before them. Undo and redo walk the spec's history in
  * Pages and the design system's in the other tabs. Select, Hand and Comment
  * are one exclusive set: choosing Select or Hand disarms Comment, and the
  * Hand shows as chosen while Space is held. Over the DB explorer's Diagram
@@ -66,6 +67,7 @@ const {
   isEmpty,
   viewerTool,
   flows,
+  comments,
 } = props.workbench;
 const { isPlacing } = props.workbench.pins;
 const { pageCamera } = props.workbench.frame;
@@ -81,6 +83,10 @@ const isShown = computed(
 );
 
 const isFlows = computed(() => props.view === "flows");
+/** The Diagram, a page and Flows take comments; the DB explorer does not. */
+const hasComments = computed(
+  () => (isPages.value && !isDatabase.value) || isFlows.value,
+);
 const canUndo = computed(() => {
   if (isFlows.value) return false;
   return isPages.value
@@ -106,6 +112,17 @@ function commentTool(): CanvasTool {
   };
 }
 
+function commentsTool(): CanvasTool {
+  return {
+    id: "comments",
+    icon: "i-ph-list-bullets",
+    label: t("dms.mockup.comments.title"),
+    isPressed: comments.isOpen.value,
+    marker: { "data-dms-mockup-comments-toggle": "" },
+    run: comments.toggle,
+  };
+}
+
 function schemeTool(): CanvasTool {
   const isDark = canvasScheme.value === "dark";
   return {
@@ -127,8 +144,8 @@ function schemeTool(): CanvasTool {
 
 /** The tools the shared toolbar's slot holds, in groups. */
 const slotGroups = computed(() =>
-  isPages.value && !isDatabase.value
-    ? [[commentTool()], [schemeTool()]]
+  hasComments.value
+    ? [[commentTool(), commentsTool()], [schemeTool()]]
     : [[schemeTool()]],
 );
 
@@ -191,9 +208,7 @@ function choose(next: CanvasToolName | undefined): void {
     <DmsCanvasToolbar
       class="pointer-events-auto"
       :camera="zoom.camera"
-      :tool="
-        isPages && !isDatabase && isPlacing ? undefined : viewerTool.tool.value
-      "
+      :tool="hasComments && isPlacing ? undefined : viewerTool.tool.value"
       :is-hand="viewerTool.isHand.value"
       :can-undo="canUndo"
       :can-redo="canRedo"

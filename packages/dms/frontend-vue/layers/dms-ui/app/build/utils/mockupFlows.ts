@@ -93,6 +93,22 @@ export function flowsOfPage(
   );
 }
 
+/** The flows with a step that draws the page `page` in its state `state`, none for the page's own, in their order. */
+export function flowsOfState(
+  flows: readonly MockupFlow[],
+  page: string,
+  state: string | undefined,
+): MockupFlow[] {
+  return flows.filter((flow) =>
+    flowSteps(flow).some(
+      (step) =>
+        step.missing === undefined &&
+        step.page === page &&
+        step.state === state,
+    ),
+  );
+}
+
 /**
  * The flows the space `space` shows: those with a step on one of its pages or
  * on a page of no space, such as a page the mockup no longer has. A flow over

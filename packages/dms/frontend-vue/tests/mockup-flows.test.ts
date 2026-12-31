@@ -1,12 +1,16 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MockupState } from "../layers/dms-ui/app/entries/utils/mockup";
+import type { MockupAnnotation } from "../layers/dms-ui/app/entries/utils/mockupAnnotations";
 import { applyMockupEdit } from "../layers/dms-ui/app/entries/utils/mockupEdit";
 import type { MockupSpecDocument } from "../layers/dms-ui/app/entries/utils/mockupSpec";
+import { readCamera } from "./helpers/canvas-input";
 import { defined } from "./helpers/defined";
 import { resizeAll, stubObservers } from "./helpers/fake-observers";
 import { overviewPages, VIEWPORT } from "./helpers/mockup-overview";
+import { pointer } from "./helpers/mockup-pin-viewer";
 import {
+  annotation,
   flush,
   mockupState,
   mountViewer,
@@ -102,8 +106,11 @@ const rectOf = (id: string) => {
   };
 };
 
-async function mount(query: Record<string, string> = {}): Promise<void> {
-  runtime = stubMockupRuntime({ query });
+async function mount(
+  query: Record<string, string> = {},
+  notes: MockupAnnotation[] = [],
+): Promise<void> {
+  runtime = stubMockupRuntime({ query, notes });
   stubObservers();
   vi.stubGlobal("matchMedia", (media: string) => ({
     matches: media.includes("reduce"),
@@ -112,6 +119,7 @@ async function mount(query: Record<string, string> = {}): Promise<void> {
   }));
   viewer = await mountViewer({}, { assistant });
   await viewer.publish("state", flowState());
+  await viewer.publish("annotations", { annotations: runtime.notes });
   resizeAll(VIEWPORT.width, VIEWPORT.height);
   await flush();
 }
@@ -273,5 +281,118 @@ describe("a page renamed", () => {
     });
 
     expect(next.spec).toEqual(naming("sales"));
+  });
+});
+
+/** A comment on the page `page` as a whole, pinned in its state `state`, none for the page's own. */
+const noteOn = (
+  id: string,
+  page: string,
+  state?: string,
+  status: MockupAnnotation["status"] = "open",
+) =>
+  annotation({
+    id,
+    page,
+    path: undefined,
+    anchor: { page },
+    status,
+    ...(state !== undefined && { state }),
+  });
+
+const pinIn = (holder: string, id: string) =>
+  find(`${holder} [data-dms-mockup-pin="${id}"]`);
+const onStep = (step: string) => `[data-dms-mockup-flow-pins="${step}"]`;
+const onDiagram = (page: string) => `[data-dms-mockup-overview-pins="${page}"]`;
+
+describe("comments on the flows", () => {
+  afterEach(() => {
+    viewer.unmount();
+    vi.unstubAllGlobals();
+  });
+
+  it("draws a comment on every step of its page in the state it was pinned in, and a pin dropped on a step comes back on that page in the diagram (fails when a comment shows on a step of another state, or a pin dropped on a step loses its state or its page)", async () => {
+    await mount({}, [
+      noteOn("in-refused", "p2", "refused"),
+      noteOn("on-p2", "p2"),
+    ]);
+    const state = flowState();
+    await viewer.publish("state", {
+      ...state,
+      flows: [
+        flowOf("pay", "Seller", "Sell", [step("p2"), step("p2", "refused")]),
+        ...(state.flows ?? []),
+      ],
+    });
+    expect(pinIn(onDiagram("p2"), "in-refused")).not.toBeNull();
+    expect(pinIn(onDiagram("p2"), "on-p2")).not.toBeNull();
+    await openFlows();
+
+    expect(steps()).toEqual(["s0", "s1"]);
+    expect(pinIn(onStep("s0"), "on-p2")).not.toBeNull();
+    expect(pinIn(onStep("s0"), "in-refused")).toBeNull();
+    expect(pinIn(onStep("s1"), "in-refused")).not.toBeNull();
+    expect(pinIn(onStep("s1"), "on-p2")).toBeNull();
+
+    find("[data-dms-mockup-comment]")?.click();
+    await flush();
+    const { x, y, zoom } = readCamera(
+      find("[data-dms-mockup-flows-world]")?.style.transform,
+    );
+    const box = rectOf("s1");
+    find(`${onStep("s1")} [data-dms-mockup-pin-capture]`)?.dispatchEvent(
+      pointer("click", x + (box.x + 40) * zoom, y + (box.y + 20) * zoom),
+    );
+    await flush();
+    const field = find('[data-dms-mockup-pin-card="draft"] textarea');
+    if (!(field instanceof HTMLTextAreaElement)) {
+      throw new TypeError("No pin is being written");
+    }
+    field.value = "Say why the card was refused";
+    field.dispatchEvent(new Event("input"));
+    await flush();
+    find(
+      '[data-dms-mockup-pin-card="draft"] [data-dms-mockup-pin-save]',
+    )?.click();
+    await flush();
+
+    const dropped = defined(runtime.notes.at(-1));
+    expect(dropped).toMatchObject({ page: "p2", state: "refused" });
+    await viewer.publish("annotations", { annotations: runtime.notes });
+    find(
+      '[data-dms-mockup-view] [aria-label="dms.mockup.view_pages"]',
+    )?.click();
+    await vi.waitFor(() =>
+      expect(pinIn(onDiagram("p2"), dropped.id)).not.toBeNull(),
+    );
+  });
+
+  it("opens the Comments panel from the toolbar with no open comment, on the resolved ones with their page, state and flows, and a click shows the step of one on its flow (fails when the button hides without an open comment, a resolved comment is not listed, or the click leaves the flow shown)", async () => {
+    await mount({ mode: "flows", flow: "return" }, [
+      noteOn("done", "p2", "refused", "resolved"),
+    ]);
+    await vi.waitFor(() =>
+      expect(find("[data-dms-mockup-flows]")).not.toBeNull(),
+    );
+    resizeAll(VIEWPORT.width, VIEWPORT.height);
+    await flush();
+
+    find("[data-dms-mockup-comments-toggle]")?.click();
+    await flush();
+    const row = defined(find('[data-dms-mockup-comment-row="done"]'));
+    expect(row.textContent).toContain("Page 2");
+    expect(
+      row.querySelector("[data-dms-mockup-comment-state]")?.textContent,
+    ).toContain("dms.mockup.flows.state Card refused");
+    expect(
+      row.querySelector("[data-dms-mockup-comment-flows]")?.textContent?.trim(),
+    ).toBe("Flow sell");
+
+    row.click();
+    await flush();
+    expect(runtime.route.query.flow).toBe("sell");
+    expect(
+      find('[data-dms-mockup-flow-step="s1"]')?.hasAttribute("data-picked"),
+    ).toBe(true);
   });
 });

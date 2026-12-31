@@ -1119,6 +1119,15 @@
       "open_comments": "{count} commentaire ouvert | {count} commentaires ouverts",
       "resolve_ai": "Résoudre avec l’IA",
       "copy_prompt": "Copier le prompt",
+      "comments": {
+        "title": "Commentaires",
+        "close": "Fermer les commentaires",
+        "shown": "Commentaires affichés",
+        "none_open": "Aucun commentaire ouvert.",
+        "none_resolved": "Aucun commentaire résolu.",
+        "no_page": "Page supprimée",
+        "no_flow": "Dans aucun parcours"
+      },
       "rename_title": "Renommer la maquette",
       "studio": {
         "name": "Studio",

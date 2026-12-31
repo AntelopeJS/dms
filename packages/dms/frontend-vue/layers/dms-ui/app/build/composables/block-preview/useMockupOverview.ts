@@ -147,6 +147,8 @@ export interface MockupOverview extends CanvasCamera {
   captureFailed: (page: string, key: string) => void;
   /** Every page as the pins read it: its blocks, once its live frame reported them, and its frame's size. */
   canvases: ComputedRef<PinCanvas[]>;
+  /** Where the blocks of the picture kept under `id` sit: as its live frame reported them, else as its image has them. */
+  blocksOf: (id: string) => readonly PreviewBlockRect[];
   /** How tall the frame of `page` is; undefined before the page was ever drawn. */
   heightOf: (page: string) => number | undefined;
   /** The size of the element the frames are drawn in, 0 by 0 until it is measured. */
@@ -294,16 +296,21 @@ function usePageLayout(
   );
   const frames = computed(() => layout.value.frames);
   const labels = computed(() => layout.value.labels);
+  const blocksOf = (id: string) =>
+    layouts.value.get(id) ??
+    shownCapture(captured.value, id, options.scheme.value)?.blocks ??
+    [];
   const canvases = computed((): PinCanvas[] =>
     all.value.flatMap((page) => {
       const frame = full.value.frames.find((entry) => entry.id === page.id);
       if (!frame) return [];
-      const blocks =
-        layouts.value.get(page.id) ??
-        shownCapture(captured.value, page.id, options.scheme.value)?.blocks ??
-        [];
       return [
-        { page, blocks, width: frame.rect.width, height: frame.rect.height },
+        {
+          page,
+          blocks: blocksOf(page.id),
+          width: frame.rect.width,
+          height: frame.rect.height,
+        },
       ];
     }),
   );
@@ -316,6 +323,7 @@ function usePageLayout(
         localize: processI18n,
       }),
     canvases,
+    blocksOf,
     heightOf: (page: string) => {
       const height = heightOf(page);
       return height && Math.max(height, OVERVIEW_MIN_HEIGHT);
@@ -372,7 +380,7 @@ export function useMockupOverview(options: OverviewOptions): MockupOverview {
     reports.drawnOf,
   );
   const laidOut = usePageLayout(options, reports, captured.keys);
-  const { canvases } = laidOut;
+  const { canvases, blocksOf } = laidOut;
   const allArrows = computed(() => laidOut.arrowsOf(laidOut.frames.value));
   const isolatedPage = ref<string>();
   const kept = computed(() => {
@@ -469,6 +477,7 @@ export function useMockupOverview(options: OverviewOptions): MockupOverview {
     capture: whileResting(captured.capture, isMoving),
     captureFailed: captured.captureFailed,
     canvases,
+    blocksOf,
     heightOf: laidOut.heightOf,
     booted,
     viewport: viewport.size,

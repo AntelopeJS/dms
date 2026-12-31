@@ -25,7 +25,9 @@ export interface PagePoint {
 
 /** What pin geometry reads of a page on screen. */
 export interface PinCanvas {
-  page: Pick<MockupPageState, "id" | "paths">;
+  /** Where the page is drawn, when the screen draws it more than once, as the steps of a flow do; its page's id otherwise. */
+  id?: string;
+  page: Pick<MockupPageState, "id" | "paths" | "states">;
   /** Where each block sits, by layout path, as the preview reports it. */
   blocks: readonly PreviewBlockRect[];
   /** The size of the preview frame's document. */
@@ -37,6 +39,8 @@ export interface PinCanvas {
   states?: MockupSketchStates;
   /** The state the page is drawn in, which a pin remembers when no sketch under it draws one of its own. */
   pageState?: string;
+  /** Shows only the notes pinned in `pageState`, the page's own state when unset: a step of a flow, which draws one state of its page. */
+  isOneState?: boolean;
 }
 
 /** A pointer to a block of a page's own tree: a block a state adds, or its window holds, is not one, and a pin on it is a pin on the page. */
@@ -100,6 +104,30 @@ export function holdsNote(
   return (
     note.path !== undefined &&
     layoutPathFor(canvas.page, note.path) !== undefined
+  );
+}
+
+/**
+ * The state of `page` a note was pinned in: none on the page's own state,
+ * or on the state of a sketch that is no state of the page.
+ */
+export function notePageState(
+  note: Pick<MockupAnnotation, "state">,
+  page: Pick<MockupPageState, "states">,
+): string | undefined {
+  const name = note.state;
+  return page.states?.some((state) => state.name === name) ? name : undefined;
+}
+
+/** Whether `canvas` shows `note`: it holds it, in the state it draws when it keeps to one. */
+export function showsNote(
+  note: Pick<MockupAnnotation, "page" | "path" | "state">,
+  canvas: Pick<PinCanvas, "page" | "pageState" | "isOneState">,
+): boolean {
+  return (
+    holdsNote(note, canvas) &&
+    (!canvas.isOneState ||
+      notePageState(note, canvas.page) === canvas.pageState)
   );
 }
 

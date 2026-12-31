@@ -13,10 +13,10 @@ import type {
   MockupPinPlace,
 } from "../../utils/mockupAnnotations";
 import {
-  holdsNote,
   isOnCanvas,
   pinDropAt,
   pinSpot,
+  showsNote,
   type FramePoint,
   type PagePoint,
   type PinCanvas,
@@ -78,6 +78,10 @@ export interface MockupPins {
   draft: Ref<PagePoint | undefined>;
   /** The note whose card is open. */
   openId: Ref<string | undefined>;
+  /** The page on screen whose pin of the open note shows its card, when the note shows on several, as on the steps of a flow. */
+  openOn: Ref<string | undefined>;
+  /** The pin whose card shows: the open note's on `openOn`, else its first. */
+  openPin: ComputedRef<DrawnPin | undefined>;
   /** What each note's card held unsaved when it closed, by note id: the card opens on it again. */
   unsaved: Map<string, string>;
   drawn: ComputedRef<DrawnPin[]>;
@@ -96,10 +100,10 @@ export interface MockupPins {
   place: (client: ClientPoint) => void;
   saveDraft: (text: string) => Promise<void>;
   cancelDraft: () => void;
-  /** Starts following a pointer pressed on a pin: a drag moves it, a click opens its card. */
-  press: (id: string, event: PointerEvent) => void;
-  /** Opens the card of a note, or closes it when it is open. */
-  toggleCard: (id: string) => void;
+  /** Starts following a pointer pressed on a pin, on the page on screen `on`: a drag moves it, a click opens its card there. */
+  press: (id: string, event: PointerEvent, on?: string) => void;
+  /** Opens the card of a note on the page on screen `on`, or closes it when it is open there. */
+  toggleCard: (id: string, on?: string) => void;
   setText: (id: string, text: string) => Promise<void>;
   setStatus: (id: string, status: MockupAnnotationStatus) => Promise<void>;
   remove: (id: string) => Promise<void>;
@@ -112,6 +116,7 @@ const DRAG_THRESHOLD_PX = 4;
 /** A pointer pressed on a pin, until it is released. */
 interface Press {
   id: string;
+  on: string | undefined;
   start: ClientPoint;
   hasMoved: boolean;
   stop: () => void;
@@ -139,9 +144,10 @@ function keepPointer(event: PointerEvent): void {
 interface PinsCore {
   options: PinsOptions;
   openId: Ref<string | undefined>;
+  openOn: Ref<string | undefined>;
   canvasOf: (page: string | undefined) => PinCanvas | undefined;
-  /** The page on screen that holds a note: its own, else the one its page is merged into. */
-  canvasOfNote: (note: MockupAnnotation) => PinCanvas | undefined;
+  /** The pages on screen that show a note: its own, each time it is drawn, else the one its page is merged into. */
+  canvasesOfNote: (note: MockupAnnotation) => PinCanvas[];
   /** The page and point under a client point, when it is on a page on screen. */
   pointOnPage: (client: ClientPoint) => PagePoint | undefined;
   /** The place a drop at a point of `canvas` pins a note at. */
@@ -166,17 +172,27 @@ function underOwnPage(
     : place;
 }
 
+/** Where `canvas` is drawn on screen: the id its pins and cards are found by. */
+function canvasId(canvas: Pick<PinCanvas, "id" | "page">): string {
+  return canvas.id ?? canvas.page.id;
+}
+
 function pinsCore(options: PinsOptions): PinsCore {
   function canvasOf(page: string | undefined): PinCanvas | undefined {
-    return options.canvases.value.find((canvas) => canvas.page.id === page);
+    return options.canvases.value.find((canvas) => canvasId(canvas) === page);
   }
   return {
     options,
     openId: ref<string>(),
+    openOn: ref<string>(),
     canvasOf,
-    canvasOfNote: (note) =>
-      canvasOf(note.page) ??
-      options.canvases.value.find((canvas) => holdsNote(note, canvas)),
+    canvasesOfNote: (note) => {
+      const shown = options.canvases.value.filter((canvas) =>
+        showsNote(note, canvas),
+      );
+      const own = shown.filter((canvas) => canvas.page.id === note.page);
+      return own.length > 0 ? own : shown.slice(0, 1);
+    },
     pointOnPage: (client) => {
       const at = options.toFrame(client);
       const canvas = canvasOf(at?.page);
@@ -245,15 +261,14 @@ function usePinPlacing(core: PinsCore) {
  * release on a page moves there; else the press is a click that opens or
  * closes its card.
  */
-function usePinPress(core: PinsCore) {
+function usePinPress(
+  core: PinsCore,
+  toggleCard: (id: string, on: string | undefined) => void,
+) {
   const dragged = ref<PinInFlight>();
   const landing = ref<PinInFlight>();
   let pressed: Press | undefined;
   let moves = 0;
-
-  function toggleCard(id: string): void {
-    core.openId.value = core.openId.value === id ? undefined : id;
-  }
 
   async function move(id: string, at: PagePoint): Promise<void> {
     const canvas = core.canvasOf(at.page);
@@ -277,7 +292,7 @@ function usePinPress(core: PinsCore) {
     abandon();
     if (!press) return;
     if (!press.hasMoved) {
-      toggleCard(press.id);
+      toggleCard(press.id, press.on);
       return;
     }
     const at = core.pointOnPage({ x: event.clientX, y: event.clientY });
@@ -300,7 +315,7 @@ function usePinPress(core: PinsCore) {
     };
   }
 
-  function press(id: string, event: PointerEvent): void {
+  function press(id: string, event: PointerEvent, on?: string): void {
     if (event.button !== 0) return;
     event.preventDefault();
     abandon();
@@ -310,6 +325,7 @@ function usePinPress(core: PinsCore) {
     window.addEventListener("pointercancel", abandon);
     pressed = {
       id,
+      on,
       start: { x: event.clientX, y: event.clientY },
       hasMoved: false,
       stop: () => {
@@ -322,7 +338,7 @@ function usePinPress(core: PinsCore) {
 
   onBeforeUnmount(abandon);
 
-  return { dragged, landing, press, toggleCard };
+  return { dragged, landing, press };
 }
 
 /**
@@ -363,12 +379,12 @@ function usePinNotes(options: PinsOptions) {
 /** How many of `notes` are open on each page, a page merged into one on screen counted there. */
 function countOpenByPage(
   notes: readonly NumberedNote[],
-  canvasOfNote: PinsCore["canvasOfNote"],
+  canvasesOfNote: PinsCore["canvasesOfNote"],
 ): ReadonlyMap<string, number> {
   const counts = new Map<string, number>();
   for (const { note } of notes) {
     if (note.status !== "open" || note.page === undefined) continue;
-    const page = canvasOfNote(note)?.page.id ?? note.page;
+    const page = canvasesOfNote(note)[0]?.page.id ?? note.page;
     counts.set(page, (counts.get(page) ?? 0) + 1);
   }
   return counts;
@@ -390,20 +406,27 @@ function usePinViews(
       (pin) => pin?.id === entry.note.id && pin.at,
     )?.at;
     if (away) return [away];
-    const canvas = core.canvasOfNote(entry.note);
-    if (!canvas) return [];
-    const spot = pinSpot(entry.note, canvas);
-    return spot.kind === "canvas"
-      ? [{ page: canvas.page.id, point: spot.point }]
-      : [];
+    return core.canvasesOfNote(entry.note).flatMap((canvas) => {
+      const spot = pinSpot(entry.note, canvas);
+      return spot.kind === "canvas"
+        ? [{ page: canvasId(canvas), point: spot.point }]
+        : [];
+    });
   }
 
-  return {
-    drawn: computed((): DrawnPin[] =>
-      numbered.value.flatMap((entry) =>
-        shownAt(entry).map((at) => ({ ...entry, ...at })),
-      ),
+  const drawn = computed((): DrawnPin[] =>
+    numbered.value.flatMap((entry) =>
+      shownAt(entry).map((at) => ({ ...entry, ...at })),
     ),
+  );
+  return {
+    drawn,
+    openPin: computed(() => {
+      const open = drawn.value.filter(
+        (pin) => pin.note.id === core.openId.value,
+      );
+      return open.find((pin) => pin.page === core.openOn.value) ?? open[0];
+    }),
     tray: computed(() =>
       numbered.value.filter(({ note }) => note.page === undefined),
     ),
@@ -411,7 +434,7 @@ function usePinViews(
       () => annotations.value.filter((note) => note.status === "open").length,
     ),
     openByPage: computed(() =>
-      countOpenByPage(numbered.value, core.canvasOfNote),
+      countOpenByPage(numbered.value, core.canvasesOfNote),
     ),
   };
 }
@@ -430,9 +453,18 @@ export function useMockupPins(options: PinsOptions): MockupPins {
   const { openId } = core;
   const isReadOnly = computed(() => options.previewed.value !== undefined);
   const placing = usePinPlacing(core);
-  const pressing = usePinPress(core);
+  const pressing = usePinPress(core, toggleCard);
   const notes = usePinNotes(options);
   const views = usePinViews(core, notes, pressing);
+
+  function toggleCard(id: string, on?: string): void {
+    const shown = views.openPin.value;
+    const isOpen =
+      openId.value === id &&
+      (on === undefined || shown === undefined || shown.page === on);
+    openId.value = isOpen ? undefined : id;
+    core.openOn.value = on;
+  }
 
   const target = computed((): PinTarget | undefined => {
     const at = pressing.dragged.value
@@ -457,7 +489,10 @@ export function useMockupPins(options: PinsOptions): MockupPins {
       placing.draft.value = undefined;
     }
     const open = notes.value.find(({ note }) => note.id === openId.value);
-    if (open?.note.page !== undefined && !core.canvasOfNote(open.note)) {
+    if (
+      open?.note.page !== undefined &&
+      core.canvasesOfNote(open.note).length === 0
+    ) {
       openId.value = undefined;
     }
   }
@@ -492,6 +527,7 @@ export function useMockupPins(options: PinsOptions): MockupPins {
     isReadOnly,
     draft: placing.draft,
     openId,
+    openOn: core.openOn,
     unsaved: new Map(),
     ...views,
     target,
@@ -503,7 +539,7 @@ export function useMockupPins(options: PinsOptions): MockupPins {
       placing.draft.value = undefined;
     },
     press: pressing.press,
-    toggleCard: pressing.toggleCard,
+    toggleCard,
     setText: (id, text) => session.updateAnnotation(id, { text }),
     setStatus: async (id, status) => {
       await session.updateAnnotation(id, { status });

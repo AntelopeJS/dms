@@ -8,13 +8,15 @@ import {
   type MockupFlowStep,
 } from "../../utils/mockupFlows";
 import type { MockupMode } from "../../utils/mockupModes";
-import { framesBounds } from "../../utils/mockupOverview";
+import { framesBounds, pageAt } from "../../utils/mockupOverview";
 import {
   pageInState,
   statePageId,
   type MockupPicture,
 } from "../../utils/mockupPageStates";
+import type { PinCanvas } from "../../utils/mockupPins";
 import { useCanvasCamera } from "./useCanvasCamera";
+import type { ClientPoint } from "./useMockupPins";
 import type { MockupOverview } from "./useMockupOverview";
 
 /** The room kept between the viewport's edges and the steps a fit shows. */
@@ -35,10 +37,10 @@ interface FlowsOptions {
   space: Readonly<Ref<string | undefined>>;
   /** The flow shown, as the URL names it. */
   flow: WritableComputedRef<string | undefined>;
-  /** The diagram: the height each picture was drawn at, by the id it is kept under, and where a step's page is shown. */
+  /** The diagram: the height each picture was drawn at and where its blocks sit, by the id it is kept under, and where a step's page is shown. */
   overview: Pick<
     MockupOverview,
-    "heightOf" | "isOpen" | "viewport" | "pick" | "focus"
+    "heightOf" | "blocksOf" | "isOpen" | "viewport" | "pick" | "focus"
   >;
   /** Opens the diagram, for no page. */
   openPage: (page: undefined) => void;
@@ -57,6 +59,38 @@ function pictureOf(
     page: { ...drawn, id: statePageId(host.id, step.state) },
     host: host.id,
   };
+}
+
+/** Each step that draws a page in a state it has, as the pins read it: one state of its page, drawn where the step is. */
+function stepCanvases(
+  frames: readonly FlowFrame[],
+  pageById: ReadonlyMap<string, MockupPageState>,
+  blocksOf: (id: string) => PinCanvas["blocks"],
+): PinCanvas[] {
+  return frames.flatMap(({ id, step, rect }) => {
+    const host = pageById.get(step.page);
+    if (!host || step.missing) return [];
+    return [
+      {
+        id,
+        page: pageInState(host, step.state),
+        blocks: blocksOf(stepPictureId(step)),
+        width: rect.width,
+        height: rect.height,
+        isOneState: true,
+        ...(step.state !== undefined && { pageState: step.state }),
+      },
+    ];
+  });
+}
+
+/** The step of `page` a flow opens on: the one in `state`, else the first on the page. */
+function stepOf(
+  frames: readonly FlowFrame[],
+  { page, state }: { page: string; state?: string },
+): FlowFrame | undefined {
+  const onPage = frames.filter(({ step }) => step.page === page);
+  return onPage.find(({ step }) => step.state === state) ?? onPage[0];
 }
 
 /** The frames' box with the texts above them. */
@@ -114,12 +148,12 @@ export function useMockupFlows(options: FlowsOptions) {
   const picked = ref<string>();
 
   let aimed: string | undefined;
-  let waiting: string | undefined;
+  let waiting: { page: string; state?: string } | undefined;
   function aim(): void {
     const id = flow.value?.id;
     if (!isOpen.value || !viewport.hasSize.value || id === undefined) return;
     if (waiting === undefined && id === aimed) return;
-    const frame = frames.value.find(({ step }) => step.page === waiting);
+    const frame = waiting && stepOf(frames.value, waiting);
     waiting = undefined;
     picked.value = frame?.id;
     const opening = frames.value.filter(({ number }) => number !== undefined);
@@ -166,10 +200,17 @@ export function useMockupFlows(options: FlowsOptions) {
     pick: (frame: FlowFrame | undefined) => {
       picked.value = frame?.id;
     },
-    /** Shows the flow `id` on the Flows tab, on the step of the page `page` when one is named. */
-    open: (id: string, page?: string) => {
+    /** The steps of the flow shown as the pins read them. */
+    canvases: computed(() =>
+      stepCanvases(frames.value, pageById.value, overview.blocksOf),
+    ),
+    /** The step, and the point of its picture, under a point of the screen. */
+    toFrame: (client: ClientPoint) =>
+      pageAt(frames.value, camera.camera.value, viewport.toViewport(client)),
+    /** Shows the flow `id` on the Flows tab, on the step of the page `page` when one is named, the one in `state` first. */
+    open: (id: string, page?: string, state?: string) => {
       mode.value = "flows";
-      waiting = page;
+      waiting = page === undefined ? undefined : { page, state };
       selected.value = id;
       aim();
     },

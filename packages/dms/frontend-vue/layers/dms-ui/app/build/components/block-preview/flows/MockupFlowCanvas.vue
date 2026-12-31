@@ -3,6 +3,7 @@ import { computed, useId, useTemplateRef } from "vue";
 import type { CanvasTool } from "../../../../components/flow-canvas/useCanvasTool";
 import type { MockupFlows } from "../../../composables/block-preview/useMockupFlows";
 import type { MockupOverview } from "../../../composables/block-preview/useMockupOverview";
+import type { MockupPins } from "../../../composables/block-preview/useMockupPins";
 import type { PreviewTheme } from "../../../utils/blockPreview";
 import { rectStyle } from "../../../utils/blockPreviewRects";
 import { linkHead } from "../../../utils/canvasLinks";
@@ -18,6 +19,7 @@ import { mockupPageIcon } from "../../../utils/mockupFrame";
 import MockupCanvas from "../MockupCanvas.vue";
 import MockupLinkHeads from "../MockupLinkHeads.vue";
 import MockupOverviewMinimap from "../MockupOverviewMinimap.vue";
+import MockupPinLayer from "../MockupPinLayer.vue";
 import MockupSelectionPill from "../MockupSelectionPill.vue";
 import MockupFlowCard from "./MockupFlowCard.vue";
 import MockupFlowStep from "./MockupFlowStep.vue";
@@ -26,13 +28,14 @@ import MockupFlowStep from "./MockupFlowStep.vue";
  * The canvas of the flow shown: its main steps side by side with an arrow
  * between each, each branch on a row below with a dashed arrow down from the
  * step it leaves, the flow's card over the top left corner and the minimap. Each step draws the picture of its page in its state, the
- * Overview's own. A picked step's pill opens its page in the editor or shows
- * it on the diagram.
+ * Overview's own, with the comments pinned on that page in that state. A
+ * picked step's pill opens its page in the editor or shows it on the diagram.
  */
 const props = defineProps<{
   flows: MockupFlows;
   flow: MockupFlow;
   overview: MockupOverview;
+  pins: MockupPins;
   pages: readonly MockupPageState[];
   scheme: PreviewTheme;
   tool: CanvasTool;
@@ -80,6 +83,10 @@ function isStale(frame: FlowFrame): boolean {
 }
 
 const picked = computed(() => props.flows.pickedFrame.value);
+/** The step of the pin being written or of the open card: it comes to the front, so the card shows over the step beside it. */
+const raised = computed(
+  () => props.pins.draft.value?.page ?? props.pins.openPin.value?.page,
+);
 const pickedPage = computed(() =>
   picked.value ? pageById.value.get(picked.value.step.page) : undefined,
 );
@@ -147,6 +154,16 @@ function openStep(frame: FlowFrame | undefined): void {
       @pick="flows.pick(frame)"
       @open="openStep(frame)"
     />
+    <div
+      v-for="frame in flows.frames.value"
+      :key="`pins:${flow.id}:${frame.id}`"
+      class="pointer-events-none absolute"
+      :class="{ 'z-10': raised === frame.id }"
+      :style="rectStyle(frame.rect)"
+      :data-dms-mockup-flow-pins="frame.id"
+    >
+      <MockupPinLayer v-if="isOpen" :pins="pins" :page="frame.id" />
+    </div>
     <template #screen>
       <div class="pointer-events-none absolute inset-x-0 top-0 z-40 flex">
         <MockupFlowCard

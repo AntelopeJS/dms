@@ -15,6 +15,7 @@ import MockupDrawer from "./MockupDrawer.vue";
 import MockupEditOverlay from "./MockupEditOverlay.vue";
 import MockupEditPanel from "./MockupEditPanel.vue";
 import MockupEmptyState from "./MockupEmptyState.vue";
+import MockupCommentsPanel from "./MockupCommentsPanel.vue";
 import MockupHealthPanel from "./MockupHealthPanel.vue";
 import MockupHistoryPanel from "./MockupHistoryPanel.vue";
 import MockupDatabaseTableInspector from "./MockupDatabaseTableInspector.vue";
@@ -88,6 +89,8 @@ const {
   canvasScheme,
   canvasValues,
   flows,
+  mode,
+  comments,
 } = props.workbench;
 const {
   elements: { preview, canvas, stage },
@@ -335,6 +338,12 @@ function tune(): void {
         @restore="history.confirming.value = $event"
         @delete="history.confirmingDelete.value = $event"
         @close="history.close"
+      />
+      <MockupCommentsPanel
+        v-if="
+          mode === 'pages' && comments.isOpen.value && !database.isOpen.value
+        "
+        :comments="comments"
       />
       <MockupHealthPanel
         v-if="health.isOpen.value"

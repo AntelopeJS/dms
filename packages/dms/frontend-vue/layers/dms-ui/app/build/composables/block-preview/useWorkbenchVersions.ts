@@ -26,6 +26,8 @@ interface WorkbenchVersionsOptions {
   design: DesignSystem;
   mode: Readonly<Ref<MockupMode>>;
   health: Pick<DesignHealth, "isOpen">;
+  /** The Comments panel, which floats over the Diagram and Flows tabs. */
+  comments: { isOpen: Ref<boolean> };
 }
 
 /**
@@ -33,9 +35,9 @@ interface WorkbenchVersionsOptions {
  * belongs to the Design system tab (a switch to another mode closes it,
  * which ends the preview of a version the page previews would otherwise
  * keep drawing), and the previewed mockup version's design. Health, the
- * mockup's history and the design system's history float over a canvas one at
- * a time: opening one closes the others, and `closePanel` closes the one in
- * view, for Escape.
+ * Comments panel, the mockup's history and the design system's history float
+ * over a canvas one at a time: opening one closes the others, and
+ * `closePanel` closes the one in view, for Escape.
  */
 export function useWorkbenchVersions(options: WorkbenchVersionsOptions) {
   const { t } = useI18n();
@@ -76,6 +78,12 @@ export function useWorkbenchVersions(options: WorkbenchVersionsOptions) {
       isOpen: health.isOpen,
       close: () => {
         health.isOpen.value = false;
+      },
+    },
+    {
+      isOpen: options.comments.isOpen,
+      close: () => {
+        options.comments.isOpen.value = false;
       },
     },
   ];

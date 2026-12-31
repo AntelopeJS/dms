@@ -58,9 +58,10 @@ function cardStyle(point: FramePoint) {
 const drawn = computed(() =>
   props.pins.drawn.value.filter((pin) => pin.page === props.page),
 );
-const openPin = computed(() =>
-  drawn.value.find((pin) => pin.note.id === props.pins.openId.value),
-);
+const openPin = computed(() => {
+  const open = props.pins.openPin.value;
+  return open?.page === props.page ? open : undefined;
+});
 const target = computed(() => {
   const shown = props.pins.target.value;
   return shown?.page === props.page ? shown : undefined;
@@ -81,11 +82,11 @@ function setOpenText(text: string): void {
 }
 
 function onPress(id: string, event: PointerEvent): void {
-  if (!props.pins.isReadOnly.value) props.pins.press(id, event);
+  if (!props.pins.isReadOnly.value) props.pins.press(id, event, props.page);
 }
 
 function onClick(id: string): void {
-  if (props.pins.isReadOnly.value) props.pins.toggleCard(id);
+  if (props.pins.isReadOnly.value) props.pins.toggleCard(id, props.page);
 }
 
 function clientOf(event: PointerEvent | MouseEvent) {
@@ -130,13 +131,13 @@ function clientOf(event: PointerEvent | MouseEvent) {
       ]"
       :style="pinStyle(pin.point)"
       :aria-label="t('dms.mockup.pin_label', { number: pin.number })"
-      :aria-expanded="pins.openId.value === pin.note.id"
+      :aria-expanded="openPin?.note.id === pin.note.id"
       :data-dms-mockup-pin="pin.note.id"
       :data-status="pin.note.status"
       @pointerdown="onPress(pin.note.id, $event)"
       @click="onClick(pin.note.id)"
-      @keydown.enter.prevent="pins.toggleCard(pin.note.id)"
-      @keydown.space.prevent="pins.toggleCard(pin.note.id)"
+      @keydown.enter.prevent="pins.toggleCard(pin.note.id, page)"
+      @keydown.space.prevent="pins.toggleCard(pin.note.id, page)"
     >
       <UIcon
         v-if="pin.note.status === 'resolved'"
@@ -157,7 +158,7 @@ function clientOf(event: PointerEvent | MouseEvent) {
       @save="setOpenText"
       @resolve="resolveOpen"
       @remove="pins.remove(openPin.note.id)"
-      @close="pins.toggleCard(openPin.note.id)"
+      @close="pins.toggleCard(openPin.note.id, page)"
     />
     <template v-if="draft">
       <span
