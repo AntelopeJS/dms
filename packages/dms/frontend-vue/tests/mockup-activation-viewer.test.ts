@@ -294,7 +294,7 @@ describe("switching pages", () => {
     expect(phase()).toBe("drawn");
   });
 
-  it("shows the frame anyway when it never acknowledges the render in time, as a frame that failed to draw it (fails when such a page stays hidden for good)", async () => {
+  it("shows the frame anyway when it never acknowledges the render in time, as a frame that failed to draw it, without marking it acknowledged until it does (fails when such a page stays hidden for good, or an export takes the picture of a page the frame has not drawn)", async () => {
     await openBoard(ALL_HELD);
     await warmFrame();
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
@@ -305,6 +305,17 @@ describe("switching pages", () => {
 
     expect(phase()).toBe("drawn");
     expect(isHidden()).toBe(false);
+    expect(find("[data-dms-mockup-acknowledged]")).toBeNull();
+
+    await acknowledge();
+
+    expect(find("[data-dms-mockup-acknowledged]")).not.toBeNull();
+
+    runtime.route.query = { page: "p3" };
+    await flush();
+
+    expect(phase()).toBe("swapping");
+    expect(find("[data-dms-mockup-acknowledged]")).toBeNull();
   });
 });
 

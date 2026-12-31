@@ -1144,6 +1144,7 @@
       "export_pdf_printing": "Impression du PDF…",
       "export_pdf_failed": "L’export PDF a échoué",
       "export_pdf_done": "PDF prêt",
+      "export_pdf_undrawn": "Ces pages n’ont pas d’image dans le PDF",
       "customer": {
         "add_comment": "Ajouter un commentaire",
         "attach_description": "Ils sont trop longs pour un e-mail écrit d’avance. Ils ont été enregistrés sur cet appareil sous le nom {file} : joignez ce fichier à l’e-mail, puis envoyez-le à {address}.",

@@ -40,8 +40,8 @@ interface PdfExportOptions {
   onRefused: (message: string) => void;
   /** Called when a request failed: the browser could not reach the backend, or the job is gone. */
   onFailure: (error: Error) => void;
-  /** Called once, after the PDF was downloaded; never for a refusal or a failure. */
-  onDone: () => void;
+  /** Called once, after the PDF was downloaded, with the ids of the pages it has no picture of; never for a refusal or a failure. */
+  onDone: (undrawn: readonly string[]) => void;
   /** Waits between two reads of the job's progress. */
   wait?: (ms: number) => Promise<void>;
 }
@@ -68,9 +68,9 @@ export function useMockupPdfExport(options: PdfExportOptions) {
           }),
         urlOf: (id) =>
           mockupEndpoint(name, `/export/${encodeURIComponent(id)}`),
-        finish: async ({ url }) => {
+        finish: async ({ url, undrawn = [] }) => {
           await fetch.download(`${url}/pdf`, `${name}.pdf`);
-          onDone();
+          onDone(undrawn);
         },
       }),
   };

@@ -74,6 +74,7 @@ function whenIdle(task: () => void): () => void {
  */
 export function useMockupActivation(options: ActivationOptions) {
   const state = shallowRef<Activation>({ phase: "idle" });
+  const acknowledged = shallowRef<Activation>();
   const isCovered = ref(false);
   const isBooted = ref(false);
   let uncover: ReturnType<typeof setTimeout> | undefined;
@@ -158,7 +159,14 @@ export function useMockupActivation(options: ActivationOptions) {
   return {
     phase: computed(() => state.value.phase),
     /** The frame acknowledged the render of the page `scope` names drawn: one of another scope than the page opened, as a late one of the page before, changes nothing. */
-    acknowledge: (scope: string): void => send({ type: "drawn", scope }),
+    acknowledge: (scope: string): void => {
+      send({ type: "drawn", scope });
+      const now = state.value;
+      if (now.phase === "drawn" && now.scope === scope)
+        acknowledged.value = now;
+    },
+    /** Whether the frame acknowledged the page open drawn, even after it was shown {@link DRAWN_ACK_TIMEOUT_MS} without it: a picture taken from then shows the page. */
+    isAcknowledged: computed(() => acknowledged.value === state.value),
     /** The frame was handed the render of the page `scope` names: from now it has {@link DRAWN_ACK_TIMEOUT_MS} to acknowledge it. */
     posted: (scope: string): void => {
       const now = state.value;
