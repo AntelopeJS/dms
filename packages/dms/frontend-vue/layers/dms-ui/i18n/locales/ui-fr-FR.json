@@ -1006,6 +1006,7 @@
       "new_files_count": "{name} n’a pas été ajouté : {count} fichiers au plus.",
       "new_database_label": "Base de données (facultatif)",
       "new_database_source": "La dessiner sur",
+      "new_database_source_database": "Base {database} sur {engine}",
       "new_database_none": "Aucune base de données",
       "new_database_new": "Connecter une nouvelle base de données…",
       "new_database_access": "Accès",
