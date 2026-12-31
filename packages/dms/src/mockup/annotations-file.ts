@@ -175,13 +175,14 @@ export async function readAnnotationsFile(
   return parsed.data;
 }
 
-/** Writes `file` as version 4 once a customer's comment holds a conversation, and never back to 3: a merge with a branch that wrote 3 would let a DMS from before conversations read one. */
+/** Writes `file` as version 4 once a customer's comment holds a conversation or the space of the file it came from, and never back to 3: a merge with a branch that wrote 3 would let a DMS from before conversations read one, and drop the space that keeps the comment out of another space's file. */
 export function writeAnnotationsFile(
   path: string,
   { version: read, annotations }: AnnotationsFile,
 ): Promise<void> {
   const version = annotations.some(
-    ({ messages = [], proposal }) => messages.length > 0 || proposal,
+    ({ messages = [], proposal, fileSpace }) =>
+      messages.length > 0 || proposal || fileSpace !== undefined,
   )
     ? CONVERSATION_VERSION
     : read;

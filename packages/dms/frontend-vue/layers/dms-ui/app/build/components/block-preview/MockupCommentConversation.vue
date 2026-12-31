@@ -29,6 +29,19 @@ const { t, locale } = useI18n();
 const { processI18n } = useTranslation();
 
 const note = computed(() => props.comment.note);
+/** Which file takes a reply not sent yet, in words. */
+const leaves = computed(() => {
+  const file = props.comment.replyFile;
+  if (!file) return t("dms.mockup.comments.leaves_next");
+  if (file.kind === "space") {
+    return t("dms.mockup.comments.leaves_next_space", {
+      space: processI18n(file.title),
+    });
+  }
+  return file.kind === "every"
+    ? t("dms.mockup.comments.leaves_next_every")
+    : t("dms.mockup.comments.leaves_none");
+});
 const text = ref("");
 const outcome = ref<MockupReplyOutcome>();
 const isSending = ref(false);
@@ -172,11 +185,7 @@ async function sendReply(): Promise<void> {
         class="text-dimmed mt-1 text-xs"
         data-dms-mockup-conversation-sent
       >
-        {{
-          message.sentAt
-            ? sentOn(message.sentAt)
-            : t("dms.mockup.comments.leaves_next")
-        }}
+        {{ message.sentAt ? sentOn(message.sentAt) : leaves }}
       </p>
     </div>
     <div class="border-default border-t-thin space-y-2 pt-3">

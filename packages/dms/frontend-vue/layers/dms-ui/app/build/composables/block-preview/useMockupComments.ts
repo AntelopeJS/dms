@@ -1,5 +1,5 @@
 import { computed, nextTick, ref, watch, type Ref } from "vue";
-import type { MockupPageState } from "../../utils/mockup";
+import type { MockupPageState, MockupSpace } from "../../utils/mockup";
 import {
   isCustomerNote,
   type MockupAnnotation,
@@ -18,6 +18,10 @@ import type { MockupSession } from "./useMockupSession";
 /** Which comments the panel lists: the open ones of the team, the open ones of the customer, or every resolved one. */
 export type MockupCommentsFilter = "team" | "customer" | "resolved";
 
+/** The customer file a reply to a customer's comment leaves in: the next one of every space, the next one of the space titled `title`, or none the Studio can export now. */
+export type MockupReplyFile =
+  { kind: "every" } | { kind: "space"; title: string } | { kind: "none" };
+
 /** A comment of the list: its note and number, its page and the state of it it was pinned in, and the flows that show it. */
 export interface MockupComment {
   note: MockupAnnotation;
@@ -26,6 +30,8 @@ export interface MockupComment {
   page?: MockupPageState;
   state?: MockupPageStateEntry;
   flows: MockupFlow[];
+  /** On a customer's comment, the file its replies leave in; none when the mockup has no spaces to tell apart and the comment came from a file of every space. */
+  replyFile?: MockupReplyFile;
 }
 
 interface CommentsOptions {
@@ -35,6 +41,8 @@ interface CommentsOptions {
     "annotations" | "updateAnnotation" | "hasRequestFailed"
   >;
   pages: Readonly<Ref<readonly MockupPageState[]>>;
+  /** The spaces of the mockup, which a file of one space is exported for once there are two. */
+  spaces: Readonly<Ref<readonly MockupSpace[]>>;
   mode: Ref<MockupMode>;
   /** The space shown, which a comment on a page of another space switches. */
   space: Ref<string | undefined>;
@@ -48,6 +56,22 @@ interface CommentsOptions {
     "all" | "flow" | "picked" | "open" | "showInDiagram"
   >;
   openPage: (page: string, record?: string, state?: string) => void;
+}
+
+/** The file a reply to the customer's comment `note` leaves in: a file holds only the comments written in a file exported as it is, and the Studio exports a file of one space only once the mockup has two. */
+function replyFileOf(
+  note: MockupAnnotation,
+  spaces: readonly MockupSpace[],
+): MockupReplyFile | undefined {
+  if (!isCustomerNote(note)) return undefined;
+  const canPick = spaces.length > 1;
+  if (note.fileSpace === undefined) {
+    return canPick ? { kind: "every" } : undefined;
+  }
+  const space = canPick
+    ? spaces.find(({ id }) => id === note.fileSpace)
+    : undefined;
+  return space ? { kind: "space", title: space.title } : { kind: "none" };
 }
 
 /** The list a note belongs to. */
@@ -139,6 +163,7 @@ export function useMockupComments(options: CommentsOptions) {
         page,
         state: page && pageStateOf(page, name),
         flows: page ? flowsOfState(flows.all.value, page.id, name) : [],
+        replyFile: replyFileOf(note, options.spaces.value),
       };
     }),
   );
