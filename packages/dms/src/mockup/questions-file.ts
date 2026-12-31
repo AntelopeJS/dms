@@ -35,7 +35,7 @@ export const questionLinkSchema = z.union([
 ]);
 export type QuestionLink = z.infer<typeof questionLinkSchema>;
 
-/** Who wrote a question or an answer down: the team in the Studio, the AI, or the customer in a customer file. */
+/** Who wrote a question: the team in the Studio, or the AI. */
 const questionAuthorSchema = z.enum(["team", "ai"]);
 export type QuestionAuthor = z.infer<typeof questionAuthorSchema>;
 

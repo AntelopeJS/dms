@@ -1408,3 +1408,30 @@ Read and resolve them, by the first way available:
 1. The DMS MCP: `mockup_annotations` with `{ "mockup": "<name>", "status": "open" }` (and `page` to narrow) lists them; `mockup_resolve_annotation` with `{ "mockup": "<name>", "id": "<id>" }` resolves a note of the team, and `mockup_propose_reply` with `{ "mockup": "<name>", "id": "<id>", "text": "<reply>", "outcome": "fixed" }` proposes the reply to a customer's comment, which only the user sends. All work in MCP mode.
 2. The HTTP API of the running DMS: `GET /api/mockup/<name>/annotations`, and `PATCH /api/mockup/<name>/annotations/<id>` with `{ "status": "resolved" }` for a note of the team. Never send it for a customer's comment: propose its reply with `mockup_propose_reply`, and the user sends it.
 3. The file itself, when no server runs: set `status` and `resolvedAt` of a note of the team, keep the rest as it is. Leave a customer's comment to the user: never change its `status` or `text`, and put the reply you would propose in your report.
+
+## questions/
+
+`mockups/<name>/questions/` holds the questions the team must ask the customer, one file each, named after its `id`: `1767189600000.json`.
+
+```json
+{
+  "id": 1767189600000,
+  "number": "12",
+  "text": "Who signs a refund over 500 euros?",
+  "detail": "Today the page lets any agent refund any amount.",
+  "addressee": "Lucas",
+  "topic": "Refunds",
+  "link": { "page": "refunds" },
+  "status": "open",
+  "by": "team",
+  "createdAt": "2026-12-31T14:00:00.000Z"
+}
+```
+
+`id` is the time the question was first written, in milliseconds, so two branches never write the same file. `number` is what the customer answers by: digits, or up to three letters then digits (`R4`). When two branches gave the same number, the older question keeps it and the younger shows the next free one. `link` is `{ page }` or `{ flow }`. `status` is `draft` (the AI wrote it and the user has not agreed, so it never reaches the customer), `open` (to answer), `to_process` (an answer came that the spec does not follow yet) or `answered`. `by` is `team` or `ai`. `changedAt` is when the text or detail changed after the user agreed, `sentAt` when it last left in a customer file, `answeredAt` when it was marked answered. `answers`, oldest first, are `{ text, by, at, writtenAt?, question }`: `by` is `customer` or `team` (the user wrote it down), and `question` the text it answered. A file this DMS cannot read is listed as unreadable and never rewritten.
+
+Read and write them, by the first way available:
+
+1. The DMS MCP: `mockup_questions` with `{ "mockup": "<name>", "status": "to_process" }` (and `addressee` to narrow) lists them, `mockup_ask_question` with `{ "mockup": "<name>", "text": "<question>", "addressee": "<who>", "link": { "page": "<id>" } }` adds a draft, and with `id` changes a draft or the link of any question, and `mockup_question_answered` with `{ "mockup": "<name>", "id": <id> }` marks a `to_process` question answered.
+2. The HTTP API of the running DMS: `GET /api/mockup/<name>/questions`. Only the user agrees to a draft, writes an answer down or asks a question again, in the Studio.
+3. The files themselves, when no server runs: add a draft with `"by": "ai"`, the next free plain number and `createdAt`, and change only your drafts. Put any other change in your report.
