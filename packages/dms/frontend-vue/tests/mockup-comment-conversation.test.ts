@@ -142,4 +142,28 @@ describe("the conversation on a customer's comment", () => {
       ],
     ]);
   });
+
+  it("tells on a closed comment that a reply keeps it closed, and that Planned opens it again (fails when it says a closed comment stays open)", async () => {
+    const closed = annotation({
+      id: "customer-c2",
+      ...onPage("p1"),
+      text: "Hide the archived quotes",
+      status: "resolved",
+    });
+    ({ viewer, runtime } = await mountOverviewViewer(3, [closed]));
+    await openOverview({ boot: false });
+
+    find("[data-dms-mockup-comments-toggle]")?.click();
+    await flush();
+    defined(find('[data-dms-mockup-comment-row="customer-c2"]')).click();
+    await flush();
+    const effect = () =>
+      find("[data-dms-mockup-conversation-effect]")?.textContent?.trim();
+    const withoutOutcome = effect();
+    segment("dms.mockup.comments.outcome_planned").click();
+    await flush();
+
+    expect(withoutOutcome).toBe("dms.mockup.comments.effect_stays_closed");
+    expect(effect()).toBe("dms.mockup.comments.effect_reopens");
+  });
 });

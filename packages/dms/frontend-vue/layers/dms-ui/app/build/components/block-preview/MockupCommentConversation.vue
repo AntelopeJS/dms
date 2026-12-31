@@ -47,6 +47,14 @@ const outcomes = computed(() =>
   })),
 );
 
+/** What sending does to the comment: a closed one stays closed unless the outcome keeps it open. */
+const effect = computed(() => {
+  if (note.value.status === "open") return `effect_${outcome.value ?? "none"}`;
+  return outcome.value === "planned" || outcome.value === "question"
+    ? "effect_reopens"
+    : "effect_stays_closed";
+});
+
 function pick(value: string | number | undefined): void {
   outcome.value = MOCKUP_REPLY_OUTCOMES.find((entry) => entry === value);
 }
@@ -175,7 +183,7 @@ async function sendReply(): Promise<void> {
         @reselect="outcome = undefined"
       />
       <p class="text-muted text-xs" data-dms-mockup-conversation-effect>
-        {{ t(`dms.mockup.comments.effect_${outcome ?? "none"}`) }}
+        {{ t(`dms.mockup.comments.${effect}`) }}
       </p>
       <div class="flex justify-end">
         <UButton

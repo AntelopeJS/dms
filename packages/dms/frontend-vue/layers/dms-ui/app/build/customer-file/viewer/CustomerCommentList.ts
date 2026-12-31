@@ -171,7 +171,7 @@ export const CustomerCommentList = defineComponent(
 
     const replies = () =>
       props.conversations.length > 0 && [
-        h("h3", { class: "cf-section" }, props.texts.replies),
+        h("h3", { class: "cf-part" }, props.texts.replies),
         h(
           "ol",
           { class: "cf-list" },
@@ -179,7 +179,7 @@ export const CustomerCommentList = defineComponent(
             conversationEntry(conversation, props, emit),
           ),
         ),
-        h("h3", { class: "cf-section" }, props.texts.yours),
+        h("h3", { class: "cf-part" }, props.texts.yours),
       ];
 
     return () =>

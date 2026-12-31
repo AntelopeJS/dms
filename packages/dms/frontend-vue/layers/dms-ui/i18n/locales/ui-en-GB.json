@@ -1144,6 +1144,8 @@
         "effect_planned": "The comment stays open.",
         "effect_question": "The comment stays open until the customer answers.",
         "effect_none": "The comment stays open. Pick an outcome to close it.",
+        "effect_stays_closed": "The comment stays closed.",
+        "effect_reopens": "The comment opens again.",
         "send": "Confirm the reply",
         "leaves_next": "Leaves with the next version you send",
         "sent_on": "Sent on {date}",

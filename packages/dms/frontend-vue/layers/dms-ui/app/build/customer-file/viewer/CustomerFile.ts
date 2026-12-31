@@ -84,7 +84,12 @@ function useComments(
           ),
         ),
     ),
-    heading: computed(() => countedComments(file, kept.comments.value.length)),
+    heading: computed(() =>
+      countedComments(
+        file,
+        kept.comments.value.length + kept.answers.value.length,
+      ),
+    ),
     pin: (place: PinPlace): void => {
       const id = page.value?.id;
       if (id === undefined) return;
