@@ -9,6 +9,7 @@ import {
 } from "./dms-components-dependencies.mjs";
 import {
   DMS_ALIASES,
+  DMS_NAMED_COMPONENTS,
   layerPrefix,
   parseScript,
   pascalCase,
@@ -141,7 +142,7 @@ function registeredFiles(root, skip = new Set()) {
 /**
  * The names the installed `@antelopejs/dms` registers, as its
  * `dms.frontend.ts` does: each component with its `Dms` prefix and aliases,
- * and each layout.
+ * those it registers by name, and each layout.
  *
  * @returns {{ components: Set<string>, layouts: Set<string> }} The registered component names and layout names.
  */
@@ -152,7 +153,7 @@ export function dmsRegistrations() {
   );
   return {
     components: new Set(
-      components.flatMap((name) =>
+      [...components, ...DMS_NAMED_COMPONENTS].flatMap((name) =>
         [name, DMS_ALIASES[name]]
           .filter(Boolean)
           .map((registered) => DMS_PREFIX + registered),

@@ -96,6 +96,41 @@ const FEEDBACK = [
     author: "Claire",
     mine: true,
   }),
+  feedback({
+    id: "mine-rep1",
+    kind: "reply",
+    comment: "theirs-001",
+    text: "Agreed",
+    author: "Claire",
+    mine: true,
+  }),
+  feedback({
+    id: "bruno-001",
+    kind: "reply",
+    comment: "mine-0001",
+    text: "We add it in the next version",
+    author: "Bruno",
+  }),
+  feedback({
+    id: "gone-0001",
+    page: "refunds",
+    text: "On a page this file no longer has",
+    mine: true,
+  }),
+  feedback({
+    id: "gone-0002",
+    kind: "reply",
+    comment: "conversation-0",
+    text: "On a conversation this file no longer has",
+    mine: true,
+  }),
+  feedback({
+    id: "gone-0003",
+    kind: "answer",
+    question: 2,
+    text: "To a question no longer open",
+    mine: true,
+  }),
 ];
 
 let file: CustomerFileWindow | undefined;
@@ -107,8 +142,8 @@ afterEach(() => {
 });
 
 describe("the staging Studio's saves", () => {
-  it("write each entry new or changed, delete a comment gone, and take a reply or an answer back by writing it empty, on its own conversation (fails when a removal is dropped, an unchanged entry is written again, or a reply is taken back without its conversation)", () => {
-    const saved = savedOf(liveOf(FEEDBACK));
+  it("write each entry new or changed, delete a comment gone, take a reply or an answer back by writing it empty, on its own conversation, and leave alone the words on a page, conversation or question the file no longer shows (fails when a removal is dropped, an unchanged entry is written again, a reply is taken back without its conversation, or words the file hides are deleted)", () => {
+    const saved = savedOf(liveOf(FEEDBACK, FILE));
     const comments = savedListOf("comments", [
       {
         id: "mine-0001",
@@ -120,7 +155,9 @@ describe("the staging Studio's saves", () => {
       },
       { id: "new-00001", page: "leads", x: 5, y: 6, text: "New one", at: AT },
     ]);
-    const replies = savedListOf("answers", []);
+    const replies = savedListOf("answers", [
+      { id: "mine-rep1", comment: "theirs-001", text: "Agreed", at: AT },
+    ]);
     const answers = savedListOf("questions", [
       { question: 1_798_756_648_367, text: "The director", at: AT },
     ]);
@@ -156,20 +193,29 @@ describe("the staging Studio's saves", () => {
 });
 
 describe("a file shown live on the staging Studio", () => {
-  it("shows another member's comment under their name with no field to edit it, starts with the member's own words, and hands the Studio their comments whole as they write, with nothing kept in the browser (fails when another member's comment is editable, the member's words do not come back, or a change stays in the browser)", async () => {
+  it("shows another member's comment under their name with no field to edit it, starts with the member's own words and the replies on them, and hands the Studio their comments and their reply to another member's comment whole as they write, with nothing kept in the browser (fails when another member's comment is editable, cannot be answered, the member's words or the replies on them do not come back, or a change stays in the browser)", async () => {
     const posted: JsonValue[] = [];
     const onMessage = (event: MessageEvent<JsonValue>) =>
       posted.push(event.data);
     addEventListener("message", onMessage);
     file = await openCustomerFile(
-      customerHtml(FILE, new Map(), viewer, liveOf(FEEDBACK)),
+      customerHtml(FILE, new Map(), viewer, liveOf(FEEDBACK, FILE)),
     );
 
     const theirs = file.find('[data-entry="theirs-001"]');
     expect(theirs?.textContent).toContain("Their comment");
     expect(theirs?.textContent).toContain("Ana");
-    expect(theirs?.querySelector("textarea")).toBeNull();
+    expect(theirs?.querySelector("textarea[data-comment]")).toBeNull();
     expect(file.comments()).toEqual(["My comment"]);
+    const mine = file.find('[data-entry="mine-0001"]');
+    expect(mine?.querySelector('[data-reply="bruno-001"]')?.textContent).toBe(
+      "We add it in the next version",
+    );
+    expect(mine?.textContent).toContain("Bruno");
+
+    expect(file.replies()).toEqual(["Agreed"]);
+    file.find('textarea[data-answer="theirs-001"]')?.focus();
+    await file.write("Agreed with Ana");
 
     const field = file.find('textarea[data-comment="mine-0001"]');
     field?.focus();
@@ -182,9 +228,17 @@ describe("a file shown live on the staging Studio", () => {
       });
     await vi.waitFor(() => expect(saves()).not.toEqual([]));
     removeEventListener("message", onMessage);
-    expect(saves().at(-1)).toMatchObject({
-      list: "comments",
+    await vi.waitFor(() =>
+      expect(saves().map(({ list }) => list)).toContain("comments"),
+    );
+    expect(saves().findLast(({ list }) => list === "comments")).toMatchObject({
       entries: [{ id: "mine-0001", text: "My comment, rewritten" }],
+    });
+    expect(saves().findLast(({ list }) => list === "answers")).toMatchObject({
+      entries: [
+        { id: "reply-0001", comment: "conversation-1", text: "Thanks" },
+        { id: "mine-rep1", comment: "theirs-001", text: "Agreed with Ana" },
+      ],
     });
     expect(Object.keys(localStorage)).toEqual([]);
   });

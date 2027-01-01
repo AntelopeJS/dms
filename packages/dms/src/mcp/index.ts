@@ -68,13 +68,13 @@ export function stopMcp(): void {
 /**
  * Serves the export job routes (`/api/mockup/:name/export`) beside the
  * mockup engine's routes, for the viewer's Export PDF button, and those that
- * publish a customer file for the staging.
+ * prepare a customer file for the staging.
  */
 export async function startMockupExport(mockupsDir: string): Promise<void> {
-  const { registerMockupExportRoute, registerStagingPublishRoute } =
+  const { registerMockupExportRoute, registerStagingPrepareRoute } =
     await import("./mockup-export/route");
   registerMockupExportRoute(mockupsDir);
-  registerStagingPublishRoute(mockupsDir);
+  registerStagingPrepareRoute(mockupsDir);
 }
 
 /** Aborts the mockup exports still running and waits until each one ended, as the module stops. */

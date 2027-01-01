@@ -3,6 +3,7 @@ import {
   type CustomerAnswer,
   type CustomerComment,
   type CustomerQuestionAnswer,
+  fileTargets,
   parseAnswer,
   parseComment,
   parseQuestionAnswer,
@@ -24,7 +25,7 @@ export function stagingEndpoint(name?: string, suffix = ""): string {
     : `${STAGING_API}/${encodeURIComponent(name)}${suffix}`;
 }
 
-/** The URL of the image `digest` of the file published of `name`, on the API's own `baseURL`, which the session cookie authenticates an image request on. */
+/** The URL of the image `digest` of the file prepared for `name`, on the API's own `baseURL`, which the session cookie authenticates an image request on. */
 export function stagingImageUrl(
   baseURL: string | undefined,
   name: string,
@@ -51,7 +52,7 @@ export interface StagingFeedback {
   mine: boolean;
 }
 
-/** What `GET /api/studio/:name` answers: the file published for the staging, whose images are named by their digest, and what the members wrote on it. */
+/** What `GET /api/studio/:name` answers: the file prepared for the staging, whose images are named by their digest, and what the members wrote on it. */
 export interface StagingMockup {
   file: CustomerFileData;
   feedback: StagingFeedback[];
@@ -68,34 +69,57 @@ export interface StagingSummary {
   image?: string;
 }
 
-/** What the member's own words and the other members' are, for the file shown live. */
-export function liveOf(feedback: readonly StagingFeedback[]): CustomerLive {
+const liveComment = (
+  entry: StagingFeedback,
+  page: string,
+): CustomerComment => ({
+  id: entry.id,
+  page,
+  x: entry.x ?? 0,
+  y: entry.y ?? 0,
+  text: entry.text,
+  at: entry.at,
+  ...(entry.version !== undefined && { version: entry.version }),
+  ...(entry.space !== undefined && { space: entry.space }),
+});
+
+/**
+ * What the member's own words and the other members' are, for `file` shown
+ * live: only those it can show, on a page, a conversation or an open
+ * question it holds, a reply also on a comment a member wrote on one of its
+ * pages. The others stay saved, so a later file that holds their page or
+ * their question again shows them.
+ */
+export function liveOf(
+  feedback: readonly StagingFeedback[],
+  file: Pick<CustomerFileData, "pages" | "conversations" | "questions">,
+): CustomerLive {
   const live: CustomerLive = {
     comments: [],
     answers: [],
     questions: [],
     others: { comments: [], replies: [], answers: [] },
   };
+  const { pages, conversations, questions } = fileTargets(file);
+  for (const { kind, id, page } of feedback) {
+    if (kind === "comment" && page !== undefined && pages.has(page)) {
+      conversations.add(id);
+    }
+  }
   for (const entry of feedback) {
     const { id, text, at, author, mine } = entry;
     if (entry.kind === "comment" && entry.page !== undefined) {
-      const comment = {
-        id,
-        page: entry.page,
-        x: entry.x ?? 0,
-        y: entry.y ?? 0,
-        text,
-        at,
-        ...(entry.version !== undefined && { version: entry.version }),
-        ...(entry.space !== undefined && { space: entry.space }),
-      };
+      if (!pages.has(entry.page)) continue;
+      const comment = liveComment(entry, entry.page);
       if (mine) live.comments.push(comment);
       else live.others.comments.push({ ...comment, author });
     } else if (entry.kind === "reply" && entry.comment !== undefined) {
+      if (!conversations.has(entry.comment)) continue;
       const reply = { id, comment: entry.comment, text };
       if (mine) live.answers.push({ ...reply, at });
       else live.others.replies.push({ ...reply, author });
     } else if (entry.kind === "answer" && entry.question !== undefined) {
+      if (!questions.has(entry.question)) continue;
       const answer = { question: entry.question, text };
       if (mine) live.questions.push({ ...answer, at });
       else live.others.answers.push({ ...answer, author });
@@ -246,7 +270,7 @@ function withPictures(
  * holds by its key, named by the SHA-1 digest of its bytes, which the Studio
  * sends apart.
  */
-export async function publishedOf(
+export async function preparedOf(
   data: CustomerFileData,
   urls: ReadonlyMap<CustomerImage, string>,
 ): Promise<{ file: CustomerFileData; images: Map<string, Blob> }> {

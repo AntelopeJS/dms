@@ -17,6 +17,7 @@ import {
   AiExclusionModel,
   markTenantBeingDeleted,
   McpActionProposalModel,
+  MockupFeedbackModel,
   settleObservedWrites,
   unmarkTenantBeingDeleted,
 } from "../db";
@@ -37,6 +38,7 @@ async function cleanupTenantData(tenantId: string): Promise<void> {
   await deleteAllRowsForTenant(RoleModel, tenantId);
   await deleteAllRowsForTenant(AiExclusionModel, tenantId);
   await deleteAllRowsForTenant(McpActionProposalModel, tenantId);
+  await deleteAllRowsForTenant(MockupFeedbackModel, tenantId);
   await deleteAllExportsForTenant(tenantId);
   await settleObservedWrites();
   await PurgeWorkspace(tenantId);

@@ -47,7 +47,7 @@ export interface MockupVersionDesign {
   platform: boolean;
 }
 
-/** How a customer received a version: the PDF export, the file exported for a customer, or that file published for the staging. */
+/** How a customer received a version: the PDF export, the file exported for a customer, or that file prepared for the staging. */
 export type MockupSentVia = "pdf" | "customer-file" | "staging";
 
 /** One time a version was sent to a customer, with the image of each page sent, by page id, named by the digest of its bytes. */

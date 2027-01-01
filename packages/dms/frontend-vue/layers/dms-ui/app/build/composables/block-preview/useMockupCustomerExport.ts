@@ -15,7 +15,7 @@ import {
   customerPictures,
 } from "../../customer-file/customerPictures";
 import { customerTexts } from "../../customer-file/customerTexts";
-import { publishedOf } from "../../customer-file/customerStaging";
+import { preparedOf } from "../../customer-file/customerStaging";
 import { mockupEndpoint, type MockupPageState } from "../../utils/mockup";
 import { parseAnnotations } from "../../utils/mockupAnnotations";
 import {
@@ -176,11 +176,11 @@ function drawingOf(
 }
 
 /**
- * Publishes `data`, the file of the drawing at `url`, for the staging: each
+ * Writes `data`, the file of the drawing at `url`, for the staging: each
  * of its `images` once by its digest, then the file, which the server marks
  * sent with the `replies` and the questions it holds.
  */
-async function sendToStaging(
+async function writeForStaging(
   authFetch: ReturnType<typeof useAuthFetch>["$authFetch"],
   name: string,
   url: string,
@@ -190,8 +190,8 @@ async function sendToStaging(
     replies,
   }: { images: ReadonlyMap<string, string>; replies: readonly string[] },
 ): Promise<void> {
-  const published = await publishedOf(data, images);
-  for (const [digest, image] of published.images) {
+  const prepared = await preparedOf(data, images);
+  for (const [digest, image] of prepared.images) {
     await authFetch(mockupEndpoint(name, `/staging/images/${digest}`), {
       method: "PUT",
       body: image,
@@ -201,7 +201,7 @@ async function sendToStaging(
   await authFetch(`${url}/staging`, {
     method: "POST",
     body: {
-      file: published.file,
+      file: prepared.file,
       replies,
       questions: data.questions.map(({ id }) => id),
     },
@@ -231,6 +231,27 @@ function useExportNotices() {
       description: undrawn.map((page) => page.title).join(", "),
     });
   };
+}
+
+/** The drawing job of the export, which shows why the backend refused it or failed. */
+function useCustomerExportJob() {
+  const { t } = useI18n();
+  const toast = useToast();
+  const { $authFetch } = useAuthFetch();
+  const presenter = useApiErrorPresenter();
+  return useMockupExportJob({
+    status: (url) => $authFetch<ExportJobView>(url),
+    onRefused: (message) =>
+      toast.add({
+        color: "warning",
+        title: t("dms.mockup.customer_export.failed"),
+        description: message,
+      }),
+    onFailure: (error) =>
+      presenter.presentError(error, {
+        fallbackKey: "dms.mockup.customer_export.failed",
+      }),
+  });
 }
 
 /** How the file of a drawing is put together: what it holds besides the mockup, then all it holds. */
@@ -323,11 +344,12 @@ function useFileParts({ name, viewed, session }: CustomerExportOptions) {
  * not be drawn is named, and has no picture in the file. The file holds the
  * conversations on the customer's comments, with the replies sent before and
  * those not sent when the drawing started. Once it is saved, the version it
- * shows, those replies and its questions are marked sent. `publish` puts the
- * same file on the staging instead, with no address: the server keeps it in
- * the mockup's `staging/` folder, which the staging serves to read and
- * comment, and marks it sent the same way; `isPublishing` tells which of
- * the two the drawing under way is for.
+ * shows, those replies and its questions are marked sent. `prepare` writes
+ * the same file for the staging instead, with no address: the server keeps
+ * it in the mockup's `staging/` folder, which the team commits and deploys,
+ * and the staging serves once deployed to read and comment; its version,
+ * replies and questions are marked ready for the staging. `isPreparing`
+ * tells which of the two the drawing under way is for.
  */
 export function useMockupCustomerExport(options: CustomerExportOptions) {
   const { name } = options;
@@ -344,20 +366,8 @@ export function useMockupCustomerExport(options: CustomerExportOptions) {
     if (!spaces.some(({ id }) => id === space.value)) space.value = undefined;
   });
   const isWriting = ref(false);
-  const isPublishing = ref(false);
-  const job = useMockupExportJob({
-    status: (url) => $authFetch<ExportJobView>(url),
-    onRefused: (message) =>
-      toast.add({
-        color: "warning",
-        title: t("dms.mockup.customer_export.failed"),
-        description: message,
-      }),
-    onFailure: (error) =>
-      presenter.presentError(error, {
-        fallbackKey: "dms.mockup.customer_export.failed",
-      }),
-  });
+  const isPreparing = ref(false);
+  const job = useCustomerExportJob();
 
   async function write(
     replyTo: string,
@@ -392,7 +402,7 @@ export function useMockupCustomerExport(options: CustomerExportOptions) {
     }
   }
 
-  async function publish(
+  async function prepare(
     shown: string | undefined,
     made: FinishedExport,
   ): Promise<void> {
@@ -401,15 +411,18 @@ export function useMockupCustomerExport(options: CustomerExportOptions) {
       const drawn = await files.partsOf(made, shown);
       if (made.isLeft()) return;
       const data = files.fileWith("", drawn.parts);
-      await sendToStaging($authFetch, name, made.url, data, drawn);
+      await writeForStaging($authFetch, name, made.url, data, drawn);
       isOpen.value = false;
       toast.add({
         color: "success",
-        title: t("dms.mockup.customer_export.published"),
+        title: t("dms.mockup.customer_export.prepared"),
+        description: t("dms.mockup.customer_export.prepared_description", {
+          folder: `mockups/${name}/staging/`,
+        }),
       });
     } catch (error) {
       presenter.presentError(error, {
-        fallbackKey: "dms.mockup.customer_export.publish_failed",
+        fallbackKey: "dms.mockup.customer_export.prepare_failed",
       });
     } finally {
       isWriting.value = false;
@@ -441,16 +454,16 @@ export function useMockupCustomerExport(options: CustomerExportOptions) {
     isExporting: job.isExporting,
     isWriting,
     progress: job.progress,
-    isPublishing,
+    isPreparing,
     async run(): Promise<void> {
       if (!isAddress()) return;
       const replyTo = address.value.trim();
-      isPublishing.value = false;
+      isPreparing.value = false;
       await draw((shown, made) => write(replyTo, shown, made));
     },
-    async publish(): Promise<void> {
-      isPublishing.value = true;
-      await draw(publish);
+    async prepare(): Promise<void> {
+      isPreparing.value = true;
+      await draw(prepare);
     },
   };
 }

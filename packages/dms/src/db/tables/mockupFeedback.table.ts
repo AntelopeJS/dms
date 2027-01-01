@@ -4,7 +4,7 @@ import {
   RegisterTable,
   Table,
 } from "@antelopejs/interface-database-decorators";
-import { CORE_SCHEMA_NAME } from "@antelopejs/interface-dms/constants";
+import { TENANT_SCHEMA_NAME } from "@antelopejs/interface-dms/constants";
 
 export const mockupFeedbackTableName = "mockup_feedback";
 
@@ -13,12 +13,17 @@ export type MockupFeedbackKind = "comment" | "reply" | "answer";
 
 /**
  * One comment, reply or answer a member wrote on the staging Studio, which
- * outlives a restart and a deployment. Its id never changes, and it keeps the
- * version of the published file it was written on.
+ * outlives a restart and a deployment, in the workspace's own tenant
+ * instance: no other workspace reads or writes it. Its key never changes,
+ * and it keeps the version of the prepared file it was written on.
  */
-@RegisterTable(mockupFeedbackTableName, CORE_SCHEMA_NAME)
+@RegisterTable(mockupFeedbackTableName, TENANT_SCHEMA_NAME)
 export class MockupFeedback extends Table {
+  /** Made of the workspace and `key`, as the rows of every workspace share one key space. */
   @Field("string") declare _id: string;
+
+  /** The id the member's browser gave it, which it keeps for good. */
+  @Field("string") declare key: string;
 
   @Index()
   @Field("string")
@@ -33,7 +38,7 @@ export class MockupFeedback extends Table {
 
   @Field("string") declare text: string;
 
-  /** The version the published file showed when it was first written; absent when that file had none. */
+  /** The version the prepared file showed when it was first written; absent when that file had none. */
   @Field("number") declare version?: number;
 
   /** On a comment: the page, or the page's state, it is pinned on. */
@@ -44,7 +49,7 @@ export class MockupFeedback extends Table {
 
   @Field("number") declare y?: number;
 
-  /** On a comment: the space the published file was made for; absent from a file of every space. */
+  /** On a comment: the space the prepared file was made for; absent from a file of every space. */
   @Field("string") declare space?: string;
 
   /** On a reply: the id of the conversation it answers. */

@@ -96,11 +96,11 @@ export async function eraseNotificationsTogether(
   for (const { userId } of members) searchedTogether.add(userId);
 }
 
-/** Takes the user's name off the comments, replies and answers they wrote on the staging Studio. */
+/** Takes the user's name off the comments, replies and answers they wrote on the staging Studio, in every workspace. */
 async function eraseMockupFeedback({
   userId,
 }: UserDeletedHookPayload): Promise<void> {
-  await GetModel(MockupFeedbackModel).forgetAuthor(userId);
+  await GetModel(MockupFeedbackModel, CROSS_INSTANCE).forgetAuthor(userId);
 }
 
 /** Ends the invitations a removed member sent in the workspace they leave. */

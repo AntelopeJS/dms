@@ -4,7 +4,7 @@ import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import { z } from "zod";
 import { type MockupFeedback, MockupFeedbackModel } from "../../db";
 import type { MockupName } from "../model";
-import type { PublishedFile } from "./published";
+import type { PreparedFile } from "./prepared";
 
 /** The most a comment or a reply holds, as the customer file keeps them. */
 const COMMENT_MAX_LENGTH = 2000;
@@ -12,6 +12,8 @@ const COMMENT_MAX_LENGTH = 2000;
 const ANSWER_MAX_LENGTH = 8000;
 /** The widest and longest a page is drawn, in the pixels of the desktop width. */
 const MAX_PAGE_SIDE = 100_000;
+/** The most comments, replies and answers one member keeps on one mockup: far more than a review takes, and a bound on what one member stores. */
+export const MAX_FEEDBACK_PER_MEMBER = 1000;
 
 /** The id a comment or a reply keeps for good, which the browser that wrote it gave it. */
 export const feedbackIdSchema = z.string().regex(/^[\w-]{8,32}$/);
@@ -60,12 +62,23 @@ export interface FeedbackView {
   mine: boolean;
 }
 
-/** Why a write is refused: what it names is not in the published file, or the id is another one's. */
-export type FeedbackRefusal = "page" | "annotation" | "question";
+/** Why a write is refused: what it names is not in the prepared file, the id is another one's, or the member wrote {@link MAX_FEEDBACK_PER_MEMBER} already. */
+export type FeedbackRefusal = "page" | "annotation" | "question" | "full";
 
 type Outcome<Value> =
   | { ok: true; value: Value }
   | { ok: false; refusal: FeedbackRefusal };
+
+/** Who writes on a mockup of the staging: the member `me`, in the workspace `tenant`, on the prepared file of `name`. */
+export interface StagingContext {
+  tenant: string;
+  name: MockupName;
+  file: PreparedFile;
+  me: string;
+}
+
+/** The rows of the workspace `tenant`, which no other workspace reads or writes. */
+const feedbackModel = (tenant: string) => GetModel(MockupFeedbackModel, tenant);
 
 function viewOf(
   row: MockupFeedback,
@@ -73,7 +86,7 @@ function viewOf(
   names: ReadonlyMap<string, string>,
 ): FeedbackView {
   return {
-    id: row._id,
+    id: row.key,
     kind: row.kind,
     text: row.text,
     at: row.updatedAt.toISOString(),
@@ -99,24 +112,27 @@ async function namesOf(
   return new Map(users.map((user) => [user._id, user.name]));
 }
 
-/** Every comment, reply and answer written on `name`, oldest first, as `me` reads them. */
-export async function feedbackOf(
-  name: MockupName,
-  me: string,
-): Promise<FeedbackView[]> {
-  const rows = await GetModel(MockupFeedbackModel).listMockup(name);
+/** Every comment, reply and answer the workspace `tenant` wrote on `name`, oldest first, as `me` reads them. */
+export async function feedbackOf({
+  tenant,
+  name,
+  me,
+}: Omit<StagingContext, "file">): Promise<FeedbackView[]> {
+  const rows = await feedbackModel(tenant).listMockup(name);
   const names = await namesOf(rows);
   return rows.map((row) => viewOf(row, me, names));
 }
 
-/** How many comments the members wrote on `name`. */
-export async function commentCount(name: MockupName): Promise<number> {
-  const rows = await GetModel(MockupFeedbackModel).listMockup(name);
-  return rows.filter(({ kind }) => kind === "comment").length;
+/** How many comments the members of the workspace `tenant` wrote on `name`. */
+export async function commentCount(
+  tenant: string,
+  name: MockupName,
+): Promise<number> {
+  return feedbackModel(tenant).countComments(name);
 }
 
 /** The pages and states of `file`, each by its id. */
-function pageIds(file: PublishedFile): Set<string> {
+function pageIds(file: PreparedFile): Set<string> {
   return new Set(
     file.pages.flatMap(({ id, states = [] }) => [
       id,
@@ -125,35 +141,49 @@ function pageIds(file: PublishedFile): Set<string> {
   );
 }
 
+/** The `_id` of the row of `id` in the workspace `tenant`: the rows of every workspace share one key space, so two workspaces may use the same id. */
+function rowIdOf(tenant: string, id: string): string {
+  return createHash("sha256").update(`${tenant}\0${id}`).digest("hex");
+}
+
 /** What `me` wrote on `name` under `id`, unless another member, another mockup or another kind holds that id. */
 async function ownRow(
   id: string,
-  name: MockupName,
   kind: MockupFeedback["kind"],
-  me: string,
+  { tenant, name, me }: Omit<StagingContext, "file">,
 ): Promise<{ row?: MockupFeedback; taken: boolean }> {
-  const row = await GetModel(MockupFeedbackModel).get(id);
+  const row = await feedbackModel(tenant).get(rowIdOf(tenant, id));
   if (!row) return { taken: false };
   const isOwn = row.mockup === name && row.kind === kind && row.userId === me;
   return isOwn ? { row, taken: false } : { taken: true };
 }
 
-/** Writes `fields` under `id` for `me`: a new row keeps the version and the space of the published file. */
+/**
+ * Writes `fields` under `id` for `me`: a new row keeps the version and the
+ * space of the prepared file. Refused when another member took `id` at the
+ * same moment, when the row was deleted meanwhile, or when it is new and
+ * `me` wrote {@link MAX_FEEDBACK_PER_MEMBER} already.
+ */
 async function save(
   id: string,
   existing: MockupFeedback | undefined,
   fields: Partial<MockupFeedback> & Pick<MockupFeedback, "kind" | "text">,
-  { name, file, me }: { name: MockupName; file: PublishedFile; me: string },
-): Promise<FeedbackView> {
-  const model = GetModel(MockupFeedbackModel);
+  { tenant, name, file, me }: StagingContext,
+): Promise<Outcome<FeedbackView>> {
+  const model = feedbackModel(tenant);
+  const rowId = rowIdOf(tenant, id);
   const now = new Date();
   const changed = { ...fields, updatedAt: now };
   if (existing) {
-    await model.update(id, changed);
+    await model.update(rowId, changed);
   } else {
+    if ((await model.countMember(name, me)) >= MAX_FEEDBACK_PER_MEMBER) {
+      return { ok: false, refusal: "full" };
+    }
     try {
       await model.insert({
-        _id: id,
+        _id: rowId,
+        key: id,
         mockup: name,
         userId: me,
         ...(file.version !== undefined && { version: file.version }),
@@ -163,94 +193,99 @@ async function save(
         createdAt: now,
       });
     } catch (error) {
-      const raced = await model.get(id);
+      const raced = await model.get(rowId);
       if (!raced) throw error;
-      if (raced.userId !== me || raced.kind !== fields.kind) throw error;
-      await model.update(id, changed);
+      if (raced.userId !== me || raced.kind !== fields.kind) {
+        return { ok: false, refusal: "annotation" };
+      }
+      await model.update(rowId, changed);
     }
   }
-  const row = await model.get(id);
-  if (!row) throw new Error(`the feedback ${id} was not written`);
-  return viewOf(row, me, await namesOf([row]));
+  const row = await model.get(rowId);
+  if (!row) return { ok: false, refusal: "annotation" };
+  return { ok: true, value: viewOf(row, me, await namesOf([row])) };
 }
 
-/** Writes the comment `id` of `me` on a page of the published file of `name`. */
+/** Writes the comment `id` of `me` on a page of the prepared file of `name`. */
 export async function writeComment(
-  context: { name: MockupName; file: PublishedFile; me: string },
+  context: StagingContext,
   id: string,
   body: z.infer<typeof commentBodySchema>,
 ): Promise<Outcome<FeedbackView>> {
   if (!pageIds(context.file).has(body.page)) {
     return { ok: false, refusal: "page" };
   }
-  const { row, taken } = await ownRow(id, context.name, "comment", context.me);
+  const { row, taken } = await ownRow(id, "comment", context);
   if (taken) return { ok: false, refusal: "annotation" };
-  return {
-    ok: true,
-    value: await save(id, row, { kind: "comment", ...body }, context),
-  };
+  return save(id, row, { kind: "comment", ...body }, context);
 }
 
-/** Deletes the comment `id` of `me` on `name`; whether it was theirs. */
+/** Deletes the comment `id` of `me` on `name`, and the replies on it; whether it was theirs. */
 export async function deleteComment(
-  name: MockupName,
+  context: Omit<StagingContext, "file">,
   id: string,
-  me: string,
 ): Promise<boolean> {
-  const { row } = await ownRow(id, name, "comment", me);
+  const { row } = await ownRow(id, "comment", context);
   if (!row) return false;
-  await GetModel(MockupFeedbackModel).delete(id);
+  const model = feedbackModel(context.tenant);
+  await model.delete(row._id);
+  await model.deleteReplies(context.name, id);
   return true;
 }
 
+/** Whether `comment` names a conversation of the prepared file, or a comment a member of the workspace wrote on the mockup. */
+async function isConversation(
+  { tenant, name, file }: StagingContext,
+  comment: string,
+): Promise<boolean> {
+  if (file.conversations.some((entry) => entry.id === comment)) return true;
+  const row = await feedbackModel(tenant).get(rowIdOf(tenant, comment));
+  return row?.kind === "comment" && row.mockup === name;
+}
+
 /**
- * Writes the reply `id` of `me` on a conversation of the published file of
- * `name`; an empty text deletes it. The value is undefined once deleted.
+ * Writes the reply `id` of `me` on a conversation of the prepared file of
+ * `name`, or on a comment a member wrote there, which it closes nothing of;
+ * an empty text deletes it. The value is undefined once deleted.
  */
 export async function writeReply(
-  context: { name: MockupName; file: PublishedFile; me: string },
+  context: StagingContext,
   id: string,
   { comment, text }: z.infer<typeof replyBodySchema>,
 ): Promise<Outcome<FeedbackView | undefined>> {
-  if (!context.file.conversations.some((entry) => entry.id === comment)) {
+  if (!(await isConversation(context, comment))) {
     return { ok: false, refusal: "annotation" };
   }
-  const { row, taken } = await ownRow(id, context.name, "reply", context.me);
+  const { row, taken } = await ownRow(id, "reply", context);
   if (taken || (row && row.comment !== comment)) {
     return { ok: false, refusal: "annotation" };
   }
   if (text.trim() === "") {
-    if (row) await GetModel(MockupFeedbackModel).delete(id);
+    if (row) await feedbackModel(context.tenant).delete(row._id);
     return { ok: true, value: undefined };
   }
-  return {
-    ok: true,
-    value: await save(id, row, { kind: "reply", comment, text }, context),
-  };
+  return save(id, row, { kind: "reply", comment, text }, context);
 }
 
 /**
- * Writes the answer of `me` to the open question `question` of the published
+ * Writes the answer of `me` to the open question `question` of the prepared
  * file of `name`, one per member and question, which keeps its id; an empty
  * text deletes it. The value is undefined once deleted.
  */
 export async function writeAnswer(
-  context: { name: MockupName; file: PublishedFile; me: string },
+  context: StagingContext,
   question: number,
   { text }: z.infer<typeof answerBodySchema>,
 ): Promise<Outcome<FeedbackView | undefined>> {
   const asked = context.file.questions.find((entry) => entry.id === question);
   if (asked?.status !== "open") return { ok: false, refusal: "question" };
   const id = answerId(context.name, question, context.me);
-  const { row } = await ownRow(id, context.name, "answer", context.me);
+  const { row } = await ownRow(id, "answer", context);
   if (text.trim() === "") {
-    if (row) await GetModel(MockupFeedbackModel).delete(id);
+    if (row) await feedbackModel(context.tenant).delete(row._id);
     return { ok: true, value: undefined };
   }
-  return {
-    ok: true,
-    value: await save(id, row, { kind: "answer", question, text }, context),
-  };
+  return save(id, row, { kind: "answer", question, text }, context);
 }
 
 /** The id of the answer of `me` to `question` on `name`: the same on every write, so two writes at once keep one row, and it names no user. */

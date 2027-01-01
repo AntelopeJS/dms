@@ -928,9 +928,10 @@
         "no_free_title": "No free name for this title: give another title",
         "no_event_stream": "This viewer has no event stream open on the mockup",
         "block_held": "{holder} is editing this block",
-        "published_image_digest": "The image does not match the digest it was sent under",
-        "published_image_type": "The image is neither a WebP nor a JPEG picture",
-        "published_image_missing": "The file for the staging shows an image the server does not have: publish again"
+        "prepared_image_digest": "The image does not match the digest it was sent under",
+        "prepared_image_type": "The image is neither a WebP nor a JPEG picture",
+        "prepared_image_missing": "The file for the staging shows an image the server does not have: prepare it again",
+        "feedback_full": "You have written all a member may write on this mockup: delete a comment to write another"
       },
       "audit_log": {
         "unsupported_filter": "The audit log cannot filter {column} with \"{filter}\"."

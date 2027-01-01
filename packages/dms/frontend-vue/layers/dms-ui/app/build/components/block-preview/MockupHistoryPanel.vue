@@ -99,7 +99,7 @@ function commentsLabel(count: number): string {
   return t("dms.mockup.history_comments", { count }, count);
 }
 
-/** How and when `version` was last sent, and how many times it was sent before, as one sentence. */
+/** How and when `version` was last sent, and how many times it was sent before, as one sentence; a preparation for the staging names its date too, since the version's day may be another. */
 function sentLabel(
   version: ShownVersion,
   sending: MockupVersionSending,
@@ -107,7 +107,15 @@ function sentLabel(
   const before = (version.sent?.length ?? 1) - 1;
   return t(
     SENT_KEYS[sending.via],
-    { time: formatActivityTime(sending.at, locale.value), count: before },
+    {
+      time: formatActivityTime(sending.at, locale.value),
+      ...(sending.via === "staging" && {
+        date: new Date(sending.at).toLocaleDateString(locale.value, {
+          dateStyle: "long",
+        }),
+      }),
+      count: before,
+    },
     before,
   );
 }

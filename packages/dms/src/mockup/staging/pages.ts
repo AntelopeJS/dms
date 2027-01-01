@@ -23,7 +23,7 @@ const STUDIO_PERMISSION: Partial<Permission> = {
 };
 
 /**
- * Registers the staging Studio's pages: `/studio`, the mockups published for
+ * Registers the staging Studio's pages: `/studio`, the mockups prepared for
  * the staging, and `/studio/<name>`, one of them to read and comment on. No
  * page creates a mockup. Hidden from the menu, opened from the header's
  * Studio button, and reached by every member whose role holds

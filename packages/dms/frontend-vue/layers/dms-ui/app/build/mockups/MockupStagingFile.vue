@@ -4,7 +4,7 @@ import StudioHeader from "../components/studio/StudioHeader.vue";
 import { useStagingFile } from "../composables/studio/useStagingFile";
 
 /**
- * One mockup published for the staging, under the Studio's header: the
+ * One mockup prepared for the staging, under the Studio's header: the
  * customer file of its flows, pages, versions and questions, in a frame that
  * runs its own viewer and reaches nothing of the app. It starts with what
  * every member wrote on it, and saves what the member writes as they write.

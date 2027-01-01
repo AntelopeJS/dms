@@ -3,6 +3,7 @@ import {
   type CustomerAnswer,
   type CustomerComment,
   type CustomerQuestionAnswer,
+  fileTargets,
   parseAnswer,
   parseComment,
   parseQuestionAnswer,
@@ -146,16 +147,8 @@ export function useKeptComments(
   file: Pick<CustomerFileData, "id" | "pages" | "conversations" | "questions">,
   live?: CustomerLive,
 ) {
-  const pages = new Set(
-    file.pages.flatMap(({ id, states = [] }) => [
-      id,
-      ...states.map((state) => state.id),
-    ]),
-  );
-  const conversations = new Set(file.conversations.map(({ id }) => id));
-  const questions = new Set(
-    file.questions.flatMap(({ id, status }) => (status === "open" ? [id] : [])),
-  );
+  const { pages, conversations, questions } = fileTargets(file);
+  for (const { id } of live?.others.comments ?? []) conversations.add(id);
   const isKept = ref(true);
   const storeOf = (
     list: LiveList,

@@ -323,6 +323,8 @@ export interface CustomerFileWindow {
   comments: () => string[];
   /** The answers written to the questions, in the order of the questions. */
   answers: () => string[];
+  /** The replies written to the comments of others, in the order of the comments. */
+  replies: () => string[];
   /** The mail the open dialog shows. */
   mail: () => string | undefined;
   /** The text files the file saved, oldest first. */
@@ -444,6 +446,7 @@ export async function openCustomerFile(
     },
     comments: () => fields("textarea[data-comment]"),
     answers: () => fields("textarea[data-question-answer]"),
+    replies: () => fields("textarea[data-answer]"),
     mail: () => fields("textarea.cf-mail")[0],
     saved: () => Promise.all(files.map((file) => file.text())),
     close: () => frame.remove(),

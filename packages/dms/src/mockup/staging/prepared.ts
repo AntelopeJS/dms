@@ -11,15 +11,15 @@ import {
 } from "../files";
 import { type MockupName, parseMockupName } from "../model";
 
-/** The folder of a mockup that holds what was published for the staging: the file and its images. */
-export const PUBLISHED_FOLDER = "staging";
+/** The folder of a mockup that holds what was prepared for the staging: the file and its images. */
+export const STAGING_FOLDER = "staging";
 const FILE = "file.json";
 const IMAGES = "images";
 
-/** The most a published image holds, as the export encodes a page at its own size. */
-export const MAX_PUBLISHED_IMAGE_BYTES = 16 * 1024 * 1024;
+/** The most a prepared image holds, as the export encodes a page at its own size. */
+export const MAX_PREPARED_IMAGE_BYTES = 16 * 1024 * 1024;
 
-/** An image of the published file, named by the SHA-1 of its bytes. */
+/** An image of the prepared file, named by the SHA-1 of its bytes. */
 const digestSchema = z.string().regex(/^[0-9a-f]{40}$/);
 export type ImageDigest = z.infer<typeof digestSchema>;
 
@@ -68,14 +68,14 @@ const stepsSchema = z.array(z.object({ page: id, text }));
 const OUTCOMES = ["fixed", "refused", "planned", "question"] as const;
 
 /**
- * What a published file holds, read as the customer file's own data: the
+ * What a prepared file holds, read as the customer file's own data: the
  * flows, every page with its pictures, the questions sent, the versions sent
  * before, the conversations on the customer's comments with the replies sent,
  * and its words. A key outside it is dropped, and a question can be nothing
  * but open, to process or answered, so a team comment or a draft never
  * reaches the staging through it.
  */
-export const publishedFileSchema = z.object({
+export const preparedFileSchema = z.object({
   id: z.string().max(100),
   mockup: z.string().max(100),
   title: text,
@@ -145,10 +145,10 @@ export const publishedFileSchema = z.object({
   ),
   texts: z.record(z.string().max(100), text),
 });
-export type PublishedFile = z.infer<typeof publishedFileSchema>;
+export type PreparedFile = z.infer<typeof preparedFileSchema>;
 
 /** Every image `file` shows, by its digest. */
-export function imagesOf(file: PublishedFile): Set<ImageDigest> {
+export function imagesOf(file: PreparedFile): Set<ImageDigest> {
   const digests = new Set<ImageDigest>();
   const add = (picture: z.infer<typeof pictureSchema> | undefined) => {
     if (!picture) return;
@@ -166,7 +166,7 @@ export function imagesOf(file: PublishedFile): Set<ImageDigest> {
 }
 
 const folderOf = (mockupsDir: string, name: MockupName) =>
-  join(mockupDirectory(mockupsDir, name), PUBLISHED_FOLDER);
+  join(mockupDirectory(mockupsDir, name), STAGING_FOLDER);
 
 /** What the bytes of an image are, by their first bytes: the export writes WebP, or JPEG in a browser that writes no WebP. */
 function extensionOf(bytes: Uint8Array): "webp" | "jpg" | undefined {
@@ -191,10 +191,10 @@ export function parseDigest(raw: string): ImageDigest | undefined {
 export type ImageRefusal = "digest" | "type";
 
 /**
- * Keeps `bytes`, the image `digest` names, among the published images of
+ * Keeps `bytes`, the image `digest` names, among the prepared images of
  * `name`, once. Development only: the staging writes no mockup file.
  */
-export async function keepPublishedImage(
+export async function keepPreparedImage(
   mockupsDir: string,
   name: MockupName,
   digest: ImageDigest,
@@ -223,7 +223,7 @@ async function isFile(path: string): Promise<boolean> {
   }
 }
 
-/** The file of each published image of `name`, by its digest. */
+/** The file of each prepared image of `name`, by its digest. */
 async function imageFiles(
   mockupsDir: string,
   name: MockupName,
@@ -251,20 +251,20 @@ async function imageFiles(
 export async function missingImages(
   mockupsDir: string,
   name: MockupName,
-  file: PublishedFile,
+  file: PreparedFile,
 ): Promise<ImageDigest[]> {
   const kept = await imageFiles(mockupsDir, name);
   return [...imagesOf(file)].filter((digest) => !kept.has(digest));
 }
 
 /**
- * Writes `file` as what `name` publishes for the staging, then deletes each
+ * Writes `file` as what `name` prepares for the staging, then deletes each
  * kept image it no longer shows. Development only.
  */
-export async function writePublished(
+export async function writePrepared(
   mockupsDir: string,
   name: MockupName,
-  file: PublishedFile,
+  file: PreparedFile,
 ): Promise<void> {
   const folder = folderOf(mockupsDir, name);
   await mkdir(folder, { recursive: true });
@@ -276,14 +276,14 @@ export async function writePublished(
 }
 
 /**
- * The file `name` published for the staging, read through
- * {@link publishedFileSchema}; undefined when it published none, or when its
+ * The file prepared for the staging of `name`, read through
+ * {@link preparedFileSchema}; undefined when it has none, or when its
  * file does not read, which is logged.
  */
-export async function readPublished(
+export async function readPrepared(
   mockupsDir: string,
   name: MockupName,
-): Promise<PublishedFile | undefined> {
+): Promise<PreparedFile | undefined> {
   let raw: string;
   try {
     raw = await readFile(join(folderOf(mockupsDir, name), FILE), "utf8");
@@ -292,7 +292,7 @@ export async function readPublished(
     throw error;
   }
   try {
-    const parsed = publishedFileSchema.safeParse(JSON.parse(raw));
+    const parsed = preparedFileSchema.safeParse(JSON.parse(raw));
     if (parsed.success) return parsed.data;
     Logging.Warn(
       `[DMS] mockup "${name}": its file for the staging does not read, so the staging does not show it: ${parsed.error.message}`,
@@ -306,10 +306,10 @@ export async function readPublished(
   return undefined;
 }
 
-/** The mockups of `mockupsDir` that published a file for the staging, with it. */
-export async function listPublished(
+/** The mockups of `mockupsDir` that hold a file prepared for the staging, with it. */
+export async function listPrepared(
   mockupsDir: string,
-): Promise<{ name: MockupName; file: PublishedFile }[]> {
+): Promise<{ name: MockupName; file: PreparedFile }[]> {
   let entries: string[];
   try {
     entries = await readdir(mockupsDir);
@@ -321,17 +321,17 @@ export async function listPublished(
   const files = await Promise.all(
     names.map(async (name) => ({
       name,
-      file: await readPublished(mockupsDir, name),
+      file: await readPrepared(mockupsDir, name),
     })),
   );
   return files.flatMap(({ name, file }) => (file ? [{ name, file }] : []));
 }
 
-/** The bytes and type of the image `digest` of the file `name` published, when that file shows it. */
-export async function readPublishedImage(
+/** The bytes and type of the image `digest` of the file prepared for `name`, when that file shows it. */
+export async function readPreparedImage(
   mockupsDir: string,
   name: MockupName,
-  file: PublishedFile,
+  file: PreparedFile,
   digest: ImageDigest,
 ): Promise<{ bytes: Buffer; type: string } | undefined> {
   if (!imagesOf(file).has(digest)) return undefined;

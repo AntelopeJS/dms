@@ -8,7 +8,7 @@ import {
 import { mockupViewerPath } from "../utils/mockupLinks";
 
 /**
- * The staging Studio's list: one card per mockup the team published for the
+ * The staging Studio's list: one card per mockup the team prepared for the
  * staging, with the picture of its first page, its version, its pages and
  * the comments the members wrote on it. A card opens the mockup to read and
  * comment on. No card creates, renames or deletes a mockup.

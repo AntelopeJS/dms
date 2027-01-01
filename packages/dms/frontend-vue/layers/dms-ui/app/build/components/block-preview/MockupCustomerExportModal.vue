@@ -5,7 +5,7 @@ import type { MockupCustomerExport } from "../../composables/block-preview/useMo
 /**
  * Export for a customer: asks where the customer's comments are sent and,
  * when the mockup has spaces, which one the file is for, then shows how far
- * the export is. It goes on with the dialog closed. Publish for the staging
+ * the export is. It goes on with the dialog closed. Prepare for the staging
  * puts the same file on the staging, and needs no address.
  */
 const props = defineProps<{ exporting: MockupCustomerExport }>();
@@ -19,10 +19,10 @@ const {
   spaces,
   isExporting,
   isWriting,
-  isPublishing,
+  isPreparing,
   progress,
   run,
-  publish,
+  prepare,
 } = props.exporting;
 
 /** The value of the choice of every space, which no space id can be. */
@@ -51,8 +51,8 @@ function start(): void {
 const status = computed(() => {
   if (isWriting.value) {
     return t(
-      isPublishing.value
-        ? "dms.mockup.customer_export.publishing"
+      isPreparing.value
+        ? "dms.mockup.customer_export.preparing"
         : "dms.mockup.customer_export.writing",
     );
   }
@@ -119,7 +119,7 @@ const status = computed(() => {
           />
         </UFormField>
         <p class="text-muted text-xs">
-          {{ t("dms.mockup.customer_export.publish_hint") }}
+          {{ t("dms.mockup.customer_export.prepare_hint") }}
         </p>
       </form>
     </template>
@@ -133,10 +133,10 @@ const status = computed(() => {
           color="neutral"
           variant="outline"
           icon="i-lucide-cloud-upload"
-          data-dms-mockup-customer-export-publish
-          @click="publish"
+          data-dms-mockup-customer-export-prepare
+          @click="prepare"
         >
-          {{ t("dms.mockup.customer_export.publish") }}
+          {{ t("dms.mockup.customer_export.prepare") }}
         </UButton>
         <UButton
           v-if="!isExporting"

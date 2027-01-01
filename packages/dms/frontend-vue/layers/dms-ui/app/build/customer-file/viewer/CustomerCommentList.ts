@@ -23,7 +23,7 @@ interface CommentListProps {
   /** Their earlier comments the team replied to. */
   conversations: readonly CustomerConversation[];
   answers: readonly CustomerAnswer[];
-  /** On the staging Studio, the other members' replies on the conversations, read only. */
+  /** On the staging Studio, the other members' replies on the conversations and on the members' comments, read only. */
   otherReplies: readonly OtherReply[];
   pages: ReadonlyMap<string, CustomerPage>;
   /** How many comments there are, in words. */
@@ -98,59 +98,115 @@ function conversationEntry(
           text,
         ),
       ),
-      ...props.otherReplies
-        .filter(({ comment }) => comment === conversation.id)
-        .flatMap(({ id, text, author }) => [
-          h(
-            "p",
-            { key: id, class: "cf-message", "data-from": "customer" },
-            text,
-          ),
-          h("p", { class: "cf-entry-foot" }, author || props.texts.member),
-        ]),
+      ...repliesOn(conversation.id, props),
       version !== undefined &&
         h(
           "p",
           { class: "cf-entry-foot" },
           fillText(props.texts.posted_on, { number: version }),
         ),
-      h("textarea", {
-        class: "cf-field",
-        rows: 2,
-        value:
-          props.answers.find(({ comment }) => comment === conversation.id)
-            ?.text ?? "",
-        maxlength: COMMENT_MAX_LENGTH,
-        placeholder: props.texts.answer_placeholder,
-        "aria-label": props.texts.answer_label,
-        "data-answer": conversation.id,
-        onInput: ({ target }: Event) => {
-          if (target instanceof HTMLTextAreaElement) {
-            emit("answer", conversation.id, target.value);
-          }
-        },
-      }),
+      replyField(conversation.id, props, emit),
     ],
   );
 }
 
-/** Another member's comment on the staging Studio: its page, its words and who wrote it, to read only. */
-function othersEntry(
-  { id, number, page, text, author }: NumberedComment,
-  { pages, texts }: Pick<CommentListProps, "pages" | "texts">,
-  onPick: (id: string) => void,
+/** The other members' replies on the comment `comment`, each under who wrote it, to read only. */
+function repliesOn(
+  comment: string,
+  { otherReplies, texts }: Pick<CommentListProps, "otherReplies" | "texts">,
+) {
+  return otherReplies
+    .filter((reply) => reply.comment === comment)
+    .flatMap(({ id, text, author }) => [
+      h("p", { key: id, class: "cf-message cf-reply", "data-reply": id }, text),
+      h("p", { class: "cf-entry-foot" }, author || texts.member),
+    ]);
+}
+
+/** The field of the member's answer to the comment `comment`. */
+function replyField(
+  comment: string,
+  { answers, texts }: Pick<CommentListProps, "answers" | "texts">,
+  emit: SetupContext<CommentListEvents>["emit"],
+) {
+  return h("textarea", {
+    class: "cf-field",
+    rows: 2,
+    value: answers.find((answer) => answer.comment === comment)?.text ?? "",
+    maxlength: COMMENT_MAX_LENGTH,
+    placeholder: texts.answer_placeholder,
+    "aria-label": texts.answer_label,
+    "data-answer": comment,
+    onInput: ({ target }: Event) => {
+      if (target instanceof HTMLTextAreaElement) {
+        emit("answer", comment, target.value);
+      }
+    },
+  });
+}
+
+/** The member's own comment: its page, its words written and edited in place, and the replies on it. */
+function ownEntry(
+  { id, number, page, text }: NumberedComment,
+  props: CommentListProps,
+  emit: SetupContext<CommentListEvents>["emit"],
 ) {
   return h("li", { key: id, class: "cf-entry", "data-entry": id }, [
     h("div", { class: "cf-entry-head" }, [
       h("span", { class: "cf-number", "aria-hidden": "true" }, number),
       button({
-        label: pages.get(page)?.title ?? "",
+        label: props.pages.get(page)?.title ?? "",
         class: "cf-entry-page",
-        onClick: () => onPick(id),
+        onClick: () => emit("pick", id),
+      }),
+      button({
+        label: props.texts.delete,
+        icon: "remove",
+        isIconOnly: true,
+        onClick: () => emit("remove", id),
+      }),
+    ]),
+    h("textarea", {
+      class: "cf-field",
+      rows: 3,
+      value: text,
+      maxlength: COMMENT_MAX_LENGTH,
+      placeholder: props.texts.comment_placeholder,
+      "aria-label": fillText(props.texts.comment_label, { number }),
+      "data-comment": id,
+      onInput: ({ target }: Event) => {
+        if (target instanceof HTMLTextAreaElement) {
+          emit("write", id, target.value);
+        }
+      },
+      onFocus: () => emit("focus", id),
+      onBlur: (event: FocusEvent) => {
+        if (document.activeElement !== event.target) emit("settle", id);
+      },
+    }),
+    ...repliesOn(id, props),
+  ]);
+}
+
+/** Another member's comment on the staging Studio: its page, its words and who wrote it, to read only, the replies on it, and the field of the member's own reply. */
+function othersEntry(
+  { id, number, page, text, author }: NumberedComment,
+  props: CommentListProps,
+  emit: SetupContext<CommentListEvents>["emit"],
+) {
+  return h("li", { key: id, class: "cf-entry", "data-entry": id }, [
+    h("div", { class: "cf-entry-head" }, [
+      h("span", { class: "cf-number", "aria-hidden": "true" }, number),
+      button({
+        label: props.pages.get(page)?.title ?? "",
+        class: "cf-entry-page",
+        onClick: () => emit("pick", id),
       }),
     ]),
     h("p", { class: "cf-message", "data-from": "customer" }, text),
-    h("p", { class: "cf-entry-foot" }, author || texts.member),
+    h("p", { class: "cf-entry-foot" }, author || props.texts.member),
+    ...repliesOn(id, props),
+    replyField(id, props, emit),
   ]);
 }
 
@@ -160,7 +216,8 @@ function othersEntry(
  * Replied, the customer's earlier comments the team replied to, each with what
  * became of it and a field to answer it. A comment pinned shows To send. On
  * the staging Studio, the other members' comments and replies show among
- * them with who wrote them, to read only.
+ * them with who wrote them, to read only, and the member answers another
+ * member's comment as they answer a conversation.
  */
 export const CustomerCommentList = defineComponent(
   (props: CommentListProps, { emit }: SetupContext<CommentListEvents>) => {
@@ -175,48 +232,10 @@ export const CustomerCommentList = defineComponent(
     watch(() => props.current, focusCurrent, { flush: "post" });
     onMounted(focusCurrent);
 
-    function onBlur(event: FocusEvent, id: string): void {
-      if (document.activeElement !== event.target) emit("settle", id);
-    }
-
-    const entry = (comment: NumberedComment) => {
-      if (comment.author !== undefined) {
-        return othersEntry(comment, props, (id) => emit("pick", id));
-      }
-      const { id, number, page, text } = comment;
-      return h("li", { key: id, class: "cf-entry", "data-entry": id }, [
-        h("div", { class: "cf-entry-head" }, [
-          h("span", { class: "cf-number", "aria-hidden": "true" }, number),
-          button({
-            label: props.pages.get(page)?.title ?? "",
-            class: "cf-entry-page",
-            onClick: () => emit("pick", id),
-          }),
-          button({
-            label: props.texts.delete,
-            icon: "remove",
-            isIconOnly: true,
-            onClick: () => emit("remove", id),
-          }),
-        ]),
-        h("textarea", {
-          class: "cf-field",
-          rows: 3,
-          value: text,
-          maxlength: COMMENT_MAX_LENGTH,
-          placeholder: props.texts.comment_placeholder,
-          "aria-label": fillText(props.texts.comment_label, { number }),
-          "data-comment": id,
-          onInput: ({ target }: Event) => {
-            if (target instanceof HTMLTextAreaElement) {
-              emit("write", id, target.value);
-            }
-          },
-          onFocus: () => emit("focus", id),
-          onBlur: (event: FocusEvent) => onBlur(event, id),
-        }),
-      ]);
-    };
+    const entry = (comment: NumberedComment) =>
+      comment.author === undefined
+        ? ownEntry(comment, props, emit)
+        : othersEntry(comment, props, emit);
 
     const tab = ref<"send" | "replied">(
       props.conversations.length > 0 && props.comments.length === 0

@@ -44,7 +44,7 @@ export const MOCKUP_OUTCOME_COLORS: Record<
   refused: "neutral",
 };
 
-/** One message of the conversation on a customer's comment after its text: an answer of the customer, or a reply of the team, with `sentAt` once it left in a customer file. */
+/** One message of the conversation on a customer's comment after its text: an answer of the customer, or a reply of the team, with `sentAt` once it left in a customer file or was prepared for the staging, which `sentVia` then says. */
 export interface MockupNoteMessage {
   id: string;
   from: "customer" | "team";
@@ -52,6 +52,7 @@ export interface MockupNoteMessage {
   at: string;
   outcome?: MockupReplyOutcome;
   sentAt?: string;
+  sentVia?: "staging";
 }
 
 /** The reply and outcome the AI proposes for a customer's comment, which wait for the user. */
@@ -173,7 +174,8 @@ function isMessage(
     isString(value.text) &&
     isString(value.at) &&
     (value.outcome === undefined || isOutcome(value.outcome)) &&
-    isOptionalString(value.sentAt)
+    isOptionalString(value.sentAt) &&
+    (value.sentVia === undefined || value.sentVia === "staging")
   );
 }
 

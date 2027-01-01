@@ -168,7 +168,7 @@ export interface BuilderConfig {
 export interface StudioConfig {
   /**
    * Serves the Studio outside development, for a staging, to read and
-   * comment only: the mockups published for the staging, to every member whose
+   * comment only: the mockups prepared for the staging, to every member whose
    * role holds "See and comment the mockups". Nobody builds, edits, opens the
    * database or the design system there, the platform owner included, and no
    * route writes a mockup's files. Off by default. Development always serves

@@ -24,7 +24,7 @@ const SAVE_DELAY = 500;
 const DIGEST = /^[0-9a-f]{40}$/;
 
 /**
- * The file of the mockup `name` published for the staging, shown live in
+ * The file of the mockup `name` prepared for the staging, shown live in
  * `frame`: once mounted, it reads the file and what the members wrote on it,
  * and `html` turns into the customer file that starts with them. The file
  * asks for each image it shows, which this answers with its data URL, and
@@ -52,7 +52,7 @@ export function useStagingFile(
         $authFetch<StagingMockup>(stagingEndpoint(name)),
         import("virtual:dms-customer-file"),
       ]);
-      const live = liveOf(feedback);
+      const live = liveOf(feedback, file);
       saved = savedOf(live);
       title.value = file.title;
       html.value = customerHtml(file, new Map(), viewer.default, live);

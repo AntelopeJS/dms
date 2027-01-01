@@ -31,7 +31,7 @@ export type ExportJobView =
 export interface ExportOutcome {
   printed: PrintedExport;
   shots?: ScreenShots;
-  /** What the export does once the viewer saved the file it made, or published it for the staging: a customer file marks the version it drew sent that way. */
+  /** What the export does once the viewer saved the file it made, or prepared it for the staging: a customer file marks the version it drew sent that way. */
   onSaved?: (via: SentVia) => Promise<void>;
 }
 
@@ -163,7 +163,7 @@ export function createExportJobs(ticker: Ticker = everyHalfMinute) {
       const job = jobs.get(name);
       return job?.id === id ? job.shots?.get(page) : undefined;
     },
-    /** Runs, once, what job `id` of `name` does once the viewer saved its file, or published it as `via` says; nothing before it is done, and once another export replaced it. */
+    /** Runs, once, what job `id` of `name` does once the viewer saved its file, or prepared it as `via` says; nothing before it is done, and once another export replaced it. */
     saved: (
       name: MockupName,
       id: string,

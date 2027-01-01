@@ -3,12 +3,15 @@ import {
   Controller,
   Delete,
   Get,
-  JSONBody,
+  HTTPResult,
   Parameter,
   Put,
+  ReadBody,
   type RequestContext,
 } from "@antelopejs/interface-api";
+import type { z } from "zod";
 import { IfAuthUser } from "@antelopejs/interface-dms/auth";
+import { getRequestTenantId } from "@antelopejs/interface-dms/request-tenant";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import { RoleModel, TenantMemberModel } from "@antelopejs/interface-dms/db";
 import { TenantScopedModel } from "@antelopejs/interface-dms/tenant-scoped-model";
@@ -20,30 +23,33 @@ import {
   deleteComment,
   feedbackIdSchema,
   feedbackOf,
+  type FeedbackRefusal,
   type FeedbackView,
   replyBodySchema,
+  type StagingContext,
   writeAnswer,
   writeComment,
   writeReply,
 } from "./feedback";
-import { nameOf, notFound, readBody } from "../refusals";
+import { parsed } from "../design-routes";
+import { HTTP_CONFLICT, nameOf, notFound } from "../refusals";
 import type { MockupName } from "../model";
 import {
-  listPublished,
+  listPrepared,
   parseDigest,
-  type PublishedFile,
-  readPublished,
-  readPublishedImage,
-} from "./published";
+  type PreparedFile,
+  readPrepared,
+  readPreparedImage,
+} from "./prepared";
 
 /** Where the staging Studio's routes live, apart from the development Studio's `/api/mockup`. */
 export const STUDIO_STAGING_API = "/api/studio";
 
-/** The permission a role holds to see the mockups published for the staging and comment on them. */
+/** The permission a role holds to see the mockups prepared for the staging and comment on them. */
 export const STUDIO_PERMISSION_ID = "studio";
 
-/** A mockup published for the staging, as its list shows it. */
-export interface PublishedSummary {
+/** A mockup prepared for the staging, as its list shows it. */
+export interface StagingSummary {
   name: MockupName;
   title: string;
   pages: number;
@@ -54,30 +60,45 @@ export interface PublishedSummary {
   image?: string;
 }
 
-/** What `GET /api/studio/:name` answers: the published file, what the members wrote on it, and who asks. */
-export interface PublishedMockup {
-  file: PublishedFile;
+/** What `GET /api/studio/:name` answers: the prepared file, what the members wrote on it, and who asks. */
+export interface StagingMockup {
+  file: PreparedFile;
   feedback: FeedbackView[];
 }
 
 /** A question's id, as its file names it: a positive whole number, such as the time it was asked in milliseconds. */
 const QUESTION_ID = /^[1-9]\d{0,15}$/;
 
-/** The mockups published for the staging in `mockupsDir`, as their list shows them. */
-async function summariesOf(mockupsDir: string): Promise<PublishedSummary[]> {
-  const published = await listPublished(mockupsDir);
+/** The mockups prepared for the staging in `mockupsDir`, as their list shows them to the workspace `tenant`. */
+async function summariesOf(
+  mockupsDir: string,
+  tenant: string,
+): Promise<StagingSummary[]> {
+  const prepared = await listPrepared(mockupsDir);
   return Promise.all(
-    published.map(async ({ name, file }) => ({
+    prepared.map(async ({ name, file }) => ({
       name,
       title: file.title,
       pages: file.pages.length,
       ...(file.version !== undefined && { version: file.version }),
-      comments: await commentCount(name),
+      comments: await commentCount(tenant, name),
       ...(file.pages[0]?.picture && {
         image: file.pages[0].picture.thumbnail,
       }),
     })),
   );
+}
+
+/** The most a write's body holds: an answer at its longest, each character four bytes, and room to spare. */
+const BODY_LIMIT = 64 * 1024;
+
+/** The answer of a refused write: a 409 once the member wrote all they may, else a 404 naming what is missing. */
+function refused(refusal: FeedbackRefusal): HTTPResult {
+  return refusal === "full"
+    ? new HTTPResult(HTTP_CONFLICT, {
+        message: "$dms.refusals.mockup.feedback_full",
+      })
+    : notFound(refusal);
 }
 
 /** The id of a comment or a reply as the route names it, or a 404. */
@@ -88,7 +109,7 @@ function feedbackId(raw: string): string {
 }
 
 /**
- * The staging Studio's routes, which read the files the mockups published
+ * The staging Studio's routes, which read the files the mockups prepared
  * for the staging and write nothing but the members' comments, replies and
  * answers, in the database: `GET /api/studio` lists those mockups,
  * `GET /api/studio/:name` answers one's file and what the members wrote on
@@ -113,32 +134,38 @@ export function registerStagingRoutes(mockupsDir: string) {
     @IfAuthUser()
     declare user: User | undefined;
 
-    /** The caller, once they hold the permission. */
-    async reader(): Promise<string> {
+    /** The caller and their workspace, once they hold the permission. */
+    async reader(): Promise<{ tenant: string; me: string }> {
       await assertPermission(this, STUDIO_PERMISSION_ID);
-      return this.user?._id ?? "";
+      return {
+        tenant: getRequestTenantId(this.requestContext),
+        me: this.user?._id ?? "",
+      };
     }
 
-    async published(
-      rawName: string,
-    ): Promise<{ name: MockupName; file: PublishedFile; me: string }> {
-      const me = await this.reader();
+    /** The request's body as `schema` reads it, read only once the caller holds the permission. */
+    async body<Value>(schema: z.ZodType<Value>): Promise<Value> {
+      return parsed(schema, await ReadBody(this.requestContext, BODY_LIMIT));
+    }
+
+    async mockupOf(rawName: string): Promise<StagingContext> {
+      const reader = await this.reader();
       const name = nameOf(rawName);
-      const file = await readPublished(mockupsDir, name);
+      const file = await readPrepared(mockupsDir, name);
       if (!file) throw notFound("mockup");
-      return { name, file, me };
+      return { ...reader, name, file };
     }
 
     @Get("/")
-    async list(): Promise<{ mockups: PublishedSummary[] }> {
-      await this.reader();
-      return { mockups: await summariesOf(mockupsDir) };
+    async list(): Promise<{ mockups: StagingSummary[] }> {
+      const { tenant } = await this.reader();
+      return { mockups: await summariesOf(mockupsDir, tenant) };
     }
 
     @Get(":name")
-    async read(@Parameter("name") rawName: string): Promise<PublishedMockup> {
-      const { name, file, me } = await this.published(rawName);
-      return { file, feedback: await feedbackOf(name, me) };
+    async read(@Parameter("name") rawName: string): Promise<StagingMockup> {
+      const context = await this.mockupOf(rawName);
+      return { file: context.file, feedback: await feedbackOf(context) };
     }
 
     @Get(":name/images/:digest")
@@ -146,10 +173,10 @@ export function registerStagingRoutes(mockupsDir: string) {
       @Parameter("name") rawName: string,
       @Parameter("digest") rawDigest: string,
     ): Promise<void> {
-      const { name, file } = await this.published(rawName);
+      const { name, file } = await this.mockupOf(rawName);
       const digest = parseDigest(rawDigest);
       const image =
-        digest && (await readPublishedImage(mockupsDir, name, file, digest));
+        digest && (await readPreparedImage(mockupsDir, name, file, digest));
       if (!image) throw notFound("capture");
       const { response } = this.requestContext;
       response.addHeader("Content-Length", String(image.bytes.length));
@@ -164,14 +191,13 @@ export function registerStagingRoutes(mockupsDir: string) {
     async comment(
       @Parameter("name") rawName: string,
       @Parameter("id") rawId: string,
-      @JSONBody() body: unknown,
     ): Promise<FeedbackView> {
       const written = await writeComment(
-        await this.published(rawName),
+        await this.mockupOf(rawName),
         feedbackId(rawId),
-        readBody(commentBodySchema, body),
+        await this.body(commentBodySchema),
       );
-      if (!written.ok) throw notFound(written.refusal);
+      if (!written.ok) throw refused(written.refusal);
       return written.value;
     }
 
@@ -180,9 +206,9 @@ export function registerStagingRoutes(mockupsDir: string) {
       @Parameter("name") rawName: string,
       @Parameter("id") rawId: string,
     ): Promise<{ id: string }> {
-      const { name, me } = await this.published(rawName);
+      const context = await this.mockupOf(rawName);
       const id = feedbackId(rawId);
-      if (!(await deleteComment(name, id, me))) throw notFound("annotation");
+      if (!(await deleteComment(context, id))) throw notFound("annotation");
       return { id };
     }
 
@@ -190,14 +216,13 @@ export function registerStagingRoutes(mockupsDir: string) {
     async reply(
       @Parameter("name") rawName: string,
       @Parameter("id") rawId: string,
-      @JSONBody() body: unknown,
     ): Promise<{ reply?: FeedbackView }> {
       const written = await writeReply(
-        await this.published(rawName),
+        await this.mockupOf(rawName),
         feedbackId(rawId),
-        readBody(replyBodySchema, body),
+        await this.body(replyBodySchema),
       );
-      if (!written.ok) throw notFound(written.refusal);
+      if (!written.ok) throw refused(written.refusal);
       return written.value ? { reply: written.value } : {};
     }
 
@@ -205,9 +230,8 @@ export function registerStagingRoutes(mockupsDir: string) {
     async answer(
       @Parameter("name") rawName: string,
       @Parameter("question") rawQuestion: string,
-      @JSONBody() body: unknown,
     ): Promise<{ answer?: FeedbackView }> {
-      const context = await this.published(rawName);
+      const context = await this.mockupOf(rawName);
       const question = Number(rawQuestion);
       if (!QUESTION_ID.test(rawQuestion) || !Number.isSafeInteger(question)) {
         throw notFound("question");
@@ -215,9 +239,9 @@ export function registerStagingRoutes(mockupsDir: string) {
       const written = await writeAnswer(
         context,
         question,
-        readBody(answerBodySchema, body),
+        await this.body(answerBodySchema),
       );
-      if (!written.ok) throw notFound(written.refusal);
+      if (!written.ok) throw refused(written.refusal);
       return written.value ? { answer: written.value } : {};
     }
   }
