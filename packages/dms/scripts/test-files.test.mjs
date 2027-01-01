@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, sep } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { shardOf, testFiles } from "./test-files.mjs";
+import { jobFiles, shardOf, testFiles } from "./test-files.mjs";
 
 await test("lists every test file but those under an excluded folder, so the builder specs leave test:unit", () => {
   const root = mkdtempSync(join(tmpdir(), "dms-test-files-"));
@@ -119,20 +118,40 @@ await test("reads the weights of --weights from the command line, so the CI shar
       }),
     );
     const shard = (/** @type {number} */ index) =>
-      execFileSync(
-        process.execPath,
-        [
-          fileURLToPath(new URL("./test-files.mjs", import.meta.url)),
-          join(root, "tests"),
-          `--shard=${index}/2`,
-          `--weights=${weights}`,
-        ],
-        { encoding: "utf8" },
-      );
-    assert.equal(shard(1), `-f ${posixRoot}/tests/c.test.js`);
-    assert.equal(
-      shard(2),
-      `-f ${posixRoot}/tests/a.test.js -f ${posixRoot}/tests/b.test.js`,
+      jobFiles([
+        join(root, "tests"),
+        `--shard=${index}/2`,
+        `--weights=${weights}`,
+      ]);
+    assert.deepEqual(shard(1), [`${posixRoot}/tests/c.test.js`]);
+    assert.deepEqual(shard(2), [
+      `${posixRoot}/tests/a.test.js`,
+      `${posixRoot}/tests/b.test.js`,
+    ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+await test("runs each --first file before the job's files and once, so every integration job waits for the API before its specs and none runs setup twice", () => {
+  const root = mkdtempSync(join(tmpdir(), "dms-test-first-"));
+  try {
+    const posixRoot = root.split(sep).join("/");
+    for (const file of ["a", "setup", "z"]) {
+      writeFileSync(join(root, `${file}.test.js`), "");
+    }
+    assert.deepEqual(
+      jobFiles([
+        root,
+        "--first=helpers/durations.js",
+        `--first=${posixRoot}/setup.test.js`,
+      ]),
+      [
+        "helpers/durations.js",
+        `${posixRoot}/setup.test.js`,
+        `${posixRoot}/a.test.js`,
+        `${posixRoot}/z.test.js`,
+      ],
     );
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -141,16 +160,7 @@ await test("reads the weights of --weights from the command line, so the CI shar
 
 await test("refuses a malformed shard option, so a shard never reads it as an excluded folder and runs every file", () => {
   assert.throws(
-    () =>
-      execFileSync(
-        process.execPath,
-        [
-          fileURLToPath(new URL("./test-files.mjs", import.meta.url)),
-          fileURLToPath(new URL(".", import.meta.url)),
-          "--shard=1",
-        ],
-        { stdio: "pipe" },
-      ),
+    () => jobFiles([fileURLToPath(new URL(".", import.meta.url)), "--shard=1"]),
     /unknown option --shard=1/,
   );
 });

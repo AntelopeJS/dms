@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { join, sep } from "node:path";
+import { join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { decode, isNumber, recordOf } from "../e2e/json.mjs";
 
@@ -7,6 +7,12 @@ import { decode, isNumber, recordOf } from "../e2e/json.mjs";
 const TEST_FILE = /\.(test|spec)\.(js|ts)$/;
 const SHARD = /^--shard=(\d+)\/(\d+)$/;
 const WEIGHTS = /^--weights=(.+)$/;
+const FIRST = /^--first=(.+)$/;
+const OPTIONS = [SHARD, WEIGHTS, FIRST];
+/** What each test and hook may take, as `ajs module test --timeout`. */
+const TIMEOUT_MS = 30_000;
+/** How long a failed run may stay up on open handles before it exits, as `ajs` waits. */
+const FORCED_EXIT_GRACE_MS = 2_000;
 
 /**
  * Every test file under `root` but those in the `excluded` folders, sorted.
@@ -87,23 +93,32 @@ export function readWeights(path) {
   return decode(recordOf(isNumber), parsed, path, "seconds per test file");
 }
 
-if (
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(process.argv[1]).href
-) {
-  const args = process.argv.slice(2);
+/**
+ * The files a CI job runs: each `--first=<file>` in order, then the test files
+ * under the first folder named but those under the other folders named, or
+ * shard `--shard=<index>/<count>` of them weighted by `--weights=<file>`. A
+ * file given first is not run again. Run as a script, it passes them to the
+ * runner of `ajs module test` in its own process, because a unit shard names
+ * more files than a command line holds on Windows.
+ *
+ * @param {string[]} args The command line after the script
+ * @returns {string[]} The file paths, with `/` separators on every OS
+ */
+export function jobFiles(args) {
   const unknown = args.filter(
-    (arg) => arg.startsWith("--") && !SHARD.test(arg) && !WEIGHTS.test(arg),
+    (arg) =>
+      arg.startsWith("--") && !OPTIONS.some((option) => option.test(arg)),
   );
   if (unknown.length > 0) {
     throw new Error(
-      `unknown option ${unknown.join(" ")}: pass --shard=<index>/<count> and --weights=<file>`,
+      `unknown option ${unknown.join(" ")}: pass --shard=<index>/<count>, --weights=<file> and --first=<file>`,
     );
   }
   const shard = args.map((arg) => SHARD.exec(arg)).find(Boolean);
   const weightsFile = args.map((arg) => WEIGHTS.exec(arg)).find(Boolean)?.[1];
+  const first = args.flatMap((arg) => FIRST.exec(arg)?.[1] ?? []);
   const [root, ...excluded] = args.filter(
-    (arg) => !SHARD.test(arg) && !WEIGHTS.test(arg),
+    (arg) => !OPTIONS.some((option) => option.test(arg)),
   );
   const files = testFiles(root, excluded);
   const chosen = shard
@@ -114,5 +129,17 @@ if (
         weightsFile === undefined ? undefined : readWeights(weightsFile),
       )
     : files;
-  process.stdout.write(chosen.flatMap((file) => ["-f", file]).join(" "));
+  return [...first, ...chosen.filter((file) => !first.includes(file))];
+}
+
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
+  const files = jobFiles(process.argv.slice(2)).map((file) => resolve(file));
+  const { TestModule } = await import("@antelopejs/core");
+  if ((await TestModule(".", files, TIMEOUT_MS)) > 0) {
+    process.exitCode = 1;
+    setTimeout(() => process.exit(1), FORCED_EXIT_GRACE_MS).unref();
+  }
 }
