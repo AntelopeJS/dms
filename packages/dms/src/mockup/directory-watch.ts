@@ -1,6 +1,6 @@
 import { type FSWatcher, watch } from "node:fs";
 import { stat } from "node:fs/promises";
-import { basename } from "node:path";
+import { basename, isAbsolute } from "node:path";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { detach } from "./detach";
 import { MISSING_FILE, parseFsError } from "./files";
@@ -29,8 +29,14 @@ export class DirectoryWatch {
     if (this.watcher || this.poll) return;
     try {
       const watcher = watch(this.directory, (_event, filename) => {
-        if (filename === basename(this.directory)) this.lost(watcher);
-        else this.changed(filename);
+        if (
+          filename === basename(this.directory) ||
+          (filename !== null && isAbsolute(filename))
+        ) {
+          this.lost(watcher);
+        } else {
+          this.changed(filename);
+        }
       });
       watcher.on("error", () => this.lost(watcher));
       this.watcher = watcher;
@@ -48,7 +54,10 @@ export class DirectoryWatch {
     this.poll = undefined;
   }
 
-  /** `watcher` reported an error or its own directory, which is how a deleted one ends: a watcher never follows the one made in its place. */
+  /**
+   * `watcher` reported an error or its own directory, which is how a deleted one ends: a watcher never follows the one made in its place.
+   * Linux names the directory by its basename and Windows by its full path, `\\?\C:\app\mockups`, while an entry always comes as a bare name.
+   */
   private lost(watcher: FSWatcher): void {
     watcher.close();
     if (this.watcher !== watcher) return;
