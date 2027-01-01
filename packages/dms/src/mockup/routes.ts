@@ -60,6 +60,7 @@ import type {
 import { registerBuildRoutes } from "./build-routes";
 import { registerCaptureRoutes } from "./capture-routes";
 import { DMS_VERSION } from "./dms-version";
+import { drawingOf, onDrawingChanged } from "./drawing-state";
 import {
   BUILDER_DESIGN,
   type DesignOperations,
@@ -148,7 +149,8 @@ const mockupFeedRequestSchema = feedRequestSchema.extend({
 
 /**
  * Sends `send` the events of `name`: its state whole and its build, then its
- * patches, its annotations and each change of its build, and who is on it,
+ * patches, its annotations, each change of its build and of the drawing of
+ * its versions for the staging, and who is on it,
  * with `viewer` on it until the returned function is called. Undefined when
  * the mockup has no spec.
  */
@@ -161,11 +163,17 @@ async function followMockup(
   const unsubscribe = await engine.store.subscribe(name, send);
   if (!unsubscribe) return undefined;
   send(await engine.store.buildEvent(name));
+  const drawing = drawingOf(name);
+  if (drawing) send({ event: "drawing", data: drawing });
+  const stopDrawing = onDrawingChanged(name, (data) =>
+    send({ event: "drawing", data }),
+  );
   const leave = engine.presence.open(name, viewer, (presence) =>
     send({ event: "presence", data: presence }),
   );
   return () => {
     unsubscribe();
+    stopDrawing();
     leave();
   };
 }

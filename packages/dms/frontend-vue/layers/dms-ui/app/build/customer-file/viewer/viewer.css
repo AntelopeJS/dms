@@ -148,6 +148,11 @@ body {
   border-left: var(--border-width-thin) solid var(--ui-border);
 }
 
+.cf-project:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
 .cf-project h1 {
   overflow: hidden;
   color: var(--ui-text-highlighted);
@@ -206,6 +211,12 @@ body {
   min-width: 0;
   min-height: 0;
   background: var(--ui-bg-muted);
+}
+
+.cf-blank {
+  display: grid;
+  place-items: center;
+  padding: calc(var(--spacing) * 8);
 }
 
 .cf-zoom {

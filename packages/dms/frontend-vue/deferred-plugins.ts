@@ -9,6 +9,7 @@ import notificationStreamPlugin from "./layers/dms-layout/app/plugins/notificati
 import permissionPreviewPlugin from "./layers/dms-layout/app/plugins/permission-preview.client";
 import profileSyncPlugin from "./layers/dms-layout/app/plugins/profile-sync.client";
 import timeZoneCookiePlugin from "./layers/dms-layout/app/plugins/time-zone-cookie.client";
+import studioHeaderActionPlugin from "./layers/dms-layout/app/entries/mockups/header-action";
 
 const deferredPlugins: DmsPluginSetup[] = [
   dmsMenuSyncPlugin,
@@ -21,6 +22,7 @@ const deferredPlugins: DmsPluginSetup[] = [
   permissionPreviewPlugin,
   profileSyncPlugin,
   timeZoneCookiePlugin,
+  studioHeaderActionPlugin,
 ];
 
 export async function installDeferredPlugins(

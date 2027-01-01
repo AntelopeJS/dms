@@ -6,19 +6,23 @@ import {
   fillText,
 } from "../customerFile";
 import { countedComments } from "../customerMail";
-import type { PinPlace } from "./CustomerPageView";
+import type { NumberedComment, PinPlace } from "./CustomerPageView";
+import type { CustomerLive } from "../customerLive";
 import { useKeptComments } from "./useKeptComments";
 
 /** The widths at which the viewer lays itself out for a phone, as its stylesheet does. */
 const PHONE = "(max-width: 48rem)";
 
-/** The comments of the file, numbered, the one being written or read, whether their list is open, at first when the team replied to earlier ones and the screen is not a phone's, and how many replies it holds, in words. */
+/** The comments of the file, numbered, the one being written or read, whether their list is open, at first when the team replied to earlier ones and the screen is not a phone's, and how many replies it holds, in words. A file shown `live` on the staging Studio numbers the other members' comments first, read only. */
 export function useComments(
   file: CustomerFileData,
   page: Readonly<Ref<CustomerPage | undefined>>,
   open: (page: string) => void,
+  live?: CustomerLive,
 ) {
-  const kept = useKeptComments(file);
+  const kept = useKeptComments(file, live);
+  const others = live?.others.comments ?? [];
+  const all = computed(() => [...others, ...kept.comments.value]);
   const current = ref<string>();
   const replied = file.conversations.length;
   const isListOpen = ref(
@@ -35,26 +39,20 @@ export function useComments(
             { count: replied },
           )
         : undefined,
-    numbered: computed(() =>
-      kept.comments.value.map((comment, at) => ({
-        ...comment,
-        number: at + 1,
-      })),
+    numbered: computed((): NumberedComment[] =>
+      all.value.map((comment, at) => ({ ...comment, number: at + 1 })),
     ),
     /** How many comments each page or state has, by its id. */
     counts: computed(
       () =>
         new Map(
-          [...groupBy(kept.comments.value, (comment) => comment.page)].map(
+          [...groupBy(all.value, (comment) => comment.page)].map(
             ([id, comments]) => [id, comments.length],
           ),
         ),
     ),
     heading: computed(() =>
-      countedComments(
-        file,
-        kept.comments.value.length + kept.answers.value.length,
-      ),
+      countedComments(file, all.value.length + kept.answers.value.length),
     ),
     pin: (place: PinPlace): void => {
       const id = page.value?.id;
@@ -63,7 +61,7 @@ export function useComments(
       current.value = kept.add({ page: id, ...place });
     },
     pick: (id: string): void => {
-      const comment = kept.comments.value.find((entry) => entry.id === id);
+      const comment = all.value.find((entry) => entry.id === id);
       if (!comment) return;
       if (comment.page !== page.value?.id) open(comment.page);
       isListOpen.value = true;

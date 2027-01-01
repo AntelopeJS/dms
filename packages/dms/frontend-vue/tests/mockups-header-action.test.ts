@@ -1,6 +1,8 @@
 /**
- * The STUDIO button is in the header for the platform owner alone, opens the
- * Studio, and shows engaged on any page of the Studio.
+ * The STUDIO button is in the header for the platform owner alone in
+ * development, and in a production build for whoever the site layout lets
+ * open the Studio's list. It opens the Studio, and shows engaged on any page
+ * of the Studio.
  *
  * @packageDocumentation
  */
@@ -12,8 +14,19 @@ import en from "../layers/dms-layout/app/entries/i18n/locales/layout-en-GB.json"
 import fr from "../layers/dms-layout/app/entries/i18n/locales/layout-fr-FR.json";
 import { dmsAppContext, emptyApp } from "./fixtures/dmsAppContext";
 
+interface ServedPage {
+  pattern: string;
+  metadata: { hasAccess: boolean; ownerOnly?: boolean };
+}
+
 let actions: Ref<unknown> | undefined;
 const isOwner = ref(false);
+/** The page the site layout serves at `/studio`, none on a server without the Studio. */
+const served = ref<ServedPage | null>(null);
+const studioList = (hasAccess: boolean): ServedPage => ({
+  pattern: "/studio",
+  metadata: { hasAccess },
+});
 const push = vi.fn(async () => undefined);
 const route = reactive({ path: "/dashboard" });
 
@@ -25,6 +38,9 @@ vi.stubGlobal(
 );
 vi.stubGlobal("defineDmsPlugin", <T>(setup: T) => setup);
 vi.stubGlobal("useIsOwner", () => computed(() => isOwner.value));
+vi.stubGlobal("findPageRoute", (path: string) =>
+  path === "/studio" ? served.value : null,
+);
 vi.stubGlobal("useDmsRouter", () => ({ push }));
 vi.stubGlobal("useDmsRoute", () => route);
 
@@ -43,8 +59,10 @@ const i18n = createI18n({
 });
 
 beforeEach(async () => {
+  vi.unstubAllEnvs();
   actions = undefined;
   isOwner.value = false;
+  served.value = null;
   push.mockClear();
   route.path = "/dashboard";
   await plugin(dmsAppContext(emptyApp()));
@@ -53,11 +71,29 @@ beforeEach(async () => {
 const mockupsAction = () =>
   useHeaderActions().actions.value.find(({ id }) => id === "dms-mockups");
 
-it("shows the button only while the viewer owns the platform, read when the header draws (fails on a button for every signed-in user, or on the owner read once at registration)", () => {
+it("shows the button in development only while the viewer owns the platform, read when the header draws, whatever the site layout serves (fails on a button for every signed-in user, on the owner read once at registration, or on a button in the mockup preview, whose viewer owns nothing)", () => {
+  served.value = studioList(true);
   expect(mockupsAction()).toBeUndefined();
   isOwner.value = true;
   expect(mockupsAction()?.order).toBe(90);
   isOwner.value = false;
+  expect(mockupsAction()).toBeUndefined();
+});
+
+it("shows the button in a production build only while the site layout lets the viewer open the staging Studio's list, read when the header draws (fails on a button for the owner of a server with no Studio, on a button where another page answers `/studio`, on a button for the development Studio's owner-only list, or on access read once at registration)", () => {
+  vi.stubEnv("DEV", false);
+  isOwner.value = true;
+  expect(mockupsAction()).toBeUndefined();
+  served.value = studioList(true);
+  expect(mockupsAction()?.order).toBe(90);
+  served.value = studioList(false);
+  expect(mockupsAction()).toBeUndefined();
+  served.value = { pattern: "/:slug", metadata: { hasAccess: true } };
+  expect(mockupsAction()).toBeUndefined();
+  served.value = {
+    pattern: "/studio",
+    metadata: { hasAccess: true, ownerOnly: true },
+  };
   expect(mockupsAction()).toBeUndefined();
 });
 

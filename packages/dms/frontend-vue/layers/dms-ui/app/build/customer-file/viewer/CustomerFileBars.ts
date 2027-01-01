@@ -18,6 +18,8 @@ interface HeaderOptions {
   replies: string | undefined;
   isListOpen: boolean;
   canSend: boolean;
+  /** Shown live on the staging Studio, which saves the comments as they change: no button sends them. */
+  isLive: boolean;
   onVersion: (number: number | undefined) => void;
   onComments: () => void;
   onSend: () => void;
@@ -53,7 +55,10 @@ function versionPicker(file: CustomerFileData, options: HeaderOptions) {
           h(
             "option",
             { key: number, value: String(number) },
-            fillText(texts.version_sent, { number, date: sentOn }),
+            fillText(options.isLive ? texts.version_made : texts.version_sent, {
+              number,
+              date: sentOn,
+            }),
           ),
         ),
       ],
@@ -61,22 +66,51 @@ function versionPicker(file: CustomerFileData, options: HeaderOptions) {
   ]);
 }
 
-/** The head of the file: the product, the mockup and when it was exported, then the version shown, the comments and the one filled button, which sends them. */
+/** The version on screen and its day, for the Studio's bar above it, which already names the product and the mockup: the one shared, or the older one `shown`. */
+function sharedOn(
+  { texts, version, exportedOn: date, versions }: CustomerFileData,
+  shown: number | undefined,
+) {
+  const old = versions.find(({ number }) => number === shown);
+  if (old) {
+    return fillText(texts.version_made, {
+      number: old.number,
+      date: old.sentOn,
+    });
+  }
+  return version === undefined
+    ? fillText(texts.shared_on, { date })
+    : fillText(texts.shared_version_on, { number: version, date });
+}
+
+/**
+ * The head of the file: the product, the mockup and when it was exported,
+ * then the version shown, the comments and the one filled button, which sends
+ * them. Shown live on the staging Studio, under its bar, it keeps only the
+ * version and the day it was shared, the version picker and the comments.
+ */
 export function fileHeader(file: CustomerFileData, options: HeaderOptions) {
   const { texts } = file;
   return h("header", { class: "cf-header" }, [
-    h("div", { class: "cf-brand" }, [
-      h("span", {
-        class: "cf-logo",
-        role: "img",
-        "aria-label": "AntelopeJS DMS",
-      }),
-      h("span", { class: "cf-badge" }, "Studio"),
-    ]),
-    h("div", { class: "cf-project" }, [
-      h("h1", file.title),
-      h("p", fillText(texts.exported_on, { date: file.exportedOn })),
-    ]),
+    !options.isLive &&
+      h("div", { class: "cf-brand" }, [
+        h("span", {
+          class: "cf-logo",
+          role: "img",
+          "aria-label": "AntelopeJS DMS",
+        }),
+        h("span", { class: "cf-badge" }, "Studio"),
+      ]),
+    h(
+      "div",
+      { class: "cf-project" },
+      options.isLive
+        ? [h("p", sharedOn(file, options.version))]
+        : [
+            h("h1", file.title),
+            h("p", fillText(texts.exported_on, { date: file.exportedOn })),
+          ],
+    ),
     h("div", { class: "cf-actions" }, [
       file.versions.length > 0 && versionPicker(file, options),
       button({
@@ -87,13 +121,14 @@ export function fileHeader(file: CustomerFileData, options: HeaderOptions) {
         isPressed: options.isListOpen,
         onClick: options.onComments,
       }),
-      button({
-        label: texts.send,
-        icon: "send",
-        look: "main",
-        isDisabled: !options.canSend,
-        onClick: options.onSend,
-      }),
+      !options.isLive &&
+        button({
+          label: texts.send,
+          icon: "send",
+          look: "main",
+          isDisabled: !options.canSend,
+          onClick: options.onSend,
+        }),
     ]),
   ]);
 }

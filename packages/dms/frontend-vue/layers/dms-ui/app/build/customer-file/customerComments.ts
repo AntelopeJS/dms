@@ -4,6 +4,7 @@ import { isNumber, isString } from "../../../../dms-core/app/utils/type-check";
 import { decodeBase64Url, encodeBase64Url } from "../utils/base64Url";
 import { isJsonValue, isObjectValue } from "../utils/json";
 import { OVERVIEW_FRAME_WIDTH } from "../utils/mockupOverview";
+import type { CustomerFileData } from "./customerFile";
 
 /** The most a comment holds, as the note the Studio makes of it does. */
 export const COMMENT_MAX_LENGTH = 2000;
@@ -308,3 +309,27 @@ const isWrittenLater = (entry: { at: string }, known: { at: string }) =>
 /** Whether `at` is a later time than `known`; false when either is missing, so the text met first stays. */
 const isLater = (at: string | undefined, known: string | undefined) =>
   at !== undefined && known !== undefined && at > known;
+
+/**
+ * What a customer's words can go on in `file`, each by its id: a comment on
+ * a page or one of its states, an answer on a conversation, an answer to a
+ * question on an open one.
+ */
+export function fileTargets(
+  file: Pick<CustomerFileData, "pages" | "conversations" | "questions">,
+) {
+  return {
+    pages: new Set(
+      file.pages.flatMap(({ id, states = [] }) => [
+        id,
+        ...states.map((state) => state.id),
+      ]),
+    ),
+    conversations: new Set(file.conversations.map(({ id }) => id)),
+    questions: new Set(
+      file.questions.flatMap(({ id, status }) =>
+        status === "open" ? [id] : [],
+      ),
+    ),
+  };
+}

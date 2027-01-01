@@ -31,6 +31,7 @@ export {
   filterPermissionsForBypassedSurfaces,
   resolveUserPermissions,
   isPlatformOwner,
+  assertPermission,
   assertPlatformOwner,
 } from "./page/access";
 export type {

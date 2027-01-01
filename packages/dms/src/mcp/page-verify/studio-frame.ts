@@ -30,6 +30,8 @@ export interface StudioView {
   state?: string;
   /** The tenant SaaS mode shows. */
   tenant?: string;
+  /** The number of the version the viewer draws, as it was; the spec as it is when absent. */
+  version?: number;
   /** The dashboard origin, such as `http://localhost:3001`. */
   origin: string;
 }
@@ -42,6 +44,9 @@ export function studioUrl(view: StudioView): string {
   url.searchParams.set("width", "desktop");
   url.searchParams.set("data", "sample");
   if (view.tenant !== undefined) url.searchParams.set("tenant", view.tenant);
+  if (view.version !== undefined) {
+    url.searchParams.set("version", String(view.version));
+  }
   return url.href;
 }
 

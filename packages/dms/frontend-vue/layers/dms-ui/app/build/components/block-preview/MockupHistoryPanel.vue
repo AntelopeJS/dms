@@ -4,6 +4,7 @@ import type { DrawerSide } from "../../composables/block-preview/useDrawerLayout
 import { formatActivityTime } from "../activity-feed/activityFeedDays";
 import { groupVersionsByDay } from "../../utils/mockupVersionDays";
 import { layoutVersionGraph } from "../../utils/mockupVersionGraph";
+import type { MockupDrawing } from "../../utils/mockupDrawing";
 import type {
   MockupSentVia,
   MockupVersionAuthor,
@@ -25,7 +26,9 @@ import MockupFloatingPanel from "./MockupFloatingPanel.vue";
  * versions draw in it too: they carry no page counts or comments, take their
  * own title and cannot be deleted. A version sent to a customer says how and
  * when it was last sent, and shows the image of each page it was sent with,
- * which opens at full size.
+ * which opens at full size. While the Studio draws each version for the
+ * staging, the panel says whether every one is drawn, which one is being
+ * drawn, or which one failed.
  */
 type ShownVersion = MockupVersionSummary & {
   comments?: number;
@@ -50,6 +53,8 @@ const props = withDefaults(
     canDelete?: boolean;
     /** Where the image of a page a version was sent with loads from, by its digest; without it, a sent version shows no images. */
     sentImageUrl?: (digest: string) => string;
+    /** Where the drawing of the versions for the staging stands; none while the Studio draws none. */
+    drawing?: MockupDrawing;
   }>(),
   { canDelete: true, sentImageUrl: undefined },
 );
@@ -111,6 +116,19 @@ function sentLabel(
   );
 }
 
+const DRAWING_KEYS = {
+  ready: "dms.mockup.history_drawn",
+  drawing: "dms.mockup.history_drawing",
+  failed: "dms.mockup.history_drawing_failed",
+} as const;
+
+/** Where the drawing of the versions for the staging stands, as one sentence. */
+const drawingText = computed(
+  () =>
+    props.drawing &&
+    t(DRAWING_KEYS[props.drawing.state], { number: props.drawing.version }),
+);
+
 /** The newest time `version` was sent to a customer, as a list of one; empty when it never was. */
 function newestSending(version: ShownVersion): MockupVersionSending[] {
   return version.sent?.slice(-1) ?? [];
@@ -148,6 +166,16 @@ function pageCounts(version: MockupVersionSummary) {
       class="text-muted px-3 py-2 text-xs"
     >
       {{ t("dms.mockup.history_empty") }}
+    </p>
+    <p
+      v-if="drawing"
+      class="px-3 py-2 text-xs"
+      :class="drawing.state === 'failed' ? 'text-error' : 'text-muted'"
+      :role="drawing.state === 'failed' ? 'alert' : 'status'"
+      data-dms-mockup-history-drawing
+      :data-dms-mockup-history-drawing-state="drawing.state"
+    >
+      {{ drawingText }}
     </p>
     <div class="px-3 pb-2">
       <section

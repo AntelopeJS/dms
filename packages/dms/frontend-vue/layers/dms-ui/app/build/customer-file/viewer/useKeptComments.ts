@@ -3,6 +3,7 @@ import {
   type CustomerAnswer,
   type CustomerComment,
   type CustomerQuestionAnswer,
+  fileTargets,
   parseAnswer,
   parseComment,
   parseQuestionAnswer,
@@ -10,6 +11,12 @@ import {
 import type { JsonValue } from "../../../../../dms-core/app/types/json";
 import type { CustomerFileData } from "../customerFile";
 import { isJsonValue } from "../../utils/json";
+import {
+  type CustomerLive,
+  LIVE_MESSAGE,
+  type LiveList,
+} from "../customerLive";
+import { tellStudio } from "./live";
 
 const ID_BYTES = 8;
 
@@ -38,19 +45,60 @@ function parseKept<Entry>(
 
 const isWritten = (entry: { text: string }) => entry.text.trim() !== "";
 
+/** Where a list of entries is kept, as the JSON of those written: the browser, for a file; the Studio, for a file shown live on the staging. */
+interface KeptStore {
+  read: () => string | null;
+  write: (kept: string) => void;
+  /** Calls `onChange` each time another tab of the file keeps the list; answers how to stop. */
+  follow?: (onChange: () => void) => () => void;
+}
+
+/** The browser's storage, under `key`, which every tab of the file shares. */
+function browserStore(key: string): KeptStore {
+  return {
+    read: () => localStorage.getItem(key),
+    write: (kept) => localStorage.setItem(key, kept),
+    follow: (onChange) => {
+      const onStorage = (event: StorageEvent) => {
+        if (event.key === key) onChange();
+      };
+      addEventListener("storage", onStorage);
+      return () => removeEventListener("storage", onStorage);
+    },
+  };
+}
+
+/** The Studio a live file is shown in, which starts it with `entries` and saves `list` at each change. */
+function studioStore(list: LiveList, entries: readonly object[]): KeptStore {
+  return {
+    read: () => JSON.stringify(entries),
+    write: (kept) => {
+      const written: unknown = JSON.parse(kept);
+      if (isJsonValue(written) && Array.isArray(written)) {
+        tellStudio({
+          type: LIVE_MESSAGE,
+          kind: "save",
+          list,
+          entries: written,
+        });
+      }
+    },
+  };
+}
+
 /**
- * The entries kept in the browser under `key`, each read by `parse`, kept at
- * each change of those `written` and read again when another tab of the file
- * keeps them. `isKept` turns false once the browser refuses to keep them.
+ * The entries `store` keeps, each read by `parse`, kept at each change of
+ * those `written` and read again when another tab of the file keeps them.
+ * `isKept` turns false once the browser refuses to keep them.
  */
 function useKeptList<Entry extends { text: string }>(
-  key: string,
+  store: KeptStore,
   parse: (entry: JsonValue) => Entry | undefined,
   isKept: Ref<boolean>,
 ) {
   function read(): Entry[] {
     try {
-      return parseKept(localStorage.getItem(key), parse);
+      return parseKept(store.read(), parse);
     } catch {
       isKept.value = false;
       return [];
@@ -65,7 +113,7 @@ function useKeptList<Entry extends { text: string }>(
     () => JSON.stringify(written.value),
     (kept) => {
       try {
-        localStorage.setItem(key, kept);
+        store.write(kept);
         isKept.value = true;
       } catch {
         isKept.value = false;
@@ -74,13 +122,11 @@ function useKeptList<Entry extends { text: string }>(
     { flush: "sync" },
   );
 
-  function onStorage(event: StorageEvent): void {
-    if (event.key !== key) return;
+  const stop = store.follow?.(() => {
     const drafts = entries.value.filter((entry) => !isWritten(entry));
     entries.value = [...read(), ...drafts];
-  }
-  addEventListener("storage", onStorage);
-  onScopeDispose(() => removeEventListener("storage", onStorage));
+  });
+  if (stop) onScopeDispose(stop);
 
   return { entries, written };
 }
@@ -94,24 +140,23 @@ function useKeptList<Entry extends { text: string }>(
  * carries when the customer last changed it, so the Studio keeps the newest
  * whichever mail comes in last. Two tabs of the file hold the same ones.
  * `isKept` turns false once the browser refuses to keep them, as one set to
- * block storage does.
+ * block storage does. A file shown `live` on the staging Studio starts with
+ * the member's own, and hands each change to the Studio, which saves it.
  */
 export function useKeptComments(
   file: Pick<CustomerFileData, "id" | "pages" | "conversations" | "questions">,
+  live?: CustomerLive,
 ) {
-  const pages = new Set(
-    file.pages.flatMap(({ id, states = [] }) => [
-      id,
-      ...states.map((state) => state.id),
-    ]),
-  );
-  const conversations = new Set(file.conversations.map(({ id }) => id));
-  const questions = new Set(
-    file.questions.flatMap(({ id, status }) => (status === "open" ? [id] : [])),
-  );
+  const { pages, conversations, questions } = fileTargets(file);
+  for (const { id } of live?.others.comments ?? []) conversations.add(id);
   const isKept = ref(true);
+  const storeOf = (
+    list: LiveList,
+    key: string,
+    entries: readonly object[] = [],
+  ) => (live ? studioStore(list, entries) : browserStore(`${key}:${file.id}`));
   const { entries: comments, written } = useKeptList<CustomerComment>(
-    `dms-studio-comments:${file.id}`,
+    storeOf("comments", "dms-studio-comments", live?.comments),
     (entry) => {
       const comment = parseComment(entry);
       return comment && pages.has(comment.page) ? comment : undefined;
@@ -119,7 +164,7 @@ export function useKeptComments(
     isKept,
   );
   const { entries: answers } = useKeptList<CustomerAnswer>(
-    `dms-studio-answers:${file.id}`,
+    storeOf("answers", "dms-studio-answers", live?.answers),
     (entry) => {
       const answer = parseAnswer(entry);
       return answer && conversations.has(answer.comment) ? answer : undefined;
@@ -127,7 +172,7 @@ export function useKeptComments(
     isKept,
   );
   const { entries: questionAnswers } = useKeptList<CustomerQuestionAnswer>(
-    `dms-studio-questions:${file.id}`,
+    storeOf("questions", "dms-studio-questions", live?.questions),
     (entry) => {
       const answer = parseQuestionAnswer(entry);
       return answer && questions.has(answer.question) ? answer : undefined;

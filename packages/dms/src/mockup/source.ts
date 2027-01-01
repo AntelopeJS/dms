@@ -406,7 +406,7 @@ function noteNewestText(
  * composition of `used` as `definitions` hold it, each kept in its own
  * history, and the design version it is drawn with.
  */
-async function recordWithUses(
+export async function recordWithUses(
   mockupsDir: string,
   name: MockupName,
   spec: JsonObject,

@@ -44,6 +44,8 @@ export interface CaptureRequest {
     state?: { page: string; name: string };
   }[];
   saasTenant?: string;
+  /** The number of the version drawn, as it was; the spec as it is when absent. */
+  version?: number;
   /** The dashboard origin, such as `http://localhost:3001`. */
   origin: string;
   /** The i18n keys (`$…`) the dashboard is asked to translate. */
@@ -104,6 +106,7 @@ async function capturePage(
     ...(target.state && { state: target.state.name }),
     origin: request.origin,
     ...(request.saasTenant !== undefined && { tenant: request.saasTenant }),
+    ...(request.version !== undefined && { version: request.version }),
   };
   const shown = tab.shown;
   tab.shown = undefined;

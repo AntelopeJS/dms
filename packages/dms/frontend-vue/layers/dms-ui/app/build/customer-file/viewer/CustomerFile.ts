@@ -14,6 +14,7 @@ import {
   fillText,
 } from "../customerFile";
 import { type CustomerMail, customerMail } from "../customerMail";
+import { liveVersion } from "./live";
 import { button } from "./controls";
 import { CustomerCommentList } from "./CustomerCommentList";
 import { CustomerDiagram } from "./CustomerDiagram";
@@ -22,6 +23,7 @@ import { CustomerFlows } from "./CustomerFlows";
 import { CustomerPageView, type PageViewActions } from "./CustomerPageView";
 import { CustomerQuestions } from "./CustomerQuestions";
 import { CustomerSendDialog, saveMail } from "./CustomerSendDialog";
+import type { CustomerLive } from "../customerLive";
 import { useComments } from "./useComments";
 
 const pageOfHash = () => {
@@ -37,7 +39,7 @@ function pagesInTurn(file: CustomerFileData): CustomerPage[] {
   return file.pages.flatMap((page) => [page, ...(page.states ?? [])]);
 }
 
-function useOpenPage(pages: readonly CustomerPage[]) {
+function useOpenPage(pages: ComputedRef<CustomerPage[]>) {
   const id = ref(pageOfHash());
   const onHashChange = () => {
     id.value = pageOfHash();
@@ -45,7 +47,9 @@ function useOpenPage(pages: readonly CustomerPage[]) {
   addEventListener("hashchange", onHashChange);
   onScopeDispose(() => removeEventListener("hashchange", onHashChange));
   return {
-    index: computed(() => pages.findIndex((page) => page.id === id.value)),
+    index: computed(() =>
+      pages.value.findIndex((page) => page.id === id.value),
+    ),
     open: (page: string): void => {
       id.value = page;
       location.hash = encodeURIComponent(page);
@@ -71,44 +75,67 @@ function inVersion(
   };
 }
 
-/** The version shown, none for the file's own: the pages with its pictures, and the words that say a page was not in it. */
-function useVersionShown(
-  file: CustomerFileData,
-  inTurn: readonly CustomerPage[],
-) {
-  const latest = new Map(inTurn.map((page) => [page.id, page]));
+const NO_VIEW = {
+  pages: [],
+  diagram: { frames: [], sections: [], arrows: [] },
+  spaces: [],
+  flows: [],
+};
+
+/**
+ * The version shown, none for the file's own, and the file as it shows it.
+ * A version sent before shows the file's pages with its pictures, and says a
+ * page was not in it. On the staging, an older version shows its own title,
+ * pages, diagram, spaces and flows, which the Studio sends once it is picked,
+ * and nothing while they come or when the Studio did not draw it.
+ */
+function useVersionShown(file: CustomerFileData, isLive: boolean) {
+  const latest = new Map(pagesInTurn(file).map((page) => [page.id, page]));
   const version = ref<number>();
   const old = computed(() =>
     file.versions.find(({ number }) => number === version.value),
   );
+  const isUndrawn = computed(() => isLive && old.value?.drawn === false);
+  const view = computed(() => {
+    const shown = old.value;
+    return isLive && shown?.drawn ? liveVersion(shown.number) : undefined;
+  });
+  const shownFile = computed((): CustomerFileData => {
+    const sent = old.value;
+    if (!sent) return file;
+    if (isLive) return { ...file, ...NO_VIEW, ...view.value };
+    return {
+      ...file,
+      pages: file.pages.map((page) => inVersion(page, sent.pictures)),
+    };
+  });
+  const inTurn = computed(() => pagesInTurn(shownFile.value));
   return {
     latest,
     version,
     old,
-    pages: computed(() => {
-      const sent = old.value;
-      return sent
-        ? new Map(
-            inTurn.map((page) => [page.id, inVersion(page, sent.pictures)]),
-          )
-        : latest;
+    isUndrawn,
+    /** On the staging, an older version whose view has not come, or that has none. */
+    isBlank: computed(() => isLive && old.value !== undefined && !view.value),
+    file: shownFile,
+    inTurn,
+    pages: computed(() => new Map(inTurn.value.map((page) => [page.id, page]))),
+    texts: computed(() => {
+      const shown = old.value;
+      if (!shown || isLive) return file.texts;
+      return {
+        ...file.texts,
+        no_picture: fillText(file.texts.not_in_version, {
+          number: shown.number,
+        }),
+      };
     }),
-    texts: computed(() =>
-      old.value
-        ? {
-            ...file.texts,
-            no_picture: fillText(file.texts.not_in_version, {
-              number: old.value.number,
-            }),
-          }
-        : file.texts,
-    ),
   };
 }
 
-/** What the file shows while no page is open, and in which space and flow. */
-function useFileView(file: CustomerFileData) {
-  const mode = ref<FileMode>(file.flows.length > 0 ? "flows" : "pages");
+/** What the file shows while no page is open, and in which space and flow, of the version `shown`. */
+function useFileView(shown: ComputedRef<CustomerFileData>) {
+  const mode = ref<FileMode>(shown.value.flows.length > 0 ? "flows" : "pages");
   const space = ref<string>();
   const flow = ref<string>();
   return {
@@ -116,21 +143,22 @@ function useFileView(file: CustomerFileData) {
     space,
     flow,
     flows: computed(() =>
-      file.flows.filter(
+      shown.value.flows.filter(
         (entry) =>
           space.value === undefined || entry.spaces?.includes(space.value),
       ),
     ),
     diagram: computed(
       () =>
-        file.spaces.find(({ id }) => id === space.value)?.diagram ??
-        file.diagram,
+        shown.value.spaces.find(({ id }) => id === space.value)?.diagram ??
+        shown.value.diagram,
     ),
   };
 }
 
 interface FileState {
   file: CustomerFileData;
+  live: CustomerLive | undefined;
   page: ComputedRef<CustomerPage | undefined>;
   open: (page: string) => void;
   comments: ReturnType<typeof useComments>;
@@ -142,6 +170,7 @@ interface FileState {
 /** The comments of the file and the conversations on earlier ones, beside what it shows. */
 function commentList({
   file,
+  live,
   page,
   open,
   comments,
@@ -153,6 +182,7 @@ function commentList({
     comments: comments.numbered.value,
     conversations: file.conversations,
     answers: kept.answers.value,
+    otherReplies: live?.others.replies ?? [],
     pages: shown.latest,
     heading: comments.heading.value,
     current: comments.current.value,
@@ -197,12 +227,27 @@ function pageShown(state: FileState, page: CustomerPage) {
   });
 }
 
-/** What the file shows under its bars: the view picked or the page open, then the comments. */
+/** What the file shows under its bars: the view picked or the page open, then the comments. On the staging, an older version without a view shows only that it has no pictures. */
 function mainContent(state: FileState) {
-  const { file, open, comments, shown, view } = state;
+  const { file, live, open, comments, shown, view } = state;
   const page = state.page.value;
   const mode = view.mode.value;
   const flowsById = new Map(file.flows.map((entry) => [entry.id, entry]));
+  const old = shown.old.value;
+  if (shown.isBlank.value && mode !== "questions") {
+    return [
+      h("div", { class: "cf-stage cf-blank" }, [
+        shown.isUndrawn.value &&
+          old &&
+          h(
+            "p",
+            { class: "cf-empty", "data-undrawn": "" },
+            fillText(file.texts.version_undrawn, { number: old.number }),
+          ),
+      ]),
+      comments.isListOpen.value && commentList(state),
+    ];
+  }
   return [
     mode === "flows" &&
       !page &&
@@ -230,6 +275,7 @@ function mainContent(state: FileState) {
       h(CustomerQuestions, {
         questions: file.questions,
         answers: comments.kept.questionAnswers.value,
+        otherAnswers: live?.others.answers ?? [],
         flows: flowsById,
         pages: shown.latest,
         texts: file.texts,
@@ -247,17 +293,22 @@ function mainContent(state: FileState) {
   ];
 }
 
-/** The notice over a version sent before, with the way back to the file's own. */
-function versionBanner({ file, shown }: FileState) {
-  const sent = shown.old.value;
+/** The notice over an older version, sent before or on the staging made before, with the way back to the file's own. */
+function versionBanner({ file, live, shown }: FileState) {
+  const old = shown.old.value;
+  const { texts } = file;
+  const made = shown.isUndrawn.value
+    ? texts.version_undrawn_notice
+    : texts.version_made_notice;
+  const notice = live ? made : texts.version_notice;
   return (
-    sent &&
+    old &&
     h("div", { class: "cf-banner", role: "status" }, [
       h(
         "p",
-        fillText(file.texts.version_notice, {
-          number: sent.number,
-          date: sent.sentOn,
+        fillText(notice, {
+          number: old.number,
+          date: old.sentOn,
         }),
       ),
       button({
@@ -277,22 +328,22 @@ function versionBanner({ file, shown }: FileState) {
  * the replies of the team to their earlier comments, the versions sent before,
  * and the mail that sends comments and answers back. A comment made from a
  * flow and one made from All pages are one comment on the same page and state.
+ * Shown `live` on the staging Studio, it sends no mail: the Studio saves each
+ * comment, reply and answer as it changes, and it shows the other members'.
  */
 export const CustomerFile = defineComponent(
-  ({ file }: { file: CustomerFileData }) => {
-    const inTurn = pagesInTurn(file);
+  ({ file, live }: { file: CustomerFileData; live?: CustomerLive }) => {
+    const shown = useVersionShown(file, live !== undefined);
+    const { inTurn } = shown;
     const { index, open } = useOpenPage(inTurn);
-    const shown = useVersionShown(file, inTurn);
-    const view = useFileView(file);
-    const page = computed(() => {
-      const id = inTurn[index.value]?.id;
-      return id === undefined ? undefined : shown.pages.value.get(id);
-    });
-    const comments = useComments(file, page, open);
+    const view = useFileView(shown.file);
+    const page = computed(() => inTurn.value[index.value]);
+    const comments = useComments(file, page, open, live);
     const { kept } = comments;
     const mail = ref<CustomerMail>();
     const state: FileState = {
       file,
+      live,
       page,
       open,
       comments,
@@ -327,6 +378,7 @@ export const CustomerFile = defineComponent(
           replies: comments.replies,
           isListOpen: comments.isListOpen.value,
           canSend: hasWritten.value,
+          isLive: live !== undefined,
           onVersion: (number) => {
             shown.version.value = number;
           },
@@ -335,10 +387,10 @@ export const CustomerFile = defineComponent(
           },
           onSend: send,
         }),
-        fileNav(file, {
+        fileNav(shown.file.value, {
           mode: view.mode.value,
           space: view.space.value,
-          page: page.value && { inTurn, index: index.value },
+          page: page.value && { inTurn: inTurn.value, index: index.value },
           onMode: (next) => {
             view.mode.value = next;
           },
@@ -359,5 +411,8 @@ export const CustomerFile = defineComponent(
           }),
       ]);
   },
-  { name: "CustomerFile", props: { file: { type: Object, required: true } } },
+  {
+    name: "CustomerFile",
+    props: { file: { type: Object, required: true }, live: Object },
+  },
 );

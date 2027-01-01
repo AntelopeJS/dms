@@ -31,6 +31,7 @@ import {
 } from "./useMockupExportJob";
 import type { MockupSession } from "./useMockupSession";
 import type { useMockupViewerPages } from "./useMockupViewerPages";
+import { offerVersionDrawing } from "./useVersionDrawing";
 
 /** An address a mail client takes: one `@`, and a dot in the domain. */
 const ADDRESS = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
@@ -42,7 +43,7 @@ interface CustomerExportOptions {
   /** The mockup as the viewer shows it. */
   viewed: Pick<
     ReturnType<typeof useMockupViewerPages>,
-    "title" | "pages" | "categories" | "modules" | "spaces" | "shown"
+    "title" | "pages" | "categories" | "modules" | "spaces" | "shown" | "asked"
   >;
   tenant: Readonly<Ref<string | undefined>>;
   /** The questions the mockup's stream keeps. */
@@ -332,6 +333,16 @@ export function useMockupCustomerExport(options: CustomerExportOptions) {
   }
 
   const isAddress = () => ADDRESS.test(address.value.trim());
+  offerVersionDrawing(options.viewed.asked, (drawn, pictures) =>
+    files.fileWith("", {
+      pictures,
+      drawn,
+      shown: undefined,
+      version: undefined,
+      versions: [],
+      conversations: [],
+    }),
+  );
 
   return {
     isOpen,

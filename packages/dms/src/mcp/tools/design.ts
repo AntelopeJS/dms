@@ -17,6 +17,7 @@ import { writeWithHistory } from "../../mockup";
 import { resolveDesignSystem } from "../../implementations/dms-builder/engine/design-systems";
 import { defineTool, textResult } from "../tool";
 import { opResult, withEscalationNote } from "./builder-shared";
+import { writeGroupArgument } from "./mockup-support";
 
 const VARIABLES = z
   .array(z.string())
@@ -121,8 +122,9 @@ const updateDesign = defineTool({
         "Moves the theme the frontend layer still holds into the platform's design system and out of the layer, in the same write, before the rest of the update. Refused with `mockup`. The answer's `themeLayer` lists what moved and what stayed.",
       ),
     mockup: MOCKUP,
+    writeGroup: writeGroupArgument,
   }),
-  run: async ({ migrateThemeLayer, mockup, ...input }) => {
+  run: async ({ migrateThemeLayer, mockup, writeGroup, ...input }) => {
     const [update, options] = designUpdateArgs(input);
     const change = migrateThemeLayer
       ? { ...update, migrateThemeLayer }
@@ -139,7 +141,11 @@ const updateDesign = defineTool({
         : await writeWithHistory(
             resolveProjectPath(),
             system.name,
-            { by: "ai", summary: update.action },
+            {
+              by: "ai",
+              summary: update.action,
+              ...(writeGroup !== undefined && { group: writeGroup }),
+            },
             write,
           ),
     );

@@ -404,6 +404,15 @@ export const UNREGISTERED_DMS_FILES = new Set([
 ]);
 
 /**
+ * The components dms.frontend.ts registers by name in production, from
+ * outside the component folders: the one that draws both pages of the
+ * staging Studio.
+ *
+ * @type {readonly string[]}
+ */
+export const DMS_NAMED_COMPONENTS = ["MockupStaging"];
+
+/**
  * The second names dms.frontend.ts registers some components under.
  *
  * @type {Readonly<Record<string, string>>}

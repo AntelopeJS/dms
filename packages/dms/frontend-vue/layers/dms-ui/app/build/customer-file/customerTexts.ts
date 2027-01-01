@@ -45,6 +45,8 @@ export function customerTexts(
     download_again: text("download_again"),
     empty: text("empty"),
     exported_on: text("exported_on"),
+    shared_on: text("shared_on"),
+    shared_version_on: text("shared_version_on"),
     fit: text("fit"),
     flow_choose: text("flow_choose"),
     flow_empty: text("flow_empty"),
@@ -59,9 +61,14 @@ export function customerTexts(
     mail_question: text("mail_question"),
     mail_state: text("mail_state"),
     mail_subject: text("mail_subject"),
+    member: text("member"),
     next_page: text("next_page"),
     no_picture: text("no_picture"),
     not_in_version: text("not_in_version"),
+    version_made: text("version_made"),
+    version_made_notice: text("version_made_notice"),
+    version_undrawn: text("version_undrawn"),
+    version_undrawn_notice: text("version_undrawn_notice"),
     not_kept: text("not_kept"),
     open_page: text("open_page"),
     outcome_fixed: text("outcome_fixed"),
@@ -112,3 +119,17 @@ export function customerTexts(
 }
 
 export type CustomerTexts = ReturnType<typeof customerTexts>;
+
+/** The words of the file shown live on the staging Studio, which sends nothing: the member's comments and answers save as they change. */
+export function stagingTexts(
+  t: (key: string, values: typeof PLACEHOLDERS) => string,
+): CustomerTexts {
+  return {
+    ...customerTexts(t),
+    tab_to_send: t("dms.mockup.customer.staging_tab_comments", PLACEHOLDERS),
+    questions_intro: t(
+      "dms.mockup.customer.staging_questions_intro",
+      PLACEHOLDERS,
+    ),
+  };
+}

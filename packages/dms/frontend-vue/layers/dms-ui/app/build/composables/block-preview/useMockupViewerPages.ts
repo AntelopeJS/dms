@@ -6,6 +6,7 @@ import { pageInState, pageStateOf } from "../../utils/mockupPageStates";
 import { editedIndex, type MockupSpecDocument } from "../../utils/mockupSpec";
 import type { MockupRoutePage } from "./useMockupRoutePage";
 import type { MockupVersions } from "./useMockupVersions";
+import { useAskedVersion } from "./useVersionDrawing";
 
 interface ViewerPagesOptions {
   /** The mockup's folder name, its title when nothing else names one. */
@@ -20,7 +21,8 @@ interface ViewerPagesOptions {
 
 /**
  * What the viewer draws, and which page of it. The state is the previewed
- * version's, else the current one's. Each page's title is the translated text
+ * version's, else the current one's, and none until the version
+ * `?version=` asks for is shown with its design (`useAskedVersion`). Each page's title is the translated text
  * of its i18n key, so one title reaches every surface. The URL names the page, none for the
  * Overview, which is the mockup's home: it is the mode while the URL names no
  * page and the module store is not open, the pages loading included, so no
@@ -39,8 +41,11 @@ export function useMockupViewerPages(options: ViewerPagesOptions) {
     space: requestedSpace,
   } = options.route;
   const { processI18n } = useTranslation();
-  const shown = computed(
-    () => options.history.previewing.value?.state ?? options.state.value,
+  const asked = useAskedVersion(options.history);
+  const shown = computed(() =>
+    asked.held.value
+      ? undefined
+      : (options.history.previewing.value?.state ?? options.state.value),
   );
   const pages = computed(() =>
     drawnPagesOf(shown.value, (text) => processI18n(text)),
@@ -62,6 +67,7 @@ export function useMockupViewerPages(options: ViewerPagesOptions) {
   const spaces = computed(() => shown.value?.spaces ?? []);
   return {
     shown,
+    asked,
     isReadOnly,
     /** The title of the previewed version; else the spec's, as edited now; else the compiled one, else the mockup's folder name. */
     title: computed(() => {

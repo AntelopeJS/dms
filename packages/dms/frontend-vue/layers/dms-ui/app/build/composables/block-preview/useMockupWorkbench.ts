@@ -488,6 +488,7 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
     mode: studio.mode,
     health,
     comments,
+    asked: mockup.asked,
   });
   const building = useMockupBuild({
     ...mockup,

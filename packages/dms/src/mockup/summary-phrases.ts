@@ -96,6 +96,10 @@ export const BACKEND_PHRASES = {
     one(`Created ${name}`, "composition_created", { name: clipped(name) }),
   compositionChanged: (name: string) =>
     one(`Changed ${name}`, "composition_changed", { name: clipped(name) }),
+  designChanged: (name: string) =>
+    one(`Changed the design system ${name}`, "design_changed", {
+      name: clipped(name),
+    }),
   builtPagesAdded: () =>
     one("Added the pages the project has built", "built_pages_added"),
 };

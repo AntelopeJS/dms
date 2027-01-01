@@ -1,10 +1,20 @@
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { setTimeout } from "node:timers/promises";
 import { expect } from "chai";
 import { z } from "zod";
+import {
+  DEFAULT_DESIGN_SYSTEM,
+  designSystemDirectory,
+} from "../../../implementations/dms-builder/engine/design-systems";
 import {
   listVersions,
   type MockupName,
   mockupNameSchema,
+  mockupWriteGroupSchema,
   readVersions,
+  recordDrawingChanges,
+  writeWithHistory,
 } from "../../../mockup";
 import {
   answer,
@@ -109,14 +119,71 @@ describe("[unit] mockup history: the AI tools", () => {
     ]);
   });
 
-  it("offers writeGroup on both write tools as an optional string the host sets and the model leaves out", () => {
+  it("offers writeGroup on both write tools as an optional string the model sets once per reply (fails when the model is told to leave it out, so each reply folds by time)", () => {
     for (const tool of [write, patch]) {
       const schema = listedWriteGroupSchema.parse(tool.inputSchema);
       expect(schema.properties.writeGroup.type, tool.name).to.equal("string");
       expect(schema.properties.writeGroup.description, tool.name).to.contain(
-        "Leave this out",
+        "same id on every write of one reply",
       );
       expect(schema.required ?? [], tool.name).to.not.include("writeGroup");
+    }
+  });
+});
+
+describe("[unit] mockup history: a design-only AI reply", () => {
+  const workspace: Workspace = useWorkspace();
+  const name: MockupName = mockupNameSchema.parse(NAME);
+
+  it("records one version of a mockup drawn with a design system for the writes of one AI reply to that system, in its write group, with the spec as it was (fails when a design-only run records no version, or one per write)", async () => {
+    const stop = recordDrawingChanges(workspace.mockups());
+    try {
+      await answer(
+        write,
+        { mockup: NAME, spec: spec(sketch("<p>a</p>")), writeGroup: "reply-1" },
+        writeAnswerSchema,
+      );
+      const designFolder = designSystemDirectory(
+        DEFAULT_DESIGN_SYSTEM,
+        workspace.root(),
+      );
+      for (const primary of ["blue", "violet"]) {
+        await writeWithHistory(
+          workspace.root(),
+          DEFAULT_DESIGN_SYSTEM,
+          {
+            by: "ai",
+            summary: `Make the primary ${primary}`,
+            group: mockupWriteGroupSchema.parse("reply-2"),
+          },
+          async () => {
+            await mkdir(designFolder, { recursive: true });
+            await writeFile(
+              join(designFolder, "theme.json"),
+              JSON.stringify({ roles: { primary } }),
+            );
+            return { ok: true, data: undefined, changes: [] };
+          },
+        );
+      }
+      const recorded = async () =>
+        (await readVersions(workspace.mockups(), name)).map(
+          ({ seq, by, group, spec: drawn }) => [seq, by, group, drawn],
+        );
+      const written = spec(sketch("<p>a</p>"));
+      const expected = [
+        [1, "ai", "reply-1", written],
+        [2, "ai", "reply-2", written],
+      ];
+      for (let waited = 0; waited < 50; waited += 1) {
+        if ((await recorded()).length >= expected.length) break;
+        await setTimeout(100);
+      }
+      await setTimeout(300);
+
+      expect(await recorded()).to.deep.equal(expected);
+    } finally {
+      stop();
     }
   });
 });

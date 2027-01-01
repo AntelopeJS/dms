@@ -22,6 +22,8 @@ export interface MenuOptions {
   icon?: string;
   hidden?: boolean;
   publicAccess?: boolean;
+  /** Only the platform owner opens the page, whatever their roles. */
+  ownerOnly?: boolean;
   permission?: string;
   type?: MenuItemType;
   validation?: PageValidation;

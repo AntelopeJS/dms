@@ -6,6 +6,7 @@ export * from "./auditEvents.model";
 export * from "./mcpActionProposals.model";
 export * from "./memberAiCredentials.model";
 export * from "./memberTokens.model";
+export * from "./mockupFeedback.model";
 export * from "./new-user-notification";
 export * from "./notification-feed-filter";
 export * from "./oauthAuthorizations.model";

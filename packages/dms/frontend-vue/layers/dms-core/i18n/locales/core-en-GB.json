@@ -927,7 +927,8 @@
         "no_free_name": "No free name for the copy: give one",
         "no_free_title": "No free name for this title: give another title",
         "no_event_stream": "This viewer has no event stream open on the mockup",
-        "block_held": "{holder} is editing this block"
+        "block_held": "{holder} is editing this block",
+        "feedback_full": "You have written all a member may write on this mockup: delete a comment to write another"
       },
       "audit_log": {
         "unsupported_filter": "The audit log cannot filter {column} with \"{filter}\"."

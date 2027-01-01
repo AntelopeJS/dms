@@ -927,7 +927,8 @@
         "no_free_name": "Aucun nom libre pour la copie : donnez-en un",
         "no_free_title": "Aucun nom libre pour ce titre : donnez un autre titre",
         "no_event_stream": "Ce lecteur n'a aucun flux d'événements ouvert sur la maquette",
-        "block_held": "{holder} modifie ce bloc"
+        "block_held": "{holder} modifie ce bloc",
+        "feedback_full": "Vous avez écrit tout ce qu’un membre peut écrire sur cette maquette : supprimez un commentaire pour en écrire un autre"
       },
       "audit_log": {
         "unsupported_filter": "Le journal d'audit ne peut pas filtrer {column} avec « {filter} »."

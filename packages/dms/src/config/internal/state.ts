@@ -164,6 +164,21 @@ export interface BuilderConfig {
   projectRoot?: string;
 }
 
+/** The `studio` block. */
+export interface StudioConfig {
+  /**
+   * Serves the Studio outside development, for a staging, to read and
+   * comment only: every version of each mockup the server was deployed
+   * with, to every member whose role holds "See and comment the mockups".
+   * Nobody builds, edits, opens the database or the design system there, the
+   * platform owner included, and no route writes a mockup's files. Turned on
+   * in development, the whole Studio draws each version of a mockup in the
+   * background and keeps its pictures in the mockup's `history/`, for the
+   * staging to show. Off by default.
+   */
+  staging?: boolean;
+}
+
 /**
  * The `htmlRender` block. Without `renderEndpoint`, `GenerateHtml` posts to
  * the dashboard's `/api/html/render`, under `getClientBaseUrl()`. A render
@@ -224,6 +239,7 @@ export interface Config {
   ai?: DmsAiConfig;
   builder?: BuilderConfig;
   audit?: AuditConfig;
+  studio?: StudioConfig;
 }
 
 const REFRESH_TOKEN_LIFETIME_DAYS = 30;
@@ -386,6 +402,16 @@ export function setBuilderConfig(config: BuilderConfig | undefined): void {
 /** What every builder call rejects with when this environment does not serve the builder. */
 export const BUILDER_DISABLED_MESSAGE =
   "The DMS builder is not enabled in this environment. Set builder.enabled to true in the dms module's config, or leave it unset and run the project with ajs project dev.";
+
+/** Whether the Studio is served to read and comment, outside development, `dev` being the runtime's mode. */
+export function isStudioOnStaging(dev = false): boolean {
+  return !dev && globalConfig.studio?.staging === true;
+}
+
+/** Whether the development Studio draws each version of a mockup for the staging: `studio.staging` turned on in development. */
+export function isStudioDrawing(dev = false): boolean {
+  return dev && globalConfig.studio?.staging === true;
+}
 
 /** Whether the builder engine is served, `dev` being the runtime's mode. */
 export function isBuilderEnabled(dev = false): boolean {

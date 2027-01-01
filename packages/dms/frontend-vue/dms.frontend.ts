@@ -108,12 +108,6 @@ function registerPlugins(sdk: Parameters<DmsFrontendModule["setup"]>[0]): void {
 
     sdk.registerPlugin(
       lazyPlugin(
-        () => import("./layers/dms-layout/app/entries/mockups/header-action"),
-      ),
-      clientOnly,
-    );
-    sdk.registerPlugin(
-      lazyPlugin(
         () => import("./layers/dms-layout/app/entries/mockups/created-toast"),
       ),
       clientOnly,
@@ -157,6 +151,13 @@ function registerPlugins(sdk: Parameters<DmsFrontendModule["setup"]>[0]): void {
       lazyPlugin(() => import("./layers/dms-core/app/plugins/error-texts")),
     );
   }
+
+  sdk.registerComponent(
+    "MockupStaging",
+    lazyComponent(
+      () => import("./layers/dms-ui/app/entries/mockups/MockupStaging"),
+    ),
+  );
 
   sdk.registerPlugin(asyncDataScopePlugin, { enforce: "pre" });
 
