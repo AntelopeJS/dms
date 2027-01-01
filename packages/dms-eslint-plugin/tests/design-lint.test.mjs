@@ -185,7 +185,10 @@ await test("a staged file whose name holds a space is linted; a diff reader that
   );
 });
 
-await test("a staged file whose name holds a control character is linted; a reader that leaves an escape git writes in such a name asks git for a file that does not exist and exits with 2", async () => {
+await test("a staged file whose name holds a control character is linted; a reader that leaves an escape git writes in such a name asks git for a file that does not exist and exits with 2", async (t) => {
+  if (process.platform === "win32") {
+    return t.skip("Windows refuses these file names");
+  }
   const names = ["a\rb.js", "c\u0001d.js", 'e"\t\\f.js'];
   const cwd = repository();
   for (const name of names) writeFileSync(join(cwd, name), NEW_CASE);
