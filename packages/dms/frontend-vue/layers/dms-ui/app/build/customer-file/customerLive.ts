@@ -91,7 +91,12 @@ export function parseLiveRequest(data: JsonValue): LiveRequest | undefined {
   if (data.kind === "image" && isString(data.key)) {
     return { type: LIVE_MESSAGE, kind: "image", key: data.key };
   }
-  if (data.kind === "version" && isNumber(data.number)) {
+  if (
+    data.kind === "version" &&
+    isNumber(data.number) &&
+    Number.isSafeInteger(data.number) &&
+    data.number > 0
+  ) {
     return { type: LIVE_MESSAGE, kind: "version", number: data.number };
   }
   if (data.kind === "save" && isLiveList(data.list)) {

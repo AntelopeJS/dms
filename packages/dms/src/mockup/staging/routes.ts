@@ -32,7 +32,7 @@ import {
   writeReply,
 } from "./feedback";
 import { parsed } from "../design-routes";
-import { HTTP_CONFLICT, nameOf, notFound } from "../refusals";
+import { HTTP_CONFLICT, nameOf, notFound, seqOf } from "../refusals";
 import type { MockupName } from "../model";
 import {
   listStagingFiles,
@@ -71,9 +71,6 @@ export interface StagingMockup {
 
 /** A question's id, as its file names it: a positive whole number, such as the time it was asked in milliseconds. */
 const QUESTION_ID = /^[1-9]\d{0,15}$/;
-
-/** A version's number, as the route names it. */
-const VERSION_NUMBER = /^[1-9]\d{0,8}$/;
 
 /** The mockups of `mockupsDir` the staging shows, as their list shows them to the workspace `tenant`. */
 async function summariesOf(
@@ -115,12 +112,6 @@ function writeImage(
   response.addHeader("Content-Length", String(image.bytes.length));
   response.addHeader("Cache-Control", "private, max-age=31536000, immutable");
   response.getWriteStream(image.type).end(image.bytes);
-}
-
-/** The number of a version as the route names it, or a 404. */
-function versionNumber(raw: string): number {
-  if (!VERSION_NUMBER.test(raw)) throw notFound("version");
-  return Number(raw);
 }
 
 /** The id of a comment or a reply as the route names it, or a 404. */
@@ -199,7 +190,7 @@ export function registerStagingRoutes(mockupsDir: string) {
     ): Promise<{ version: StagingVersionView }> {
       await this.reader();
       const name = nameOf(rawName);
-      const number = versionNumber(rawNumber);
+      const number = seqOf(rawNumber);
       const version = await readStagingVersion(mockupsDir, name, number);
       if (!version) throw notFound("version");
       return { version };

@@ -271,7 +271,7 @@ const VERSION_TWO = {
 };
 
 describe("every version on the staging", () => {
-  it("lists each older version as made on its day, shows one the Studio drew from its own view once picked, with the pages, titles and flows it had, names it in the bar, and shows no page of one made before the Studio drew versions (fails when a version reads as sent, shows today's pages or titles, the bar names the latest, or a version without pictures draws today's pages)", async () => {
+  it("lists each older version as made on its day, shows one the Studio drew from its own view once picked, with the pages, titles and flows it had, names it in the bar, and shows no page of one made before the Studio drew versions (fails when a version reads as sent, shows today's pages or titles, the bar names the latest, a version without pictures draws today's pages, or the staging takes a request for a number no version has, such as NaN)", async () => {
     const asked: string[] = [];
     const versions: number[] = [];
     const onMessage = (event: MessageEvent<JsonValue>) => {
@@ -297,6 +297,11 @@ describe("every version on the staging", () => {
     await file.open("leads");
     await file.choose("[data-version-picker]", "2");
     await vi.waitFor(() => expect(versions).toEqual([2]));
+    for (const number of [Number.NaN, 0, -1, 1.5]) {
+      expect(
+        parseLiveRequest({ type: "dms-studio-live", kind: "version", number }),
+      ).toBeUndefined();
+    }
     opened.window.dispatchEvent(
       new MessageEvent("message", {
         source: opened.window.parent,
