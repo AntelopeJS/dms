@@ -8,6 +8,7 @@ import {
 } from "vue";
 import { mockupEndpoint, type MockupState } from "../../utils/mockup";
 import type { MockupBuildRun } from "../../utils/mockupBuildRun";
+import type { MockupDrawing } from "../../utils/mockupDrawing";
 import {
   parseAnnotation,
   parseAnnotations,
@@ -53,6 +54,8 @@ export interface MockupSession {
   viewer: string;
   /** Who is on the mockup and which blocks they hold. */
   presence: Readonly<ShallowRef<MockupPresence>>;
+  /** Where the drawing of its versions for the staging stands; undefined while the Studio draws none. */
+  drawing: Readonly<ShallowRef<MockupDrawing | undefined>>;
   isConnected: Ref<boolean>;
   /** Whether the last annotation request failed. */
   hasRequestFailed: Ref<boolean>;
@@ -66,7 +69,8 @@ export interface MockupSession {
  * Follows a mockup: follows its events while the component lives, naming
  * this browser session `viewer`, so each save of the spec lands in `state`,
  * each change of the notes in `annotations`, each change of its questions
- * in `questions`, each change of its build in `build` and each change of
+ * in `questions`, each change of its build in `build`, each change of the
+ * drawing of its versions for the staging in `drawing` and each change of
  * who is on the mockup in `presence`, and sends the viewer's annotation
  * requests. The notes and the questions are read again each time the stream
  * opens, since it sends them only when they change.
@@ -81,6 +85,7 @@ export function useMockupSession(options: MockupSessionOptions): MockupSession {
   const build = shallowRef<MockupBuildRun | null>();
   const viewer = newViewerId();
   const presence = shallowRef<MockupPresence>(NO_PRESENCE);
+  const drawing = shallowRef<MockupDrawing>();
   const isConnected = ref(false);
   const hasRequestFailed = ref(false);
   const annotationsEndpoint = mockupEndpoint(options.name, "/annotations");
@@ -145,9 +150,7 @@ export function useMockupSession(options: MockupSessionOptions): MockupSession {
       `${options.baseURL}${mockupEndpoint(options.name, "/events/feed")}`,
       viewer,
       {
-        onState: (next) => {
-          state.value = next;
-        },
+        onState: (next) => (state.value = next),
         onPatch: (patch) => {
           const next = state.value && applyStatePatch(state.value, patch);
           if (next) state.value = next;
@@ -157,16 +160,13 @@ export function useMockupSession(options: MockupSessionOptions): MockupSession {
           notesRead += 1;
           annotations.value = next;
         },
-        onBuild: (next) => {
-          build.value = next;
-        },
-        onPresence: (next) => {
-          presence.value = next;
-        },
+        onBuild: (next) => (build.value = next),
+        onPresence: (next) => (presence.value = next),
         onQuestions: (next) => {
           questionsRead += 1;
           questions.value = next;
         },
+        onDrawing: (next) => (drawing.value = next),
         onConnection: (connected) => {
           isConnected.value = connected;
           if (!connected) return;
@@ -187,6 +187,7 @@ export function useMockupSession(options: MockupSessionOptions): MockupSession {
     build,
     viewer,
     presence,
+    drawing,
     isConnected,
     hasRequestFailed,
     addAnnotation: (draft) =>

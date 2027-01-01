@@ -15,7 +15,6 @@ import {
   customerPictures,
 } from "../../customer-file/customerPictures";
 import { customerTexts } from "../../customer-file/customerTexts";
-import { preparedOf } from "../../customer-file/customerStaging";
 import { mockupEndpoint, type MockupPageState } from "../../utils/mockup";
 import { parseAnnotations } from "../../utils/mockupAnnotations";
 import {
@@ -32,6 +31,7 @@ import {
 } from "./useMockupExportJob";
 import type { MockupSession } from "./useMockupSession";
 import type { useMockupViewerPages } from "./useMockupViewerPages";
+import { offerVersionDrawing } from "./useVersionDrawing";
 
 /** An address a mail client takes: one `@`, and a dot in the domain. */
 const ADDRESS = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
@@ -43,7 +43,7 @@ interface CustomerExportOptions {
   /** The mockup as the viewer shows it. */
   viewed: Pick<
     ReturnType<typeof useMockupViewerPages>,
-    "title" | "pages" | "categories" | "modules" | "spaces" | "shown"
+    "title" | "pages" | "categories" | "modules" | "spaces" | "shown" | "asked"
   >;
   tenant: Readonly<Ref<string | undefined>>;
   /** The questions the mockup's stream keeps. */
@@ -153,61 +153,6 @@ interface FileParts {
   conversations: CustomerConversation[];
 }
 
-/** The drawing of the pages of the mockup `name`, as the tenant `tenant` sees them, of the space `shown` or of every space, which hands them to `finish`. */
-function drawingOf(
-  authFetch: ReturnType<typeof useAuthFetch>["$authFetch"],
-  name: string,
-  { tenant, shown }: { tenant: string | undefined; shown: string | undefined },
-  finish: (made: FinishedExport) => Promise<void>,
-) {
-  return {
-    start: () =>
-      authFetch<ExportStartAnswer>(mockupEndpoint(name, "/export/pages"), {
-        method: "POST",
-        body: {
-          ...(tenant !== undefined && { saasTenant: tenant }),
-          ...(shown !== undefined && { space: shown }),
-        },
-      }),
-    urlOf: (id: string) =>
-      mockupEndpoint(name, `/export/${encodeURIComponent(id)}`),
-    finish,
-  };
-}
-
-/**
- * Writes `data`, the file of the drawing at `url`, for the staging: each
- * of its `images` once by its digest, then the file, which the server marks
- * sent with the `replies` and the questions it holds.
- */
-async function writeForStaging(
-  authFetch: ReturnType<typeof useAuthFetch>["$authFetch"],
-  name: string,
-  url: string,
-  data: CustomerFileData,
-  {
-    images,
-    replies,
-  }: { images: ReadonlyMap<string, string>; replies: readonly string[] },
-): Promise<void> {
-  const prepared = await preparedOf(data, images);
-  for (const [digest, image] of prepared.images) {
-    await authFetch(mockupEndpoint(name, `/staging/images/${digest}`), {
-      method: "PUT",
-      body: image,
-      headers: { "Content-Type": image.type },
-    });
-  }
-  await authFetch(`${url}/staging`, {
-    method: "POST",
-    body: {
-      file: prepared.file,
-      replies,
-      questions: data.questions.map(({ id }) => id),
-    },
-  });
-}
-
 /** Says what was saved, how large it is, and which pages have no picture in it. */
 function useExportNotices() {
   const { t, locale } = useI18n();
@@ -231,27 +176,6 @@ function useExportNotices() {
       description: undrawn.map((page) => page.title).join(", "),
     });
   };
-}
-
-/** The drawing job of the export, which shows why the backend refused it or failed. */
-function useCustomerExportJob() {
-  const { t } = useI18n();
-  const toast = useToast();
-  const { $authFetch } = useAuthFetch();
-  const presenter = useApiErrorPresenter();
-  return useMockupExportJob({
-    status: (url) => $authFetch<ExportJobView>(url),
-    onRefused: (message) =>
-      toast.add({
-        color: "warning",
-        title: t("dms.mockup.customer_export.failed"),
-        description: message,
-      }),
-    onFailure: (error) =>
-      presenter.presentError(error, {
-        fallbackKey: "dms.mockup.customer_export.failed",
-      }),
-  });
 }
 
 /** How the file of a drawing is put together: what it holds besides the mockup, then all it holds. */
@@ -344,12 +268,7 @@ function useFileParts({ name, viewed, session }: CustomerExportOptions) {
  * not be drawn is named, and has no picture in the file. The file holds the
  * conversations on the customer's comments, with the replies sent before and
  * those not sent when the drawing started. Once it is saved, the version it
- * shows, those replies and its questions are marked sent. `prepare` writes
- * the same file for the staging instead, with no address: the server keeps
- * it in the mockup's `staging/` folder, which the team commits and deploys,
- * and the staging serves once deployed to read and comment; its version,
- * replies and questions are marked ready for the staging. `isPreparing`
- * tells which of the two the drawing under way is for.
+ * shows, those replies and its questions are marked sent.
  */
 export function useMockupCustomerExport(options: CustomerExportOptions) {
   const { name } = options;
@@ -366,8 +285,19 @@ export function useMockupCustomerExport(options: CustomerExportOptions) {
     if (!spaces.some(({ id }) => id === space.value)) space.value = undefined;
   });
   const isWriting = ref(false);
-  const isPreparing = ref(false);
-  const job = useCustomerExportJob();
+  const job = useMockupExportJob({
+    status: (url) => $authFetch<ExportJobView>(url),
+    onRefused: (message) =>
+      toast.add({
+        color: "warning",
+        title: t("dms.mockup.customer_export.failed"),
+        description: message,
+      }),
+    onFailure: (error) =>
+      presenter.presentError(error, {
+        fallbackKey: "dms.mockup.customer_export.failed",
+      }),
+  });
 
   async function write(
     replyTo: string,
@@ -402,48 +332,17 @@ export function useMockupCustomerExport(options: CustomerExportOptions) {
     }
   }
 
-  async function prepare(
-    shown: string | undefined,
-    made: FinishedExport,
-  ): Promise<void> {
-    isWriting.value = true;
-    try {
-      const drawn = await files.partsOf(made, shown);
-      if (made.isLeft()) return;
-      const data = files.fileWith("", drawn.parts);
-      await writeForStaging($authFetch, name, made.url, data, drawn);
-      isOpen.value = false;
-      toast.add({
-        color: "success",
-        title: t("dms.mockup.customer_export.prepared"),
-        description: t("dms.mockup.customer_export.prepared_description", {
-          folder: `mockups/${name}/staging/`,
-        }),
-      });
-    } catch (error) {
-      presenter.presentError(error, {
-        fallbackKey: "dms.mockup.customer_export.prepare_failed",
-      });
-    } finally {
-      isWriting.value = false;
-    }
-  }
-
-  function draw(
-    finish: (shown: string | undefined, made: FinishedExport) => Promise<void>,
-  ): Promise<void> {
-    const shown = space.value;
-    return job.run(
-      drawingOf(
-        $authFetch,
-        name,
-        { tenant: options.tenant.value, shown },
-        (made) => finish(shown, made),
-      ),
-    );
-  }
-
   const isAddress = () => ADDRESS.test(address.value.trim());
+  offerVersionDrawing(options.viewed.asked, (drawn, pictures) =>
+    files.fileWith("", {
+      pictures,
+      drawn,
+      shown: undefined,
+      version: undefined,
+      versions: [],
+      conversations: [],
+    }),
+  );
 
   return {
     isOpen,
@@ -454,16 +353,24 @@ export function useMockupCustomerExport(options: CustomerExportOptions) {
     isExporting: job.isExporting,
     isWriting,
     progress: job.progress,
-    isPreparing,
     async run(): Promise<void> {
       if (!isAddress()) return;
       const replyTo = address.value.trim();
-      isPreparing.value = false;
-      await draw((shown, made) => write(replyTo, shown, made));
-    },
-    async prepare(): Promise<void> {
-      isPreparing.value = true;
-      await draw(prepare);
+      const tenant = options.tenant.value;
+      const shown = space.value;
+      await job.run({
+        start: () =>
+          $authFetch<ExportStartAnswer>(mockupEndpoint(name, "/export/pages"), {
+            method: "POST",
+            body: {
+              ...(tenant !== undefined && { saasTenant: tenant }),
+              ...(shown !== undefined && { space: shown }),
+            },
+          }),
+        urlOf: (id) =>
+          mockupEndpoint(name, `/export/${encodeURIComponent(id)}`),
+        finish: (made) => write(replyTo, shown, made),
+      });
     },
   };
 }

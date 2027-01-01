@@ -5,8 +5,7 @@ import type { MockupCustomerExport } from "../../composables/block-preview/useMo
 /**
  * Export for a customer: asks where the customer's comments are sent and,
  * when the mockup has spaces, which one the file is for, then shows how far
- * the export is. It goes on with the dialog closed. Prepare for the staging
- * puts the same file on the staging, and needs no address.
+ * the export is. It goes on with the dialog closed.
  */
 const props = defineProps<{ exporting: MockupCustomerExport }>();
 
@@ -19,10 +18,8 @@ const {
   spaces,
   isExporting,
   isWriting,
-  isPreparing,
   progress,
   run,
-  prepare,
 } = props.exporting;
 
 /** The value of the choice of every space, which no space id can be. */
@@ -49,13 +46,7 @@ function start(): void {
 }
 
 const status = computed(() => {
-  if (isWriting.value) {
-    return t(
-      isPreparing.value
-        ? "dms.mockup.customer_export.preparing"
-        : "dms.mockup.customer_export.writing",
-    );
-  }
+  if (isWriting.value) return t("dms.mockup.customer_export.writing");
   if (!progress.value) return t("dms.mockup.customer_export.starting");
   return t("dms.mockup.customer_export.drawing", { ...progress.value });
 });
@@ -118,25 +109,12 @@ const status = computed(() => {
             data-dms-mockup-customer-export-space
           />
         </UFormField>
-        <p class="text-muted text-xs">
-          {{ t("dms.mockup.customer_export.prepare_hint") }}
-        </p>
       </form>
     </template>
     <template #footer>
       <div class="flex w-full justify-end gap-2">
         <UButton color="neutral" variant="ghost" @click="isOpen = false">
           {{ t("dms.mockup.close") }}
-        </UButton>
-        <UButton
-          v-if="!isExporting"
-          color="neutral"
-          variant="outline"
-          icon="i-lucide-cloud-upload"
-          data-dms-mockup-customer-export-prepare
-          @click="prepare"
-        >
-          {{ t("dms.mockup.customer_export.prepare") }}
         </UButton>
         <UButton
           v-if="!isExporting"

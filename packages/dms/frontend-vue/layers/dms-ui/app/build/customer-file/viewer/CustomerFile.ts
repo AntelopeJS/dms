@@ -72,20 +72,28 @@ function inVersion(
   };
 }
 
-/** The version shown, none for the file's own: the pages with its pictures, and the words that say a page was not in it. */
+/** The version shown, none for the file's own: the pages with its pictures, and the words that say a page was not in it, or on the staging that the version came before the Studio drew versions. */
 function useVersionShown(
   file: CustomerFileData,
   inTurn: readonly CustomerPage[],
+  isLive: boolean,
 ) {
   const latest = new Map(inTurn.map((page) => [page.id, page]));
   const version = ref<number>();
   const old = computed(() =>
     file.versions.find(({ number }) => number === version.value),
   );
+  const isUndrawn = computed(
+    () =>
+      isLive &&
+      old.value !== undefined &&
+      Object.keys(old.value.pictures).length === 0,
+  );
   return {
     latest,
     version,
     old,
+    isUndrawn,
     pages: computed(() => {
       const sent = old.value;
       return sent
@@ -94,16 +102,19 @@ function useVersionShown(
           )
         : latest;
     }),
-    texts: computed(() =>
-      old.value
-        ? {
-            ...file.texts,
-            no_picture: fillText(file.texts.not_in_version, {
-              number: old.value.number,
-            }),
-          }
-        : file.texts,
-    ),
+    texts: computed(() => {
+      const shown = old.value;
+      if (!shown) return file.texts;
+      return {
+        ...file.texts,
+        no_picture: fillText(
+          isUndrawn.value
+            ? file.texts.version_undrawn
+            : file.texts.not_in_version,
+          { number: shown.number },
+        ),
+      };
+    }),
   };
 }
 
@@ -252,17 +263,22 @@ function mainContent(state: FileState) {
   ];
 }
 
-/** The notice over a version sent before, with the way back to the file's own. */
-function versionBanner({ file, shown }: FileState) {
-  const sent = shown.old.value;
+/** The notice over an older version, sent before or on the staging made before, with the way back to the file's own. */
+function versionBanner({ file, live, shown }: FileState) {
+  const old = shown.old.value;
+  const { texts } = file;
+  const made = shown.isUndrawn.value
+    ? texts.version_undrawn_notice
+    : texts.version_made_notice;
+  const notice = live ? made : texts.version_notice;
   return (
-    sent &&
+    old &&
     h("div", { class: "cf-banner", role: "status" }, [
       h(
         "p",
-        fillText(file.texts.version_notice, {
-          number: sent.number,
-          date: sent.sentOn,
+        fillText(notice, {
+          number: old.number,
+          date: old.sentOn,
         }),
       ),
       button({
@@ -289,7 +305,7 @@ export const CustomerFile = defineComponent(
   ({ file, live }: { file: CustomerFileData; live?: CustomerLive }) => {
     const inTurn = pagesInTurn(file);
     const { index, open } = useOpenPage(inTurn);
-    const shown = useVersionShown(file, inTurn);
+    const shown = useVersionShown(file, inTurn, live !== undefined);
     const view = useFileView(file);
     const page = computed(() => {
       const id = inTurn[index.value]?.id;

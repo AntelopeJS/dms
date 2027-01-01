@@ -17,20 +17,33 @@ import {
 } from "@antelopejs/interface-dms/page";
 import { UnregisterPermission } from "@antelopejs/interface-dms/permissions";
 import {
+  historyDirectory,
+  type JsonObject,
+  keepPicture,
+  type MockupQuestion,
+  type MockupVersion,
+  readIdentifiedVersions,
+  recordVersion,
+  versionDigest,
+} from "../../mockup";
+import {
   endStagingStudio,
   STUDIO_PERMISSION_ID,
   startStagingStudio,
 } from "../../mockup/staging";
 import { resetDatabase } from "./db";
+import { nameOf } from "./mockup-history";
 
 export const API = "/api/studio";
 export const MOCKUP = "kora";
+const KORA = nameOf(MOCKUP);
 
 /** Words only the mockup's own files hold, which the staging must never answer. */
 export const TEAM_COMMENT = "TEAM-ONLY: the margins look off";
 export const DRAFT_QUESTION = "DRAFT-ONLY: should refunds need approval?";
-export const UNSENT_REPLY = "UNSENT-ONLY: we will fix it next week";
-export const EXTRA_KEY = "EXTRA-ONLY: a key the prepared file must not carry";
+export const PROPOSED_REPLY = "PROPOSED-ONLY: we will fix it next week";
+export const VERSION_SUMMARY = "SUMMARY-ONLY: reworked the sale page";
+export const EXTRA_KEY = "EXTRA-ONLY: a key no view may carry";
 
 /** The open question's id, as the Studio names a question: the time it was asked, in milliseconds. */
 export const OPEN_QUESTION = 1_798_756_648_367;
@@ -39,16 +52,22 @@ export const OPEN_QUESTION = 1_798_756_648_367;
 const WEBP = Buffer.from("RIFF\u0000\u0000\u0000\u0000WEBPVP8 tiny", "latin1");
 export const WEBP_DIGEST = createHash("sha1").update(WEBP).digest("hex");
 
-function preparedFile(version: number) {
-  const picture = { thumbnail: WEBP_DIGEST, full: WEBP_DIGEST, height: 800 };
+const picture = { thumbnail: WEBP_DIGEST, full: WEBP_DIGEST, height: 800 };
+
+/** The spec of version `number`: one page with one state, under a title of its own. */
+const specOf = (number: number): JsonObject => ({
+  version: 1,
+  title: `Kora ${number}`,
+  pages: [{ id: "sale", title: "Sale", tree: [] }],
+});
+
+/** The view of `version` as the Studio draws it, with a key no view holds. */
+function viewOf(id: number, version: MockupVersion, content: string) {
   return {
-    id: `export-${version}`,
-    mockup: MOCKUP,
-    title: "Kora",
-    locale: "en",
-    replyTo: "",
-    exportedOn: "31 December 2026",
-    version,
+    id,
+    content,
+    at: version.at,
+    title: `Kora ${version.seq}`,
     pages: [
       {
         id: "sale",
@@ -67,78 +86,105 @@ function preparedFile(version: number) {
     diagram: { frames: [], sections: [], arrows: [] },
     spaces: [],
     flows: [],
-    questions: [
-      {
-        id: OPEN_QUESTION,
-        number: "1",
-        text: "Who approves a refund?",
-        status: "open",
-      },
-      { id: 2, number: "2", text: "Done?", status: "answered", answer: "Yes" },
-    ],
-    versions: [],
-    conversations: [
-      {
-        id: "c-earlier",
-        page: "sale",
-        version: version - 1,
-        messages: [
-          { from: "customer", text: "The total is wrong" },
-          { from: "team", text: "Fixed in this version", outcome: "fixed" },
-        ],
-      },
-    ],
-    texts: { add_comment: "Add a comment" },
+    keys: {},
     teamNotes: EXTRA_KEY,
   };
 }
 
-/** The mockup's own files as a development checkout deploys them: its spec, the team's comments, a draft question, a reply not sent, and what it prepared. */
+/**
+ * The history of the mockup as a development checkout deploys it: version 1
+ * made before the Studio drew versions, without a view; versions 2 to
+ * `shown` drawn whole; and one more whose view a commit caught before it
+ * was drawn again, so the staging shows version `shown`. Each version was
+ * written by the AI with a summary of the team's.
+ */
+async function writeHistory(mockupsDir: string, shown: number): Promise<void> {
+  for (let number = 1; number <= shown + 1; number += 1) {
+    await recordVersion(mockupsDir, KORA, specOf(number), {
+      by: "ai",
+      summary: VERSION_SUMMARY,
+      at: new Date(Date.UTC(2026, 11, number)),
+    });
+  }
+  const folder = historyDirectory(mockupsDir, KORA);
+  await keepPicture(folder, WEBP);
+  const versions = await readIdentifiedVersions(mockupsDir, KORA);
+  for (const { id, version } of versions.slice(1)) {
+    const content =
+      version.seq > shown ? "0".repeat(40) : versionDigest(version);
+    await mkdir(join(folder, "views"), { recursive: true });
+    await writeFile(
+      join(folder, "views", `${id}.json`),
+      JSON.stringify(viewOf(id, version, content)),
+    );
+  }
+}
+
+/** The mockup's own files as a development checkout deploys them: its spec, its history, the team's comment, a draft question and a reply the AI proposes. */
 export async function writeMockup(
   mockupsDir: string,
-  version: number,
+  shown: number,
 ): Promise<void> {
   const folder = join(mockupsDir, MOCKUP);
-  await mkdir(join(folder, "staging", "images"), { recursive: true });
   await mkdir(join(folder, "questions"), { recursive: true });
-  await writeFile(
-    join(folder, "spec.json"),
-    JSON.stringify({ version: 1, pages: [] }),
-  );
+  await writeFile(join(folder, "spec.json"), JSON.stringify(specOf(shown + 1)));
+  await writeHistory(mockupsDir, shown);
+  const at = "2026-12-30T10:00:00.000Z";
+  const onSale = { anchor: { page: "sale" }, offset: { x: 0, y: 0 } };
   await writeFile(
     join(folder, "annotations.json"),
     JSON.stringify({
       version: 4,
       annotations: [
-        { id: "a-team", status: "open", text: TEAM_COMMENT },
+        {
+          id: "a-team",
+          ...onSale,
+          status: "open",
+          text: TEAM_COMMENT,
+          createdAt: at,
+        },
         {
           id: "customer-c-earlier",
+          ...onSale,
           status: "open",
           text: "The total is wrong",
+          createdAt: at,
           messages: [
             {
               id: "m1",
               from: "team",
-              text: UNSENT_REPLY,
-              at: "2026-12-30T10:00:00.000Z",
+              text: "Fixed in this version",
+              at,
+              outcome: "fixed",
             },
           ],
+          proposal: { text: PROPOSED_REPLY, outcome: "planned", at },
         },
       ],
     }),
   );
-  await writeFile(
-    join(folder, "questions", "3.json"),
-    JSON.stringify({ id: 3, status: "draft", text: DRAFT_QUESTION }),
-  );
-  await writeFile(
-    join(folder, "staging", "images", `${WEBP_DIGEST}.webp`),
-    WEBP,
-  );
-  await writeFile(
-    join(folder, "staging", "file.json"),
-    JSON.stringify(preparedFile(version)),
-  );
+  const question = (id: number, fields: Partial<MockupQuestion>) =>
+    writeFile(
+      join(folder, "questions", `${id}.json`),
+      JSON.stringify({ id, by: "team", createdAt: at, ...fields }),
+    );
+  await question(OPEN_QUESTION, {
+    number: "1",
+    text: "Who approves a refund?",
+    status: "open",
+  });
+  await question(2, {
+    number: "2",
+    text: "Done?",
+    status: "answered",
+    answers: [{ text: "Yes", by: "customer", at, question: "Done?" }],
+  });
+  await question(3, {
+    number: "3",
+    text: DRAFT_QUESTION,
+    status: "draft",
+    by: "ai",
+  });
 }
 
 /** Every file under `folder`, by its path, with the digest of its bytes. */

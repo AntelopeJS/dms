@@ -55,7 +55,10 @@ function versionPicker(file: CustomerFileData, options: HeaderOptions) {
           h(
             "option",
             { key: number, value: String(number) },
-            fillText(texts.version_sent, { number, date: sentOn }),
+            fillText(options.isLive ? texts.version_made : texts.version_sent, {
+              number,
+              date: sentOn,
+            }),
           ),
         ),
       ],

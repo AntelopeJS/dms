@@ -1,8 +1,10 @@
+import { readdir } from "node:fs/promises";
 import {
   getRegisteredRoutes,
   UnregisterRoute,
 } from "@antelopejs/interface-api";
 import type { PageReader } from "./built-relation";
+import { recordDrawingChanges } from "./drawing-changes";
 import { defaultMockupsDir } from "./files";
 import type { LivePages } from "./live-page";
 import { MOCKUP_API } from "./fixtures";
@@ -12,6 +14,7 @@ import {
   type JsonObject,
   type MockupIssue,
   type MockupName,
+  parseMockupName,
 } from "./model";
 import { registerMockupPage } from "./page";
 import {
@@ -47,6 +50,8 @@ export * from "./design-history";
 export * from "./design-import";
 export * from "./design-routes";
 export * from "./design-systems";
+export * from "./dms-version";
+export * from "./drawing-state";
 export * from "./example";
 export * from "./compile-modules";
 export * from "./built-relation";
@@ -66,6 +71,7 @@ export { forgetHistory } from "./history-legacy";
 export { HISTORY_FOLDER, historyDirectory } from "./history-lineage";
 export * from "./history-sent";
 export * from "./history-store";
+export * from "./history-views";
 export * from "./json-patch";
 export * from "./json-schema";
 export * from "./manage";
@@ -126,6 +132,38 @@ export function startMockupEngine(
   );
   registerMockupRoutes(engine);
   registerMockupPage();
+  stopDrawingChanges = recordDrawingChanges(mockupsDir);
+}
+
+let stopDrawingChanges: (() => void) | undefined;
+
+/**
+ * Watches every mockup of the running engine as a viewer of it does, so a
+ * change of its spec on disk is recorded as a version as soon as it settles,
+ * whether or not a Studio tab shows it, and each mockup created later too.
+ * Answers what stops it; nothing to stop while the engine does not run.
+ */
+export async function watchEveryMockup(): Promise<() => void> {
+  const store = engine?.store;
+  if (!store) return () => undefined;
+  const stops = new Map<MockupName, () => void>();
+  const watch = async (name: MockupName) => {
+    if (stops.has(name)) return;
+    const stop = await store.subscribe(name, () => undefined);
+    if (stop) stops.set(name, stop);
+  };
+  const stopCreated = await store.subscribeCreated(({ name }) => {
+    watch(name).catch(() => undefined);
+  });
+  const entries = await readdir(store.mockupsDir).catch(() => []);
+  for (const name of entries.flatMap((entry) => parseMockupName(entry) ?? [])) {
+    await watch(name).catch(() => undefined);
+  }
+  return () => {
+    stopCreated();
+    for (const stop of stops.values()) stop();
+    stops.clear();
+  };
 }
 
 export function mockupEngineRunning(): boolean {
@@ -180,6 +218,8 @@ export function stopMockupEngine(): void {
  */
 export function endMockupEngine(): void {
   stopMockupEngine();
+  stopDrawingChanges?.();
+  stopDrawingChanges = undefined;
   engine = undefined;
   for (const route of getRegisteredRoutes()) {
     if (route.location.startsWith(MOCKUP_API)) {

@@ -63,15 +63,14 @@ export async function unsentReplies(
 
 /**
  * Stamps the replies `ids` of `name` sent at `at`, as the customer file that
- * holds them is saved, or prepared for the staging when `toStaging` says so,
- * and answers the ids it stamped: a reply sent before keeps its date.
+ * holds them is saved, and answers the ids it stamped: a reply sent before
+ * keeps its date.
  */
 export async function stampSentReplies(
   name: MockupName,
   ids: ReadonlySet<string>,
   at: Date,
   mockupsDir = defaultMockupsDir(),
-  toStaging = false,
 ): Promise<string[]> {
   if (ids.size === 0) return [];
   const stamped = await lockedAnnotations(mockupsDir, name, async (held) => {
@@ -82,7 +81,6 @@ export async function stampSentReplies(
       for (const message of messages) {
         if (ids.has(message.id) && !message.sentAt) {
           message.sentAt = sentAt;
-          if (toStaging) message.sentVia = "staging";
           done.push(message.id);
         }
       }

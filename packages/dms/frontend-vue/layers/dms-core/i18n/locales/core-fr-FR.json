@@ -928,9 +928,6 @@
         "no_free_title": "Aucun nom libre pour ce titre : donnez un autre titre",
         "no_event_stream": "Ce lecteur n'a aucun flux d'événements ouvert sur la maquette",
         "block_held": "{holder} modifie ce bloc",
-        "prepared_image_digest": "L’image ne correspond pas à l’empreinte sous laquelle elle a été envoyée",
-        "prepared_image_type": "L’image n’est ni une image WebP ni une image JPEG",
-        "prepared_image_missing": "Le fichier pour la préproduction montre une image que le serveur n’a pas : préparez-le à nouveau",
         "feedback_full": "Vous avez écrit tout ce qu’un membre peut écrire sur cette maquette : supprimez un commentaire pour en écrire un autre"
       },
       "audit_log": {

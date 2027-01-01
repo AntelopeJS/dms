@@ -8,8 +8,8 @@ import {
 import { mockupViewerPath } from "../utils/mockupLinks";
 
 /**
- * The staging Studio's list: one card per mockup the team prepared for the
- * staging, with the picture of its first page, its version, its pages and
+ * The staging Studio's list: one card per mockup with a version drawn
+ * whole, with the picture of its first page, that version, its pages and
  * the comments the members wrote on it. A card opens the mockup to read and
  * comment on. No card creates, renames or deletes a mockup.
  */
@@ -138,7 +138,7 @@ onMounted(async () => {
           class="text-dimmed font-label flex min-w-0 gap-3 text-xs"
           data-dms-studio-staging-meta
         >
-          <span v-if="mockup.version !== undefined" class="truncate">
+          <span class="truncate">
             {{
               t("dms.mockup.staging.card_version", { number: mockup.version })
             }}

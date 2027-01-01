@@ -15,7 +15,7 @@ export type MockupFeedbackKind = "comment" | "reply" | "answer";
  * One comment, reply or answer a member wrote on the staging Studio, which
  * outlives a restart and a deployment, in the workspace's own tenant
  * instance: no other workspace reads or writes it. Its key never changes,
- * and it keeps the version of the prepared file it was written on.
+ * and it keeps the version the staging showed when it was written.
  */
 @RegisterTable(mockupFeedbackTableName, TENANT_SCHEMA_NAME)
 export class MockupFeedback extends Table {
@@ -38,7 +38,7 @@ export class MockupFeedback extends Table {
 
   @Field("string") declare text: string;
 
-  /** The version the prepared file showed when it was first written; absent when that file had none. */
+  /** The number of the version the staging showed when it was first written. */
   @Field("number") declare version?: number;
 
   /** On a comment: the page, or the page's state, it is pinned on. */
@@ -48,9 +48,6 @@ export class MockupFeedback extends Table {
   @Field("number") declare x?: number;
 
   @Field("number") declare y?: number;
-
-  /** On a comment: the space the prepared file was made for; absent from a file of every space. */
-  @Field("string") declare space?: string;
 
   /** On a reply: the id of the conversation it answers. */
   @Field("string") declare comment?: string;

@@ -24,6 +24,7 @@ const PHRASE_VALUES = new Map(
     built_pages_added: [],
     composition_created: ["name"],
     composition_changed: ["name"],
+    design_changed: ["name"],
     undo: [],
     radius: ["from", "to"],
     density: ["from", "to"],

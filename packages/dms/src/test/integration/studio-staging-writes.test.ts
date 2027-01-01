@@ -150,7 +150,7 @@ describe("[integration] the Studio on a staging, what it keeps", () => {
 describe("[integration] the Studio on a staging, how members write together", () => {
   serveStagingStudio();
 
-  it("lets a member reply to another member's comment written on the staging, shows the reply to every member, and deletes it with that comment (fails when a reply needs a conversation of the prepared file, or outlives its comment)", async () => {
+  it("lets a member reply to another member's comment written on the staging, shows the reply to every member, and deletes it with that comment (fails when a reply needs a conversation of the version shown, or outlives its comment)", async () => {
     const [customer, team, third] = await Promise.all(
       [1, 2, 3].map(() => memberHolding([STUDIO_PERMISSION_ID])),
     );
@@ -263,7 +263,7 @@ describe("[integration] the Studio on a staging, how members write together", ()
 describe("[integration] the Studio on a staging, what one member cannot take from another", () => {
   serveStagingStudio();
 
-  it("keeps every member's replies on a conversation of the prepared file when another member writes a comment under its id and deletes it (fails when a comment takes a conversation's id, or its deletion takes the conversation's replies)", async () => {
+  it("keeps every member's replies on a conversation of the version shown when another member writes a comment under its id and deletes it (fails when a comment takes a conversation's id, or its deletion takes the conversation's replies)", async () => {
     const [team, intruder] = await Promise.all(
       [1, 2].map(() => memberHolding([STUDIO_PERMISSION_ID])),
     );

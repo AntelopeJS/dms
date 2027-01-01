@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { Logging } from "@antelopejs/interface-core/logging";
-import type { MockupName, SentVia } from "../../mockup";
+import type { MockupName } from "../../mockup";
 import { BrowserFailureSchema } from "../tool";
 import type { ScreenShots } from "./document";
 
@@ -31,8 +31,8 @@ export type ExportJobView =
 export interface ExportOutcome {
   printed: PrintedExport;
   shots?: ScreenShots;
-  /** What the export does once the viewer saved the file it made, or prepared it for the staging: a customer file marks the version it drew sent that way. */
-  onSaved?: (via: SentVia) => Promise<void>;
+  /** What the export does once the viewer saved the file it made: a customer file marks the version it drew sent. */
+  onSaved?: () => Promise<void>;
 }
 
 /** The work of one export: reports each screen drawn, and stops when `signal` aborts. */
@@ -50,7 +50,7 @@ export interface StartedJob {
 interface Job extends StartedJob {
   view: ExportJobView;
   shots?: ScreenShots;
-  onSaved?: (via: SentVia) => Promise<void>;
+  onSaved?: () => Promise<void>;
   /** Set once the viewer said it saved the file, so a second report does nothing more. */
   saved?: Promise<void>;
   abort: AbortController;
@@ -163,16 +163,12 @@ export function createExportJobs(ticker: Ticker = everyHalfMinute) {
       const job = jobs.get(name);
       return job?.id === id ? job.shots?.get(page) : undefined;
     },
-    /** Runs, once, what job `id` of `name` does once the viewer saved its file, or prepared it as `via` says; nothing before it is done, and once another export replaced it. */
-    saved: (
-      name: MockupName,
-      id: string,
-      via: SentVia = "customer-file",
-    ): Promise<void> => {
+    /** Runs, once, what job `id` of `name` does once the viewer saved its file; nothing before it is done, and once another export replaced it. */
+    saved: (name: MockupName, id: string): Promise<void> => {
       const job = jobs.get(name);
       if (job?.id !== id || job.view.status !== "done")
         return Promise.resolve();
-      job.saved ??= job.onSaved?.(via) ?? Promise.resolve();
+      job.saved ??= job.onSaved?.() ?? Promise.resolve();
       return job.saved;
     },
     /** Aborts every running job and waits until each one ended, as the module stops. */

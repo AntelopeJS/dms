@@ -1,5 +1,6 @@
 import { listAnnotations, type MockupAnnotation } from "./annotations";
 import { type MockupBuildRun, readBuildRun } from "./build-run";
+import type { MockupDrawing } from "./drawing-state";
 import type { MockupName, MockupState } from "./model";
 import { listQuestions, type QuestionList } from "./questions";
 import type { PresenceSnapshot } from "./presence";
@@ -17,7 +18,8 @@ export type MockupEvent =
   | { event: "annotations"; data: { annotations: MockupAnnotation[] } }
   | { event: "build"; data: { run: MockupBuildRun | null } }
   | { event: "questions"; data: QuestionList }
-  | { event: "presence"; data: PresenceSnapshot };
+  | { event: "presence"; data: PresenceSnapshot }
+  | { event: "drawing"; data: MockupDrawing };
 
 export type MockupListener = (event: MockupEvent) => void;
 

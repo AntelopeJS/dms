@@ -35,53 +35,54 @@ import { parsed } from "../design-routes";
 import { HTTP_CONFLICT, nameOf, notFound } from "../refusals";
 import type { MockupName } from "../model";
 import {
-  listPrepared,
-  parseDigest,
-  type PreparedFile,
-  readPrepared,
-  readPreparedImage,
-} from "./prepared";
+  listStagingFiles,
+  readStagingFile,
+  readStagingPicture,
+  type StagingFile,
+} from "./reader";
+import { pictureDigestSchema } from "../history-views";
 
 /** Where the staging Studio's routes live, apart from the development Studio's `/api/mockup`. */
 export const STUDIO_STAGING_API = "/api/studio";
 
-/** The permission a role holds to see the mockups prepared for the staging and comment on them. */
+/** The permission a role holds to see the mockups on the staging and comment on them. */
 export const STUDIO_PERMISSION_ID = "studio";
 
-/** A mockup prepared for the staging, as its list shows it. */
+/** A mockup on the staging, as its list shows it. */
 export interface StagingSummary {
   name: MockupName;
   title: string;
   pages: number;
-  version?: number;
+  /** The number of the version it shows. */
+  version: number;
   /** The comments the members wrote on it. */
   comments: number;
   /** The small picture of its first page, by its digest. */
   image?: string;
 }
 
-/** What `GET /api/studio/:name` answers: the prepared file, what the members wrote on it, and who asks. */
+/** What `GET /api/studio/:name` answers: what the staging shows of the mockup, and what the members wrote on it. */
 export interface StagingMockup {
-  file: PreparedFile;
+  file: StagingFile;
   feedback: FeedbackView[];
 }
 
 /** A question's id, as its file names it: a positive whole number, such as the time it was asked in milliseconds. */
 const QUESTION_ID = /^[1-9]\d{0,15}$/;
 
-/** The mockups prepared for the staging in `mockupsDir`, as their list shows them to the workspace `tenant`. */
+/** The mockups of `mockupsDir` the staging shows, as their list shows them to the workspace `tenant`. */
 async function summariesOf(
   mockupsDir: string,
   tenant: string,
 ): Promise<StagingSummary[]> {
-  const prepared = await listPrepared(mockupsDir);
+  const files = await listStagingFiles(mockupsDir);
   return Promise.all(
-    prepared.map(async ({ name, file }) => ({
-      name,
+    files.map(async (file) => ({
+      name: file.mockup,
       title: file.title,
       pages: file.pages.length,
-      ...(file.version !== undefined && { version: file.version }),
-      comments: await commentCount(tenant, name),
+      version: file.version,
+      comments: await commentCount(tenant, file.mockup),
       ...(file.pages[0]?.picture && {
         image: file.pages[0].picture.thumbnail,
       }),
@@ -109,11 +110,12 @@ function feedbackId(raw: string): string {
 }
 
 /**
- * The staging Studio's routes, which read the files the mockups prepared
- * for the staging and write nothing but the members' comments, replies and
- * answers, in the database: `GET /api/studio` lists those mockups,
- * `GET /api/studio/:name` answers one's file and what the members wrote on
- * it, `GET /api/studio/:name/images/:digest` an image that file shows,
+ * The staging Studio's routes, which read the mockups' files through
+ * {@link readStagingFile} and write nothing but the members' comments,
+ * replies and answers, in the database: `GET /api/studio` lists the mockups
+ * with a version drawn whole, `GET /api/studio/:name` answers what the
+ * staging shows of one and what the members wrote on it,
+ * `GET /api/studio/:name/images/:digest` a picture it shows,
  * `PUT` and `DELETE /api/studio/:name/comments/:id` write and delete the
  * caller's comment, `PUT /api/studio/:name/replies/:id` their reply on a
  * conversation and `PUT /api/studio/:name/answers/:question` their answer to
@@ -151,7 +153,7 @@ export function registerStagingRoutes(mockupsDir: string) {
     async mockupOf(rawName: string): Promise<StagingContext> {
       const reader = await this.reader();
       const name = nameOf(rawName);
-      const file = await readPrepared(mockupsDir, name);
+      const file = await readStagingFile(mockupsDir, name);
       if (!file) throw notFound("mockup");
       return { ...reader, name, file };
     }
@@ -173,10 +175,11 @@ export function registerStagingRoutes(mockupsDir: string) {
       @Parameter("name") rawName: string,
       @Parameter("digest") rawDigest: string,
     ): Promise<void> {
-      const { name, file } = await this.mockupOf(rawName);
-      const digest = parseDigest(rawDigest);
+      const { file } = await this.mockupOf(rawName);
+      const digest = pictureDigestSchema.safeParse(rawDigest);
       const image =
-        digest && (await readPreparedImage(mockupsDir, name, file, digest));
+        digest.success &&
+        (await readStagingPicture(mockupsDir, file, digest.data));
       if (!image) throw notFound("capture");
       const { response } = this.requestContext;
       response.addHeader("Content-Length", String(image.bytes.length));

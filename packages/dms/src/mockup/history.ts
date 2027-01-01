@@ -137,6 +137,12 @@ export interface RecordOptions {
   design?: () => Promise<DesignUse | undefined>;
   /** The version the write is made from, when it is not the newest one: a restore names the version it restores. */
   parent?: number;
+  /**
+   * The spec stayed and what draws it changed: its design system or a named
+   * composition it uses. The write records a version only when its design
+   * version or its compositions are not those of the newest version.
+   */
+  drawingChanged?: boolean;
 }
 
 const VERSION_FILE = /^(\d+)\.json$/;

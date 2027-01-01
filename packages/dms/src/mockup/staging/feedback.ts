@@ -4,7 +4,7 @@ import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import { z } from "zod";
 import { type MockupFeedback, MockupFeedbackModel } from "../../db";
 import type { MockupName } from "../model";
-import type { PreparedFile } from "./prepared";
+import type { StagingFile } from "./reader";
 
 /** The most a comment or a reply holds, as the customer file keeps them. */
 const COMMENT_MAX_LENGTH = 2000;
@@ -54,7 +54,6 @@ export interface FeedbackView {
   page?: string;
   x?: number;
   y?: number;
-  space?: string;
   comment?: string;
   question?: number;
   /** The name of who wrote it; empty when they have none, or their account is gone. */
@@ -62,18 +61,18 @@ export interface FeedbackView {
   mine: boolean;
 }
 
-/** Why a write is refused: what it names is not in the prepared file, the id is another one's, or the member wrote {@link MAX_FEEDBACK_PER_MEMBER} already. */
+/** Why a write is refused: what it names is not in the staging file, the id is another one's, or the member wrote {@link MAX_FEEDBACK_PER_MEMBER} already. */
 export type FeedbackRefusal = "page" | "annotation" | "question" | "full";
 
 type Outcome<Value> =
   | { ok: true; value: Value }
   | { ok: false; refusal: FeedbackRefusal };
 
-/** Who writes on a mockup of the staging: the member `me`, in the workspace `tenant`, on the prepared file of `name`. */
+/** Who writes on a mockup of the staging: the member `me`, in the workspace `tenant`, on the staging file of `name`. */
 export interface StagingContext {
   tenant: string;
   name: MockupName;
-  file: PreparedFile;
+  file: StagingFile;
   me: string;
 }
 
@@ -94,7 +93,6 @@ function viewOf(
     ...(row.page !== undefined && { page: row.page }),
     ...(row.x !== undefined && { x: row.x }),
     ...(row.y !== undefined && { y: row.y }),
-    ...(row.space !== undefined && { space: row.space }),
     ...(row.comment !== undefined && { comment: row.comment }),
     ...(row.question !== undefined && { question: row.question }),
     author: (row.userId && names.get(row.userId)) ?? "",
@@ -134,7 +132,7 @@ export async function commentCount(
 }
 
 /** The pages and states of `file`, each by its id. */
-function pageIds(file: PreparedFile): Set<string> {
+function pageIds(file: StagingFile): Set<string> {
   return new Set(
     file.pages.flatMap(({ id, states = [] }) => [
       id,
@@ -149,7 +147,7 @@ function rowIdOf(tenant: string, id: string): string {
 }
 
 /** Whether `id` names a conversation of `file`, whose replies no comment of a member may claim. */
-function namesConversation(file: PreparedFile, id: string): boolean {
+function namesConversation(file: StagingFile, id: string): boolean {
   return file.conversations.some((entry) => entry.id === id);
 }
 
@@ -166,8 +164,8 @@ async function ownRow(
 }
 
 /**
- * Writes `fields` under `id` for `me`: a new row keeps the version and the
- * space of the prepared file. Refused when another member took `id` at the
+ * Writes `fields` under `id` for `me`: a new row keeps the version the
+ * staging shows. Refused when another member took `id` at the
  * same moment, when the row was deleted meanwhile, or when it is new and
  * `me` wrote {@link MAX_FEEDBACK_PER_MEMBER} already.
  */
@@ -193,9 +191,7 @@ async function save(
         key: id,
         mockup: name,
         userId: me,
-        ...(file.version !== undefined && { version: file.version }),
-        ...(fields.kind === "comment" &&
-          file.space !== undefined && { space: file.space.id }),
+        version: file.version,
         ...changed,
         createdAt: now,
       });
@@ -217,7 +213,7 @@ async function save(
   return { ok: true, value: viewOf(row, me, await namesOf([row])) };
 }
 
-/** Writes the comment `id` of `me` on a page of the prepared file of `name`. */
+/** Writes the comment `id` of `me` on a page of the staging file of `name`. */
 export async function writeComment(
   context: StagingContext,
   id: string,
@@ -233,7 +229,7 @@ export async function writeComment(
   return save(id, row, { kind: "comment", ...body }, context);
 }
 
-/** Deletes the comment `id` of `me` on `name`, and the replies on it unless `id` names a conversation of the prepared file, whose replies stay; whether it was theirs. */
+/** Deletes the comment `id` of `me` on `name`, and the replies on it unless `id` names a conversation of the staging file, whose replies stay; whether it was theirs. */
 export async function deleteComment(
   context: StagingContext,
   id: string,
@@ -248,7 +244,7 @@ export async function deleteComment(
   return true;
 }
 
-/** Whether `comment` names a conversation of the prepared file, or a comment a member of the workspace wrote on the mockup. */
+/** Whether `comment` names a conversation of the staging file, or a comment a member of the workspace wrote on the mockup. */
 async function isConversation(
   { tenant, name, file }: StagingContext,
   comment: string,
@@ -259,7 +255,7 @@ async function isConversation(
 }
 
 /**
- * Writes the reply `id` of `me` on a conversation of the prepared file of
+ * Writes the reply `id` of `me` on a conversation of the staging file of
  * `name`, or on a comment a member wrote there, which it closes nothing of;
  * an empty text deletes it. The value is undefined once deleted.
  */
@@ -283,7 +279,7 @@ export async function writeReply(
 }
 
 /**
- * Writes the answer of `me` to the open question `question` of the prepared
+ * Writes the answer of `me` to the open question `question` of the staging
  * file of `name`, one per member and question, which keeps its id; an empty
  * text deletes it. The value is undefined once deleted.
  */

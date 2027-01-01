@@ -33,6 +33,22 @@ async function encoded(
   return readAsDataUrl(blob);
 }
 
+/** The two images of the picture of a page from the PNG drawn of it, each a data URL, small for the diagram and the flows, and at the page's own size, with the height the diagram draws it at. */
+export async function pictureImages(
+  png: Blob,
+): Promise<{ thumbnail: string; full: string; height: number }> {
+  const bitmap = await createImageBitmap(png);
+  try {
+    return {
+      thumbnail: await encoded(bitmap, THUMBNAIL_WIDTH, QUALITY.thumbnail),
+      full: await encoded(bitmap, bitmap.width, QUALITY.full),
+      height: Math.round((bitmap.height * OVERVIEW_FRAME_WIDTH) / bitmap.width),
+    };
+  } finally {
+    bitmap.close();
+  }
+}
+
 /** The hex SHA-1 digest of `png`, as the history names the image of a page sent. */
 async function digestOf(png: Blob): Promise<string> {
   const hash = await crypto.subtle.digest("SHA-1", await png.arrayBuffer());
@@ -66,20 +82,8 @@ export function customerPictures(): CustomerPictures {
     return key;
   };
   async function encode(png: Blob): Promise<CustomerPicture> {
-    const bitmap = await createImageBitmap(png);
-    try {
-      return {
-        thumbnail: keep(
-          await encoded(bitmap, THUMBNAIL_WIDTH, QUALITY.thumbnail),
-        ),
-        full: keep(await encoded(bitmap, bitmap.width, QUALITY.full)),
-        height: Math.round(
-          (bitmap.height * OVERVIEW_FRAME_WIDTH) / bitmap.width,
-        ),
-      };
-    } finally {
-      bitmap.close();
-    }
+    const { thumbnail, full, height } = await pictureImages(png);
+    return { thumbnail: keep(thumbnail), full: keep(full), height };
   }
   return {
     urls,

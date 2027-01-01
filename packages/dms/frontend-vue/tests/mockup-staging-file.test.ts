@@ -5,10 +5,12 @@ import type { JsonValue } from "../layers/dms-core/app/types/json";
 import { customerHtml } from "../layers/dms-ui/app/entries/customer-file/customerHtml";
 import { parseLiveRequest } from "../layers/dms-ui/app/entries/customer-file/customerLive";
 import {
+  customerFileOf,
   liveOf,
   savedListOf,
   savedOf,
   type StagingFeedback,
+  type StagingFile,
   stagingSaves,
 } from "../layers/dms-ui/app/entries/customer-file/customerStaging";
 import { customerTexts } from "../layers/dms-ui/app/entries/customer-file/customerTexts";
@@ -192,25 +194,86 @@ describe("the staging Studio's saves", () => {
   });
 });
 
-describe("the words a file shows live", () => {
-  it("shows a comment only in a file of the space it was written in, or of every space when it was, and the replies on it with it (fails when a comment written in one space's file shows in a file of every space, or a reply outlives its hidden comment)", () => {
-    const words = [
-      feedback({ id: "every-0001", page: "leads" }),
-      feedback({ id: "space-0001", page: "leads", space: "counter" }),
-      feedback({ id: "reply-0001", kind: "reply", comment: "space-0001" }),
-    ];
-    const shown = (space?: { id: string; title: string }) => {
-      const live = liveOf(words, { ...FILE, ...(space && { space }) });
-      return [
-        ...live.others.comments.map(({ id }) => id),
-        ...live.others.replies.map(({ id }) => id),
-      ];
-    };
+/** The words the version picker and the page of a version read, in English. */
+const WORDS = new Map([
+  ["dms.mockup.customer.version_latest", "Version {number}, the latest"],
+  ["dms.mockup.customer.version_made", "Version {number}, made on {date}"],
+  ["dms.mockup.customer.version_undrawn", "No picture of version {number}"],
+  [
+    "dms.mockup.customer.version_made_notice",
+    "Version {number}, made on {date}.",
+  ],
+  [
+    "dms.mockup.customer.version_undrawn_notice",
+    "Version {number}, made on {date}, has no pictures.",
+  ],
+  ["dms.mockup.customer.not_in_version", "Not in version {number}"],
+]);
 
-    expect(shown()).toEqual(["every-0001"]);
-    expect(shown({ id: "counter", title: "Counter" })).toEqual([
-      "space-0001",
-      "reply-0001",
+const picture = (key: string) => ({
+  thumbnail: `thumb-${key}`,
+  full: `full-${key}`,
+  height: 800,
+});
+
+const STAGING: StagingFile = {
+  mockup: "demo",
+  version: 3,
+  at: "2026-12-31T10:00:00.000Z",
+  title: "Demo",
+  pages: [{ id: "leads", title: "Leads", picture: picture("3") }],
+  diagram: FILE.diagram,
+  spaces: [],
+  flows: [],
+  questions: [],
+  conversations: [],
+  versions: [
+    {
+      number: 2,
+      at: "2026-12-20T10:00:00.000Z",
+      pictures: { leads: picture("2") },
+    },
+    { number: 1, at: "2026-12-01T10:00:00.000Z", pictures: {} },
+  ],
+};
+
+describe("every version on the staging", () => {
+  it("lists each older version as made on its day, shows the picture its view holds, and says a version made before the Studio drew versions has no picture (fails when a version reads as sent, shows the latest picture, or a version without pictures reads as a page it left out or as drawn)", async () => {
+    const asked: string[] = [];
+    const onMessage = (event: MessageEvent<JsonValue>) => {
+      const request = parseLiveRequest(event.data);
+      if (request?.kind === "image") asked.push(request.key);
+    };
+    addEventListener("message", onMessage);
+    const data = customerFileOf(STAGING, {
+      texts: customerTexts((key) => WORDS.get(key) ?? key),
+      locale: "en",
+      dateOf: (at) => at.slice(0, 10),
+    });
+    file = await openCustomerFile(
+      customerHtml(data, new Map(), viewer, liveOf([], data)),
+    );
+    const options = file
+      .findAll("[data-version-picker] option")
+      .map((option) => option.textContent);
+    await file.open("leads");
+    await file.choose("[data-version-picker]", "2");
+    await vi.waitFor(() => expect(asked).toContain("full-2"));
+    const drawnNotice = file.find(".cf-banner p")?.textContent;
+    await file.choose("[data-version-picker]", "1");
+    const undrawn = file.find("[data-sheet]")?.textContent;
+    const undrawnNotice = file.find(".cf-banner p")?.textContent;
+    removeEventListener("message", onMessage);
+
+    expect(options).toEqual([
+      "Version 3, the latest",
+      "Version 2, made on 2026-12-20",
+      "Version 1, made on 2026-12-01",
+    ]);
+    expect(undrawn).toBe("No picture of version 1");
+    expect([drawnNotice, undrawnNotice]).toEqual([
+      "Version 2, made on 2026-12-20.",
+      "Version 1, made on 2026-12-01, has no pictures.",
     ]);
   });
 });

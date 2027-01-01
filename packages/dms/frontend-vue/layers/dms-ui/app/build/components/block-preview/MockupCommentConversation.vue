@@ -90,18 +90,10 @@ function pick(value: string | number | undefined): void {
   outcome.value = MOCKUP_REPLY_OUTCOMES.find((entry) => entry === value);
 }
 
-/** When a reply left: sent in a customer file, or ready for the staging, which the customer reads once the team deploys it. */
-const sentOn = ({ sentAt, sentVia }: { sentAt: string; sentVia?: "staging" }) =>
-  t(
-    sentVia === "staging"
-      ? "dms.mockup.comments.ready_on"
-      : "dms.mockup.comments.sent_on",
-    {
-      date: new Date(sentAt).toLocaleDateString(locale.value, {
-        dateStyle: "long",
-      }),
-    },
-  );
+const sentOn = (at: string) =>
+  t("dms.mockup.comments.sent_on", {
+    date: new Date(at).toLocaleDateString(locale.value, { dateStyle: "long" }),
+  });
 
 async function sendReply(): Promise<void> {
   const reply = text.value.trim();
@@ -193,11 +185,7 @@ async function sendReply(): Promise<void> {
         class="text-dimmed mt-1 text-xs"
         data-dms-mockup-conversation-sent
       >
-        {{
-          message.sentAt
-            ? sentOn({ sentAt: message.sentAt, sentVia: message.sentVia })
-            : leaves
-        }}
+        {{ message.sentAt ? sentOn(message.sentAt) : leaves }}
       </p>
     </div>
     <div class="border-default border-t-thin space-y-2 pt-3">

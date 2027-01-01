@@ -8,11 +8,7 @@ import {
   parseComment,
   parseQuestionAnswer,
 } from "./customerComments";
-import type {
-  CustomerFileData,
-  CustomerImage,
-  CustomerPicture,
-} from "./customerFile";
+import type { CustomerFileData, CustomerVersion } from "./customerFile";
 import type { CustomerLive, LiveList } from "./customerLive";
 
 /** The staging Studio's routes, apart from the development Studio's. */
@@ -25,7 +21,7 @@ export function stagingEndpoint(name?: string, suffix = ""): string {
     : `${STAGING_API}/${encodeURIComponent(name)}${suffix}`;
 }
 
-/** The URL of the image `digest` of the file prepared for `name`, on the API's own `baseURL`, which the session cookie authenticates an image request on. */
+/** The URL of the picture `digest` of the mockup `name` on the staging, on the API's own `baseURL`, which the session cookie authenticates an image request on. */
 export function stagingImageUrl(
   baseURL: string | undefined,
   name: string,
@@ -45,16 +41,36 @@ export interface StagingFeedback {
   page?: string;
   x?: number;
   y?: number;
-  space?: string;
   comment?: string;
   question?: number;
   author: string;
   mine: boolean;
 }
 
-/** What `GET /api/studio/:name` answers: the file prepared for the staging, whose images are named by their digest, and what the members wrote on it. */
+/** What the staging shows of a mockup, as `GET /api/studio/:name` answers it: the newest version drawn whole, whose pictures are named by their digest, and every older version, with the day each was made. */
+export interface StagingFile extends Pick<
+  CustomerFileData,
+  | "title"
+  | "pages"
+  | "diagram"
+  | "spaces"
+  | "flows"
+  | "questions"
+  | "conversations"
+> {
+  mockup: string;
+  version: number;
+  at: string;
+  versions: {
+    number: number;
+    at: string;
+    pictures: CustomerVersion["pictures"];
+  }[];
+}
+
+/** What `GET /api/studio/:name` answers: what the staging shows of the mockup, and what the members wrote on it. */
 export interface StagingMockup {
-  file: CustomerFileData;
+  file: StagingFile;
   feedback: StagingFeedback[];
 }
 
@@ -63,10 +79,39 @@ export interface StagingSummary {
   name: string;
   title: string;
   pages: number;
-  version?: number;
+  version: number;
   comments: number;
   /** The digest of the small picture of its first page. */
   image?: string;
+}
+
+/** `file` as the customer file shows it, worded in the reader's language: `texts`, `locale`, and each day as `dateOf` writes it. */
+export function customerFileOf(
+  file: StagingFile,
+  {
+    texts,
+    locale,
+    dateOf,
+  }: Pick<CustomerFileData, "texts" | "locale"> & {
+    dateOf: (at: string) => string;
+  },
+): CustomerFileData {
+  const { mockup, version, at, versions, ...shown } = file;
+  return {
+    ...shown,
+    id: `${mockup}-${version}`,
+    mockup,
+    locale,
+    replyTo: "",
+    exportedOn: dateOf(at),
+    version,
+    versions: versions.map(({ number, at: made, pictures }) => ({
+      number,
+      sentOn: dateOf(made),
+      pictures,
+    })),
+    texts,
+  };
 }
 
 const liveComment = (
@@ -80,24 +125,18 @@ const liveComment = (
   text: entry.text,
   at: entry.at,
   ...(entry.version !== undefined && { version: entry.version }),
-  ...(entry.space !== undefined && { space: entry.space }),
 });
 
 /**
  * What the member's own words and the other members' are, for `file` shown
  * live: only those it can show, on a page, a conversation or an open
  * question it holds, a reply also on a comment a member wrote on one of its
- * pages. A comment shows only in a file of the space it was written in, or
- * of every space when it was, as a customer's conversation does. The others
- * stay saved, so a later file that holds their page or their question again
- * shows them.
+ * pages. The others stay saved, so a later version that holds their page or
+ * their question again shows them.
  */
 export function liveOf(
   feedback: readonly StagingFeedback[],
-  file: Pick<
-    CustomerFileData,
-    "pages" | "conversations" | "questions" | "space"
-  >,
+  file: Pick<CustomerFileData, "pages" | "conversations" | "questions">,
 ): CustomerLive {
   const live: CustomerLive = {
     comments: [],
@@ -111,8 +150,7 @@ export function liveOf(
   ): entry is StagingFeedback & { page: string } =>
     entry.kind === "comment" &&
     entry.page !== undefined &&
-    pages.has(entry.page) &&
-    entry.space === file.space?.id;
+    pages.has(entry.page);
   for (const entry of feedback) {
     if (isShown(entry)) conversations.add(entry.id);
   }
@@ -221,78 +259,4 @@ export function stagingSaves(saved: SavedList, next: SavedList): StagingSave[] {
     );
   }
   return saves;
-}
-
-/** The bytes and type of the data URL `url`. */
-function bytesOf(url: string) {
-  const [head = "", data = ""] = url.split(",", 2);
-  const type = head.replace(/^data:/, "").replace(/;base64$/, "");
-  return {
-    bytes: Uint8Array.from(atob(data), (char) => char.charCodeAt(0)),
-    type,
-  };
-}
-
-async function hexDigest(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
-  const hash = await crypto.subtle.digest("SHA-1", bytes);
-  return Array.from(new Uint8Array(hash), (byte) =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("");
-}
-
-/** `data` with each picture named by `rename`. */
-function withPictures(
-  data: CustomerFileData,
-  rename: (key: CustomerImage) => CustomerImage,
-): CustomerFileData {
-  const named = (picture: CustomerPicture): CustomerPicture => ({
-    ...picture,
-    thumbnail: rename(picture.thumbnail),
-    full: rename(picture.full),
-  });
-  return {
-    ...data,
-    pages: data.pages.map((page) => ({
-      ...page,
-      ...(page.picture && { picture: named(page.picture) }),
-      ...(page.states && {
-        states: page.states.map((state) => ({
-          ...state,
-          ...(state.picture && { picture: named(state.picture) }),
-        })),
-      }),
-    })),
-    versions: data.versions.map((version) => ({
-      ...version,
-      pictures: Object.fromEntries(
-        Object.entries(version.pictures).map(([page, picture]) => [
-          page,
-          named(picture),
-        ]),
-      ),
-    })),
-  };
-}
-
-/**
- * The file `data` as the staging keeps it: each image, whose data URL `urls`
- * holds by its key, named by the SHA-1 digest of its bytes, which the Studio
- * sends apart.
- */
-export async function preparedOf(
-  data: CustomerFileData,
-  urls: ReadonlyMap<CustomerImage, string>,
-): Promise<{ file: CustomerFileData; images: Map<string, Blob> }> {
-  const digests = new Map<CustomerImage, string>();
-  const images = new Map<string, Blob>();
-  for (const [key, url] of urls) {
-    const { bytes, type } = bytesOf(url);
-    const digest = await hexDigest(bytes);
-    digests.set(key, digest);
-    images.set(digest, new Blob([bytes], { type }));
-  }
-  return {
-    file: withPictures(data, (key) => digests.get(key) ?? key),
-    images,
-  };
 }

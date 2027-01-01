@@ -28,6 +28,8 @@ interface WorkbenchVersionsOptions {
   health: Pick<DesignHealth, "isOpen">;
   /** The Comments panel, which floats over the Diagram and Flows tabs. */
   comments: { isOpen: Ref<boolean> };
+  /** Told the number of the previewed version once the design it was made with is in place. */
+  onDesignShown?: (seq: number | undefined) => void;
 }
 
 /**
@@ -60,6 +62,7 @@ export function useWorkbenchVersions(options: WorkbenchVersionsOptions) {
     authFetch: options.authFetch,
     previewing: history.previewing,
     design,
+    ...(options.onDesignShown && { onShown: options.onDesignShown }),
   });
   watch(history.designRestorations, () => {
     design.reloadRestored().catch(() => undefined);

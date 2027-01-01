@@ -168,11 +168,13 @@ export interface BuilderConfig {
 export interface StudioConfig {
   /**
    * Serves the Studio outside development, for a staging, to read and
-   * comment only: the mockups prepared for the staging, to every member whose
-   * role holds "See and comment the mockups". Nobody builds, edits, opens the
-   * database or the design system there, the platform owner included, and no
-   * route writes a mockup's files. Off by default. Development always serves
-   * the whole Studio, and ignores it.
+   * comment only: every version of each mockup the server was deployed
+   * with, to every member whose role holds "See and comment the mockups".
+   * Nobody builds, edits, opens the database or the design system there, the
+   * platform owner included, and no route writes a mockup's files. Turned on
+   * in development, the whole Studio draws each version of a mockup in the
+   * background and keeps its pictures in the mockup's `history/`, for the
+   * staging to show. Off by default.
    */
   staging?: boolean;
 }
@@ -404,6 +406,11 @@ export const BUILDER_DISABLED_MESSAGE =
 /** Whether the Studio is served to read and comment, outside development, `dev` being the runtime's mode. */
 export function isStudioOnStaging(dev = false): boolean {
   return !dev && globalConfig.studio?.staging === true;
+}
+
+/** Whether the development Studio draws each version of a mockup for the staging: `studio.staging` turned on in development. */
+export function isStudioDrawing(dev = false): boolean {
+  return dev && globalConfig.studio?.staging === true;
 }
 
 /** Whether the builder engine is served, `dev` being the runtime's mode. */

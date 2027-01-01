@@ -453,12 +453,24 @@ export function writeWithHistory<Result>(
         await keepingHistory(subject, () =>
           recordDesignWrite(projectRoot, system, write, before),
         );
+        for (const listener of designListeners) listener(system, write);
       }
       return written;
     } finally {
       replacing.delete(directory);
     }
   });
+}
+
+/** What is told that a write through {@link writeWithHistory} changed the design system `system`. */
+type DesignListener = (system: DesignSystemName, write: DesignWrite) => void;
+
+const designListeners = new Set<DesignListener>();
+
+/** Tells `listener` of each design system write from now on, until the function it answers is called. */
+export function onDesignWritten(listener: DesignListener): () => void {
+  designListeners.add(listener);
+  return () => designListeners.delete(listener);
 }
 
 /** The number of the newest version of `system` after {@link keepDesign}; while its history cannot be written, of the newest one that still reads, 0 when none does. */

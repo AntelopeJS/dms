@@ -58,6 +58,7 @@ import {
   getHtmlRenderConfig,
   isBuilderEnabled,
   isDocsPreviewEnabled,
+  isStudioDrawing,
   isStudioOnStaging,
   recordProjectPath,
 } from "./config";
@@ -179,7 +180,9 @@ export async function construct(config: Config): Promise<void> {
       undefined,
       isBuilderEnabled(dev) ? mockup.BUILDER_PAGES : undefined,
     );
-    await (await import("./mcp")).startMockupExport(mockup.defaultMockupsDir());
+    await (
+      await import("./mcp")
+    ).startMockupExport(mockup.defaultMockupsDir(), isStudioDrawing(dev));
   } else if (isStudioOnStaging(dev)) {
     stagingStudio = await import("./mockup/staging");
     stagingStudio.startStagingStudio();

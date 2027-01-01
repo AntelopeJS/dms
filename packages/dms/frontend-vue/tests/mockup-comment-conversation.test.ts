@@ -234,41 +234,6 @@ describe("the conversation on a customer's comment", () => {
   });
 });
 
-describe("a reply prepared for the staging", () => {
-  it("says a reply prepared for the staging is ready for it, and one in a saved customer file is sent (fails when a reply the team has not deployed yet reads as sent)", async () => {
-    const sent = (id: string, sentVia?: "staging") => ({
-      id,
-      from: "team" as const,
-      text: `Reply ${id}`,
-      at: "2026-12-20T10:00:00.000Z",
-      sentAt: "2026-12-21T10:00:00.000Z",
-      ...(sentVia && { sentVia }),
-    });
-    const note = annotation({
-      id: "customer-c2",
-      ...onPage("p1"),
-      text: "Sort by city",
-      messages: [sent("in-file"), sent("for-staging", "staging")],
-    });
-    ({ viewer, runtime } = await mountOverviewViewer(3, [note]));
-    await openOverview({ boot: false });
-    find("[data-dms-mockup-comments-toggle]")?.click();
-    await flush();
-    segment("dms.mockup.comments.filter_customer").click();
-    await flush();
-    defined(find('[data-dms-mockup-comment-row="customer-c2"]')).click();
-    await flush();
-
-    const lines = findAll("[data-dms-mockup-conversation-sent]").map(
-      (line) => line.textContent?.trim().split(" ")[0],
-    );
-    expect(lines).toEqual([
-      "dms.mockup.comments.sent_on",
-      "dms.mockup.comments.ready_on",
-    ]);
-  });
-});
-
 describe("a new proposal of the AI in an open conversation", () => {
   it("puts a new proposal of the AI in a reply box left as proposed, says so, and keeps one the user wrote in (fails when a new proposal wipes what the user typed, or swaps the one the user was reading without a word)", async () => {
     ({ viewer, runtime } = await mountOverviewViewer(3, [CUSTOMER]));

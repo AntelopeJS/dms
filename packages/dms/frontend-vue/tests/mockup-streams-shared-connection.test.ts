@@ -134,6 +134,7 @@ const openEditorTab = async (): Promise<EditorTab> => {
       presence.value = next;
     },
     onQuestions: () => undefined,
+    onDrawing: () => undefined,
     onConnection: (connected) => {
       isConnected.value = connected;
     },

@@ -37,6 +37,7 @@ const {
   name,
   state,
   isConnected,
+  session,
   history,
   editor,
   spec,
@@ -342,6 +343,7 @@ function tune(): void {
         :sent-image-url="
           (digest: string) => mockupSentImageUrl(baseURL, name, digest)
         "
+        :drawing="session.drawing.value"
         @preview="history.preview"
         @restore="history.confirming.value = $event"
         @delete="history.confirmingDelete.value = $event"

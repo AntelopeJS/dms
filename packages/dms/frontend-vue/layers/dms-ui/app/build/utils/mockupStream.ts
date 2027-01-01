@@ -17,6 +17,11 @@ import {
   parseBuildEvent,
 } from "./mockupBuildRun";
 import {
+  MOCKUP_DRAWING_EVENT,
+  type MockupDrawing,
+  parseMockupDrawing,
+} from "./mockupDrawing";
+import {
   MOCKUP_PRESENCE_EVENT,
   parseMockupPresence,
   type MockupPresence,
@@ -39,6 +44,8 @@ export interface MockupStreamHandlers {
   onPresence: (presence: MockupPresence) => void;
   /** The questions for the customer, after each change of them. */
   onQuestions: (questions: MockupQuestionList) => void;
+  /** Where the drawing of its versions for the staging stands, on connect and after each change, while the Studio draws them. */
+  onDrawing: (drawing: MockupDrawing) => void;
   /** Whether the stream is open: false from the session's end until the feed is attached again. */
   onConnection: (isConnected: boolean) => void;
 }
@@ -85,6 +92,11 @@ function dispatch(
       if (questions) handlers.onQuestions(questions);
       return;
     }
+    case MOCKUP_DRAWING_EVENT: {
+      const drawing = parseMockupDrawing(payload);
+      if (drawing) handlers.onDrawing(drawing);
+      return;
+    }
   }
 }
 
@@ -94,8 +106,9 @@ function dispatch(
  * session: its compiled state on attach and after each save of the spec, its
  * annotations after each change of the notes or of the spec, which moves the
  * notes' blocks, its build on attach and after each change of it, its
- * questions after each change of them, and who is on it and which blocks
- * they hold after each change of either. The feed rides the
+ * questions after each change of them, the drawing of its versions for the
+ * staging, and who is on it and which blocks they hold after each change of
+ * either. The feed rides the
  * connection the browser's tabs share, and is attached again, the state sent
  * whole, on each session the tab opens. Events that are not valid are
  * ignored.

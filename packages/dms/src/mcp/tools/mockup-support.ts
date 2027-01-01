@@ -59,16 +59,17 @@ export const summaryArgument = z
   );
 
 /**
- * The optional `writeGroup` argument of the write tools, which the host sets
- * and the model leaves out: the DMS assistant gives every write of one reply
- * the same group, so they make one version. A value that is not a valid
- * group is read as none, and the write goes on.
+ * The optional `writeGroup` argument of the write tools: every write of one
+ * reply carries the same group, so the reply makes one version. The model
+ * picks it once per reply; a host that sets it, as the DMS assistant does,
+ * gives its own. A value that is not a valid group is read as none, and the
+ * write goes on, folding by time.
  */
 export const writeGroupArgument = mockupWriteGroupSchema
   .optional()
   .catch(undefined)
   .describe(
-    "Leave this out: the host that runs you sets it. It groups the writes of one assistant reply into one version of the mockup's history. 1 to 128 letters, digits, _ and -; any other value is ignored.",
+    "Pass the same id on every write of one reply, the design writes included: pick it once at the start of the reply, such as reply-<time in ms>, and a new one for the next reply, so each reply makes one version of the mockup's history. Keep the value the host gave when it set one. 1 to 128 letters, digits, _ and -; any other value is ignored.",
   );
 
 /**

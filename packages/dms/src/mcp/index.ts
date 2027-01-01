@@ -65,19 +65,36 @@ export function stopMcp(): void {
   stopServingLocalSession?.();
 }
 
+let stopDrawing: (() => Promise<void>) | undefined;
+
 /**
  * Serves the export job routes (`/api/mockup/:name/export`) beside the
- * mockup engine's routes, for the viewer's Export PDF button, and those that
- * prepare a customer file for the staging.
+ * mockup engine's routes, for the viewer's Export PDF button. With `draws`,
+ * also draws each version of every mockup for the staging in the
+ * background, as `startVersionDrawing` says, a change on disk included.
  */
-export async function startMockupExport(mockupsDir: string): Promise<void> {
-  const { registerMockupExportRoute, registerStagingPrepareRoute } =
-    await import("./mockup-export/route");
+export async function startMockupExport(
+  mockupsDir: string,
+  draws = false,
+): Promise<void> {
+  const { registerMockupExportRoute } = await import("./mockup-export/route");
   registerMockupExportRoute(mockupsDir);
-  registerStagingPrepareRoute(mockupsDir);
+  if (!draws || stopDrawing) return;
+  const { startVersionDrawing } = await import("./mockup-export/views");
+  const { dashboardOrigin } = await import("./tools/page-verify");
+  const { watchEveryMockup } = await import("../mockup");
+  const stopWatching = await watchEveryMockup();
+  const stopDraws = startVersionDrawing(mockupsDir, dashboardOrigin);
+  stopDrawing = async () => {
+    stopWatching();
+    await stopDraws();
+  };
 }
 
-/** Aborts the mockup exports still running and waits until each one ended, as the module stops. */
+/** Aborts the mockup exports and the draws still running and waits until each one ended, as the module stops. */
 export async function stopMockupExport(): Promise<void> {
-  await (await import("./mockup-export/jobs")).exportJobs.stop();
+  const stop = stopDrawing;
+  stopDrawing = undefined;
+  const { exportJobs } = await import("./mockup-export/jobs");
+  await Promise.all([stop?.(), exportJobs.stop()]);
 }

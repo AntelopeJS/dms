@@ -17,8 +17,9 @@ import {
   OPEN_QUESTION,
   ROUTES,
   serveStagingStudio,
+  PROPOSED_REPLY,
   TEAM_COMMENT,
-  UNSENT_REPLY,
+  VERSION_SUMMARY,
   WEBP_DIGEST,
   writeMockup,
 } from "../helpers/studio-staging";
@@ -89,7 +90,7 @@ describe("[integration] the Studio on a staging, who reaches it", () => {
       ["get", `/api/mockup/${MOCKUP}/questions`],
       ["put", `/api/mockup/${MOCKUP}/spec`],
       ["post", `/api/mockup/${MOCKUP}/annotations`],
-      ["put", `/api/mockup/${MOCKUP}/staging/images/${WEBP_DIGEST}`],
+      ["get", `/api/mockup/${MOCKUP}/history`],
     ] as const) {
       const answer = await owner.request({ method, url, data: {} });
       expect(answer.status, `${method} ${url}`).to.equal(HTTP_NOT_FOUND);
@@ -100,7 +101,7 @@ describe("[integration] the Studio on a staging, who reaches it", () => {
 describe("[integration] the Studio on a staging, what it answers", () => {
   const served = serveStagingStudio();
 
-  it("answers no team comment, draft question, reply not sent or key outside the customer file (fails when a response reads the mockup's own files, or the prepared file unfiltered)", async () => {
+  it("answers no team comment, draft question, proposed reply, version summary or author, or key outside a view (fails when a response reads the mockup's files unfiltered)", async () => {
     const reader = await memberHolding([STUDIO_PERMISSION_ID]);
     const mockup = await reader.get<StagingMockup>(`${API}/${MOCKUP}`);
     const answers = [
@@ -116,14 +117,22 @@ describe("[integration] the Studio on a staging, what it answers", () => {
       for (const hidden of [
         TEAM_COMMENT,
         DRAFT_QUESTION,
-        UNSENT_REPLY,
+        PROPOSED_REPLY,
+        VERSION_SUMMARY,
         EXTRA_KEY,
+        '"by":',
+        '"summary":',
       ]) {
         expect(body, answer.config.url).to.not.include(hidden);
       }
     }
     const { file } = mockup.data;
-    expect(file.questions.map(({ id }) => id)).to.deep.equal([
+    expect(file.version).to.equal(2);
+    expect(file.title).to.equal("Kora 2");
+    expect(file.versions).to.deep.equal([
+      { number: 1, at: "2026-12-01T00:00:00.000Z", pictures: {} },
+    ]);
+    expect(file.questions.map(({ id }) => id)).to.have.members([
       OPEN_QUESTION,
       2,
     ]);
@@ -147,8 +156,17 @@ describe("[integration] the Studio on a staging, what it answers", () => {
     await rm(join(served.dir, MOCKUP), { recursive: true, force: true });
     await writeMockup(served.dir, 3);
 
-    const read = await other.get(`${API}/${MOCKUP}`);
+    const read = await other.get<StagingMockup>(`${API}/${MOCKUP}`);
     expect(read.data.file.version).to.equal(3);
+    expect(
+      read.data.file.versions.map(({ number, pictures }) => [
+        number,
+        Object.keys(pictures),
+      ]),
+    ).to.deep.equal([
+      [2, ["sale", "sale~refused"]],
+      [1, []],
+    ]);
     expect(read.data.feedback).to.have.length(1);
     expect(read.data.feedback[0]).to.include({
       id: "comment-1",
@@ -170,7 +188,7 @@ describe("[integration] the Studio on a staging, what it answers", () => {
     expect(mine.data.feedback[0]).to.include({ mine: true });
   });
 
-  it("refuses a comment on a page the prepared file lacks, and an answer to a question that is not open (fails when a write trusts what the browser names)", async () => {
+  it("refuses a comment on a page the version shown lacks, and an answer to a question that is not open (fails when a write trusts what the browser names)", async () => {
     const reader = await memberHolding([STUDIO_PERMISSION_ID]);
     const offPage = await reader.put(`${API}/${MOCKUP}/comments/comment-9`, {
       page: "checkout",

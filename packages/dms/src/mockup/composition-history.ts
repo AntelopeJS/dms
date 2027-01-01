@@ -61,8 +61,21 @@ function keepDefinition(
       sealed: true,
       ...described,
     });
+    if (recorded && newest) {
+      for (const listener of compositionListeners) listener(name);
+    }
     return recorded ?? newest;
   });
+}
+
+const compositionListeners = new Set<(name: string) => void>();
+
+/** Tells `listener` the name of each named composition whose change is kept from now on, until the function it answers is called. */
+export function onCompositionChanged(
+  listener: (name: string) => void,
+): () => void {
+  compositionListeners.add(listener);
+  return () => compositionListeners.delete(listener);
 }
 
 /**

@@ -7,7 +7,7 @@ import { defaultMockupsDir } from "../files";
 import { registerStagingPages } from "./pages";
 import { registerStagingRoutes, STUDIO_STAGING_API } from "./routes";
 
-export * from "./prepared";
+export * from "./reader";
 export { STUDIO_PERMISSION_ID, STUDIO_STAGING_API } from "./routes";
 export type { StagingMockup, StagingSummary } from "./routes";
 export { type FeedbackView, MAX_FEEDBACK_PER_MEMBER } from "./feedback";
@@ -16,8 +16,9 @@ let started = false;
 
 /**
  * Serves the Studio to read and comment, outside development: the pages and
- * the routes of the mockups prepared for the staging that `mockupsDir` holds. It warns
- * in the log first, since the DMS cannot tell a staging from production.
+ * the routes of the mockups `mockupsDir` holds, each at every version the
+ * Studio drew in development. It warns in the log first, since the DMS
+ * cannot tell a staging from production.
  */
 export function startStagingStudio(mockupsDir = defaultMockupsDir()): void {
   if (started) return;

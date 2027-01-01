@@ -14,6 +14,8 @@ interface MockupVersionDesignOptions {
   /** The version of the mockup the canvas previews, if any. */
   previewing: Readonly<ShallowRef<MockupVersion | undefined>>;
   design: Pick<DesignSystem, "showVersion">;
+  /** Told the number of the version whose design the previews draw once it is in place, none for the design as written. */
+  onShown?: (seq: number | undefined) => void;
 }
 
 /**
@@ -31,8 +33,12 @@ export function useMockupVersionDesign(
   watch(options.previewing, async (version) => {
     const ticket = ++requested;
     const used = version?.design;
+    const show = (design: Parameters<DesignSystem["showVersion"]>[0]) => {
+      options.design.showVersion(design);
+      options.onShown?.(version?.seq);
+    };
     if (!used) {
-      options.design.showVersion(undefined);
+      show(undefined);
       return;
     }
     try {
@@ -43,11 +49,9 @@ export function useMockupVersionDesign(
       );
       if (ticket !== requested) return;
       const isPast = answer?.ok && answer.data.seq !== answer.data.current;
-      options.design.showVersion(
-        answer?.ok && isPast ? previewedDesign(answer.data) : undefined,
-      );
+      show(answer?.ok && isPast ? previewedDesign(answer.data) : undefined);
     } catch {
-      if (ticket === requested) options.design.showVersion(undefined);
+      if (ticket === requested) show(undefined);
     }
   });
 }

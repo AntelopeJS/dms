@@ -184,7 +184,7 @@ export async function planRequest(
   use: ExportUse,
   space?: string,
 ): Promise<({ ok: true } & DrawnExport) | RefusedStart> {
-  const { name, mockupsDir, origin, options } = request;
+  const { name, mockupsDir } = request;
   const { text, version } = await drawnText(mockupsDir, name);
   if (text === undefined) {
     return {
@@ -193,6 +193,20 @@ export async function planRequest(
       message: `Mockup "${name}" does not exist: no mockups/${name}/spec.json.`,
     };
   }
+  const planned = await planCapture(request, text, use, space);
+  return planned.ok && version !== undefined
+    ? { ...planned, version }
+    : planned;
+}
+
+/** What an export of the spec `text` of `request`'s mockup prints and which pages it draws, as {@link planRequest} says, or why it cannot. */
+export async function planCapture(
+  request: ExportRequest,
+  text: string,
+  use: ExportUse,
+  space?: string,
+): Promise<({ ok: true } & DrawnExport) | RefusedStart> {
+  const { name, mockupsDir, origin, options } = request;
   const read = parseSpec(text);
   if (!read.ok) {
     return {
@@ -236,7 +250,6 @@ export async function planRequest(
     ok: true,
     plan,
     spec: parseSpecObject(text) ?? {},
-    ...(version !== undefined && { version }),
     screens: [
       ...screens.map((screen) => screen.pageId),
       ...targets.flatMap(({ id, state }) => (state ? [id] : [])),
@@ -405,9 +418,9 @@ export function startDrawing({
       control.signal.throwIfAborted();
       return {
         ...drawn,
-        onSaved: (via) =>
+        onSaved: () =>
           markSentVersion(drawing, spec, {
-            via,
+            via: "customer-file",
             images: drawn.shots,
             ...(space !== undefined && { space }),
           }),

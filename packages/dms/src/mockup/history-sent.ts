@@ -22,8 +22,8 @@ const SENT_FOLDER = "sent";
 /** The folder of a history that keeps the images of the pages sent, each named by the digest of its bytes. */
 const IMAGES_FOLDER = "images";
 
-/** How a customer received a version: the PDF export, the customer file, or the file prepared for the staging. */
-const SENT_VIAS = ["pdf", "customer-file", "staging"] as const;
+/** How a customer received a version: the PDF export, or the customer file. */
+const SENT_VIAS = ["pdf", "customer-file"] as const;
 export type SentVia = (typeof SENT_VIAS)[number];
 
 const digestSchema = z.string().regex(/^[0-9a-f]{40}$/);

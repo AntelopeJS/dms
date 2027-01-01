@@ -47,8 +47,7 @@ export type ReplyOutcome = z.infer<typeof outcomeSchema>;
  * team got it. An answer of the customer carries `writtenAt`, when they last
  * changed it on their clock. A reply of the team carries its `outcome`,
  * absent when it was written with none, and `sentAt` once it left in a
- * customer file, or was prepared for the staging, which `sentVia` then says:
- * it reaches the customer once the team deploys it.
+ * customer file.
  */
 const messageSchema = z.object({
   id: z.string(),
@@ -58,7 +57,6 @@ const messageSchema = z.object({
   writtenAt: z.string().optional(),
   outcome: outcomeSchema.optional(),
   sentAt: z.string().optional(),
-  sentVia: z.literal("staging").optional(),
 });
 
 /** The reply and the outcome the AI proposes for a customer's comment, which wait for the user. */

@@ -6,7 +6,9 @@ import {
   type LiveList,
   parseLiveRequest,
 } from "../../customer-file/customerLive";
+import { customerTexts } from "../../customer-file/customerTexts";
 import {
+  customerFileOf,
   liveOf,
   type SavedList,
   savedListOf,
@@ -24,9 +26,10 @@ const SAVE_DELAY = 500;
 const DIGEST = /^[0-9a-f]{40}$/;
 
 /**
- * The file of the mockup `name` prepared for the staging, shown live in
- * `frame`: once mounted, it reads the file and what the members wrote on it,
- * and `html` turns into the customer file that starts with them. The file
+ * The mockup `name` on the staging, shown live in `frame` as a customer
+ * file worded in the member's language: once mounted, it reads what the
+ * staging shows of it and what the members wrote on it, and `html` turns
+ * into the customer file that starts with them. The file
  * asks for each image it shows, which this answers with its data URL, and
  * hands each list of the member's own words whole as it changes, which this
  * saves a moment after their last keystroke, entry by entry, and at once when
@@ -38,6 +41,9 @@ export function useStagingFile(
 ) {
   const { $authFetch } = useAuthFetch();
   const { presentError } = useApiErrorPresenter();
+  const { t, locale } = useI18n();
+  const dateOf = (at: string) =>
+    new Date(at).toLocaleDateString(locale.value, { dateStyle: "long" });
   const title = ref<string>();
   const html = ref<string>();
   const isFailed = ref(false);
@@ -52,10 +58,15 @@ export function useStagingFile(
         $authFetch<StagingMockup>(stagingEndpoint(name)),
         import("virtual:dms-customer-file"),
       ]);
-      const live = liveOf(feedback, file);
+      const data = customerFileOf(file, {
+        texts: customerTexts(t),
+        locale: locale.value,
+        dateOf,
+      });
+      const live = liveOf(feedback, data);
       saved = savedOf(live);
-      title.value = file.title;
-      html.value = customerHtml(file, new Map(), viewer.default, live);
+      title.value = data.title;
+      html.value = customerHtml(data, new Map(), viewer.default, live);
     } catch (error) {
       isFailed.value = true;
       presentError(error, { fallbackKey: "dms.mockup.staging.load_failed" });
