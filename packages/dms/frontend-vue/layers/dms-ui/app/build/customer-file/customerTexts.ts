@@ -45,6 +45,8 @@ export function customerTexts(
     download_again: text("download_again"),
     empty: text("empty"),
     exported_on: text("exported_on"),
+    shared_on: text("shared_on"),
+    shared_version_on: text("shared_version_on"),
     fit: text("fit"),
     flow_choose: text("flow_choose"),
     flow_empty: text("flow_empty"),

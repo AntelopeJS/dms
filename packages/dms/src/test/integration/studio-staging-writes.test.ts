@@ -1,4 +1,5 @@
 import { GetModel } from "@antelopejs/interface-database-decorators";
+import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import { ExecuteHooks, Hook } from "@antelopejs/interface-dms/hooks";
 import { expect } from "chai";
@@ -256,5 +257,69 @@ describe("[integration] the Studio on a staging, how members write together", ()
       text: "Another member still writes",
     });
     expect(theirs.status).to.equal(HTTP_OK);
+  });
+});
+
+describe("[integration] the Studio on a staging, what one member cannot take from another", () => {
+  serveStagingStudio();
+
+  it("keeps every member's replies on a conversation of the prepared file when another member writes a comment under its id and deletes it (fails when a comment takes a conversation's id, or its deletion takes the conversation's replies)", async () => {
+    const [team, intruder] = await Promise.all(
+      [1, 2].map(() => memberHolding([STUDIO_PERMISSION_ID])),
+    );
+    await team.put(`${API}/${MOCKUP}/replies/reply-0010`, {
+      comment: "c-earlier",
+      text: "We keep both",
+    });
+    const taken = await intruder.put(`${API}/${MOCKUP}/comments/c-earlier`, {
+      page: "sale",
+      x: 1,
+      y: 1,
+      text: "Posing as the customer",
+    });
+    const removed = await intruder.delete(
+      `${API}/${MOCKUP}/comments/c-earlier`,
+    );
+    expect([taken.status, removed.status]).to.deep.equal([
+      HTTP_NOT_FOUND,
+      HTTP_NOT_FOUND,
+    ]);
+    const read = await team.get<StagingMockup>(`${API}/${MOCKUP}`);
+    expect(
+      read.data.feedback.map(({ kind, comment }) => ({ kind, comment })),
+    ).to.deep.equal([{ kind: "reply", comment: "c-earlier" }]);
+  });
+
+  it("lets a member answer a question again after they cleared their answer, whatever id another member writes a comment under (fails when an answer's key is an id a comment can take)", async () => {
+    const [answering, other] = await Promise.all(
+      [1, 2].map(() => memberHolding([STUDIO_PERMISSION_ID])),
+    );
+    const answerAt = `${API}/${MOCKUP}/answers/${OPEN_QUESTION}`;
+    await answering.put(answerAt, { text: "The manager" });
+    const read = await other.get<StagingMockup>(`${API}/${MOCKUP}`);
+    const shown = read.data.feedback.find(({ kind }) => kind === "answer");
+    await answering.put(answerAt, { text: "" });
+    await other.put(`${API}/${MOCKUP}/comments/${shown?.id ?? ""}`, {
+      page: "sale",
+      x: 1,
+      y: 1,
+      text: "Under the answer's id",
+    });
+    const again = await answering.put(answerAt, { text: "The director" });
+    expect(again.status).to.equal(HTTP_OK);
+  });
+
+  it("names no member by their email, which an account signed up without a name bears as its name (fails when the author is the account's name whatever it holds)", async () => {
+    const writer = await registerMemberHolding([STUDIO_PERMISSION_ID]);
+    const users = GetModel(UserModel);
+    const account = await users.get(writer.userId);
+    await users.update(writer.userId, { name: account?.email ?? "" });
+    await authorizedClient(writer.accessToken).put(
+      `${API}/${MOCKUP}/comments/comment-3`,
+      { page: "sale", x: 1, y: 1, text: "Signed up with an address only" },
+    );
+    const reader = await memberHolding([STUDIO_PERMISSION_ID]);
+    const read = await reader.get<StagingMockup>(`${API}/${MOCKUP}`);
+    expect(read.data.feedback.map(({ author }) => author)).to.deep.equal([""]);
   });
 });

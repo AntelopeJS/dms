@@ -44,7 +44,7 @@ export function registerStagingPages(): void {
     },
     { ...MOCKUP_LAYOUT, options: { place: "list" } },
   ) {
-    static content = CustomComponent("DmsMockupStagingList");
+    static content = CustomComponent("DmsMockupStaging");
   }
 
   class MockupStagingPage extends PageController(
@@ -59,7 +59,7 @@ export function registerStagingPages(): void {
     },
     MOCKUP_LAYOUT,
   ) {
-    static content = CustomComponent("DmsMockupStagingViewer");
+    static content = CustomComponent("DmsMockupStaging");
   }
 
   RegisterPage()(MockupStagingListPage);

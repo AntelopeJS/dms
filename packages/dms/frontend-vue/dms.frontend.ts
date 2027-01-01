@@ -152,22 +152,10 @@ function registerPlugins(sdk: Parameters<DmsFrontendModule["setup"]>[0]): void {
     );
   }
 
-  sdk.registerPlugin(
-    lazyPlugin(
-      () => import("./layers/dms-layout/app/entries/mockups/header-action"),
-    ),
-    clientOnly,
-  );
   sdk.registerComponent(
-    "MockupStagingList",
+    "MockupStaging",
     lazyComponent(
-      () => import("./layers/dms-ui/app/entries/mockups/MockupStagingList"),
-    ),
-  );
-  sdk.registerComponent(
-    "MockupStagingViewer",
-    lazyComponent(
-      () => import("./layers/dms-ui/app/entries/mockups/MockupStagingViewer"),
+      () => import("./layers/dms-ui/app/entries/mockups/MockupStaging"),
     ),
   );
 

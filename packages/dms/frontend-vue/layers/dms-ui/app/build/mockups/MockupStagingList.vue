@@ -33,15 +33,6 @@ onMounted(async () => {
     presentError(error, { fallbackKey: "dms.mockup.staging.load_failed" });
   }
 });
-
-const metaOf = (mockup: StagingSummary) =>
-  [
-    mockup.version !== undefined &&
-      t("dms.mockup.staging.card_version", { number: mockup.version }),
-    t("dms.mockup.staging.card_pages", { count: mockup.pages }, mockup.pages),
-  ]
-    .filter(Boolean)
-    .join(" · ");
 </script>
 
 <template>
@@ -143,8 +134,24 @@ const metaOf = (mockup: StagingSummary) =>
             {{ mockup.title || mockup.name }}
           </DmsLink>
         </h3>
-        <p class="text-dimmed font-label truncate text-xs">
-          {{ metaOf(mockup) }}
+        <p
+          class="text-dimmed font-label flex min-w-0 gap-3 text-xs"
+          data-dms-studio-staging-meta
+        >
+          <span v-if="mockup.version !== undefined" class="truncate">
+            {{
+              t("dms.mockup.staging.card_version", { number: mockup.version })
+            }}
+          </span>
+          <span class="truncate">
+            {{
+              t(
+                "dms.mockup.staging.card_pages",
+                { count: mockup.pages },
+                mockup.pages,
+              )
+            }}
+          </span>
         </p>
       </div>
     </DmsCardPanel>

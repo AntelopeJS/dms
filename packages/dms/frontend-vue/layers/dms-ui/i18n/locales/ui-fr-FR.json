@@ -1214,6 +1214,8 @@
         "download_again": "Enregistrer à nouveau le fichier",
         "empty": "Aucun commentaire. Ouvrez une page et cliquez là où vous voulez commenter.",
         "exported_on": "Exporté le {date}",
+        "shared_on": "Partagée le {date}",
+        "shared_version_on": "Version {number}, partagée le {date}",
         "fit": "Ajuster à l’écran",
         "flow_choose": "Parcours",
         "flow_empty": "Aucun parcours dans cet espace.",

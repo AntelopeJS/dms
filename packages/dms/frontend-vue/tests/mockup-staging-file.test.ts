@@ -192,6 +192,29 @@ describe("the staging Studio's saves", () => {
   });
 });
 
+describe("the words a file shows live", () => {
+  it("shows a comment only in a file of the space it was written in, or of every space when it was, and the replies on it with it (fails when a comment written in one space's file shows in a file of every space, or a reply outlives its hidden comment)", () => {
+    const words = [
+      feedback({ id: "every-0001", page: "leads" }),
+      feedback({ id: "space-0001", page: "leads", space: "counter" }),
+      feedback({ id: "reply-0001", kind: "reply", comment: "space-0001" }),
+    ];
+    const shown = (space?: { id: string; title: string }) => {
+      const live = liveOf(words, { ...FILE, ...(space && { space }) });
+      return [
+        ...live.others.comments.map(({ id }) => id),
+        ...live.others.replies.map(({ id }) => id),
+      ];
+    };
+
+    expect(shown()).toEqual(["every-0001"]);
+    expect(shown({ id: "counter", title: "Counter" })).toEqual([
+      "space-0001",
+      "reply-0001",
+    ]);
+  });
+});
+
 describe("a file shown live on the staging Studio", () => {
   it("shows another member's comment under their name with no field to edit it, starts with the member's own words and the replies on them, and hands the Studio their comments and their reply to another member's comment whole as they write, with nothing kept in the browser (fails when another member's comment is editable, cannot be answered, the member's words or the replies on them do not come back, or a change stays in the browser)", async () => {
     const posted: JsonValue[] = [];

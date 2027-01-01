@@ -63,22 +63,41 @@ function versionPicker(file: CustomerFileData, options: HeaderOptions) {
   ]);
 }
 
-/** The head of the file: the product, the mockup and when it was exported, then the version shown, the comments and the one filled button, which sends them. */
+/** The version the staging shows and the day it was shared, for the Studio's bar above it, which already names the product and the mockup. */
+function sharedOn({ texts, version, exportedOn: date }: CustomerFileData) {
+  return version === undefined
+    ? fillText(texts.shared_on, { date })
+    : fillText(texts.shared_version_on, { number: version, date });
+}
+
+/**
+ * The head of the file: the product, the mockup and when it was exported,
+ * then the version shown, the comments and the one filled button, which sends
+ * them. Shown live on the staging Studio, under its bar, it keeps only the
+ * version and the day it was shared, the version picker and the comments.
+ */
 export function fileHeader(file: CustomerFileData, options: HeaderOptions) {
   const { texts } = file;
   return h("header", { class: "cf-header" }, [
-    h("div", { class: "cf-brand" }, [
-      h("span", {
-        class: "cf-logo",
-        role: "img",
-        "aria-label": "AntelopeJS DMS",
-      }),
-      h("span", { class: "cf-badge" }, "Studio"),
-    ]),
-    h("div", { class: "cf-project" }, [
-      h("h1", file.title),
-      h("p", fillText(texts.exported_on, { date: file.exportedOn })),
-    ]),
+    !options.isLive &&
+      h("div", { class: "cf-brand" }, [
+        h("span", {
+          class: "cf-logo",
+          role: "img",
+          "aria-label": "AntelopeJS DMS",
+        }),
+        h("span", { class: "cf-badge" }, "Studio"),
+      ]),
+    h(
+      "div",
+      { class: "cf-project" },
+      options.isLive
+        ? [h("p", sharedOn(file))]
+        : [
+            h("h1", file.title),
+            h("p", fillText(texts.exported_on, { date: file.exportedOn })),
+          ],
+    ),
     h("div", { class: "cf-actions" }, [
       file.versions.length > 0 && versionPicker(file, options),
       button({

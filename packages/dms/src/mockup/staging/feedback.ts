@@ -86,7 +86,7 @@ function viewOf(
   names: ReadonlyMap<string, string>,
 ): FeedbackView {
   return {
-    id: row.key,
+    id: row.kind === "answer" ? `answer-${row.question}` : row.key,
     kind: row.kind,
     text: row.text,
     at: row.updatedAt.toISOString(),
@@ -102,14 +102,16 @@ function viewOf(
   };
 }
 
-/** The name of each user of `rows`, never their email. */
+/** The name of each user of `rows`, never their email, which an account signed up without a name bears as its name. */
 async function namesOf(
   rows: readonly MockupFeedback[],
 ): Promise<Map<string, string>> {
   const ids = [...new Set(rows.flatMap(({ userId }) => userId || []))];
   if (ids.length === 0) return new Map();
   const users = await GetModel(UserModel).getBy("_id", ...ids);
-  return new Map(users.map((user) => [user._id, user.name]));
+  return new Map(
+    users.map((user) => [user._id, user.name === user.email ? "" : user.name]),
+  );
 }
 
 /** Every comment, reply and answer the workspace `tenant` wrote on `name`, oldest first, as `me` reads them. */
@@ -144,6 +146,11 @@ function pageIds(file: PreparedFile): Set<string> {
 /** The `_id` of the row of `id` in the workspace `tenant`: the rows of every workspace share one key space, so two workspaces may use the same id. */
 function rowIdOf(tenant: string, id: string): string {
   return createHash("sha256").update(`${tenant}\0${id}`).digest("hex");
+}
+
+/** Whether `id` names a conversation of `file`, whose replies no comment of a member may claim. */
+function namesConversation(file: PreparedFile, id: string): boolean {
+  return file.conversations.some((entry) => entry.id === id);
 }
 
 /** What `me` wrote on `name` under `id`, unless another member, another mockup or another kind holds that id. */
@@ -195,7 +202,11 @@ async function save(
     } catch (error) {
       const raced = await model.get(rowId);
       if (!raced) throw error;
-      if (raced.userId !== me || raced.kind !== fields.kind) {
+      if (
+        raced.userId !== me ||
+        raced.kind !== fields.kind ||
+        raced.mockup !== name
+      ) {
         return { ok: false, refusal: "annotation" };
       }
       await model.update(rowId, changed);
@@ -216,20 +227,24 @@ export async function writeComment(
     return { ok: false, refusal: "page" };
   }
   const { row, taken } = await ownRow(id, "comment", context);
-  if (taken) return { ok: false, refusal: "annotation" };
+  if (taken || namesConversation(context.file, id)) {
+    return { ok: false, refusal: "annotation" };
+  }
   return save(id, row, { kind: "comment", ...body }, context);
 }
 
-/** Deletes the comment `id` of `me` on `name`, and the replies on it; whether it was theirs. */
+/** Deletes the comment `id` of `me` on `name`, and the replies on it unless `id` names a conversation of the prepared file, whose replies stay; whether it was theirs. */
 export async function deleteComment(
-  context: Omit<StagingContext, "file">,
+  context: StagingContext,
   id: string,
 ): Promise<boolean> {
   const { row } = await ownRow(id, "comment", context);
   if (!row) return false;
   const model = feedbackModel(context.tenant);
   await model.delete(row._id);
-  await model.deleteReplies(context.name, id);
+  if (!namesConversation(context.file, id)) {
+    await model.deleteReplies(context.name, id);
+  }
   return true;
 }
 
@@ -238,7 +253,7 @@ async function isConversation(
   { tenant, name, file }: StagingContext,
   comment: string,
 ): Promise<boolean> {
-  if (file.conversations.some((entry) => entry.id === comment)) return true;
+  if (namesConversation(file, comment)) return true;
   const row = await feedbackModel(tenant).get(rowIdOf(tenant, comment));
   return row?.kind === "comment" && row.mockup === name;
 }
@@ -288,10 +303,15 @@ export async function writeAnswer(
   return save(id, row, { kind: "answer", question, text }, context);
 }
 
-/** The id of the answer of `me` to `question` on `name`: the same on every write, so two writes at once keep one row, and it names no user. */
+/**
+ * The key of the answer of `me` to `question` on `name`: the same on every
+ * write, so two writes at once keep one row. Its colon is outside the ids a
+ * comment or a reply takes, so none of them can hold an answer's row, and no
+ * member reads it.
+ */
 function answerId(name: MockupName, question: number, me: string): string {
-  return createHash("sha256")
+  const digest = createHash("sha256")
     .update(`${name}\0${question}\0${me}`)
-    .digest("base64url")
-    .slice(0, 32);
+    .digest("base64url");
+  return `answer:${digest}`;
 }

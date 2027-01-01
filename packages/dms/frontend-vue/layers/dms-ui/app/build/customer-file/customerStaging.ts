@@ -87,12 +87,17 @@ const liveComment = (
  * What the member's own words and the other members' are, for `file` shown
  * live: only those it can show, on a page, a conversation or an open
  * question it holds, a reply also on a comment a member wrote on one of its
- * pages. The others stay saved, so a later file that holds their page or
- * their question again shows them.
+ * pages. A comment shows only in a file of the space it was written in, or
+ * of every space when it was, as a customer's conversation does. The others
+ * stay saved, so a later file that holds their page or their question again
+ * shows them.
  */
 export function liveOf(
   feedback: readonly StagingFeedback[],
-  file: Pick<CustomerFileData, "pages" | "conversations" | "questions">,
+  file: Pick<
+    CustomerFileData,
+    "pages" | "conversations" | "questions" | "space"
+  >,
 ): CustomerLive {
   const live: CustomerLive = {
     comments: [],
@@ -101,15 +106,19 @@ export function liveOf(
     others: { comments: [], replies: [], answers: [] },
   };
   const { pages, conversations, questions } = fileTargets(file);
-  for (const { kind, id, page } of feedback) {
-    if (kind === "comment" && page !== undefined && pages.has(page)) {
-      conversations.add(id);
-    }
+  const isShown = (
+    entry: StagingFeedback,
+  ): entry is StagingFeedback & { page: string } =>
+    entry.kind === "comment" &&
+    entry.page !== undefined &&
+    pages.has(entry.page) &&
+    entry.space === file.space?.id;
+  for (const entry of feedback) {
+    if (isShown(entry)) conversations.add(entry.id);
   }
   for (const entry of feedback) {
     const { id, text, at, author, mine } = entry;
-    if (entry.kind === "comment" && entry.page !== undefined) {
-      if (!pages.has(entry.page)) continue;
+    if (isShown(entry)) {
       const comment = liveComment(entry, entry.page);
       if (mine) live.comments.push(comment);
       else live.others.comments.push({ ...comment, author });

@@ -1,9 +1,11 @@
 /**
  * The development Studio is development only: a production build of the DMS
  * frontend module reaches none of it, neither its cards nor its plugins,
- * while a development build does. A production build keeps the header's
- * STUDIO button and the two pages a staging reads and comments with, since
- * `studio.staging` turns them on at run time, each loaded only when shown.
+ * while a development build does. A production build keeps the component
+ * of the two pages a staging reads and comments with, since `studio.staging`
+ * turns them on at run time, loaded only when shown; the header's STUDIO
+ * button installs with the plugins that wait for the first paint, outside
+ * the entry.
  *
  * @packageDocumentation
  */
@@ -16,9 +18,8 @@ const ENTRY = resolve(ROOT, "dms.frontend.ts");
 const BUILD_TIMEOUT_MS = 60_000;
 const MOCKUPS =
   /entries\/mockups\/|build\/mockups\/|MockupCards|mockup-store-installer|studio-toaster|studio-return/;
-/** The entries a staging serves, which a production build keeps. */
-const STAGING =
-  /[^"'`\s]*\/entries\/mockups\/(header-action|MockupStagingList|MockupStagingViewer)/g;
+/** The entry a staging serves, which a production build keeps. */
+const STAGING = /[^"'`\s]*\/entries\/mockups\/(MockupStaging)/g;
 
 /**
  * The module entry alone, every import left external: what stays is what the
@@ -62,7 +63,7 @@ async function entryCode(nodeEnv: "production" | "development") {
 afterEach(() => vi.unstubAllEnvs());
 
 it(
-  "leaves the development Studio out of a production build, and keeps the staging's button and pages, each loaded when shown (fails on registering a development entry outside the `import.meta.env.DEV` branch of `registerPlugins`, or on importing a staging entry up front)",
+  "leaves the development Studio out of a production build, and keeps the staging's page component, loaded when shown (fails on registering a development entry outside the `import.meta.env.DEV` branch of `registerPlugins`, on importing a staging entry up front, or on registering the header button in the entry)",
   async () => {
     const production = await entryCode("production");
     expect(production.code).toContain("componentPrefix");
@@ -72,7 +73,7 @@ it(
         .filter((id) => MOCKUPS.test(id))
         .map((id) => id.replace(STAGING, "$1"))
         .sort(),
-    ).toEqual(["MockupStagingList", "MockupStagingViewer", "header-action"]);
+    ).toEqual(["MockupStaging"]);
     expect(production.code.replace(STAGING, "")).not.toMatch(MOCKUPS);
 
     const development = await entryCode("development");

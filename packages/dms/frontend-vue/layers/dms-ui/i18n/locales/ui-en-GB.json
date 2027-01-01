@@ -1214,6 +1214,8 @@
         "download_again": "Save the file again",
         "empty": "No comments yet. Open a page and click where you want to comment.",
         "exported_on": "Exported on {date}",
+        "shared_on": "Shared on {date}",
+        "shared_version_on": "Version {number}, shared on {date}",
         "fit": "Fit to the screen",
         "flow_choose": "Flow",
         "flow_empty": "No flow in this space.",
