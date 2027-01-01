@@ -236,13 +236,15 @@ function mainContent(state: FileState) {
   const old = shown.old.value;
   if (shown.isBlank.value && mode !== "questions") {
     return [
-      shown.isUndrawn.value &&
-        old &&
-        h(
-          "p",
-          { class: "cf-empty", "data-undrawn": "" },
-          fillText(file.texts.version_undrawn, { number: old.number }),
-        ),
+      h("div", { class: "cf-stage cf-blank" }, [
+        shown.isUndrawn.value &&
+          old &&
+          h(
+            "p",
+            { class: "cf-empty", "data-undrawn": "" },
+            fillText(file.texts.version_undrawn, { number: old.number }),
+          ),
+      ]),
       comments.isListOpen.value && commentList(state),
     ];
   }
