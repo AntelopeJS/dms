@@ -6,6 +6,8 @@ import {
   onScopeDispose,
   type Ref,
   ref,
+  shallowReactive,
+  watch,
 } from "vue";
 import {
   type CustomerFileData,
@@ -14,7 +16,8 @@ import {
   fillText,
 } from "../customerFile";
 import { type CustomerMail, customerMail } from "../customerMail";
-import { liveVersion } from "./live";
+import { followPointer, liveVersion, onLiveFeedback } from "./live";
+import { cursorVersion } from "./cursors";
 import { button } from "./controls";
 import { CustomerCommentList } from "./CustomerCommentList";
 import { CustomerDiagram } from "./CustomerDiagram";
@@ -165,6 +168,36 @@ interface FileState {
   shown: ReturnType<typeof useVersionShown>;
   view: ReturnType<typeof useFileView>;
   pageView: Ref<PageViewActions | undefined>;
+}
+
+/**
+ * Keeps a file shown live as a reload would show it: the conversations, the
+ * other members' words, and the member's own that changed elsewhere, each
+ * time the Studio sends them; and tells the Studio where the member points on
+ * the version shown, whose cursors alone it draws.
+ */
+function followLive(
+  file: CustomerFileData,
+  live: CustomerLive,
+  { kept }: ReturnType<typeof useComments>,
+  shown: ReturnType<typeof useVersionShown>,
+): void {
+  const version = computed(() => shown.old.value?.number ?? file.version ?? 0);
+  watch(
+    version,
+    (number) => {
+      cursorVersion.value = number;
+    },
+    { immediate: true },
+  );
+  onScopeDispose(
+    onLiveFeedback((next) => {
+      file.conversations = next.conversations;
+      live.others = next.others;
+      kept.apply(next.own);
+    }),
+  );
+  followPointer(() => version.value);
 }
 
 /** The comments of the file and the conversations on earlier ones, beside what it shows. */
@@ -333,7 +366,9 @@ function versionBanner({ file, live, shown }: FileState) {
  * comment, reply and answer as it changes, and it shows the other members'.
  */
 export const CustomerFile = defineComponent(
-  ({ file, live }: { file: CustomerFileData; live?: CustomerLive }) => {
+  (props: { file: CustomerFileData; live?: CustomerLive }) => {
+    const live = props.live && shallowReactive({ ...props.live });
+    const file = live ? shallowReactive({ ...props.file }) : props.file;
     const shown = useVersionShown(file, live !== undefined);
     const { inTurn } = shown;
     const { index, open } = useOpenPage(inTurn);
@@ -341,6 +376,7 @@ export const CustomerFile = defineComponent(
     const page = computed(() => inTurn.value[index.value]);
     const comments = useComments(file, page, open, live);
     const { kept } = comments;
+    if (live) followLive(file, live, comments, shown);
     const mail = ref<CustomerMail>();
     const state: FileState = {
       file,

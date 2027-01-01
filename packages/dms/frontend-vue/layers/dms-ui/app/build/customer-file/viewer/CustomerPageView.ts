@@ -19,6 +19,7 @@ import type { CustomerComment } from "../customerComments";
 import { type CustomerPage, fillText } from "../customerFile";
 import type { CustomerTexts } from "../customerTexts";
 import { zoomControls } from "./controls";
+import { cursorMarks } from "./cursors";
 import { FileImage } from "./images";
 
 const FIT_MARGIN_PX = 32;
@@ -210,6 +211,7 @@ export const CustomerPageView = defineComponent(
                   onPick: () => emit("pick", comment.id),
                 }),
               ),
+              cursorMarks(props.page.id, height.value, props.texts),
             ],
           ),
         ]),

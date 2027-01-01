@@ -163,17 +163,29 @@ export async function assertPermission(
   permissionId: string,
 ): Promise<void> {
   assert(request.user, HTTP_UNAUTHORIZED, ERROR_UNAUTHENTICATED);
+  assert(
+    await holdsPermission(request, permissionId),
+    HTTP_FORBIDDEN,
+    ERROR_UNAUTHORIZED,
+  );
+}
+
+/**
+ * Whether the caller holds `permissionId` in its tenant, as
+ * {@link assertPermission} decides it; false without a user.
+ */
+export async function holdsPermission(
+  request: PlatformOwnerCheck,
+  permissionId: string,
+): Promise<boolean> {
+  if (!request.user) return false;
   const context = await buildAccessContext(
     request.user,
     request.memberModel,
     request.roleModel,
     getRequestTenantId(request.requestContext),
   );
-  assert(
-    await HasPermission(context.gated.permissions, permissionId),
-    HTTP_FORBIDDEN,
-    ERROR_UNAUTHORIZED,
-  );
+  return HasPermission(context.gated.permissions, permissionId);
 }
 
 export function buildUngatedAccessContext(

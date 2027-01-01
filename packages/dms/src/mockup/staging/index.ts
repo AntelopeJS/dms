@@ -6,6 +6,8 @@ import { Logging } from "@antelopejs/interface-core/logging";
 import { defaultMockupsDir } from "../files";
 import { registerFeedbackFetch } from "./feedback-fetch";
 import { registerStagingPages } from "./pages";
+import { LiveStudio } from "./live";
+import { registerLiveRoutes, STUDIO_LIVE_API } from "./live-routes";
 import { registerStagingRoutes, STUDIO_STAGING_API } from "./routes";
 import { studioToken } from "./token";
 
@@ -15,8 +17,10 @@ export type { StagingMockup, StagingSummary } from "./routes";
 export { type FeedbackView, MAX_FEEDBACK_PER_MEMBER } from "./feedback";
 export type { StagingFeedbackFetch } from "./feedback-fetch";
 export { STUDIO_TOKEN_ENV } from "./token";
+export { LiveStudio } from "./live";
+export type { CursorPlace } from "./live-board";
 
-let started = false;
+let live: LiveStudio | undefined;
 
 /**
  * Serves the Studio to read and comment, outside development: the pages and
@@ -28,23 +32,29 @@ let started = false;
  * @throws When `DMS_STUDIO_TOKEN` is shorter than 32 characters
  */
 export function startStagingStudio(mockupsDir = defaultMockupsDir()): void {
-  if (started) return;
+  if (live) return;
   const token = studioToken();
-  started = true;
+  live = new LiveStudio(mockupsDir);
   Logging.Warn(
     "[DMS] The Studio is on outside development (studio.staging): every member whose role holds See and comment the mockups reads the mockups deployed with this server and comments on them. The DMS cannot tell a staging from production: turn studio.staging off in production.",
   );
   registerStagingRoutes(mockupsDir);
+  registerLiveRoutes(live, mockupsDir);
   if (token) registerFeedbackFetch(mockupsDir, token);
   registerStagingPages();
 }
 
-/** Takes the staging Studio's routes down; its pages go with the module. */
+/** Takes the staging Studio's routes down, and ends the feed of every tab that follows a mockup live; its pages go with the module. */
 export function endStagingStudio(): void {
-  if (!started) return;
-  started = false;
+  if (!live) return;
+  live.close();
+  live = undefined;
   for (const route of getRegisteredRoutes()) {
-    if (route.location.startsWith(STUDIO_STAGING_API)) {
+    const { location } = route;
+    if (
+      location.startsWith(STUDIO_STAGING_API) ||
+      location.startsWith(STUDIO_LIVE_API)
+    ) {
       UnregisterRoute(Number(route.id));
     }
   }

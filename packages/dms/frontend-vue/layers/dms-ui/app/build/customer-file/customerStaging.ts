@@ -1,4 +1,6 @@
 import type { JsonValue } from "../../../../dms-core/app/types/json";
+import { isNumber, isString } from "../../../../dms-core/app/utils/type-check";
+import { isObjectValue } from "../utils/json";
 import {
   type CustomerAnswer,
   type CustomerComment,
@@ -9,7 +11,7 @@ import {
   parseQuestionAnswer,
 } from "./customerComments";
 import type { CustomerFileData, CustomerVersionView } from "./customerFile";
-import type { CustomerLive, LiveList } from "./customerLive";
+import type { CustomerLive, LiveList, LiveOwnChange } from "./customerLive";
 
 /** The staging Studio's routes, apart from the development Studio's. */
 const STAGING_API = "/api/studio";
@@ -19,6 +21,11 @@ export function stagingEndpoint(name?: string, suffix = ""): string {
   return name === undefined
     ? STAGING_API
     : `${STAGING_API}/${encodeURIComponent(name)}${suffix}`;
+}
+
+/** The live route of the staging Studio for the mockup `name`, followed by `suffix`: under `/api/realtime`, which a balancer sends to the server that holds the browser's stream. */
+export function liveEndpoint(name: string, suffix: string): string {
+  return `/api/realtime/studio/${encodeURIComponent(name)}${suffix}`;
 }
 
 /** The URL of the picture `digest` of the mockup `name` on the staging, on the API's own `baseURL`, which the session cookie authenticates an image request on. */
@@ -176,6 +183,70 @@ export function liveOf(
     }
   }
   return live;
+}
+
+const FEEDBACK_KINDS = new Set<JsonValue>(["comment", "reply", "answer"]);
+
+const isOptional = (
+  value: JsonValue | undefined,
+  is: (value: JsonValue) => boolean,
+) => value === undefined || is(value);
+
+/** Whether `value` is a comment, reply or answer as the staging's live feed sends it, which reads as `GET /api/studio/:name` answers it. */
+export function isStagingFeedback(
+  value: JsonValue,
+): value is JsonValue & StagingFeedback {
+  if (!isObjectValue(value)) return false;
+  const { id, kind, text, at, author, mine } = value;
+  return (
+    isString(id) &&
+    FEEDBACK_KINDS.has(kind ?? null) &&
+    isString(text) &&
+    isString(at) &&
+    isString(author) &&
+    typeof mine === "boolean" &&
+    [value.version, value.x, value.y, value.question].every((field) =>
+      isOptional(field, isNumber),
+    ) &&
+    [value.page, value.comment].every((field) => isOptional(field, isString))
+  );
+}
+
+/**
+ * What of the member's own words changed elsewhere since the Studio saved
+ * `saved`, now that the staging holds `live`: each entry of a list it holds
+ * otherwise, and each key it no longer holds. `saved` takes the change in,
+ * so the file handing it back saves nothing.
+ */
+export function takeOwnChanges(
+  saved: Record<LiveList, SavedList>,
+  live: CustomerLive,
+): Partial<Record<LiveList, LiveOwnChange<object>>> {
+  const entries: Record<LiveList, Map<string, object>> = {
+    comments: new Map(live.comments.map((entry) => [entry.id, entry])),
+    answers: new Map(live.answers.map((entry) => [entry.id, entry])),
+    questions: new Map(
+      live.questions.map((entry) => [String(entry.question), entry]),
+    ),
+  };
+  const held = savedOf(live);
+  const own: Partial<Record<LiveList, LiveOwnChange<object>>> = {};
+  for (const list of ["comments", "answers", "questions"] as const) {
+    const kept = saved[list];
+    const now = held[list];
+    const gone = [...kept.keys()].filter((key) => !now.has(key));
+    const set = [...now].flatMap(([key, entry]) => {
+      const before = kept.get(key);
+      if (JSON.stringify(before?.body) === JSON.stringify(entry.body)) {
+        return [];
+      }
+      kept.set(key, entry);
+      return entries[list].get(key) ?? [];
+    });
+    for (const key of gone) kept.delete(key);
+    if (set.length > 0 || gone.length > 0) own[list] = { set, gone };
+  }
+  return own;
 }
 
 /** A request that saves one of the member's words, as the staging routes take it. */

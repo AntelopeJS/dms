@@ -13,7 +13,7 @@ import { useKeptComments } from "./useKeptComments";
 /** The widths at which the viewer lays itself out for a phone, as its stylesheet does. */
 const PHONE = "(max-width: 48rem)";
 
-/** The comments of the file, numbered, the one being written or read, whether their list is open, at first when the team replied to earlier ones and the screen is not a phone's, and how many replies it holds, in words. A file shown `live` on the staging Studio numbers the other members' comments first, read only. */
+/** The comments of the file, numbered, the one being written or read, whether their list is open, at first when the team replied to earlier ones and the screen is not a phone's, and how many replies it holds, in words. A file shown `live` on the staging Studio numbers the other members' comments first, read only, as `live` holds them each time it changes. */
 export function useComments(
   file: CustomerFileData,
   page: Readonly<Ref<CustomerPage | undefined>>,
@@ -21,8 +21,10 @@ export function useComments(
   live?: CustomerLive,
 ) {
   const kept = useKeptComments(file, live);
-  const others = live?.others.comments ?? [];
-  const all = computed(() => [...others, ...kept.comments.value]);
+  const all = computed(() => [
+    ...(live?.others.comments ?? []),
+    ...kept.comments.value,
+  ]);
   const current = ref<string>();
   const replied = file.conversations.length;
   const isListOpen = ref(
