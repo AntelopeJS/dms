@@ -1,6 +1,7 @@
-import { onBeforeUnmount, onMounted, ref, type Ref } from "vue";
+import { onBeforeUnmount, onMounted, ref, type Ref, watch } from "vue";
 import { SIDE_PANEL_TOP_VARIABLE } from "../../build/composables/layout/sidePanelState";
 import { SIDE_RAIL_WIDTH_VARIABLE } from "../../build/composables/layout/useSideRailWidth";
+import { designRevision } from "../../build/utils/designRevision";
 import { clearChartColorCache } from "./useChartTheme";
 
 const THEME_OBSERVED_ATTRIBUTES = [
@@ -20,7 +21,18 @@ function withoutLayout(cssText: string | null): string {
   return style.cssText;
 }
 
-function changesTheme({ attributeName, oldValue }: MutationRecord): boolean {
+/** The id of the `<style>` in which Nuxt UI names the palette of each colour. */
+const PALETTE_STYLE_ID = "nuxt-ui-colors";
+
+function writesPalette({ target, addedNodes }: MutationRecord): boolean {
+  return [target, target.parentNode, ...addedNodes].some(
+    (node) => node instanceof Element && node.id === PALETTE_STYLE_ID,
+  );
+}
+
+function changesTheme(record: MutationRecord): boolean {
+  const { type, attributeName, oldValue } = record;
+  if (type !== "attributes") return writesPalette(record);
   if (attributeName !== "style") return true;
   const style = document.documentElement.getAttribute("style");
   return withoutLayout(oldValue) !== withoutLayout(style);
@@ -35,6 +47,11 @@ function createThemeObserver(bump: () => void): MutationObserver {
     attributeFilter: THEME_OBSERVED_ATTRIBUTES,
     attributeOldValue: true,
   });
+  observer.observe(document.head, {
+    childList: true,
+    characterData: true,
+    subtree: true,
+  });
   return observer;
 }
 
@@ -46,6 +63,8 @@ export function useThemeRevision(): Ref<number> {
     clearChartColorCache();
     revision.value += 1;
   };
+
+  watch(designRevision, bump);
 
   onMounted(() => {
     observer = createThemeObserver(bump);
