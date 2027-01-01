@@ -20,6 +20,12 @@ const FILE_VERSION = 3;
 /** The version of an annotations file where a customer's comment holds a conversation: a DMS from before conversations refuses it, so it never drops one. */
 const CONVERSATION_VERSION = 4;
 
+/** The version of an annotations file where a comment or a message came from a workspace of the staging: a DMS from before it refuses it, so it never shows one to another workspace. */
+const STAGING_VERSION = 5;
+
+/** The id of a workspace of the staging, as a comment fetched from it names the workspace it came from. */
+export const workspaceIdSchema = z.string().min(1).max(200);
+
 /** Whether a note is still to be acted on, or done. */
 export const statusSchema = z.enum(["open", "resolved"]);
 const versionNumberSchema = z.number().int().positive();
@@ -47,7 +53,8 @@ export type ReplyOutcome = z.infer<typeof outcomeSchema>;
  * team got it. An answer of the customer carries `writtenAt`, when they last
  * changed it on their clock. A reply of the team carries its `outcome`,
  * absent when it was written with none, and `sentAt` once it left in a
- * customer file.
+ * customer file. An answer fetched from the staging carries the
+ * `workspace` its author belongs to, which alone reads it there.
  */
 const messageSchema = z.object({
   id: z.string(),
@@ -57,6 +64,7 @@ const messageSchema = z.object({
   writtenAt: z.string().optional(),
   outcome: outcomeSchema.optional(),
   sentAt: z.string().optional(),
+  workspace: workspaceIdSchema.optional(),
 });
 
 /** The reply and the outcome the AI proposes for a customer's comment, which wait for the user. */
@@ -97,6 +105,10 @@ const storedSchema = z.object({
   state: z.string().optional(),
   /** On a customer's comment, the space of the file it was written in; absent from a file of every space. A customer's file holds only the conversations written in a file exported as it was, for its space or for every space. */
   fileSpace: z.string().optional(),
+  /** On a customer's comment fetched from the staging, the workspace its author belongs to: only that workspace reads its conversation there. Absent on a comment from a customer file. */
+  workspace: workspaceIdSchema.optional(),
+  /** On a comment fetched from the staging, when a fetch found its author had deleted it there: it is resolved, and the staging never shows it again. */
+  withdrawnAt: z.string().optional(),
   /** On a customer's comment, the conversation after its text, oldest first. */
   messages: z.array(messageSchema).optional(),
   /** On a customer's comment, the reply the AI proposes, until the user sends one. */
@@ -112,12 +124,13 @@ export function isCustomerNote(note: Pick<StoredAnnotation, "id">): boolean {
 /** Where a note of a version 2 file sits on its block: that version had no offset. */
 const VERSION_2_OFFSET: PinOffset = { x: 0, y: 0 };
 
-/** An annotations file as stored, a version 2 file read as version 3. The version 3 file takes `version` and `resolvedVersion` as optional fields, and the version 4 file a conversation on a customer's comment. */
+/** An annotations file as stored, a version 2 file read as version 3. The version 3 file takes `version` and `resolvedVersion` as optional fields, the version 4 file a conversation on a customer's comment, and the version 5 file a comment or an answer fetched from the staging. */
 const annotationsFileSchema = z.union([
   z.object({
     version: z.union([
       z.literal(FILE_VERSION),
       z.literal(CONVERSATION_VERSION),
+      z.literal(STAGING_VERSION),
     ]),
     annotations: z.array(storedSchema),
   }),
@@ -141,7 +154,10 @@ const annotationsFileSchema = z.union([
 
 /** An annotations file: the version it was read as, and its notes as stored. */
 export interface AnnotationsFile {
-  version: typeof FILE_VERSION | typeof CONVERSATION_VERSION;
+  version:
+    | typeof FILE_VERSION
+    | typeof CONVERSATION_VERSION
+    | typeof STAGING_VERSION;
   annotations: StoredAnnotation[];
 }
 
@@ -175,17 +191,32 @@ export async function readAnnotationsFile(
   return parsed.data;
 }
 
-/** Writes `file` as version 4 once a customer's comment holds a conversation or the space of the file it came from, and never back to 3: a merge with a branch that wrote 3 would let a DMS from before conversations read one, and drop the space that keeps the comment out of another space's file. */
+/** The version `note` needs: 5 once it came from the staging, 4 once it holds a conversation or the space of the file it came from, else 3. */
+function versionOf({
+  messages = [],
+  proposal,
+  fileSpace,
+  workspace,
+  withdrawnAt,
+}: StoredAnnotation): AnnotationsFile["version"] {
+  if (
+    workspace !== undefined ||
+    withdrawnAt !== undefined ||
+    messages.some((message) => message.workspace !== undefined)
+  ) {
+    return STAGING_VERSION;
+  }
+  return messages.length > 0 || proposal || fileSpace !== undefined
+    ? CONVERSATION_VERSION
+    : FILE_VERSION;
+}
+
+/** Writes `file` as version 5 once a comment came from the staging, as version 4 once a customer's comment holds a conversation or the space of the file it came from, and never back: a merge with a branch that wrote an older one would let an older DMS read it, drop the space that keeps a comment out of another space's file, or show a workspace's comment to another one. */
 export function writeAnnotationsFile(
   path: string,
   { version: read, annotations }: AnnotationsFile,
 ): Promise<void> {
-  const version = annotations.some(
-    ({ messages = [], proposal, fileSpace }) =>
-      messages.length > 0 || proposal || fileSpace !== undefined,
-  )
-    ? CONVERSATION_VERSION
-    : read;
+  const version = Math.max(read, ...annotations.map(versionOf));
   return writeAtomically(
     path,
     `${JSON.stringify({ version, annotations }, null, JSON_INDENT)}\n`,

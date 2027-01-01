@@ -52,6 +52,8 @@ export interface MockupNoteMessage {
   at: string;
   outcome?: MockupReplyOutcome;
   sentAt?: string;
+  /** On an answer fetched from the staging, the workspace its author belongs to. */
+  workspace?: string;
 }
 
 /** The reply and outcome the AI proposes for a customer's comment, which wait for the user. */
@@ -86,6 +88,10 @@ export interface MockupAnnotation {
   importedText?: string;
   /** On a customer's comment, the space of the file it was written in; absent from a file of every space. */
   fileSpace?: string;
+  /** On a comment fetched from the staging, the workspace its author belongs to: the replies leave with the next deployment, to that workspace alone. */
+  workspace?: string;
+  /** On a comment fetched from the staging, when a fetch found its author had deleted it there. */
+  withdrawnAt?: string;
   /** On a customer's comment, the conversation after its text, oldest first. */
   messages?: MockupNoteMessage[];
   /** On a customer's comment, the reply the AI proposes. */
@@ -173,7 +179,8 @@ function isMessage(
     isString(value.text) &&
     isString(value.at) &&
     (value.outcome === undefined || isOutcome(value.outcome)) &&
-    isOptionalString(value.sentAt)
+    isOptionalString(value.sentAt) &&
+    isOptionalString(value.workspace)
   );
 }
 
@@ -196,6 +203,8 @@ const OPTIONAL_TEXTS = [
   "state",
   "importedText",
   "fileSpace",
+  "workspace",
+  "withdrawnAt",
 ] as const satisfies readonly (keyof MockupAnnotation)[];
 
 function isAnnotation(

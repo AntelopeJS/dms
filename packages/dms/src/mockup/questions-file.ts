@@ -43,7 +43,9 @@ export type QuestionAuthor = z.infer<typeof questionAuthorSchema>;
  * One answer to a question. `at` is when the team got it; `writtenAt`, on
  * an answer from a customer file, when the customer last changed it on
  * their clock. `question` is the question as it read then, so a question
- * asked again in other words keeps what each answer answered.
+ * asked again in other words keeps what each answer answered. An answer
+ * fetched from the staging carries the `id` the staging gave the member's
+ * answer and the `workspace` they belong to, which alone reads it there.
  */
 const answerSchema = z
   .object({
@@ -52,6 +54,8 @@ const answerSchema = z
     at: z.string(),
     writtenAt: z.string().optional(),
     question: z.string(),
+    id: z.string().optional(),
+    workspace: z.string().optional(),
   })
   .strict();
 export type QuestionAnswer = z.infer<typeof answerSchema>;

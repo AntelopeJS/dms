@@ -6,7 +6,8 @@ import { statePageId } from "../../utils/mockupPageStates";
 
 /**
  * Imports a customer's comments and answers, from the mail pasted or the
- * file dropped, and says what became of them. The comments on a page the
+ * file dropped, and says what became of them, as it says what became of a
+ * fetch from the staging. The comments on a page the
  * mockup no longer has, and the answers to a question it no longer has, are
  * listed whole: nothing else keeps them.
  */
@@ -56,14 +57,18 @@ const COUNTS = [
   ["updated", "updated"],
   ["answered", "answered"],
   ["unchanged", "unchanged"],
+  ["withdrawn", "withdrawn"],
   ["questionsAnswered", "questions_answered"],
   ["questionsUnchanged", "questions_unchanged"],
 ] as const;
 
+/** The words of the dialog: a fetch from the staging says where its comments come from, and that none came. */
+const isStaging = computed(() => report.value?.source === "staging");
+
 const outcome = computed(() => {
   const done = report.value;
   if (!done) return [];
-  return COUNTS.flatMap(([kind, words]) =>
+  const lines = COUNTS.flatMap(([kind, words]) =>
     done[kind]
       ? [
           t(
@@ -74,6 +79,9 @@ const outcome = computed(() => {
         ]
       : [],
   );
+  return lines.length || !isStaging.value
+    ? lines
+    : [t("dms.mockup.customer_import.staging_nothing")];
 });
 </script>
 
@@ -81,8 +89,20 @@ const outcome = computed(() => {
   <UModal
     v-model:open="isOpen"
     :content="{ 'data-dms-chrome': '' }"
-    :title="t('dms.mockup.customer_import.title')"
-    :description="t('dms.mockup.customer_import.description')"
+    :title="
+      t(
+        isStaging
+          ? 'dms.mockup.customer_import.staging_title'
+          : 'dms.mockup.customer_import.title',
+      )
+    "
+    :description="
+      t(
+        isStaging
+          ? 'dms.mockup.customer_import.staging_description'
+          : 'dms.mockup.customer_import.description',
+      )
+    "
   >
     <template #body>
       <div

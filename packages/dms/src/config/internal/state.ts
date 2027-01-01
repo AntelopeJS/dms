@@ -177,6 +177,14 @@ export interface StudioConfig {
    * staging to show. Off by default.
    */
   staging?: boolean;
+  /**
+   * In development, the address of the staging's API, where the Studio's
+   * **Get the comments** fetches what its members wrote, such as
+   * `https://api.staging.example.com`. It takes `https`, or the machine
+   * itself. The secret it presents is `DMS_STUDIO_TOKEN`, an environment
+   * variable set on both sides, never a configuration value.
+   */
+  stagingUrl?: string;
 }
 
 /**
@@ -411,6 +419,11 @@ export function isStudioOnStaging(dev = false): boolean {
 /** Whether the development Studio draws each version of a mockup for the staging: `studio.staging` turned on in development. */
 export function isStudioDrawing(dev = false): boolean {
   return dev && globalConfig.studio?.staging === true;
+}
+
+/** Where the development Studio fetches the comments of its staging: `studio.stagingUrl`, when set. */
+export function studioStagingUrl(): string | undefined {
+  return globalConfig.studio?.stagingUrl?.trim() || undefined;
 }
 
 /** Whether the builder engine is served, `dev` being the runtime's mode. */

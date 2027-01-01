@@ -39,6 +39,19 @@ const items = () =>
   ]
     .map((item) => item.getAttribute("data-menu-item"))
     .filter((label) => label !== "dms.mockup.agent_copy_prompt");
+/** The headings and the items of the menus, in their order. */
+const menu = () =>
+  [
+    ...viewer.host.querySelectorAll(
+      "[data-menu-label],[data-menu-item]:not([data-dms-mockup-title-edit])",
+    ),
+  ]
+    .map(
+      (node) =>
+        node.getAttribute("data-menu-label") ??
+        node.getAttribute("data-menu-item"),
+    )
+    .filter((label) => label !== "dms.mockup.agent_copy_prompt");
 const checked = (label: Parameters<typeof menuItem>[1]) =>
   menuItem(viewer.host, label)?.getAttribute("aria-checked");
 
@@ -207,13 +220,14 @@ describe("the top bar", () => {
     ]);
   });
 
-  it("lists Health, History, Export PDF, the customer's export and import, my agent and the shortcuts, then the two widths, in the menu on a page (fails when an item is missing or out of its group)", async () => {
+  it("lists Health, History, Export PDF, the customer file's export and import under their heading, my agent and the shortcuts, then the two widths, in the menu on a page (fails when an item is missing, out of its group, or the customer file loses its heading)", async () => {
     await mountBuilder();
 
-    expect(items()).toEqual([
+    expect(menu()).toEqual([
       HEALTH_ITEM,
       MENU_ITEM.history,
       MENU_ITEM.exportPdf,
+      "dms.mockup.menu_customer_file",
       MENU_ITEM.customerExport,
       MENU_ITEM.customerImport,
       MENU_ITEM.ownAgent,

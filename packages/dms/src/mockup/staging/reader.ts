@@ -1,7 +1,6 @@
 import { readdir } from "node:fs/promises";
 import { Logging } from "@antelopejs/interface-core/logging";
-import { listAnnotations, type MockupAnnotation } from "../annotations";
-import { isCustomerNote, type ReplyOutcome } from "../annotations-file";
+import { listAnnotations } from "../annotations";
 import { isNothingThere, parseFsError } from "../files";
 import { historyDirectory } from "../history-lineage";
 import { type IdentifiedVersion, readDeployedVersions } from "../history-store";
@@ -14,9 +13,15 @@ import {
   versionDigest,
 } from "../history-views";
 import { type MockupName, parseMockupName } from "../model";
-import { statePageId } from "../page-states";
 import { listQuestions } from "../questions";
 import type { MockupQuestion } from "../questions-file";
+import {
+  customerConversations,
+  type StagingConversation,
+  type StagingWorkspace,
+} from "./conversations";
+
+export type { StagingConversation, StagingWorkspace } from "./conversations";
 
 /** A question the customer reads on the staging: open, to process or answered, never a draft, with its last answer once one came. */
 export interface StagingQuestion {
@@ -28,18 +33,6 @@ export interface StagingQuestion {
   link?: { page: string } | { flow: string };
   status: "open" | "to_process" | "answered";
   answer?: string;
-}
-
-/** A comment of the customer the team replied to, as the customer file shows it: their words, then each answer and reply. */
-export interface StagingConversation {
-  id: string;
-  page?: string;
-  version?: number;
-  messages: {
-    from: "customer" | "team";
-    text: string;
-    outcome?: ReplyOutcome;
-  }[];
 }
 
 /** A version older than the one shown: its number, when it was made, and whether the Studio drew it, which a version made before it drew versions is not. */
@@ -63,8 +56,8 @@ export interface StagingVersionView extends Pick<
  * with: the newest version drawn whole, its view, every older version, the
  * questions for the customer and the conversations on the customer's
  * comments. Nothing else of those files reaches it: no note of the team, no
- * draft question, no reply the AI proposes, and no summary or author of a
- * version.
+ * draft question, no reply the AI proposes, no summary or author of a
+ * version, and no comment or answer another workspace wrote on the staging.
  */
 export interface StagingFile extends Pick<
   MockupView,
@@ -94,11 +87,12 @@ const isDrawnFrom = (
   { version }: IdentifiedVersion,
 ) => view?.content === versionDigest(version);
 
-/** The questions of `questions` the customer reads, as the customer file holds them: a link to a page or a flow the view does not show goes. */
+/** The questions of `questions` the customer reads, as the customer file holds them: a link to a page or a flow the view does not show goes, and so does an answer another workspace than `tenant` wrote on the staging. A question only other workspaces answered is open to `tenant`. */
 function customerQuestions(
   questions: readonly MockupQuestion[],
   view: Pick<MockupView, "flows">,
   drawn: ReadonlySet<string>,
+  tenant: string | undefined,
 ): StagingQuestion[] {
   const flows = new Set(view.flows.map(({ id }) => id));
   return questions.flatMap((question): StagingQuestion[] => {
@@ -107,7 +101,13 @@ function customerQuestions(
     const isShown =
       link !== undefined &&
       ("page" in link ? drawn.has(link.page) : flows.has(link.flow));
-    const answer = question.answers?.at(-1)?.text;
+    const answers = question.answers ?? [];
+    const seen = answers.filter(
+      ({ workspace }) => workspace === undefined || workspace === tenant,
+    );
+    const answer = seen.at(-1)?.text;
+    const status =
+      answers.length > 0 && seen.length === 0 ? "open" : question.status;
     return [
       {
         id: question.id,
@@ -116,57 +116,8 @@ function customerQuestions(
         ...(question.detail && { detail: question.detail }),
         ...(question.addressee && { addressee: question.addressee }),
         ...(isShown && link && { link }),
-        status: question.status,
-        ...(question.status !== "open" && answer !== undefined && { answer }),
-      },
-    ];
-  });
-}
-
-const CUSTOMER_PREFIX = "customer-";
-
-/**
- * The conversations on the customer's comments written in a file of every
- * space that the team replied to, each on the page or state of `view` it is
- * on: the customer's words, their answers and the team's replies. The reply
- * the AI proposes, which waits for the team, stays out, and so does a note
- * of the team.
- */
-function customerConversations(
-  notes: readonly MockupAnnotation[],
-  view: Pick<MockupView, "pages">,
-): StagingConversation[] {
-  const statesOf = new Map(
-    view.pages.map(({ id, states = [] }) => [
-      id,
-      new Set(states.map((state) => state.id)),
-    ]),
-  );
-  return notes.flatMap((note): StagingConversation[] => {
-    if (!isCustomerNote(note) || note.fileSpace !== undefined) return [];
-    const messages = note.messages ?? [];
-    if (!messages.some((message) => message.from === "team")) return [];
-    const { page, state, version } = note;
-    const states = page === undefined ? undefined : statesOf.get(page);
-    return [
-      {
-        id: note.id.slice(CUSTOMER_PREFIX.length),
-        ...(version !== undefined && { version }),
-        ...(page !== undefined &&
-          states && {
-            page:
-              state !== undefined && states.has(statePageId(page, state))
-                ? statePageId(page, state)
-                : page,
-          }),
-        messages: [
-          { from: "customer", text: note.importedText ?? note.text },
-          ...messages.map(({ from, text, outcome }) => ({
-            from,
-            text,
-            ...(from === "team" && outcome && { outcome }),
-          })),
-        ],
+        status,
+        ...(status !== "open" && answer !== undefined && { answer }),
       },
     ];
   });
@@ -221,16 +172,24 @@ async function readShown(mockupsDir: string, name: MockupName) {
   };
 }
 
+/** What the staging shows of a mockup to a workspace, and the keys of the rows of that workspace its conversations hold already. */
+export interface StagingRead {
+  file: StagingFile;
+  held: ReadonlySet<string>;
+}
+
 /**
- * What the staging shows of `name`, as {@link StagingFile} says; undefined
- * when no version of it was drawn whole. A version drawn but changed since,
- * or whose draw a commit cut short, shows the one before it. Reads the
- * mockup's files and writes none.
+ * What the staging shows of `name` to `workspace`, as {@link StagingFile}
+ * says; undefined when no version of it was drawn whole. A version drawn
+ * but changed since, or whose draw a commit cut short, shows the one before
+ * it. Without a workspace, it holds only what every workspace reads. Reads
+ * the mockup's files and writes none.
  */
 export async function readStagingFile(
   mockupsDir: string,
   name: MockupName,
-): Promise<StagingFile | undefined> {
+  workspace?: StagingWorkspace,
+): Promise<StagingRead | undefined> {
   const shown = await readShown(mockupsDir, name);
   if (!shown) return undefined;
   const { entry, view, older } = shown;
@@ -239,7 +198,12 @@ export async function readStagingFile(
     readable(name, "comments", () => listAnnotations(name, mockupsDir)),
     readable(name, "questions", () => listQuestions(name, mockupsDir)),
   ]);
-  return {
+  const { conversations, held } = customerConversations(
+    notes ?? [],
+    view,
+    workspace,
+  );
+  const file: StagingFile = {
     mockup: name,
     version: entry.version.seq,
     at: entry.version.at,
@@ -253,9 +217,15 @@ export async function readStagingFile(
       at: version.version.at,
       drawn: old !== undefined,
     })),
-    questions: customerQuestions(questions?.questions ?? [], view, drawn),
-    conversations: customerConversations(notes ?? [], view),
+    questions: customerQuestions(
+      questions?.questions ?? [],
+      view,
+      drawn,
+      workspace?.tenant,
+    ),
+    conversations,
   };
+  return { file, held };
 }
 
 /** The mockups of `mockupsDir` the staging shows, each with what it shows of it. */
@@ -275,7 +245,7 @@ export async function listStagingFiles(
       readable(name, "files", () => readStagingFile(mockupsDir, name)),
     ),
   );
-  return files.flatMap((file) => (file ? [file] : []));
+  return files.flatMap((read) => (read ? [read.file] : []));
 }
 
 /** What the staging shows of the version `number` of `name`, older than the one it shows, from the view drawn from it; undefined when it has none, or is not an older version. */

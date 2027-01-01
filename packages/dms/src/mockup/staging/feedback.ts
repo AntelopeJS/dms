@@ -68,12 +68,14 @@ type Outcome<Value> =
   | { ok: true; value: Value }
   | { ok: false; refusal: FeedbackRefusal };
 
-/** Who writes on a mockup of the staging: the member `me`, in the workspace `tenant`, on the staging file of `name`. */
+/** Who writes on a mockup of the staging: the member `me`, in the workspace `tenant`, on the staging file of `name` as that workspace reads it, with every row its members wrote on it and the keys of those its conversations hold. */
 export interface StagingContext {
   tenant: string;
   name: MockupName;
   file: StagingFile;
   me: string;
+  rows: readonly MockupFeedback[];
+  held: ReadonlySet<string>;
 }
 
 /** The rows of the workspace `tenant`, which no other workspace reads or writes. */
@@ -112,15 +114,23 @@ async function namesOf(
   );
 }
 
-/** Every comment, reply and answer the workspace `tenant` wrote on `name`, oldest first, as `me` reads them. */
+/** Every comment, reply and answer the workspace `tenant` wrote on `name`, oldest first. */
+export function rowsOf(
+  tenant: string,
+  name: MockupName,
+): Promise<MockupFeedback[]> {
+  return feedbackModel(tenant).listMockup(name);
+}
+
+/** The rows of `context` as `me` reads them, but those its conversations hold, which show there. */
 export async function feedbackOf({
-  tenant,
-  name,
+  rows,
+  held,
   me,
-}: Omit<StagingContext, "file">): Promise<FeedbackView[]> {
-  const rows = await feedbackModel(tenant).listMockup(name);
-  const names = await namesOf(rows);
-  return rows.map((row) => viewOf(row, me, names));
+}: Pick<StagingContext, "rows" | "held" | "me">): Promise<FeedbackView[]> {
+  const loose = rows.filter((row) => !held.has(row.key));
+  const names = await namesOf(loose);
+  return loose.map((row) => viewOf(row, me, names));
 }
 
 /** How many comments the members of the workspace `tenant` wrote on `name`. */
@@ -155,7 +165,7 @@ function namesConversation(file: StagingFile, id: string): boolean {
 async function ownRow(
   id: string,
   kind: MockupFeedback["kind"],
-  { tenant, name, me }: Omit<StagingContext, "file">,
+  { tenant, name, me }: Pick<StagingContext, "tenant" | "name" | "me">,
 ): Promise<{ row?: MockupFeedback; taken: boolean }> {
   const row = await feedbackModel(tenant).get(rowIdOf(tenant, id));
   if (!row) return { taken: false };
@@ -229,7 +239,7 @@ export async function writeComment(
   return save(id, row, { kind: "comment", ...body }, context);
 }
 
-/** Deletes the comment `id` of `me` on `name`, and the replies on it unless `id` names a conversation of the staging file, whose replies stay; whether it was theirs. */
+/** Deletes the comment `id` of `me` on `name`, and the replies on it unless `id` names a conversation of a customer file, whose replies stay; whether it was theirs. A conversation that came from this comment goes with it. */
 export async function deleteComment(
   context: StagingContext,
   id: string,
@@ -238,7 +248,7 @@ export async function deleteComment(
   if (!row) return false;
   const model = feedbackModel(context.tenant);
   await model.delete(row._id);
-  if (!namesConversation(context.file, id)) {
+  if (context.held.has(id) || !namesConversation(context.file, id)) {
     await model.deleteReplies(context.name, id);
   }
   return true;

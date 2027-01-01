@@ -136,6 +136,8 @@ export interface CustomerConversation {
   messages: CustomerMessage[];
   /** The number of the version it was written on, when the history knew it. */
   version?: number;
+  /** On the staging Studio, `open` while a member wrote on it after the team read it, whatever the team's last reply did. */
+  status?: "open" | "resolved";
 }
 
 /** Everything the exported file holds: what its pictures show, where they sit, and its words. Nothing else of the mockup goes in it. */

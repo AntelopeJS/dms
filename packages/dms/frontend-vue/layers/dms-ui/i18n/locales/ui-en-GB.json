@@ -1151,6 +1151,8 @@
         "reply": "Reply",
         "leaves_next": "Leaves with the next version you send",
         "leaves_next_every": "Leaves with the next file of every space you send",
+        "leaves_staging": "Leaves with the next deployment to the staging",
+        "withdrawn": "Deleted on the staging by its author",
         "leaves_next_space": "Leaves with the next file of the space {space} you send",
         "leaves_none": "No file you can send takes it now: you can no longer export the space its comment came from",
         "sent_on": "Sent on {date}",
@@ -1183,6 +1185,8 @@
       },
       "build_hint": "See what a build changes, then start it",
       "export_pdf": "Export PDF",
+      "menu_customer_file": "Customer file",
+      "menu_staging": "Staging",
       "export_pdf_running": "Exporting…",
       "export_pdf_progress": "Exporting {drawn}/{total}…",
       "export_pdf_printing": "Printing the PDF…",
@@ -1286,8 +1290,8 @@
         "zoom_out": "Zoom out"
       },
       "customer_export": {
-        "menu": "Export for a customer…",
-        "running": "Exporting for a customer…",
+        "menu": "Export the file…",
+        "running": "Exporting the file…",
         "title": "Export for a customer",
         "description": "One HTML file with the flows, a picture of every page, the questions and the versions sent before. Your customer opens it without an internet connection, comments on the pages, answers the questions and sends it all back by email.",
         "address": "Send the comments to",
@@ -1308,7 +1312,7 @@
         "failed": "The export for a customer failed"
       },
       "customer_import": {
-        "menu": "Import a customer’s comments…",
+        "menu": "Import their feedback…",
         "title": "Import a customer’s comments",
         "description": "Paste the customer’s email, or drop the file attached to it.",
         "paste": "The email",
@@ -1329,7 +1333,14 @@
         "found_questions": "{count} answer to a question | {count} answers to questions",
         "questions_answered": "{count} question answered, to process | {count} questions answered, to process",
         "questions_unchanged": "{count} answer to a question already here | {count} answers to questions already here",
-        "missing_questions": "These answers are on a question the Studio no longer has"
+        "missing_questions": "These answers are on a question the Studio no longer has",
+        "withdrawn": "{count} comment its author deleted on the staging, resolved | {count} comments their authors deleted on the staging, resolved",
+        "staging_menu": "Get the comments",
+        "staging_running": "Getting the comments…",
+        "staging_title": "The comments of the staging",
+        "staging_description": "Each comment keeps its id and the version it was pinned on. Your replies reach its workspace with the next deployment.",
+        "staging_nothing": "No member has written on this mockup on the staging yet.",
+        "staging_failed": "The comments of the staging could not be fetched"
       },
       "shortcuts_title": "Keyboard shortcuts",
       "shortcuts_description": "They work while the focus is not in a text field or a dialog.",

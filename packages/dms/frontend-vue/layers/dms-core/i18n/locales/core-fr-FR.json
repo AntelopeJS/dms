@@ -928,7 +928,13 @@
         "no_free_title": "Aucun nom libre pour ce titre : donnez un autre titre",
         "no_event_stream": "Ce lecteur n'a aucun flux d'événements ouvert sur la maquette",
         "block_held": "{holder} modifie ce bloc",
-        "feedback_full": "Vous avez écrit tout ce qu’un membre peut écrire sur cette maquette : supprimez un commentaire pour en écrire un autre"
+        "feedback_full": "Vous avez écrit tout ce qu’un membre peut écrire sur cette maquette : supprimez un commentaire pour en écrire un autre",
+        "staging_not_set": "Pour récupérer les commentaires de la préproduction, renseignez studio.stagingUrl dans la configuration du DMS et DMS_STUDIO_TOKEN dans l’environnement, puis redémarrez",
+        "staging_token_short": "DMS_STUDIO_TOKEN doit compter au moins 32 caractères",
+        "staging_not_https": "studio.stagingUrl doit être une adresse https",
+        "staging_unreachable": "La préproduction n’a pas répondu : vérifiez studio.stagingUrl, puis réessayez",
+        "staging_refused": "La préproduction a refusé le jeton : définissez le même DMS_STUDIO_TOKEN sur les deux serveurs",
+        "staging_no_mockup": "La préproduction ne montre pas cette maquette, ou ne laisse pas le Studio récupérer ses commentaires : déployez-la avec DMS_STUDIO_TOKEN défini"
       },
       "audit_log": {
         "unsupported_filter": "Le journal d'audit ne peut pas filtrer {column} avec « {filter} »."

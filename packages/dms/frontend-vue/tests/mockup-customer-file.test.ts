@@ -420,6 +420,7 @@ describe("The import of a customer's comments, when it does not go straight", ()
       answered: [],
       unchanged: [],
       missing: ["comment-1"],
+      withdrawn: [],
     });
     await flush();
 
@@ -465,6 +466,7 @@ describe("A mail pasted while an import is still going on", () => {
       answered: [],
       unchanged: [],
       missing: [],
+      withdrawn: [],
     });
     await vi.waitFor(() =>
       expect(

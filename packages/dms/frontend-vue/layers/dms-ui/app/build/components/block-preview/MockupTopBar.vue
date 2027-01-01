@@ -178,6 +178,9 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
         disabled: pdf.isExporting.value,
         onSelect: () => void pdf.run(),
       },
+    ],
+    [
+      { type: "label", label: t("dms.mockup.menu_customer_file") },
       {
         label: customerExport.isExporting.value
           ? t("dms.mockup.customer_export.running")
@@ -198,6 +201,24 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
           customerImport.isOpen.value = true;
         },
       },
+    ],
+    ...(customerImport.hasStaging.value
+      ? [
+          [
+            { type: "label", label: t("dms.mockup.menu_staging") },
+            {
+              label: customerImport.isImporting.value
+                ? t("dms.mockup.customer_import.staging_running")
+                : t("dms.mockup.customer_import.staging_menu"),
+              icon: "i-ph-cloud-arrow-down",
+              "data-dms-mockup-staging-fetch": "",
+              disabled: isReadOnly.value || customerImport.isImporting.value,
+              onSelect: () => void customerImport.fetchStaging(),
+            },
+          ] satisfies DropdownMenuItem[],
+        ]
+      : []),
+    [
       {
         label: t("dms.mockup.agent_open"),
         icon: "i-ph-terminal-window",

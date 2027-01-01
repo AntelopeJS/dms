@@ -259,16 +259,17 @@ function useFileParts({ name, viewed, session }: CustomerExportOptions) {
 }
 
 /**
- * The viewer's Export for a customer: the backend draws the pages of every
- * space, or of the one space picked, then the browser puts the pictures, the
- * flows, the questions, the versions sent before with their pictures and the
- * file's own viewer in one HTML file and saves it. The comments and the
- * answers of that file come back by mail, to `address`. `isWriting` tells
- * that every page is drawn and the browser writes the file. A page that could
- * not be drawn is named, and has no picture in the file. The file holds the
- * conversations on the customer's comments, with the replies sent before and
- * those not sent when the drawing started. Once it is saved, the version it
- * shows, those replies and its questions are marked sent.
+ * The viewer's Export the file, of the Customer file menu: the backend draws
+ * the pages of every space, or of the one space picked, then the browser
+ * puts the pictures, the flows, the questions, the versions sent before with
+ * their pictures and the file's own viewer in one HTML file and saves it.
+ * The comments and the answers of that file come back by mail, to `address`.
+ * `isWriting` tells that every page is drawn and the browser writes the
+ * file. A page that could not be drawn is named, and has no picture in the
+ * file. The file holds the conversations on the customer's comments, with
+ * the replies sent before and those not sent when the drawing started. Once
+ * it is saved, the version it shows, those replies and its questions are
+ * marked sent.
  */
 export function useMockupCustomerExport(options: CustomerExportOptions) {
   const { name } = options;

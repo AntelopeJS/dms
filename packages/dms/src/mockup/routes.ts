@@ -31,6 +31,7 @@ import {
   annotationImportSchema,
   importAnnotations,
   type ImportedAnnotations,
+  MAX_IMPORT_BODY_BYTES,
 } from "./annotations-import";
 import { registerFixtureRoutes } from "./fixture-routes";
 import { MOCKUP_API } from "./fixtures";
@@ -51,6 +52,7 @@ import { registerFromPageRoute } from "./from-page-routes";
 import { BUILDER_PAGES, type LivePages } from "./live-page";
 import { registerHistoryRoutes } from "./history-routes";
 import { registerQuestionRoutes } from "./question-routes";
+import { registerStagingFetchRoute } from "./staging-fetch";
 import type {
   MockupCreated,
   MockupEvent,
@@ -332,6 +334,7 @@ export function registerMockupRoutes(engine: MockupEngine) {
   registerCreatedRoute(engine);
   registerAnnotationRoutes(store);
   registerQuestionRoutes(store.mockupsDir);
+  registerStagingFetchRoute();
   registerBuildRoutes(store);
   registerFixtureRoutes(store);
   registerSpecRoutes(store.mockupsDir, engine.presence, store.buildReader);
@@ -490,7 +493,7 @@ function registerAnnotationRoutes(store: MockupStore) {
     @Post(":name/annotations/import")
     async import(
       @Parameter("name") rawName: string,
-      @JSONBody() body: unknown,
+      @JSONBody(MAX_IMPORT_BODY_BYTES) body: unknown,
     ): Promise<ImportedAnnotations> {
       await this.assertOwner();
       const name = nameOf(rawName);

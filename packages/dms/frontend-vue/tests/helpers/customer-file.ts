@@ -5,6 +5,7 @@ import en from "../../layers/dms-ui/app/entries/i18n/locales/ui-en-GB.json";
 import fr from "../../layers/dms-ui/app/entries/i18n/locales/ui-fr-FR.json";
 import type { MockupState } from "../../layers/dms-ui/app/entries/utils/mockup";
 import type { MockupVersionListEntry } from "../../layers/dms-ui/app/entries/utils/mockupVersions";
+import type { ImportAnswer } from "../../layers/dms-ui/app/entries/customer-file/customerImport";
 import type { JsonValue } from "../../layers/dms-core/app/types/json";
 import { textDigest } from "../../layers/dms-core/app/utils/textDigest";
 import { defined } from "./defined";
@@ -25,6 +26,7 @@ const EXPORT_URL = "/api/mockup/demo/export";
 const IMPORT_URL = "/api/mockup/demo/annotations/import";
 const QUESTIONS_URL = "/api/mockup/demo/questions";
 const HISTORY_URL = "/api/mockup/demo/history";
+const STAGING_URL = "/api/mockup/demo/staging";
 
 const PNG = { width: 2560, height: 1800 };
 
@@ -55,9 +57,7 @@ interface CustomerBackend {
   /** The replies the drawing names: those not sent when it started. */
   replies?: string[];
   /** What an import answers. */
-  imported?: Partial<
-    Record<"added" | "updated" | "answered" | "unchanged" | "missing", string[]>
-  >;
+  imported?: Partial<ImportAnswer>;
   /** The questions of the mockup, as its folder keeps them. */
   questions?: readonly object[];
   /** What an import of answers to the questions answers, by question id. */
@@ -68,6 +68,8 @@ interface CustomerBackend {
   history?: MockupVersionListEntry[];
   /** The number the history shows for the version drawn. */
   version?: number;
+  /** Whether the server says `studio.stagingUrl` is set. */
+  staging?: boolean;
 }
 
 interface StudioOptions extends CustomerBackend {
@@ -98,7 +100,13 @@ function answerCustomer(
   pages: readonly { id: string; states?: readonly { name: string }[] }[],
   backend: CustomerBackend,
 ): void {
-  const { undrawn = [], replies, imported = {}, version } = backend;
+  const {
+    undrawn = [],
+    replies,
+    imported = {},
+    version,
+    staging = false,
+  } = backend;
   const screens =
     backend.screens ??
     pages.flatMap(({ id, states = [] }) => [
@@ -106,6 +114,7 @@ function answerCustomer(
       ...states.map(({ name }) => `${id}~${name}`),
     ]);
   runtime.intercept((url) => {
+    if (url === STAGING_URL) return Promise.resolve({ isSet: staging });
     if (url === `${EXPORT_URL}/pages`) {
       return Promise.resolve({ ok: true, id: "job-1" });
     }
@@ -134,6 +143,7 @@ function answerCustomer(
         answered: [],
         unchanged: [],
         missing: [],
+        withdrawn: [],
         ...imported,
       });
     }

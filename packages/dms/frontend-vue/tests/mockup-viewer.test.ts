@@ -361,7 +361,11 @@ describe("the health of the top bar", () => {
     expect(icon()).toBe("i-ph-check-circle");
     expect(more()?.hasAttribute("data-dms-mockup-health-tone")).toBe(false);
     expect(chip()?.hasAttribute("data-chip")).toBe(false);
-    expect(viewer.host.querySelector("[data-menu-label]")).toBeNull();
+    expect(
+      [...viewer.host.querySelectorAll("[data-menu-label]")].map((label) =>
+        label.getAttribute("data-menu-label"),
+      ),
+    ).toEqual(["dms.mockup.menu_customer_file"]);
     expect(viewer.host.querySelector("[data-dms-mockup-problems]")).toBeNull();
   });
 

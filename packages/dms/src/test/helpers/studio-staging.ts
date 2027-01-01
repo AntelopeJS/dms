@@ -214,6 +214,13 @@ function unregisterStudioPages(): void {
   }
 }
 
+/** Takes the staging Studio down: its routes, its pages and its permission. */
+export function stopStagingStudio(): void {
+  endStagingStudio();
+  unregisterStudioPages();
+  UnregisterPermission(STUDIO_PERMISSION_ID);
+}
+
 /** Every staging route with a request it takes, so a check reaches each one. */
 export const ROUTES = [
   { method: "get", url: API },
@@ -246,9 +253,7 @@ export function serveStagingStudio() {
     startStagingStudio(served.dir);
   });
   after(async () => {
-    endStagingStudio();
-    unregisterStudioPages();
-    UnregisterPermission(STUDIO_PERMISSION_ID);
+    stopStagingStudio();
     await rm(served.dir, { recursive: true, force: true });
   });
   beforeEach(async () => {
