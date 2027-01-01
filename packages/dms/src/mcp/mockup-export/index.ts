@@ -43,6 +43,7 @@ import {
   translatedPlan,
 } from "./plan";
 
+export * from "./capture";
 export * from "./document";
 export * from "./jobs";
 export * from "./plan";

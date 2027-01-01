@@ -158,6 +158,38 @@ function tabsFor(pages: number): number {
   );
 }
 
+/** The browser a capture draws in, signed in as the platform owner. */
+export interface CaptureBrowser {
+  context: BrowserContext;
+  /** Closes the browser and its session; a second call waits for the first. */
+  close: () => Promise<void>;
+}
+
+/** Launches the headless Chromium `page_verify` drives, signed in to the dashboard at `origin` as the platform owner. */
+async function ownerBrowser(origin: string): Promise<CaptureBrowser> {
+  const workspace = await loadWorkspace();
+  const browser = await launchBrowser();
+  const sessions = new Sessions(browser, origin, {
+    locale: "en-US",
+    colorScheme: "light",
+    deviceScaleFactor: DEVICE_SCALE,
+    reducedMotion: "reduce",
+  });
+  let closing: Promise<void> | undefined;
+  const close = () =>
+    (closing ??= browser.close().finally(() => sessions.close()));
+  try {
+    const context = await sessions.contextFor(ownerAccount(workspace), {
+      submit: false,
+      writes: [],
+    });
+    return { context, close };
+  } catch (error) {
+    await close();
+    throw error;
+  }
+}
+
 /**
  * Draws each page of the mockup in the dashboard's `/studio` viewer, signed
  * in as the platform owner in the headless Chromium `page_verify` drives,
@@ -169,7 +201,8 @@ function tabsFor(pages: number): number {
  * draw in time, or that fails to load, has no PNG, and the others are drawn
  * still. `use` also gets what the first drawn page reads for `request.keys`.
  * Reports each page through `control.onDrawn`, and rejects once
- * `control.signal` aborts, which closes the browser at once.
+ * `control.signal` aborts, which closes the browser at once. `open` gives the
+ * browser, the platform owner's by default.
  */
 export async function captureScreens<Result>(
   request: CaptureRequest,
@@ -179,26 +212,16 @@ export async function captureScreens<Result>(
     context: BrowserContext,
     words: ReadonlyMap<string, string>,
   ) => Promise<Result>,
+  open: (origin: string) => Promise<CaptureBrowser> = ownerBrowser,
 ): Promise<Result> {
   control.signal.throwIfAborted();
-  const workspace = await loadWorkspace();
-  const browser = await launchBrowser();
+  const { context, close } = await open(request.origin);
   const closeOnAbort = () => {
-    browser.close().catch(() => undefined);
+    close().catch(() => undefined);
   };
   control.signal.addEventListener("abort", closeOnAbort, { once: true });
-  const sessions = new Sessions(browser, request.origin, {
-    locale: "en-US",
-    colorScheme: "light",
-    deviceScaleFactor: DEVICE_SCALE,
-    reducedMotion: "reduce",
-  });
   try {
     control.signal.throwIfAborted();
-    const context = await sessions.contextFor(ownerAccount(workspace), {
-      submit: false,
-      writes: [],
-    });
     const drawn: (Buffer | undefined)[] = [];
     const words = new Map<string, string>();
     const window: DrawingWindow = { size: VIEWPORT, isFitted: false };
@@ -234,8 +257,7 @@ export async function captureScreens<Result>(
     return await use(shots, context, words);
   } finally {
     control.signal.removeEventListener("abort", closeOnAbort);
-    await browser.close();
-    await sessions.close();
+    await close();
   }
 }
 

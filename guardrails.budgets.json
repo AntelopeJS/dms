@@ -8,5 +8,8 @@
   },
   "mockup": {
     "saveCpuMs": 3000
+  },
+  "mockupExport": {
+    "viewerLoadsPer100Pages": 8
   }
 }
