@@ -1,7 +1,13 @@
 import { JSDOM } from "jsdom";
 import type { BrowserContext, Locator, Page } from "../../mcp/page-verify";
 
-const DOM_GLOBALS = ["document", "Element", "getComputedStyle"] as const;
+const DOM_GLOBALS = [
+  "document",
+  "Element",
+  "getComputedStyle",
+  "MutationObserver",
+  "PopStateEvent",
+] as const;
 
 /** A page of the dashboard as a test writes it: its markup, and the script a load runs on it. */
 export interface DomPageSource {

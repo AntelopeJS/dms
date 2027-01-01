@@ -2,6 +2,8 @@ import { mockupViewerPath } from "../../mockup";
 import { drawnPreview } from "./mockup";
 import type { Page } from "./playwright";
 
+/** The canvas of the `/studio` viewer's page view. */
+const CANVAS_SELECTOR = "[data-dms-mockup-canvas]";
 /** The frame the `/studio` viewer draws the page in, its sidebar and header included. */
 export const FRAME_SELECTOR = "[data-dms-mockup-canvas] iframe";
 /** What the viewer draws over the frame: the edit overlay, the pins and the comment bar. */
@@ -41,6 +43,56 @@ export function studioUrl(view: StudioView): string {
   url.searchParams.set("data", "sample");
   if (view.tenant !== undefined) url.searchParams.set("tenant", view.tenant);
   return url.href;
+}
+
+/** The stage of the viewer's page view, which holds the acknowledgment of the page open. */
+const STAGE_SELECTOR = "[data-dms-mockup-canvas] [data-dms-mockup-activation]";
+const ACKNOWLEDGED_ATTRIBUTE = "data-dms-mockup-acknowledged";
+/** The state the viewer gives each entry of its history, which back and forward return to without loading the Studio again (`useMockupRoutePage`). */
+const VIEWER_ENTRY_STATE = { dmsMockupViewer: true };
+/** How long the viewer may take to start drawing the page a switch opens. */
+const SWITCH_TIMEOUT_MS = 3_000;
+
+/**
+ * Opens `view` in the viewer `page` shows, as the browser's back and forward
+ * do, so the Studio and its frame are not loaded again: about a tenth of the
+ * work of loading the viewer anew. True once the viewer started drawing it,
+ * its frame no longer acknowledged; false when it did not within
+ * {@link SWITCH_TIMEOUT_MS}, which it never does for the page already open,
+ * whose state alone changed. Wait for {@link frameDrawn} next.
+ */
+export async function switchStudioView(
+  page: Page,
+  view: StudioView,
+): Promise<boolean> {
+  return page.evaluate(
+    ({ href, stage, acknowledged, entry, timeout }) => {
+      const element = document.querySelector(stage);
+      if (element?.hasAttribute(acknowledged) !== true) return false;
+      const rendering = new Promise<boolean>((resolve) => {
+        const observer = new MutationObserver(() => {
+          if (element.hasAttribute(acknowledged)) return;
+          observer.disconnect();
+          resolve(true);
+        });
+        observer.observe(element, { attributeFilter: [acknowledged] });
+        setTimeout(() => {
+          observer.disconnect();
+          resolve(false);
+        }, timeout);
+      });
+      window.history.pushState(entry, "", href);
+      window.dispatchEvent(new PopStateEvent("popstate", { state: entry }));
+      return rendering;
+    },
+    {
+      href: studioUrl(view),
+      stage: STAGE_SELECTOR,
+      acknowledged: ACKNOWLEDGED_ATTRIBUTE,
+      entry: VIEWER_ENTRY_STATE,
+      timeout: SWITCH_TIMEOUT_MS,
+    },
+  );
 }
 
 /** Whether the frame of the page view shows the page: the frame acknowledged it drawn, and the frame has faded in over the canvas. */
@@ -87,12 +139,25 @@ export interface FrameShot {
   blank?: readonly string[];
 }
 
+/** How high the viewer's canvas shows its content, padding left out: the height it stretches a short page's frame to. */
+function canvasHeight(page: Page): Promise<number> {
+  return page.locator(CANVAS_SELECTOR).evaluateAll(([canvas]) => {
+    if (canvas === undefined) return 0;
+    const style = canvas.ownerDocument.defaultView?.getComputedStyle(canvas);
+    const padding =
+      Number.parseFloat(style?.paddingTop ?? "0") +
+      Number.parseFloat(style?.paddingBottom ?? "0");
+    return canvas.clientHeight - padding;
+  });
+}
+
 /**
  * The window that draws a short page `height` pixels high, as the Overview
  * draws it, when the page in `page` is short: the viewer stretches a short
  * page to fill its canvas, so the window shrinks until the frame is that high.
- * Undefined, the window left as it was, while the page drawn is taller, since
- * its own height then hides how high the canvas is.
+ * Undefined, the window left as it was and untouched, while the page drawn is
+ * taller than the canvas, since its own height then hides how high the
+ * canvas is.
  */
 export async function shortPageWindow(
   page: Page,
@@ -102,6 +167,7 @@ export async function shortPageWindow(
   const frame = page.locator(FRAME_SELECTOR).first();
   const before = (await frame.boundingBox())?.height ?? 0;
   if (before <= height) return before === height ? size : undefined;
+  if (before > (await canvasHeight(page))) return undefined;
   const fitted = {
     width: size.width,
     height: size.height - Math.round(before - height),
