@@ -51,6 +51,7 @@ export * from "./design-import";
 export * from "./design-routes";
 export * from "./design-systems";
 export * from "./dms-version";
+export * from "./drawing-changes";
 export * from "./drawing-state";
 export * from "./example";
 export * from "./compile-modules";

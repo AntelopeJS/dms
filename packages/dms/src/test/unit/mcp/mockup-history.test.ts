@@ -13,9 +13,9 @@ import {
   mockupNameSchema,
   mockupWriteGroupSchema,
   readVersions,
+  recordDrawingChanges,
   writeWithHistory,
 } from "../../../mockup";
-import { recordDrawingChanges } from "../../../mockup/drawing-changes";
 import {
   answer,
   mockupTool,

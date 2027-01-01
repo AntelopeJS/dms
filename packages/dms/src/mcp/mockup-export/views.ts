@@ -2,15 +2,11 @@ import { readdir } from "node:fs/promises";
 import { Logging } from "@antelopejs/interface-core/logging";
 import {
   clearDrawings,
-  DMS_VERSION,
-  digestOfJson,
   historyDirectory,
   type IdentifiedVersion,
-  isJsonObject,
   type JsonObject,
   keepPicture,
   type MockupName,
-  type MockupVersion,
   type MockupView,
   onVersionWritten,
   parseMockupName,
@@ -19,7 +15,6 @@ import {
   readViews,
   removeUnusedPictures,
   setDrawing,
-  toJsonObject,
   versionDigest,
   type ViewPicture,
   viewSchema,
@@ -29,21 +24,12 @@ import type { Page } from "../page-verify/playwright";
 import { studioUrl } from "../page-verify/studio-frame";
 import { type CaptureRequest, captureScreens } from "./capture";
 import { planCapture } from "./index";
+import { pageKeys } from "./page-keys";
 
 /** How long a mockup's history stays unwritten before its versions are drawn: an AI run writes in bursts, and each write may still change the newest version. */
 const SETTLE_MS = 15_000;
 /** How long the viewer may take to load the version it is asked to draw, with its design. */
 const VERSION_TIMEOUT_MS = 60_000;
-
-/** The fields of a spec page that draw the page alone; the others place it in the menu every page shows, and its fixtures feed its sub-pages and the pages naming the same entity. */
-const OWN_FIELDS = new Set([
-  "custom",
-  "html",
-  "css",
-  "height",
-  "states",
-  "tree",
-]);
 
 /** The two images of a page's picture as the viewer encodes them, each a data URL, and the height the diagram draws it at. */
 interface EncodedPicture {
@@ -87,45 +73,6 @@ export function pendingVersions(
       ({ id, version }) => views.get(id)?.content !== versionDigest(version),
     )
     .reverse();
-}
-
-/**
- * The input key of each page and state `targets` draws of `version`: what
- * its picture is drawn from, the page itself, and what every page shows,
- * its menu, the rest of the spec but the flows, the compositions and the
- * design version it used, and the version of the DMS. A later version whose
- * page has the same key shows the same picture.
- */
-export function pageKeys(
-  version: Pick<MockupVersion, "spec" | "uses" | "design">,
-  targets: CaptureRequest["pages"],
-  tenant: string | undefined,
-): Map<string, PictureDigest> {
-  const { pages, flows: _flows, $schema: _schema, ...rest } = version.spec;
-  const specPages = Array.isArray(pages) ? pages.filter(isJsonObject) : [];
-  const menu = specPages.map((page) =>
-    Object.fromEntries(
-      Object.entries(page).filter(([key]) => !OWN_FIELDS.has(key)),
-    ),
-  );
-  const shared = digestOfJson({
-    spec: rest,
-    menu,
-    drawn: toJsonObject({ uses: version.uses, design: version.design }),
-    dms: DMS_VERSION,
-    tenant: tenant ?? null,
-  });
-  const byId = new Map(specPages.map((page) => [page.id, page]));
-  return new Map(
-    targets.map((target) => [
-      target.id,
-      digestOfJson({
-        shared,
-        page: byId.get(target.state?.page ?? target.id) ?? null,
-        state: target.state?.name ?? null,
-      }),
-    ]),
-  );
 }
 
 /** The picture each input key shows in one of `views`. */

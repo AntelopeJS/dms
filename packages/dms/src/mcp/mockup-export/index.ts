@@ -47,6 +47,7 @@ export * from "./capture";
 export * from "./document";
 export * from "./jobs";
 export * from "./plan";
+export * from "./page-keys";
 
 /** What an export asks: the mockup, where mockups live, the dashboard to draw it in, and the options. */
 export interface ExportRequest {

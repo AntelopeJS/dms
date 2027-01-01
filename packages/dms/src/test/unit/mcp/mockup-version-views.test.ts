@@ -1,5 +1,5 @@
 import { expect } from "chai";
-import { pageKeys } from "../../../mcp/mockup-export/views";
+import { pageKeys } from "../../../mcp/mockup-export";
 import type { MockupVersion } from "../../../mockup";
 
 const TARGETS = [
