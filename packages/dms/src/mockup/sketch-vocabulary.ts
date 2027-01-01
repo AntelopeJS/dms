@@ -12,6 +12,7 @@ import type { MockupIssue } from "./model";
 import type { SketchDrawn } from "./sketch";
 import { type CssText, markupCss } from "./sketch-html";
 import { type CSSToken, cssTokenizer } from "./sketch-tokens";
+import { TextMemo } from "./text-memo";
 import { userText } from "./warning-text";
 
 const {
@@ -413,13 +414,19 @@ function vocabularyWarnings(
   ]);
 }
 
+/** The CSS of the checked markup recent compiles read, by markup. */
+const markupCssTexts = new TextMemo<CssText[]>();
+
 function sketchFields(
   sketch: { readonly html: string; readonly css?: string },
   htmlAt: string,
   cssAt: string,
 ): SketchField[] {
   return [
-    { at: htmlAt, css: markupCss(sketch.html) },
+    {
+      at: htmlAt,
+      css: markupCssTexts.read([sketch.html], () => markupCss(sketch.html)),
+    },
     ...(sketch.css === undefined
       ? []
       : [{ at: cssAt, css: [{ kind: "sheet" as const, css: sketch.css }] }]),

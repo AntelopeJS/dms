@@ -141,3 +141,55 @@ describe("[unit] mockup sketch links", () => {
     ).to.deep.equal(sketches.map(() => ""));
   });
 });
+
+describe("[unit] mockup sketch checks kept across compiles", () => {
+  it("draws a sketch an earlier compile checked with the links of the spec it is compiled in now (fails when a compile reuses a check by the sketch's text alone)", () => {
+    const html = '<a href="page:order-edit">Edit this order</a>';
+    const spec = (editTakesRow: boolean) =>
+      compile([
+        { ...page("orders"), fixtures: { orders: ORDERS } },
+        sketchPage("order", html, { parent: "orders", route: ":id" }),
+        editTakesRow
+          ? page("order-edit", { parent: "order", route: ":id" })
+          : page("order-edit"),
+      ]);
+
+    expect(drawnHtml(spec(false), 1)).to.equal(
+      '<a href="/studio/demo?page=order-edit" target="_top">Edit this order</a>',
+    );
+    expect(drawnHtml(spec(true), 1)).to.equal(
+      '<a href="/studio/demo?page=order-edit&amp;record={{params.id}}" target="_top">Edit this order</a>',
+    );
+  });
+
+  it("refuses a sketch an earlier compile refused again, at its new place, beside a sketch that changed (fails when a kept check drops its refusals or reports them where the sketch sat)", () => {
+    const refused = '<a href="https://example.com/kept">x</a>';
+    const first = compile([
+      sketchPage("kept", refused),
+      sketchPage("edited", "<p>Fine</p>"),
+    ]);
+    const second = compile([
+      page("inserted"),
+      sketchPage("kept", refused),
+      sketchPage("edited", "<p>Fine</p><script>alert(1)</script>"),
+    ]);
+
+    const href =
+      "a sketch is static HTML and CSS, so it may not hold a href on <a> that is not an #anchor or a page:<id> link";
+    expect(agentText(first.issues)).to.deep.equal([
+      { path: "/pages/0/tree/0/options/html", message: href },
+    ]);
+    expect(agentText(second.issues)).to.deep.equal([
+      { path: "/pages/1/tree/0/options/html", message: href },
+      {
+        path: "/pages/2/tree/0/options/html",
+        message:
+          "a sketch is static HTML and CSS, so it may not hold a <script> element",
+      },
+    ]);
+    expect([drawnHtml(second, 1), drawnHtml(second, 2)]).to.deep.equal([
+      "",
+      "",
+    ]);
+  });
+});

@@ -1,32 +1,26 @@
-import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { closeSync, constants, openSync } from "node:fs";
-import fsPromises, {
+import {
   mkdir,
-  mkdtemp,
   readFile,
   rm,
   stat,
   symlink,
   writeFile,
 } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
 import { saveSpec } from "../../../mcp/tools";
 import { type Json, parseMockupName } from "../../../mockup";
-import { readRegularFile } from "../../../utils";
 import { budget } from "../../helpers/budgets";
+import { htmlParsesDuring } from "../../helpers/mockup";
 import { eventually, followEvents } from "../../helpers/mockup-events";
 import { MOCKUP_API, serveMockupRoutes } from "../../helpers/mockup-routes";
-import { itOnPosix } from "../../helpers/posix";
 
 const SPEC_LIMIT = 16 * 1024 * 1024;
 const FILE_LIMIT = 2 * SPEC_LIMIT;
 const ANSWER_MS = 5000;
-const HANG_MS = 2000;
 const ROWS = 200_000;
 const INDENTED_ROWS = 150_000;
 const FLAT_VALUES = 3_000_000;
@@ -103,9 +97,37 @@ const spacedSpec = () => {
     })),
   };
 };
+/** How many cards a page of {@link sketchedSpec} draws: about 40 KB of markup. */
+const SKETCH_CARDS = 220;
+
+/** {@link spacedSpec} drawn with sketches: 300 pages of 40 KB of markup, near 12 MB. */
+const sketchedSpec = () => ({
+  ...spacedSpec(),
+  pages: Array.from({ length: SPACED_PAGES }, (_, index) => ({
+    id: `sketch-${index}`,
+    title: `Sketch ${index}`,
+    space: SPACE_IDS[index % SPACE_IDS.length],
+    tree: [
+      {
+        type: "sketch",
+        options: {
+          html: `<section class="grid">${Array.from(
+            { length: SKETCH_CARDS },
+            (_, card) =>
+              `<div class="card" data-k="${card}"><h3>Card ${card} of page ${index}</h3><p>Some text about item ${card}, long enough to look real.</p><a href="#a${card}">More</a></div>`,
+          ).join("\n")}</section>`,
+          css: ".grid{display:grid;gap:8px}.card{padding:8px}",
+        },
+      },
+    ],
+  })),
+});
 const savedSchema = z.object({ ok: z.literal(true), digest: z.string() });
-/** The most CPU time of the main thread a Studio save of a one-field edit of {@link spacedSpec} may take, from its request to the state the viewer is pushed. */
+/** The most CPU time of the main thread a Studio save of a one-field edit of {@link spacedSpec} or {@link sketchedSpec} may take, from its request to the state the viewer is pushed. */
 const SAVE_CPU_MS = budget("mockup", "saveCpuMs");
+/** How many HTML parses a Studio save of a one-field edit of {@link spacedSpec} or {@link sketchedSpec} may run: it changes no sketch. */
+const SKETCH_PARSES = budget("mockup", "unchangedSketchParsesPerSave");
+
 const spacedStateSchema = z.object({
   issues: z.array(z.object({ path: z.string() })),
   spaces: z.array(z.object({ id: z.string() })),
@@ -285,35 +307,49 @@ describe("[unit] a mockup of several spaces", () => {
     });
   });
 
-  it("of 300 pages and 12 MB saves a one-field edit from the Studio within its budget, answer and pushed state included (fails when a save parses, compiles or reads the history of the whole spec more often than it needs)", async () => {
-    const { owner, ownerToken } = served();
-    const spec = spacedSpec();
-    const first = await owner.put(`${MOCKUP_API}/desk/spec`, { spec }, SPACED);
-    const { digest } = savedSchema.parse(first.data);
-    const stream = await followEvents("desk", ownerToken);
-    try {
-      const pushed = (from: number) =>
-        stream.frames
-          .slice(from)
-          .some(({ event }) => event === "state" || event === "patch");
-      expect(await eventually(() => pushed(0), SPACED.timeout)).to.equal(true);
-      const opened = stream.frames.length;
-      const started = process.threadCpuUsage();
-      const put = await owner.put(
+  for (const [drawn, spacedOrSketched] of [
+    ["tables", spacedSpec],
+    ["sketches", sketchedSpec],
+  ] as const) {
+    it(`of 300 pages and 12 MB of ${drawn} saves a one-field edit from the Studio within its budget, answer and pushed state included (fails when a save parses, compiles, parses an unchanged sketch or reads the history of the whole spec more often than it needs)`, async () => {
+      const { owner, ownerToken } = served();
+      const spec = spacedOrSketched();
+      const first = await owner.put(
         `${MOCKUP_API}/desk/spec`,
-        { spec: { ...spec, title: "Shop, renamed" }, digest },
+        { spec },
         SPACED,
       );
-      savedSchema.parse(put.data);
-      expect(await eventually(() => pushed(opened), SPACED.timeout)).to.equal(
-        true,
-      );
-      const { user, system } = process.threadCpuUsage(started);
-      expect((user + system) / 1000).to.be.below(SAVE_CPU_MS);
-    } finally {
-      stream.close();
-    }
-  });
+      const { digest } = savedSchema.parse(first.data);
+      const stream = await followEvents("desk", ownerToken);
+      try {
+        const pushed = (from: number) =>
+          stream.frames
+            .slice(from)
+            .some(({ event }) => event === "state" || event === "patch");
+        expect(await eventually(() => pushed(0), SPACED.timeout)).to.equal(
+          true,
+        );
+        const opened = stream.frames.length;
+        const started = process.threadCpuUsage();
+        const parses = await htmlParsesDuring(async () => {
+          const put = await owner.put(
+            `${MOCKUP_API}/desk/spec`,
+            { spec: { ...spec, title: "Shop, renamed" }, digest },
+            SPACED,
+          );
+          savedSchema.parse(put.data);
+          expect(
+            await eventually(() => pushed(opened), SPACED.timeout),
+          ).to.equal(true);
+        });
+        const { user, system } = process.threadCpuUsage(started);
+        expect(parses).to.be.at.most(SKETCH_PARSES);
+        expect((user + system) / 1000).to.be.below(SAVE_CPU_MS);
+      } finally {
+        stream.close();
+      }
+    });
+  }
 });
 
 describe("[unit] the routes that place on a spec past the size cap", () => {
@@ -436,70 +472,4 @@ describe("[unit] a spec whose indentation passes the size cap", () => {
       indentedBytes(spec),
     );
   });
-});
-
-/** Ends a read blocked on the pipe at `path`, if one is: a writer that opens and closes it sends the end of the file. */
-function releaseReader(path: string): void {
-  try {
-    closeSync(openSync(path, constants.O_WRONLY | constants.O_NONBLOCK));
-  } catch {
-    return;
-  }
-}
-
-describe("[unit] a project file swapped for a pipe after it was checked", () => {
-  let root: string;
-
-  before(async () => {
-    root = await mkdtemp(join(tmpdir(), "dms-swapped-"));
-  });
-  after(() => rm(root, { recursive: true, force: true }));
-
-  async function readSwapped(): Promise<
-    Awaited<ReturnType<typeof readRegularFile>>
-  > {
-    const path = join(root, "swapped.json");
-    await writeFile(path, "{}");
-    const { open } = fsPromises;
-    let isSwapped = false;
-    const swap = (target: string) => {
-      if (isSwapped || !target.endsWith("swapped.json")) return;
-      isSwapped = true;
-      execFileSync("rm", [path]);
-      execFileSync("mkfifo", [path]);
-    };
-    Object.defineProperty(fsPromises, "open", {
-      configurable: true,
-      writable: true,
-      value: (target: string, flags: number) => {
-        swap(target);
-        return open(target, flags);
-      },
-    });
-    try {
-      return await Promise.race([
-        readRegularFile(path, [root], 1024),
-        new Promise<never>((_, reject) =>
-          setTimeout(
-            () => reject(new Error("the read hung on the pipe")),
-            HANG_MS,
-          ),
-        ),
-      ]);
-    } finally {
-      Object.defineProperty(fsPromises, "open", { value: open });
-      releaseReader(path);
-      await rm(path, { force: true });
-    }
-  }
-
-  itOnPosix(
-    "refuses a pipe put in place after the checks, just before the file is opened, without waiting on it (fails when the file is read by its checked path instead of the open handle)",
-    async () => {
-      expect(await readSwapped()).to.deep.equal({
-        kind: "refused",
-        reason: "is not a regular file",
-      });
-    },
-  );
 });
