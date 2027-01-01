@@ -11,6 +11,7 @@ import {
   SKETCH_MIN_HEIGHT,
   SKETCH_STATE_PATTERN,
 } from "./sketch-limits";
+import { TextMemo } from "./text-memo";
 import { userText } from "./warning-text";
 
 /** The node type of a sketch: static HTML and CSS of a part the DMS lacks. */
@@ -238,6 +239,15 @@ export interface SketchScope {
   drawn: SketchDrawn;
 }
 
+/** A check of a sketch's source, with each page link it asked for and the URL it was answered. */
+interface KeptCheck {
+  check: SketchCheck;
+  links: readonly (readonly [string, string | undefined])[];
+}
+
+/** The checks of the sketches recent compiles read: a compile checks again only a sketch whose source or links changed. */
+const checks = new TextMemo<KeptCheck>();
+
 interface SketchSite extends SketchScope {
   at: string;
   /** The style sheet of the sketch a named state belongs to. */
@@ -255,9 +265,22 @@ function drawnAt(
   noun = "sketch",
 ): SketchSource {
   const { html, css } = source;
-  const checked = checkSketch(css === undefined ? { html } : { html, css }, {
-    pageLink: (id) => site.links(id, htmlAt),
-  });
+  const pageLink = (id: string) => site.links(id, htmlAt);
+  const { check: checked } = checks.read(
+    [html, css],
+    () => {
+      const links: [string, string | undefined][] = [];
+      const check = checkSketch(css === undefined ? { html } : { html, css }, {
+        pageLink: (id) => {
+          const url = pageLink(id);
+          links.push([id, url]);
+          return url;
+        },
+      });
+      return { check, links };
+    },
+    ({ links }) => links.every(([id, url]) => pageLink(id) === url),
+  );
   if (checked.ok) {
     site.drawn(checked.sketch, htmlAt, `${site.at}/css`, site.sheet);
     return checked.sketch;

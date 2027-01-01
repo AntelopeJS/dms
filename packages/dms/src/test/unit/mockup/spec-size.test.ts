@@ -103,8 +103,33 @@ const spacedSpec = () => {
     })),
   };
 };
+/** How many cards a page of {@link sketchedSpec} draws: about 40 KB of markup. */
+const SKETCH_CARDS = 220;
+
+/** {@link spacedSpec} drawn with sketches: 300 pages of 40 KB of markup, near 12 MB. */
+const sketchedSpec = () => ({
+  ...spacedSpec(),
+  pages: Array.from({ length: SPACED_PAGES }, (_, index) => ({
+    id: `sketch-${index}`,
+    title: `Sketch ${index}`,
+    space: SPACE_IDS[index % SPACE_IDS.length],
+    tree: [
+      {
+        type: "sketch",
+        options: {
+          html: `<section class="grid">${Array.from(
+            { length: SKETCH_CARDS },
+            (_, card) =>
+              `<div class="card" data-k="${card}"><h3>Card ${card} of page ${index}</h3><p>Some text about item ${card}, long enough to look real.</p><a href="#a${card}">More</a></div>`,
+          ).join("\n")}</section>`,
+          css: ".grid{display:grid;gap:8px}.card{padding:8px}",
+        },
+      },
+    ],
+  })),
+});
 const savedSchema = z.object({ ok: z.literal(true), digest: z.string() });
-/** The most CPU time of the main thread a Studio save of a one-field edit of {@link spacedSpec} may take, from its request to the state the viewer is pushed. */
+/** The most CPU time of the main thread a Studio save of a one-field edit of {@link spacedSpec} or {@link sketchedSpec} may take, from its request to the state the viewer is pushed. */
 const SAVE_CPU_MS = budget("mockup", "saveCpuMs");
 const spacedStateSchema = z.object({
   issues: z.array(z.object({ path: z.string() })),
@@ -285,35 +310,46 @@ describe("[unit] a mockup of several spaces", () => {
     });
   });
 
-  it("of 300 pages and 12 MB saves a one-field edit from the Studio within its budget, answer and pushed state included (fails when a save parses, compiles or reads the history of the whole spec more often than it needs)", async () => {
-    const { owner, ownerToken } = served();
-    const spec = spacedSpec();
-    const first = await owner.put(`${MOCKUP_API}/desk/spec`, { spec }, SPACED);
-    const { digest } = savedSchema.parse(first.data);
-    const stream = await followEvents("desk", ownerToken);
-    try {
-      const pushed = (from: number) =>
-        stream.frames
-          .slice(from)
-          .some(({ event }) => event === "state" || event === "patch");
-      expect(await eventually(() => pushed(0), SPACED.timeout)).to.equal(true);
-      const opened = stream.frames.length;
-      const started = process.threadCpuUsage();
-      const put = await owner.put(
+  for (const [drawn, spacedOrSketched] of [
+    ["tables", spacedSpec],
+    ["sketches", sketchedSpec],
+  ] as const) {
+    it(`of 300 pages and 12 MB of ${drawn} saves a one-field edit from the Studio within its budget, answer and pushed state included (fails when a save parses, compiles, checks the unchanged sketches or reads the history of the whole spec more often than it needs)`, async () => {
+      const { owner, ownerToken } = served();
+      const spec = spacedOrSketched();
+      const first = await owner.put(
         `${MOCKUP_API}/desk/spec`,
-        { spec: { ...spec, title: "Shop, renamed" }, digest },
+        { spec },
         SPACED,
       );
-      savedSchema.parse(put.data);
-      expect(await eventually(() => pushed(opened), SPACED.timeout)).to.equal(
-        true,
-      );
-      const { user, system } = process.threadCpuUsage(started);
-      expect((user + system) / 1000).to.be.below(SAVE_CPU_MS);
-    } finally {
-      stream.close();
-    }
-  });
+      const { digest } = savedSchema.parse(first.data);
+      const stream = await followEvents("desk", ownerToken);
+      try {
+        const pushed = (from: number) =>
+          stream.frames
+            .slice(from)
+            .some(({ event }) => event === "state" || event === "patch");
+        expect(await eventually(() => pushed(0), SPACED.timeout)).to.equal(
+          true,
+        );
+        const opened = stream.frames.length;
+        const started = process.threadCpuUsage();
+        const put = await owner.put(
+          `${MOCKUP_API}/desk/spec`,
+          { spec: { ...spec, title: "Shop, renamed" }, digest },
+          SPACED,
+        );
+        savedSchema.parse(put.data);
+        expect(await eventually(() => pushed(opened), SPACED.timeout)).to.equal(
+          true,
+        );
+        const { user, system } = process.threadCpuUsage(started);
+        expect((user + system) / 1000).to.be.below(SAVE_CPU_MS);
+      } finally {
+        stream.close();
+      }
+    });
+  }
 });
 
 describe("[unit] the routes that place on a spec past the size cap", () => {
