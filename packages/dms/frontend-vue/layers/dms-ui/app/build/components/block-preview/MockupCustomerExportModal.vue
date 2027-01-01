@@ -3,9 +3,9 @@ import { computed, ref, watch } from "vue";
 import type { MockupCustomerExport } from "../../composables/block-preview/useMockupCustomerExport";
 
 /**
- * Export for a customer: asks where the customer's comments are sent and,
- * when the mockup has spaces, which one the file is for, then shows how far
- * the export is. It goes on with the dialog closed.
+ * Export the file, of the Customer file menu: asks where the customer's
+ * comments are sent and, when the mockup has spaces, which one the file is
+ * for, then shows how far the export is. It goes on with the dialog closed.
  */
 const props = defineProps<{ exporting: MockupCustomerExport }>();
 

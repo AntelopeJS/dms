@@ -26,6 +26,7 @@ const EXPORT_URL = "/api/mockup/demo/export";
 const IMPORT_URL = "/api/mockup/demo/annotations/import";
 const QUESTIONS_URL = "/api/mockup/demo/questions";
 const HISTORY_URL = "/api/mockup/demo/history";
+const STAGING_URL = "/api/mockup/demo/staging";
 
 const PNG = { width: 2560, height: 1800 };
 
@@ -67,6 +68,8 @@ interface CustomerBackend {
   history?: MockupVersionListEntry[];
   /** The number the history shows for the version drawn. */
   version?: number;
+  /** Whether the server says `studio.stagingUrl` is set. */
+  staging?: boolean;
 }
 
 interface StudioOptions extends CustomerBackend {
@@ -97,7 +100,13 @@ function answerCustomer(
   pages: readonly { id: string; states?: readonly { name: string }[] }[],
   backend: CustomerBackend,
 ): void {
-  const { undrawn = [], replies, imported = {}, version } = backend;
+  const {
+    undrawn = [],
+    replies,
+    imported = {},
+    version,
+    staging = false,
+  } = backend;
   const screens =
     backend.screens ??
     pages.flatMap(({ id, states = [] }) => [
@@ -105,6 +114,7 @@ function answerCustomer(
       ...states.map(({ name }) => `${id}~${name}`),
     ]);
   runtime.intercept((url) => {
+    if (url === STAGING_URL) return Promise.resolve({ isSet: staging });
     if (url === `${EXPORT_URL}/pages`) {
       return Promise.resolve({ ok: true, id: "job-1" });
     }

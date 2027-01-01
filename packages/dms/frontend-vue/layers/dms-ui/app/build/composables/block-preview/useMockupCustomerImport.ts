@@ -1,4 +1,12 @@
-import { computed, ref, type Ref, shallowRef, watch } from "vue";
+import {
+  computed,
+  onMounted,
+  ref,
+  type Ref,
+  shallowRef,
+  type ShallowRef,
+  watch,
+} from "vue";
 import {
   type CustomerAnswer,
   type CustomerComment,
@@ -82,6 +90,10 @@ function useImportRequests(
         },
       );
     },
+    /** Whether `studio.stagingUrl` is set: the address and the secret stay on the server. */
+    isStagingSet(): Promise<{ isSet: boolean }> {
+      return $authFetch(mockupEndpoint(name, "/staging"));
+    },
     staging(): Promise<{ feedback: FetchedFeedback[] }> {
       return $authFetch(mockupEndpoint(name, "/staging/feedback"));
     },
@@ -128,6 +140,58 @@ async function importedReport(
 }
 
 /**
+ * The staging's side of the import: `hasStaging`, whether `studio.stagingUrl`
+ * is set, which shows the Studio's Staging menu, false until the server said
+ * so, and `fetchStaging`, which imports every comment, reply and answer the
+ * staging's members wrote and reports it in `report`, as an import of a mail.
+ */
+function useStagingFetch(
+  requests: ReturnType<typeof useImportRequests>,
+  {
+    isOpen,
+    isImporting,
+    report,
+  }: {
+    isOpen: Ref<boolean>;
+    isImporting: Ref<boolean>;
+    report: ShallowRef<CustomerImportReport | undefined>;
+  },
+) {
+  const presenter = useApiErrorPresenter();
+  const hasStaging = ref(false);
+  onMounted(() => {
+    requests.isStagingSet().then(
+      ({ isSet }) => {
+        hasStaging.value = isSet === true;
+      },
+      () => undefined,
+    );
+  });
+
+  async function fetchStaging(): Promise<void> {
+    if (isImporting.value) return;
+    isImporting.value = true;
+    try {
+      const { feedback } = await requests.staging();
+      report.value = await importedReport(
+        requests,
+        fetchedWords(feedback),
+        "staging",
+      );
+      isOpen.value = true;
+    } catch (error) {
+      presenter.presentError(error, {
+        fallbackKey: "dms.mockup.customer_import.staging_failed",
+      });
+    } finally {
+      isImporting.value = false;
+    }
+  }
+
+  return { hasStaging, fetchStaging };
+}
+
+/**
  * The viewer's import of a customer's comments, from the text of a mail or
  * the file attached to it. Each comes back as a note the team can hand to the
  * AI, pinned where the customer put it, and each answer to the team's replies
@@ -135,7 +199,8 @@ async function importedReport(
  * the question it names by id, to process. The text comes from outside, so
  * nothing of it is sent unless all of it is what the file writes, for this
  * mockup: `problem` says in words why it is not. `fetchStaging` imports the
- * same way every comment, reply and answer the staging's members wrote.
+ * same way every comment, reply and answer the staging's members wrote, once
+ * `hasStaging` says the staging is configured.
  */
 export function useMockupCustomerImport(
   name: string,
@@ -212,26 +277,6 @@ export function useMockupCustomerImport(
     }
   }
 
-  async function fetchStaging(): Promise<void> {
-    if (isImporting.value) return;
-    isImporting.value = true;
-    try {
-      const { feedback } = await requests.staging();
-      report.value = await importedReport(
-        requests,
-        fetchedWords(feedback),
-        "staging",
-      );
-      isOpen.value = true;
-    } catch (error) {
-      presenter.presentError(error, {
-        fallbackKey: "dms.mockup.customer_import.staging_failed",
-      });
-    } finally {
-      isImporting.value = false;
-    }
-  }
-
   return {
     isOpen,
     text,
@@ -242,7 +287,7 @@ export function useMockupCustomerImport(
     isImporting,
     report,
     run,
-    fetchStaging,
+    ...useStagingFetch(requests, { isOpen, isImporting, report }),
     /** Reads the file a customer attached in place of the text. */
     async drop([file]: readonly File[]): Promise<void> {
       if (!file) return;

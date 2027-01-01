@@ -127,13 +127,24 @@ export async function fetchStagingFeedback(
  * `GET /api/mockup/:name/staging/feedback`, which the Studio's **Get the
  * comments** calls: what the staging's members wrote on the mockup, for the
  * Studio to import as it imports a customer's file. The secret stays on the
- * server; the platform owner alone calls it.
+ * server; the platform owner alone calls it. `GET /api/mockup/:name/staging`
+ * says whether `studio.stagingUrl` is set, which shows the Studio's Staging
+ * menu, and never the address or the secret.
  */
 export function registerStagingFetchRoute() {
   class MockupStagingFetchController extends Controller(
     MOCKUP_API,
     MockupOwnerController,
   ) {
+    @Get(":name/staging")
+    async staging(
+      @Parameter("name") rawName: string,
+    ): Promise<{ isSet: boolean }> {
+      await this.assertOwner();
+      nameOf(rawName);
+      return { isSet: studioStagingUrl() !== undefined };
+    }
+
     @Get(":name/staging/feedback")
     async feedback(
       @Parameter("name") rawName: string,

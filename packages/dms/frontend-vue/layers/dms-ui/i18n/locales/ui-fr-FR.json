@@ -1185,6 +1185,8 @@
       },
       "build_hint": "Voir ce que le build change, puis le lancer",
       "export_pdf": "Exporter en PDF",
+      "menu_customer_file": "Fichier client",
+      "menu_staging": "Staging",
       "export_pdf_running": "Export…",
       "export_pdf_progress": "Export {drawn}/{total}…",
       "export_pdf_printing": "Impression du PDF…",
@@ -1288,8 +1290,8 @@
         "zoom_out": "Dézoomer"
       },
       "customer_export": {
-        "menu": "Exporter pour un client…",
-        "running": "Export pour un client…",
+        "menu": "Exporter le fichier…",
+        "running": "Export du fichier…",
         "title": "Exporter pour un client",
         "description": "Un seul fichier HTML avec les parcours, une image de chaque page, les questions et les versions envoyées avant. Votre client l’ouvre sans connexion Internet, commente les pages, répond aux questions et vous renvoie le tout par e-mail.",
         "address": "Envoyer les commentaires à",
@@ -1310,7 +1312,7 @@
         "failed": "L’export pour un client a échoué"
       },
       "customer_import": {
-        "menu": "Importer les commentaires d’un client…",
+        "menu": "Importer ses retours…",
         "title": "Importer les commentaires d’un client",
         "description": "Collez l’e-mail du client, ou déposez le fichier qui y est joint.",
         "paste": "L’e-mail",
@@ -1333,8 +1335,8 @@
         "questions_unchanged": "{count} réponse à une question déjà présente | {count} réponses à des questions déjà présentes",
         "missing_questions": "Ces réponses portent sur une question que le Studio n’a plus",
         "withdrawn": "{count} commentaire supprimé par son auteur en préproduction, résolu | {count} commentaires supprimés par leurs auteurs en préproduction, résolus",
-        "staging_menu": "Récupérer les commentaires de la préproduction",
-        "staging_running": "Récupération des commentaires de la préproduction…",
+        "staging_menu": "Récupérer les commentaires",
+        "staging_running": "Récupération des commentaires…",
         "staging_title": "Les commentaires de la préproduction",
         "staging_description": "Chaque commentaire garde son identifiant et la version sur laquelle il a été posé. Vos réponses rejoignent son espace de travail au prochain déploiement.",
         "staging_nothing": "Aucun membre n’a encore écrit sur cette maquette en préproduction.",
