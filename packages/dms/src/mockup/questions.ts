@@ -25,8 +25,8 @@ const MAX_QUESTION = 1000;
 const MAX_DETAIL = 4000;
 const MAX_NAME = 120;
 const MAX_ANSWER = 8000;
-/** The most answers one import of a customer's mail brings back. */
-const MAX_IMPORT = 500;
+/** The most answers one import brings back: those of a customer's mail, or every answer of every workspace of the staging. */
+const MAX_IMPORT = 5000;
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 const optionalText = (max: number) => z.string().trim().max(max);
@@ -379,8 +379,8 @@ export async function importQuestionAnswers(
         continue;
       }
       const kept = question.answers ?? [];
-      const isTheirs = ({ by, id: from }: QuestionAnswer) =>
-        by === "customer" && from === given.id;
+      const isTheirs = ({ by, id: from, workspace }: QuestionAnswer) =>
+        by === "customer" && from === given.id && workspace === given.workspace;
       const isKnown = kept.some(
         (entry) =>
           isTheirs(entry) &&

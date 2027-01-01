@@ -114,7 +114,7 @@ export function customerConversations(
         const reply = replies.get(key);
         if (author !== workspace?.tenant || reply?.comment !== id) return [];
         held.add(key);
-        isChanged ||= reply.text !== text;
+        isChanged ||= reply.text.trim() !== text;
         return [{ from, text: reply.text }];
       },
     );

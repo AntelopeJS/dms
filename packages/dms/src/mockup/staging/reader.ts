@@ -87,7 +87,7 @@ const isDrawnFrom = (
   { version }: IdentifiedVersion,
 ) => view?.content === versionDigest(version);
 
-/** The questions of `questions` the customer reads, as the customer file holds them: a link to a page or a flow the view does not show goes, and so does an answer another workspace than `tenant` wrote on the staging. */
+/** The questions of `questions` the customer reads, as the customer file holds them: a link to a page or a flow the view does not show goes, and so does an answer another workspace than `tenant` wrote on the staging. A question only other workspaces answered is open to `tenant`. */
 function customerQuestions(
   questions: readonly MockupQuestion[],
   view: Pick<MockupView, "flows">,
@@ -101,11 +101,13 @@ function customerQuestions(
     const isShown =
       link !== undefined &&
       ("page" in link ? drawn.has(link.page) : flows.has(link.flow));
-    const answer = question.answers
-      ?.filter(
-        ({ workspace }) => workspace === undefined || workspace === tenant,
-      )
-      .at(-1)?.text;
+    const answers = question.answers ?? [];
+    const seen = answers.filter(
+      ({ workspace }) => workspace === undefined || workspace === tenant,
+    );
+    const answer = seen.at(-1)?.text;
+    const status =
+      answers.length > 0 && seen.length === 0 ? "open" : question.status;
     return [
       {
         id: question.id,
@@ -114,8 +116,8 @@ function customerQuestions(
         ...(question.detail && { detail: question.detail }),
         ...(question.addressee && { addressee: question.addressee }),
         ...(isShown && link && { link }),
-        status: question.status,
-        ...(question.status !== "open" && answer !== undefined && { answer }),
+        status,
+        ...(status !== "open" && answer !== undefined && { answer }),
       },
     ];
   });

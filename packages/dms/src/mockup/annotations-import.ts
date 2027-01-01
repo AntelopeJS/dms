@@ -68,6 +68,9 @@ type CustomerAnswer = z.infer<typeof customerAnswerSchema>;
 /** The most comments, and the most answers, a fetch from the staging brings back: every one of every workspace, far more than a review takes. */
 const MAX_FETCHED = 5000;
 
+/** The largest body an import of comments or of answers to questions takes: a fetch from the staging sends every comment and answer of every workspace in one. */
+export const MAX_IMPORT_BODY_BYTES = 16 * 1024 * 1024;
+
 /**
  * What the viewer posts to import a customer's comments and their answers to
  * the team's replies. `staging` marks a fetch from the staging, which holds
@@ -210,16 +213,31 @@ function answered(
 const takesAnswerOf = (note: StoredAnnotation, workspace?: string) =>
   note.workspace === undefined || note.workspace === workspace;
 
-/** `note` as its author deleted it on the staging: resolved, and kept with the team's replies and the AI's proposal. */
-const withdrawn = (
+/** `note` as its author deleted it on the staging: resolved, and kept with the team's replies and the AI's proposal. An open note is resolved at the instant it is withdrawn, which {@link returned} reads. */
+function withdrawn(
   note: StoredAnnotation,
   version: number | undefined,
-): StoredAnnotation => ({
-  ...withStatusAndText(note, { status: "resolved" }, version),
-  withdrawnAt: new Date().toISOString(),
-});
+): StoredAnnotation {
+  const at = new Date().toISOString();
+  return {
+    ...withStatusAndText(note, { status: "resolved" }, version),
+    ...(note.status === "open" && { resolvedAt: at }),
+    withdrawnAt: at,
+  };
+}
 
-/** The note `known` with the text of `comment`, open again, when the customer changed it since; why it changes nothing else: a comment from elsewhere holds its id, or the import holds no newer text. */
+/** `note`, which an earlier fetch found deleted, brought again by this one: open again when its withdrawal resolved it, as a `resolvedAt` at the instant of its `withdrawnAt` says, else as the team left it. */
+function returned(
+  note: StoredAnnotation,
+  version: number | undefined,
+): StoredAnnotation {
+  const { withdrawnAt, ...kept } = note;
+  return kept.resolvedAt === withdrawnAt
+    ? withStatusAndText(kept, { status: "open" }, version)
+    : kept;
+}
+
+/** The note `known` with the text of `comment`, open again, when the customer changed it since, or {@link returned} when an earlier fetch found it deleted and this one brings it; why it changes nothing else: a comment from elsewhere holds its id, or the import holds no newer text. */
 function takeKnown(
   known: StoredAnnotation,
   comment: CustomerComment,
@@ -228,10 +246,16 @@ function takeKnown(
   | { kind: "updated"; note: StoredAnnotation }
   | { kind: "missing" | "unchanged" } {
   if (known.workspace !== comment.workspace) return { kind: "missing" };
-  if (!isNewerText(known, comment)) return { kind: "unchanged" };
+  const kept =
+    known.withdrawnAt === undefined ? known : returned(known, version);
+  if (!isNewerText(kept, comment)) {
+    return kept === known
+      ? { kind: "unchanged" }
+      : { kind: "updated", note: kept };
+  }
   const { text, at } = comment;
   const { proposal: _stale, ...reopened } = withStatusAndText(
-    known,
+    kept,
     { text, status: "open" },
     version,
   );
@@ -301,7 +325,8 @@ function withdrawDeleted(
  * file or from another workspace, and answers only the conversations of a
  * customer file or of its own workspace. A fetch from the staging resolves
  * each comment fetched before that its author deleted there, and keeps
- * everything the team wrote on it. Writes nothing when the mockup does not
+ * everything the team wrote on it; a later fetch that brings it again takes
+ * back the status it had. Writes nothing when the mockup does not
  * exist, or when a new comment is on a page of a spec that does not parse.
  */
 export async function importAnnotations(

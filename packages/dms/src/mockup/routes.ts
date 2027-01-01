@@ -31,6 +31,7 @@ import {
   annotationImportSchema,
   importAnnotations,
   type ImportedAnnotations,
+  MAX_IMPORT_BODY_BYTES,
 } from "./annotations-import";
 import { registerFixtureRoutes } from "./fixture-routes";
 import { MOCKUP_API } from "./fixtures";
@@ -492,7 +493,7 @@ function registerAnnotationRoutes(store: MockupStore) {
     @Post(":name/annotations/import")
     async import(
       @Parameter("name") rawName: string,
-      @JSONBody() body: unknown,
+      @JSONBody(MAX_IMPORT_BODY_BYTES) body: unknown,
     ): Promise<ImportedAnnotations> {
       await this.assertOwner();
       const name = nameOf(rawName);

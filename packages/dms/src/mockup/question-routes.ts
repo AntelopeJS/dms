@@ -9,6 +9,7 @@ import {
   Route,
 } from "@antelopejs/interface-api";
 import { z } from "zod";
+import { MAX_IMPORT_BODY_BYTES } from "./annotations-import";
 import { MOCKUP_API } from "./fixtures";
 import { MockupOwnerController } from "./owner-controller";
 import {
@@ -91,7 +92,7 @@ export function registerQuestionRoutes(mockupsDir: string) {
     @Post(":name/questions/answers")
     async importAnswers(
       @Parameter("name") rawName: string,
-      @JSONBody() body: unknown,
+      @JSONBody(MAX_IMPORT_BODY_BYTES) body: unknown,
     ): Promise<ImportedQuestionAnswers> {
       await this.assertOwner();
       const imported = await importQuestionAnswers(

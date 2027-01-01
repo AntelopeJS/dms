@@ -12,6 +12,7 @@ import { forEachTenantId, MockupFeedbackModel } from "../../db";
 import {
   historyDirectory,
   type ImportedAnnotations,
+  type QuestionList,
   listAnnotations,
   type MockupAnnotation,
   readIdentifiedVersions,
@@ -39,6 +40,8 @@ const HTTP_CONFLICT = 409;
 const TOKEN = randomBytes(24).toString("hex");
 const STUDIO = "/api/studio/desk";
 const FETCH = `${MOCKUP_API}/desk/staging/feedback`;
+const QUESTION_ANSWERS = `${MOCKUP_API}/desk/questions/answers`;
+const QUESTION = 1_798_756_648_367;
 
 /** The comments of the desk, as the development checkout's file holds them. */
 async function notesOf(mockups: string): Promise<MockupAnnotation[]> {
@@ -121,6 +124,19 @@ async function fetchInto(owner: AxiosInstance): Promise<ImportedAnnotations> {
     },
   );
   expect(imported.status, JSON.stringify(imported.data)).to.equal(HTTP_OK);
+  const given = rows
+    .filter(({ kind }) => kind === "answer")
+    .map(({ id, question, text, at, workspace }) => ({
+      id,
+      question,
+      text,
+      at,
+      workspace,
+    }));
+  if (given.length > 0) {
+    const answered = await owner.post(QUESTION_ANSWERS, { answers: given });
+    expect(answered.status, JSON.stringify(answered.data)).to.equal(HTTP_OK);
+  }
   return imported.data;
 }
 
@@ -334,10 +350,56 @@ describe("[integration] the Studio gets the comments of its staging, after a mem
   });
 });
 
-describe("[integration] the Studio gets the comments of its staging, and who reads them", () => {
-  const { owner, reply, fetch, deploy: redeploy } = useStagingFetch();
+describe("[integration] the Studio gets the comments of its staging, after one fetch missed them", () => {
+  const { mockups, reply, fetch } = useStagingFetch();
 
-  it("shows a workspace's conversations to that workspace alone (fails when another workspace reads them)", async () => {
+  it("gives back the status each comment had, with the team's reply, once a fetch brings it again (fails when a fetch that lacks a comment withdraws it for good, or its return opens a comment the team resolved)", async () => {
+    const customer = await memberHolding([STUDIO_PERMISSION_ID]);
+    await pin(customer, "comment-aaa", "The total is wrong");
+    await pin(customer, "comment-bbb", "Show the margin");
+    await fetch();
+    await reply("comment-aaa", { text: "Fixed", outcome: "fixed" });
+    const rows = GetModel(MockupFeedbackModel, DEFAULT_TENANT_ID).table;
+    const held = await rows.getAll("desk", "mockup").run();
+    await rows.getAll("desk", "mockup").delete().run();
+    const missed = await fetch();
+    await rows.insert(held).run();
+    const back = await fetch();
+
+    expect([missed.withdrawn, back.updated]).to.deep.equal([
+      ["comment-aaa", "comment-bbb"],
+      ["comment-aaa", "comment-bbb"],
+    ]);
+    expect(
+      (await notesOf(mockups())).map(
+        ({ id, status, withdrawnAt, messages = [] }) => ({
+          id,
+          status,
+          withdrawnAt,
+          said: messages.map(({ text }) => text),
+        }),
+      ),
+    ).to.deep.equal([
+      {
+        id: "customer-comment-aaa",
+        status: "resolved",
+        withdrawnAt: undefined,
+        said: ["Fixed"],
+      },
+      {
+        id: "customer-comment-bbb",
+        status: "open",
+        withdrawnAt: undefined,
+        said: [],
+      },
+    ]);
+  });
+});
+
+describe("[integration] the Studio gets the comments of its staging, and who reads them", () => {
+  const { owner, mockups, reply, fetch, deploy: redeploy } = useStagingFetch();
+
+  it("shows a workspace's conversations to that workspace alone, resolved once the team fixed them (fails when another workspace reads them, or the spaces a member left around a reply keep its conversation open)", async () => {
     const other = freshTenantId("studio-other");
     await GetModel(TenantModel)
       .table.insert({ _id: other, name: "Other" })
@@ -346,6 +408,10 @@ describe("[integration] the Studio gets the comments of its staging, and who rea
     const stranger = clientOf(await newMember(other, [STUDIO_PERMISSION_ID]));
     await pin(customer, "comment-aaa", "The total is wrong");
     await pin(stranger, "comment-zzz", "Their own comment");
+    await customer.put(`${STUDIO}/replies/reply-aaa-1`, {
+      comment: "comment-aaa",
+      text: "And the VAT \n",
+    });
 
     const fetched = await fetch();
     expect(fetched.added).to.have.members(["comment-aaa", "comment-zzz"]);
@@ -357,10 +423,69 @@ describe("[integration] the Studio gets the comments of its staging, and who rea
     const theirs = await stranger.get<StagingMockup>(STUDIO);
     expect(
       [mine, theirs].map(({ data }) =>
-        data.file.conversations.map(({ id }) => id),
+        data.file.conversations.map(({ id, status }) => `${id} ${status}`),
       ),
-    ).to.deep.equal([["comment-aaa"], ["comment-zzz"]]);
+    ).to.deep.equal([["comment-aaa resolved"], ["comment-zzz resolved"]]);
     expect(JSON.stringify(theirs.data)).not.to.include("The total is wrong");
+  });
+
+  it("keeps each workspace's answer to a question, and leaves the question open to a workspace that gave none (fails when an answer of one workspace replaces another's, or closes the question for every workspace)", async () => {
+    await mkdir(join(mockups(), "desk", "questions"), { recursive: true });
+    await writeFile(
+      join(mockups(), "desk", "questions", `${QUESTION}.json`),
+      JSON.stringify({
+        id: QUESTION,
+        by: "team",
+        createdAt: "2026-12-30T10:00:00.000Z",
+        number: "1",
+        text: "Who approves a refund?",
+        status: "open",
+      }),
+    );
+    await redeploy();
+    const other = freshTenantId("studio-answers");
+    await GetModel(TenantModel)
+      .table.insert({ _id: other, name: "Other" })
+      .run();
+    const customer = await memberHolding([STUDIO_PERMISSION_ID]);
+    const stranger = clientOf(await newMember(other, [STUDIO_PERMISSION_ID]));
+    const answerAt = `${STUDIO}/answers/${QUESTION}`;
+    expect((await customer.put(answerAt, { text: "Finance" })).status).to.equal(
+      HTTP_OK,
+    );
+
+    await fetch();
+    await redeploy();
+    const theirs = await stranger.get<StagingMockup>(STUDIO);
+    const late = await stranger.put(answerAt, { text: "The owner" });
+    const rows = (await owner().get<StagingFeedbackFetch>(FETCH)).data.feedback;
+    const { id } = rows.find(
+      ({ workspace }) => workspace === DEFAULT_TENANT_ID,
+    ) ?? { id: "" };
+    const sameMember = await owner().post(QUESTION_ANSWERS, {
+      answers: [
+        {
+          id,
+          question: QUESTION,
+          text: "Legal",
+          at: new Date().toISOString(),
+          workspace: other,
+        },
+      ],
+    });
+
+    expect(
+      theirs.data.file.questions.map(({ status }) => status),
+    ).to.deep.equal(["open"]);
+    expect([late.status, sameMember.status]).to.deep.equal([HTTP_OK, HTTP_OK]);
+    const list = await owner().get<QuestionList>(
+      `${MOCKUP_API}/desk/questions`,
+    );
+    expect(
+      list.data.questions[0]?.answers?.map(
+        ({ text, workspace }) => `${workspace}: ${text}`,
+      ),
+    ).to.deep.equal([`${DEFAULT_TENANT_ID}: Finance`, `${other}: Legal`]);
   });
 
   it("answers the staging's comments to the caller that presents DMS_STUDIO_TOKEN alone, never to a member's session, and fetches nothing while the variable is unset (fails when a member, a wrong token or none reads every workspace's comments)", async () => {
