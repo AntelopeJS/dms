@@ -1,11 +1,13 @@
 import type { JsonValue } from "../../../../dms-core/app/types/json";
-import { isString } from "../../../../dms-core/app/utils/type-check";
+import { isNumber, isString } from "../../../../dms-core/app/utils/type-check";
 import { isObjectValue } from "../utils/json";
 import type {
   CustomerAnswer,
   CustomerComment,
   CustomerQuestionAnswer,
 } from "./customerComments";
+import type { CustomerVersionView } from "./customerFile";
+import { parseVersionView } from "./customerVersionView";
 
 /** The id of the element of a file shown live on the staging Studio that holds its {@link CustomerLive}. */
 export const LIVE_DATA_ID = "customer-file-live";
@@ -52,15 +54,24 @@ export interface CustomerLive {
 /** The lists of a member's own words the file hands the Studio to save. */
 export type LiveList = "comments" | "answers" | "questions";
 
-/** A message of the file to the Studio: an image it shows, or one list of the member's words, whole, as it changed. */
+/** A message of the file to the Studio: an image it shows, an older version picked, or one list of the member's words, whole, as it changed. */
 export type LiveRequest =
   | { type: typeof LIVE_MESSAGE; kind: "image"; key: string }
+  | { type: typeof LIVE_MESSAGE; kind: "version"; number: number }
   | {
       type: typeof LIVE_MESSAGE;
       kind: "save";
       list: LiveList;
       entries: JsonValue[];
     };
+
+/** The Studio's answer to the file: what an older version it asked for shows. */
+export interface LiveVersion {
+  type: typeof LIVE_MESSAGE;
+  kind: "version";
+  number: number;
+  view: CustomerVersionView;
+}
 
 /** The Studio's answer to the file: the data URL of an image it asked for. */
 export interface LiveImage {
@@ -79,6 +90,9 @@ export function parseLiveRequest(data: JsonValue): LiveRequest | undefined {
   if (data.type !== LIVE_MESSAGE) return undefined;
   if (data.kind === "image" && isString(data.key)) {
     return { type: LIVE_MESSAGE, kind: "image", key: data.key };
+  }
+  if (data.kind === "version" && isNumber(data.number)) {
+    return { type: LIVE_MESSAGE, kind: "version", number: data.number };
   }
   if (data.kind === "save" && isLiveList(data.list)) {
     const { entries } = data;
@@ -99,4 +113,15 @@ export function parseLiveImage(data: JsonValue): LiveImage | undefined {
     url.startsWith("data:image/")
     ? { type: LIVE_MESSAGE, kind, key, url }
     : undefined;
+}
+
+/** The older version `data` brings, or undefined when it is none or any part of its view does not read. */
+export function parseLiveVersion(data: JsonValue): LiveVersion | undefined {
+  if (!isObjectValue(data)) return undefined;
+  const { type, kind, number } = data;
+  if (type !== LIVE_MESSAGE || kind !== "version" || !isNumber(number)) {
+    return undefined;
+  }
+  const view = parseVersionView(data.view);
+  return view && { type, kind, number, view };
 }

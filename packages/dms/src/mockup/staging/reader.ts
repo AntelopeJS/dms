@@ -12,7 +12,6 @@ import {
   readPicture,
   readViews,
   versionDigest,
-  type ViewPicture,
 } from "../history-views";
 import { type MockupName, parseMockupName } from "../model";
 import { statePageId } from "../page-states";
@@ -43,11 +42,20 @@ export interface StagingConversation {
   }[];
 }
 
-/** A version older than the one shown: its number, when it was made, and the picture of each page and state of the one shown that its view holds; none when it was made before the Studio drew versions. */
+/** A version older than the one shown: its number, when it was made, and whether the Studio drew it, which a version made before it drew versions is not. */
 export interface StagingVersion {
   number: number;
   at: string;
-  pictures: Record<string, ViewPicture>;
+  drawn: boolean;
+}
+
+/** What the staging shows of an older version, read from its own view when it is picked: its title, pages, diagram, spaces and flows as they were. */
+export interface StagingVersionView extends Pick<
+  MockupView,
+  "title" | "pages" | "diagram" | "spaces" | "flows"
+> {
+  number: number;
+  at: string;
 }
 
 /**
@@ -85,21 +93,6 @@ const isDrawnFrom = (
   view: MockupView | undefined,
   { version }: IdentifiedVersion,
 ) => view?.content === versionDigest(version);
-
-/** The picture of each page and state of `drawn` that `view` holds. */
-function picturesIn(
-  view: MockupView,
-  drawn: ReadonlySet<string>,
-): StagingVersion["pictures"] {
-  const pictures: StagingVersion["pictures"] = {};
-  for (const page of view.pages) {
-    for (const entry of [page, ...(page.states ?? [])]) {
-      if (entry.picture && drawn.has(entry.id))
-        pictures[entry.id] = entry.picture;
-    }
-  }
-  return pictures;
-}
 
 /** The questions of `questions` the customer reads, as the customer file holds them: a link to a page or a flow the view does not show goes. */
 function customerQuestions(
@@ -211,6 +204,23 @@ function shownOf(
   return undefined;
 }
 
+/** The version of `name` the staging shows, with its view, and each older version with the view drawn from it as it is, if any. */
+async function readShown(mockupsDir: string, name: MockupName) {
+  const [versions, views] = await Promise.all([
+    readDeployedVersions(mockupsDir, name),
+    readViews(historyDirectory(mockupsDir, name)),
+  ]);
+  const shown = shownOf(versions, views);
+  if (!shown) return undefined;
+  return {
+    ...shown,
+    older: shown.older.map((version) => {
+      const view = views.get(version.id);
+      return { version, view: isDrawnFrom(view, version) ? view : undefined };
+    }),
+  };
+}
+
 /**
  * What the staging shows of `name`, as {@link StagingFile} says; undefined
  * when no version of it was drawn whole. A version drawn but changed since,
@@ -221,12 +231,7 @@ export async function readStagingFile(
   mockupsDir: string,
   name: MockupName,
 ): Promise<StagingFile | undefined> {
-  const folder = historyDirectory(mockupsDir, name);
-  const [versions, views] = await Promise.all([
-    readDeployedVersions(mockupsDir, name),
-    readViews(folder),
-  ]);
-  const shown = shownOf(versions, views);
+  const shown = await readShown(mockupsDir, name);
   if (!shown) return undefined;
   const { entry, view, older } = shown;
   const drawn = drawnIds(view);
@@ -243,15 +248,11 @@ export async function readStagingFile(
     diagram: view.diagram,
     spaces: view.spaces,
     flows: view.flows,
-    versions: older.map((version) => {
-      const old = views.get(version.id);
-      return {
-        number: version.version.seq,
-        at: version.version.at,
-        pictures:
-          old && isDrawnFrom(old, version) ? picturesIn(old, drawn) : {},
-      };
-    }),
+    versions: older.map(({ version, view: old }) => ({
+      number: version.version.seq,
+      at: version.version.at,
+      drawn: old !== undefined,
+    })),
     questions: customerQuestions(questions?.questions ?? [], view, drawn),
     conversations: customerConversations(notes ?? [], view),
   };
@@ -277,24 +278,41 @@ export async function listStagingFiles(
   return files.flatMap((file) => (file ? [file] : []));
 }
 
-/** Every picture `file` shows, by its digest: those of its pages and states, and those of the older versions. */
-function picturesShown(file: StagingFile): Set<PictureDigest> {
-  const shown = picturesOf(file);
-  for (const version of file.versions) {
-    for (const picture of Object.values(version.pictures)) {
-      shown.add(picture.thumbnail);
-      shown.add(picture.full);
-    }
-  }
-  return shown;
+/** What the staging shows of the version `number` of `name`, older than the one it shows, from the view drawn from it; undefined when it has none, or is not an older version. */
+export async function readStagingVersion(
+  mockupsDir: string,
+  name: MockupName,
+  number: number,
+): Promise<StagingVersionView | undefined> {
+  const shown = await readShown(mockupsDir, name);
+  const old = shown?.older.find(
+    ({ version }) => version.version.seq === number,
+  );
+  if (!old?.view) return undefined;
+  const { title, pages, diagram, spaces, flows } = old.view;
+  return {
+    number,
+    at: old.version.version.at,
+    title,
+    pages,
+    diagram,
+    spaces,
+    flows,
+  };
 }
 
-/** The bytes and type of the picture `digest` of `file`, when `file` shows it. */
+/** The bytes and type of the picture `digest` of `name`, when the staging shows it in the version it shows or in an older one. */
 export async function readStagingPicture(
   mockupsDir: string,
-  file: StagingFile,
+  name: MockupName,
   digest: PictureDigest,
 ): Promise<{ bytes: Buffer; type: string } | undefined> {
-  if (!picturesShown(file).has(digest)) return undefined;
-  return readPicture(historyDirectory(mockupsDir, file.mockup), digest);
+  const shown = await readShown(mockupsDir, name);
+  if (!shown) return undefined;
+  const isShown = [shown.view, ...shown.older.map(({ view }) => view)].some(
+    (view) => view !== undefined && picturesOf(view).has(digest),
+  );
+  return isShown
+    ? readPicture(historyDirectory(mockupsDir, name), digest)
+    : undefined;
 }

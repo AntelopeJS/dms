@@ -66,8 +66,18 @@ function versionPicker(file: CustomerFileData, options: HeaderOptions) {
   ]);
 }
 
-/** The version the staging shows and the day it was shared, for the Studio's bar above it, which already names the product and the mockup. */
-function sharedOn({ texts, version, exportedOn: date }: CustomerFileData) {
+/** The version on screen and its day, for the Studio's bar above it, which already names the product and the mockup: the one shared, or the older one `shown`. */
+function sharedOn(
+  { texts, version, exportedOn: date, versions }: CustomerFileData,
+  shown: number | undefined,
+) {
+  const old = versions.find(({ number }) => number === shown);
+  if (old) {
+    return fillText(texts.version_made, {
+      number: old.number,
+      date: old.sentOn,
+    });
+  }
   return version === undefined
     ? fillText(texts.shared_on, { date })
     : fillText(texts.shared_version_on, { number: version, date });
@@ -95,7 +105,7 @@ export function fileHeader(file: CustomerFileData, options: HeaderOptions) {
       "div",
       { class: "cf-project" },
       options.isLive
-        ? [h("p", sharedOn(file))]
+        ? [h("p", sharedOn(file, options.version))]
         : [
             h("h1", file.title),
             h("p", fillText(texts.exported_on, { date: file.exportedOn })),

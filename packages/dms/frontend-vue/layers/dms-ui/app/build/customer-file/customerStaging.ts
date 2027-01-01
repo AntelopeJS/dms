@@ -8,7 +8,7 @@ import {
   parseComment,
   parseQuestionAnswer,
 } from "./customerComments";
-import type { CustomerFileData, CustomerVersion } from "./customerFile";
+import type { CustomerFileData, CustomerVersionView } from "./customerFile";
 import type { CustomerLive, LiveList } from "./customerLive";
 
 /** The staging Studio's routes, apart from the development Studio's. */
@@ -47,7 +47,7 @@ export interface StagingFeedback {
   mine: boolean;
 }
 
-/** What the staging shows of a mockup, as `GET /api/studio/:name` answers it: the newest version drawn whole, whose pictures are named by their digest, and every older version, with the day each was made. */
+/** What the staging shows of a mockup, as `GET /api/studio/:name` answers it: the newest version drawn whole, whose pictures are named by their digest, and every older version, with the day each was made and whether the Studio drew it. */
 export interface StagingFile extends Pick<
   CustomerFileData,
   | "title"
@@ -61,11 +61,13 @@ export interface StagingFile extends Pick<
   mockup: string;
   version: number;
   at: string;
-  versions: {
-    number: number;
-    at: string;
-    pictures: CustomerVersion["pictures"];
-  }[];
+  versions: { number: number; at: string; drawn: boolean }[];
+}
+
+/** What `GET /api/studio/:name/versions/:number` answers: what an older version shows, from its own view. */
+export interface StagingVersionView extends CustomerVersionView {
+  number: number;
+  at: string;
 }
 
 /** What `GET /api/studio/:name` answers: what the staging shows of the mockup, and what the members wrote on it. */
@@ -105,10 +107,11 @@ export function customerFileOf(
     replyTo: "",
     exportedOn: dateOf(at),
     version,
-    versions: versions.map(({ number, at: made, pictures }) => ({
+    versions: versions.map(({ number, at: made, drawn }) => ({
       number,
       sentOn: dateOf(made),
-      pictures,
+      pictures: {},
+      drawn,
     })),
     texts,
   };

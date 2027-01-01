@@ -14,6 +14,7 @@ import {
   fillText,
 } from "../customerFile";
 import { type CustomerMail, customerMail } from "../customerMail";
+import { liveVersion } from "./live";
 import { button } from "./controls";
 import { CustomerCommentList } from "./CustomerCommentList";
 import { CustomerDiagram } from "./CustomerDiagram";
@@ -38,7 +39,7 @@ function pagesInTurn(file: CustomerFileData): CustomerPage[] {
   return file.pages.flatMap((page) => [page, ...(page.states ?? [])]);
 }
 
-function useOpenPage(pages: readonly CustomerPage[]) {
+function useOpenPage(pages: ComputedRef<CustomerPage[]>) {
   const id = ref(pageOfHash());
   const onHashChange = () => {
     id.value = pageOfHash();
@@ -46,7 +47,9 @@ function useOpenPage(pages: readonly CustomerPage[]) {
   addEventListener("hashchange", onHashChange);
   onScopeDispose(() => removeEventListener("hashchange", onHashChange));
   return {
-    index: computed(() => pages.findIndex((page) => page.id === id.value)),
+    index: computed(() =>
+      pages.value.findIndex((page) => page.id === id.value),
+    ),
     open: (page: string): void => {
       id.value = page;
       location.hash = encodeURIComponent(page);
@@ -72,55 +75,67 @@ function inVersion(
   };
 }
 
-/** The version shown, none for the file's own: the pages with its pictures, and the words that say a page was not in it, or on the staging that the version came before the Studio drew versions. */
-function useVersionShown(
-  file: CustomerFileData,
-  inTurn: readonly CustomerPage[],
-  isLive: boolean,
-) {
-  const latest = new Map(inTurn.map((page) => [page.id, page]));
+const NO_VIEW = {
+  pages: [],
+  diagram: { frames: [], sections: [], arrows: [] },
+  spaces: [],
+  flows: [],
+};
+
+/**
+ * The version shown, none for the file's own, and the file as it shows it.
+ * A version sent before shows the file's pages with its pictures, and says a
+ * page was not in it. On the staging, an older version shows its own title,
+ * pages, diagram, spaces and flows, which the Studio sends once it is picked,
+ * and nothing while they come or when the Studio did not draw it.
+ */
+function useVersionShown(file: CustomerFileData, isLive: boolean) {
+  const latest = new Map(pagesInTurn(file).map((page) => [page.id, page]));
   const version = ref<number>();
   const old = computed(() =>
     file.versions.find(({ number }) => number === version.value),
   );
-  const isUndrawn = computed(
-    () =>
-      isLive &&
-      old.value !== undefined &&
-      Object.keys(old.value.pictures).length === 0,
-  );
+  const isUndrawn = computed(() => isLive && old.value?.drawn === false);
+  const view = computed(() => {
+    const shown = old.value;
+    return isLive && shown?.drawn ? liveVersion(shown.number) : undefined;
+  });
+  const shownFile = computed((): CustomerFileData => {
+    const sent = old.value;
+    if (!sent) return file;
+    if (isLive) return { ...file, ...NO_VIEW, ...view.value };
+    return {
+      ...file,
+      pages: file.pages.map((page) => inVersion(page, sent.pictures)),
+    };
+  });
+  const inTurn = computed(() => pagesInTurn(shownFile.value));
   return {
     latest,
     version,
     old,
     isUndrawn,
-    pages: computed(() => {
-      const sent = old.value;
-      return sent
-        ? new Map(
-            inTurn.map((page) => [page.id, inVersion(page, sent.pictures)]),
-          )
-        : latest;
-    }),
+    /** On the staging, an older version whose view has not come, or that has none. */
+    isBlank: computed(() => isLive && old.value !== undefined && !view.value),
+    file: shownFile,
+    inTurn,
+    pages: computed(() => new Map(inTurn.value.map((page) => [page.id, page]))),
     texts: computed(() => {
       const shown = old.value;
-      if (!shown) return file.texts;
+      if (!shown || isLive) return file.texts;
       return {
         ...file.texts,
-        no_picture: fillText(
-          isUndrawn.value
-            ? file.texts.version_undrawn
-            : file.texts.not_in_version,
-          { number: shown.number },
-        ),
+        no_picture: fillText(file.texts.not_in_version, {
+          number: shown.number,
+        }),
       };
     }),
   };
 }
 
-/** What the file shows while no page is open, and in which space and flow. */
-function useFileView(file: CustomerFileData) {
-  const mode = ref<FileMode>(file.flows.length > 0 ? "flows" : "pages");
+/** What the file shows while no page is open, and in which space and flow, of the version `shown`. */
+function useFileView(shown: ComputedRef<CustomerFileData>) {
+  const mode = ref<FileMode>(shown.value.flows.length > 0 ? "flows" : "pages");
   const space = ref<string>();
   const flow = ref<string>();
   return {
@@ -128,15 +143,15 @@ function useFileView(file: CustomerFileData) {
     space,
     flow,
     flows: computed(() =>
-      file.flows.filter(
+      shown.value.flows.filter(
         (entry) =>
           space.value === undefined || entry.spaces?.includes(space.value),
       ),
     ),
     diagram: computed(
       () =>
-        file.spaces.find(({ id }) => id === space.value)?.diagram ??
-        file.diagram,
+        shown.value.spaces.find(({ id }) => id === space.value)?.diagram ??
+        shown.value.diagram,
     ),
   };
 }
@@ -212,12 +227,25 @@ function pageShown(state: FileState, page: CustomerPage) {
   });
 }
 
-/** What the file shows under its bars: the view picked or the page open, then the comments. */
+/** What the file shows under its bars: the view picked or the page open, then the comments. On the staging, an older version without a view shows only that it has no pictures. */
 function mainContent(state: FileState) {
   const { file, live, open, comments, shown, view } = state;
   const page = state.page.value;
   const mode = view.mode.value;
   const flowsById = new Map(file.flows.map((entry) => [entry.id, entry]));
+  const old = shown.old.value;
+  if (shown.isBlank.value && mode !== "questions") {
+    return [
+      shown.isUndrawn.value &&
+        old &&
+        h(
+          "p",
+          { class: "cf-empty", "data-undrawn": "" },
+          fillText(file.texts.version_undrawn, { number: old.number }),
+        ),
+      comments.isListOpen.value && commentList(state),
+    ];
+  }
   return [
     mode === "flows" &&
       !page &&
@@ -303,14 +331,11 @@ function versionBanner({ file, live, shown }: FileState) {
  */
 export const CustomerFile = defineComponent(
   ({ file, live }: { file: CustomerFileData; live?: CustomerLive }) => {
-    const inTurn = pagesInTurn(file);
+    const shown = useVersionShown(file, live !== undefined);
+    const { inTurn } = shown;
     const { index, open } = useOpenPage(inTurn);
-    const shown = useVersionShown(file, inTurn, live !== undefined);
-    const view = useFileView(file);
-    const page = computed(() => {
-      const id = inTurn[index.value]?.id;
-      return id === undefined ? undefined : shown.pages.value.get(id);
-    });
+    const view = useFileView(shown.file);
+    const page = computed(() => inTurn.value[index.value]);
     const comments = useComments(file, page, open, live);
     const { kept } = comments;
     const mail = ref<CustomerMail>();
@@ -360,10 +385,10 @@ export const CustomerFile = defineComponent(
           },
           onSend: send,
         }),
-        fileNav(file, {
+        fileNav(shown.file.value, {
           mode: view.mode.value,
           space: view.space.value,
-          page: page.value && { inTurn, index: index.value },
+          page: page.value && { inTurn: inTurn.value, index: index.value },
           onMode: (next) => {
             view.mode.value = next;
           },

@@ -218,6 +218,7 @@ function unregisterStudioPages(): void {
 export const ROUTES = [
   { method: "get", url: API },
   { method: "get", url: `${API}/${MOCKUP}` },
+  { method: "get", url: `${API}/${MOCKUP}/versions/1` },
   { method: "get", url: `${API}/${MOCKUP}/images/${WEBP_DIGEST}` },
   {
     method: "put",

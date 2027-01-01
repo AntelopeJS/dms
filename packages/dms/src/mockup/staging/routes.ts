@@ -38,7 +38,9 @@ import {
   listStagingFiles,
   readStagingFile,
   readStagingPicture,
+  readStagingVersion,
   type StagingFile,
+  type StagingVersionView,
 } from "./reader";
 import { pictureDigestSchema } from "../history-views";
 
@@ -69,6 +71,9 @@ export interface StagingMockup {
 
 /** A question's id, as its file names it: a positive whole number, such as the time it was asked in milliseconds. */
 const QUESTION_ID = /^[1-9]\d{0,15}$/;
+
+/** A version's number, as the route names it. */
+const VERSION_NUMBER = /^[1-9]\d{0,8}$/;
 
 /** The mockups of `mockupsDir` the staging shows, as their list shows them to the workspace `tenant`. */
 async function summariesOf(
@@ -102,6 +107,22 @@ function refused(refusal: FeedbackRefusal): HTTPResult {
     : notFound(refusal);
 }
 
+/** Answers `image`, which its digest names for good, so the browser keeps it. */
+function writeImage(
+  { response }: RequestContext,
+  image: { bytes: Buffer; type: string },
+): void {
+  response.addHeader("Content-Length", String(image.bytes.length));
+  response.addHeader("Cache-Control", "private, max-age=31536000, immutable");
+  response.getWriteStream(image.type).end(image.bytes);
+}
+
+/** The number of a version as the route names it, or a 404. */
+function versionNumber(raw: string): number {
+  if (!VERSION_NUMBER.test(raw)) throw notFound("version");
+  return Number(raw);
+}
+
 /** The id of a comment or a reply as the route names it, or a 404. */
 function feedbackId(raw: string): string {
   const id = feedbackIdSchema.safeParse(raw);
@@ -115,7 +136,8 @@ function feedbackId(raw: string): string {
  * replies and answers, in the database: `GET /api/studio` lists the mockups
  * with a version drawn whole, `GET /api/studio/:name` answers what the
  * staging shows of one and what the members wrote on it,
- * `GET /api/studio/:name/images/:digest` a picture it shows,
+ * `GET /api/studio/:name/versions/:number` what it shows of an older
+ * version, `GET /api/studio/:name/images/:digest` a picture it shows,
  * `PUT` and `DELETE /api/studio/:name/comments/:id` write and delete the
  * caller's comment, `PUT /api/studio/:name/replies/:id` their reply on a
  * conversation and `PUT /api/studio/:name/answers/:question` their answer to
@@ -170,24 +192,32 @@ export function registerStagingRoutes(mockupsDir: string) {
       return { file: context.file, feedback: await feedbackOf(context) };
     }
 
+    @Get(":name/versions/:number")
+    async version(
+      @Parameter("name") rawName: string,
+      @Parameter("number") rawNumber: string,
+    ): Promise<{ version: StagingVersionView }> {
+      await this.reader();
+      const name = nameOf(rawName);
+      const number = versionNumber(rawNumber);
+      const version = await readStagingVersion(mockupsDir, name, number);
+      if (!version) throw notFound("version");
+      return { version };
+    }
+
     @Get(":name/images/:digest")
     async image(
       @Parameter("name") rawName: string,
       @Parameter("digest") rawDigest: string,
     ): Promise<void> {
-      const { file } = await this.mockupOf(rawName);
+      await this.reader();
+      const name = nameOf(rawName);
       const digest = pictureDigestSchema.safeParse(rawDigest);
       const image =
         digest.success &&
-        (await readStagingPicture(mockupsDir, file, digest.data));
+        (await readStagingPicture(mockupsDir, name, digest.data));
       if (!image) throw notFound("capture");
-      const { response } = this.requestContext;
-      response.addHeader("Content-Length", String(image.bytes.length));
-      response.addHeader(
-        "Cache-Control",
-        "private, max-age=31536000, immutable",
-      );
-      response.getWriteStream(image.type).end(image.bytes);
+      writeImage(this.requestContext, image);
     }
 
     @Put(":name/comments/:id")

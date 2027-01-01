@@ -1260,6 +1260,8 @@
         "space": "Espace",
         "space_all": "Tous",
         "space_only": "Pages de l’espace {space}",
+        "staging_questions_intro": "Vos réponses s’enregistrent pendant que vous écrivez, et l’équipe les lit ici.",
+        "staging_tab_comments": "Commentaires",
         "states_close": "Fermer les états",
         "states_of": "États de {title}",
         "states_one": "{count} état",

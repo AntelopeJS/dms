@@ -109,7 +109,15 @@ export interface CustomerVersion {
   sentOn: string;
   /** By the id of a page or of a page's state. */
   pictures: Record<string, CustomerPicture>;
+  /** On the staging, whether the Studio drew it: the file then reads its own pages, diagram and flows once it is picked ({@link CustomerVersionView}), and has no picture of it otherwise. */
+  drawn?: boolean;
 }
+
+/** What an older version shows on the staging, from its own view: its title, pages, diagram, spaces and flows as they were. */
+export type CustomerVersionView = Pick<
+  CustomerFileData,
+  "title" | "pages" | "diagram" | "spaces" | "flows"
+>;
 
 /** One message of a conversation the customer reads: theirs, or a reply of the team with what it did with the comment. */
 export interface CustomerMessage {

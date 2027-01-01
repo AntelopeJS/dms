@@ -5,10 +5,21 @@ import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import { pageRoutePath } from "@antelopejs/interface-dms/page";
 import { expect } from "chai";
 import { MockupFeedbackModel } from "../../db";
-import { type StagingMockup, STUDIO_PERMISSION_ID } from "../../mockup/staging";
+import {
+  historyDirectory,
+  keepPicture,
+  readIdentifiedVersions,
+  versionDigest,
+} from "../../mockup";
+import {
+  type StagingMockup,
+  type StagingVersionView,
+  STUDIO_PERMISSION_ID,
+} from "../../mockup/staging";
 import type { RoleEditorPermissionNode } from "../../pages/permissions";
 import { authorizedClient, memberHolding, registerUser } from "../helpers/auth";
 import { createClient } from "../helpers/http";
+import { nameOf } from "../helpers/mockup-history";
 import {
   API,
   DRAFT_QUESTION,
@@ -130,7 +141,7 @@ describe("[integration] the Studio on a staging, what it answers", () => {
     expect(file.version).to.equal(2);
     expect(file.title).to.equal("Kora 2");
     expect(file.versions).to.deep.equal([
-      { number: 1, at: "2026-12-01T00:00:00.000Z", pictures: {} },
+      { number: 1, at: "2026-12-01T00:00:00.000Z", drawn: false },
     ]);
     expect(file.questions.map(({ id }) => id)).to.have.members([
       OPEN_QUESTION,
@@ -159,13 +170,10 @@ describe("[integration] the Studio on a staging, what it answers", () => {
     const read = await other.get<StagingMockup>(`${API}/${MOCKUP}`);
     expect(read.data.file.version).to.equal(3);
     expect(
-      read.data.file.versions.map(({ number, pictures }) => [
-        number,
-        Object.keys(pictures),
-      ]),
+      read.data.file.versions.map(({ number, drawn }) => [number, drawn]),
     ).to.deep.equal([
-      [2, ["sale", "sale~refused"]],
-      [1, []],
+      [2, true],
+      [1, false],
     ]);
     expect(read.data.feedback).to.have.length(1);
     expect(read.data.feedback[0]).to.include({
@@ -232,5 +240,123 @@ describe("[integration] the Studio on a staging, a file that does not read", () 
     expect(list.data.mockups.map(({ name }) => name)).to.deep.equal([MOCKUP]);
     expect(mockup.data.file.conversations).to.deep.equal([]);
     expect(JSON.stringify([list.data, mockup.data])).to.not.include(served.dir);
+  });
+});
+
+describe("[integration] the Studio on a staging, an older version", () => {
+  const served = serveStagingStudio();
+
+  it("shows an older version from its own view when it is picked, with the pages, titles and flows it had, and nothing for one without a view (fails when an older version shows today's pages under today's titles, or the staging has no read of one version)", async () => {
+    await rm(join(served.dir, MOCKUP), { recursive: true, force: true });
+    await writeMockup(served.dir, 3);
+    const folder = historyDirectory(served.dir, nameOf(MOCKUP));
+    const kept = await keepPicture(
+      folder,
+      Buffer.from("RIFF\u0000\u0000\u0000\u0000WEBPVP8 older", "latin1"),
+    );
+    if (!kept) throw new Error("the picture was not kept");
+    const older: string = kept;
+    const versions = await readIdentifiedVersions(served.dir, nameOf(MOCKUP));
+    const pictured = (id: string, title: string, digest: string) => ({
+      id,
+      title,
+      picture: { thumbnail: digest, full: digest, height: 800 },
+    });
+    const flow = (title: string, pages: string[]) => ({
+      id: "buy",
+      role: "Customer",
+      chapter: "Buying",
+      title,
+      steps: pages.map((page) => ({ page, text: `On ${page}` })),
+    });
+    const draw = async (
+      seq: number,
+      pages: ReturnType<typeof pictured>[],
+      flows: ReturnType<typeof flow>[],
+    ) => {
+      const entry = versions.find(({ version }) => version.seq === seq);
+      if (!entry) throw new Error(`no version ${seq}`);
+      await writeFile(
+        join(folder, "views", `${entry.id}.json`),
+        JSON.stringify({
+          id: entry.id,
+          content: versionDigest(entry.version),
+          at: entry.version.at,
+          title: `Kora ${seq}`,
+          pages,
+          diagram: { frames: [], sections: [], arrows: [] },
+          spaces: [],
+          flows,
+          keys: {},
+        }),
+      );
+    };
+    await draw(
+      2,
+      [pictured("sale", "Sale", older), pictured("refund", "Refund", older)],
+      [flow("Buy and refund", ["sale", "refund"])],
+    );
+    await draw(
+      3,
+      [pictured("sale", "Checkout", WEBP_DIGEST)],
+      [flow("Buy", ["sale"])],
+    );
+    const reader = await memberHolding([STUDIO_PERMISSION_ID]);
+
+    const shown = await reader.get<StagingMockup>(`${API}/${MOCKUP}`);
+    const two = await reader.get<{ version: StagingVersionView }>(
+      `${API}/${MOCKUP}/versions/2`,
+    );
+    const status = async (url: string) =>
+      (await reader.get(url, { responseType: "text" })).status;
+
+    expect(two.status).to.equal(HTTP_OK);
+    const { version } = two.data;
+    expect({
+      keys: Object.keys(version).sort(),
+      title: version.title,
+      pages: version.pages.map(({ id, title }) => [id, title]),
+      flows: version.flows.map(({ title, steps }) => [
+        title,
+        steps.map(({ page }) => page),
+      ]),
+    }).to.deep.equal({
+      keys: ["at", "diagram", "flows", "number", "pages", "spaces", "title"],
+      title: "Kora 2",
+      pages: [
+        ["sale", "Sale"],
+        ["refund", "Refund"],
+      ],
+      flows: [["Buy and refund", ["sale", "refund"]]],
+    });
+    expect(
+      shown.data.file.pages.map(({ id, title }) => [id, title]),
+    ).to.deep.equal([["sale", "Checkout"]]);
+    expect(
+      shown.data.file.versions.map(({ number, drawn }) => [number, drawn]),
+    ).to.deep.equal([
+      [2, true],
+      [1, false],
+    ]);
+    expect(JSON.stringify(shown.data)).to.not.include("Refund");
+    expect(
+      await Promise.all(
+        ["1", "3", "4", "02"].map((number) =>
+          status(`${API}/${MOCKUP}/versions/${number}`),
+        ),
+      ),
+    ).to.deep.equal([
+      HTTP_NOT_FOUND,
+      HTTP_NOT_FOUND,
+      HTTP_NOT_FOUND,
+      HTTP_NOT_FOUND,
+    ]);
+    expect(
+      await Promise.all(
+        [older, "f".repeat(40)].map((digest) =>
+          status(`${API}/${MOCKUP}/images/${digest}`),
+        ),
+      ),
+    ).to.deep.equal([HTTP_OK, HTTP_NOT_FOUND]);
   });
 });

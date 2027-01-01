@@ -1260,6 +1260,8 @@
         "space": "Space",
         "space_all": "All",
         "space_only": "Pages of the space {space}",
+        "staging_questions_intro": "Your answers save as you write them, and the team reads them here.",
+        "staging_tab_comments": "Comments",
         "states_close": "Close the states",
         "states_of": "States of {title}",
         "states_one": "{count} state",

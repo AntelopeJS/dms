@@ -208,6 +208,13 @@ const WORDS = new Map([
     "Version {number}, made on {date}, has no pictures.",
   ],
   ["dms.mockup.customer.not_in_version", "Not in version {number}"],
+  [
+    "dms.mockup.customer.shared_version_on",
+    "Version {number}, shared on {date}",
+  ],
+  ["dms.mockup.customer.open_page", "Open {title}"],
+  ["dms.mockup.customer.back_pages", "Back to all pages"],
+  ["dms.mockup.customer.tab_flows", "Flows"],
 ]);
 
 const picture = (key: string) => ({
@@ -228,21 +235,49 @@ const STAGING: StagingFile = {
   questions: [],
   conversations: [],
   versions: [
+    { number: 2, at: "2026-12-20T10:00:00.000Z", drawn: true },
+    { number: 1, at: "2026-12-01T10:00:00.000Z", drawn: false },
+  ],
+};
+
+/** Version 2 as its own view holds it: the leads page under its old title, a deals page version 3 removed, and a flow over both. */
+const VERSION_TWO = {
+  title: "Demo 2",
+  pages: [
+    { id: "leads", title: "Prospects", picture: picture("2") },
+    { id: "deals", title: "Deals", picture: picture("2d") },
+  ],
+  diagram: {
+    frames: [
+      { id: "leads", rect: { x: 0, y: 0, width: 1280, height: 800 } },
+      { id: "deals", rect: { x: 1400, y: 0, width: 1280, height: 800 } },
+    ],
+    sections: [],
+    arrows: [],
+  },
+  spaces: [],
+  flows: [
     {
-      number: 2,
-      at: "2026-12-20T10:00:00.000Z",
-      pictures: { leads: picture("2") },
+      id: "sell",
+      role: "Seller",
+      chapter: "Selling",
+      title: "From a lead to a deal",
+      steps: [
+        { page: "leads", text: "Finds a lead" },
+        { page: "deals", text: "Signs the deal" },
+      ],
     },
-    { number: 1, at: "2026-12-01T10:00:00.000Z", pictures: {} },
   ],
 };
 
 describe("every version on the staging", () => {
-  it("lists each older version as made on its day, shows the picture its view holds, and says a version made before the Studio drew versions has no picture (fails when a version reads as sent, shows the latest picture, or a version without pictures reads as a page it left out or as drawn)", async () => {
+  it("lists each older version as made on its day, shows one the Studio drew from its own view once picked, with the pages, titles and flows it had, names it in the bar, and shows no page of one made before the Studio drew versions (fails when a version reads as sent, shows today's pages or titles, the bar names the latest, or a version without pictures draws today's pages)", async () => {
     const asked: string[] = [];
+    const versions: number[] = [];
     const onMessage = (event: MessageEvent<JsonValue>) => {
       const request = parseLiveRequest(event.data);
       if (request?.kind === "image") asked.push(request.key);
+      if (request?.kind === "version") versions.push(request.number);
     };
     addEventListener("message", onMessage);
     const data = customerFileOf(STAGING, {
@@ -250,19 +285,44 @@ describe("every version on the staging", () => {
       locale: "en",
       dateOf: (at) => at.slice(0, 10),
     });
-    file = await openCustomerFile(
+    const opened = await openCustomerFile(
       customerHtml(data, new Map(), viewer, liveOf([], data)),
     );
+    file = opened;
     const options = file
       .findAll("[data-version-picker] option")
       .map((option) => option.textContent);
+    const bar = () => opened.find(".cf-project p")?.textContent;
+    const latestBar = bar();
     await file.open("leads");
     await file.choose("[data-version-picker]", "2");
+    await vi.waitFor(() => expect(versions).toEqual([2]));
+    opened.window.dispatchEvent(
+      new MessageEvent("message", {
+        source: opened.window.parent,
+        data: {
+          type: "dms-studio-live",
+          kind: "version",
+          number: 2,
+          view: VERSION_TWO,
+        },
+      }),
+    );
     await vi.waitFor(() => expect(asked).toContain("full-2"));
     const drawnNotice = file.find(".cf-banner p")?.textContent;
+    const drawnBar = bar();
+    const openTitle = file.find(".cf-where strong")?.textContent;
+    await file.press("Back to all pages");
+    const drawnPages = file
+      .findAll("[data-page]")
+      .map((frame) => frame.getAttribute("aria-label"));
+    await file.press("Flows");
+    const drawnFlows = file.find(".cf-flow-list")?.textContent;
     await file.choose("[data-version-picker]", "1");
-    const undrawn = file.find("[data-sheet]")?.textContent;
+    const undrawn = file.find("[data-undrawn]")?.textContent;
+    const undrawnPages = file.findAll("[data-page]").length;
     const undrawnNotice = file.find(".cf-banner p")?.textContent;
+    const undrawnBar = bar();
     removeEventListener("message", onMessage);
 
     expect(options).toEqual([
@@ -270,7 +330,17 @@ describe("every version on the staging", () => {
       "Version 2, made on 2026-12-20",
       "Version 1, made on 2026-12-01",
     ]);
+    expect(versions).toEqual([2]);
+    expect(openTitle).toBe("Prospects");
+    expect(drawnFlows).toContain("From a lead to a deal");
+    expect(drawnPages).toEqual(["Open Prospects", "Open Deals"]);
+    expect([latestBar, drawnBar, undrawnBar]).toEqual([
+      "Version 3, shared on 2026-12-31",
+      "Version 2, made on 2026-12-20",
+      "Version 1, made on 2026-12-01",
+    ]);
     expect(undrawn).toBe("No picture of version 1");
+    expect(undrawnPages).toBe(0);
     expect([drawnNotice, undrawnNotice]).toEqual([
       "Version 2, made on 2026-12-20.",
       "Version 1, made on 2026-12-01, has no pictures.",

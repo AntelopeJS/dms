@@ -119,3 +119,17 @@ export function customerTexts(
 }
 
 export type CustomerTexts = ReturnType<typeof customerTexts>;
+
+/** The words of the file shown live on the staging Studio, which sends nothing: the member's comments and answers save as they change. */
+export function stagingTexts(
+  t: (key: string, values: typeof PLACEHOLDERS) => string,
+): CustomerTexts {
+  return {
+    ...customerTexts(t),
+    tab_to_send: t("dms.mockup.customer.staging_tab_comments", PLACEHOLDERS),
+    questions_intro: t(
+      "dms.mockup.customer.staging_questions_intro",
+      PLACEHOLDERS,
+    ),
+  };
+}

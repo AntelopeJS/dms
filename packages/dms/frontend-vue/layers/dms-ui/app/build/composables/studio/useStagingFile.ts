@@ -6,7 +6,7 @@ import {
   type LiveList,
   parseLiveRequest,
 } from "../../customer-file/customerLive";
-import { customerTexts } from "../../customer-file/customerTexts";
+import { stagingTexts } from "../../customer-file/customerTexts";
 import {
   customerFileOf,
   liveOf,
@@ -16,6 +16,7 @@ import {
   type StagingMockup,
   stagingEndpoint,
   stagingSaves,
+  type StagingVersionView,
 } from "../../customer-file/customerStaging";
 import { readAsDataUrl } from "../block-preview/previewCaptureAssets";
 import { detach } from "../detach";
@@ -59,7 +60,7 @@ export function useStagingFile(
         import("virtual:dms-customer-file"),
       ]);
       const data = customerFileOf(file, {
-        texts: customerTexts(t),
+        texts: stagingTexts(t),
         locale: locale.value,
         dateOf,
       });
@@ -82,6 +83,22 @@ export function useStagingFile(
     if (!blob) return;
     const url = await readAsDataUrl(blob);
     target.postMessage({ type: LIVE_MESSAGE, kind: "image", key, url }, "*");
+  }
+
+  async function sendVersion(number: number, target: Window): Promise<void> {
+    try {
+      const { version } = await $authFetch<{ version: StagingVersionView }>(
+        stagingEndpoint(name, `/versions/${number}`),
+      );
+      const { title, pages, diagram, spaces, flows } = version;
+      const view = { title, pages, diagram, spaces, flows };
+      target.postMessage(
+        { type: LIVE_MESSAGE, kind: "version", number, view },
+        "*",
+      );
+    } catch (error) {
+      presentError(error, { fallbackKey: "dms.mockup.staging.load_failed" });
+    }
   }
 
   async function saveList(list: LiveList, next: SavedList): Promise<void> {
@@ -118,6 +135,9 @@ export function useStagingFile(
     if (!target || event.source !== target) return;
     const request = parseLiveRequest(event.data);
     if (request?.kind === "image") detach(sendImage(request.key, target));
+    if (request?.kind === "version") {
+      detach(sendVersion(request.number, target));
+    }
     if (request?.kind === "save") {
       pending.set(request.list, savedListOf(request.list, request.entries));
       clearTimeout(timer);
