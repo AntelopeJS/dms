@@ -1,4 +1,4 @@
-import { rm } from "node:fs/promises";
+import { readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
@@ -210,5 +210,27 @@ describe("[integration] the Studio on a staging, what it answers", () => {
     expect(
       await GetModel(MockupFeedbackModel, DEFAULT_TENANT_ID).listMockup(MOCKUP),
     ).to.deep.equal([]);
+  });
+});
+
+describe("[integration] the Studio on a staging, a file that does not read", () => {
+  const served = serveStagingStudio();
+
+  it("lists the mockups and shows one whose comments file a merge conflict broke without its conversations, naming no server path (fails when one broken file answers 500 for every mockup)", async () => {
+    const file = join(served.dir, MOCKUP, "annotations.json");
+    const text = await readFile(file, "utf8");
+    await writeFile(
+      file,
+      `<<<<<<< HEAD\n${text}\n=======\n${text}\n>>>>>>> other\n`,
+    );
+    const reader = await memberHolding([STUDIO_PERMISSION_ID]);
+
+    const list = await reader.get<{ mockups: { name: string }[] }>(API);
+    const mockup = await reader.get<StagingMockup>(`${API}/${MOCKUP}`);
+
+    expect([list.status, mockup.status]).to.deep.equal([HTTP_OK, HTTP_OK]);
+    expect(list.data.mockups.map(({ name }) => name)).to.deep.equal([MOCKUP]);
+    expect(mockup.data.file.conversations).to.deep.equal([]);
+    expect(JSON.stringify([list.data, mockup.data])).to.not.include(served.dir);
   });
 });

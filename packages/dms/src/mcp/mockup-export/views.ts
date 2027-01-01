@@ -35,9 +35,8 @@ const SETTLE_MS = 15_000;
 /** How long the viewer may take to load the version it is asked to draw, with its design. */
 const VERSION_TIMEOUT_MS = 60_000;
 
-/** The fields of a spec page that draw the page alone; the others place it in the menu every page shows. */
+/** The fields of a spec page that draw the page alone; the others place it in the menu every page shows, and its fixtures feed its sub-pages and the pages naming the same entity. */
 const OWN_FIELDS = new Set([
-  "fixtures",
   "custom",
   "html",
   "css",
@@ -173,7 +172,10 @@ interface VersionDraw {
  * and states whose input key no view of `views` showed yet, as the customer
  * file draws them, then the view the customer file's own code makes of them
  * in that viewer. Keeps its pictures first, then its view, whole, so a
- * commit made meanwhile holds no half view. Rejects once `signal` aborts.
+ * commit made meanwhile holds no half view. Rejects once `signal` aborts,
+ * when a page or state has no picture, or when the version shows another
+ * number or content by the end, as a merge of another branch's history
+ * can make it: no view is kept then.
  */
 async function drawVersion(
   { name, mockupsDir, origin, signal }: VersionDraw,
@@ -244,6 +246,23 @@ async function drawVersion(
     },
   );
   signal.throwIfAborted();
+  const undrawn = capture.pages.filter((target) => !pictures.has(target.id));
+  if (undrawn.length > 0) {
+    throw new Error(
+      `${undrawn.map((target) => target.id).join(", ")} not drawn`,
+    );
+  }
+  const now = (await readIdentifiedVersions(mockupsDir, name)).find(
+    (entry) => entry.id === id,
+  );
+  if (
+    now?.version.seq !== version.seq ||
+    versionDigest(now.version) !== versionDigest(version)
+  ) {
+    throw new Error(
+      "the version changed its number or content as it was drawn",
+    );
+  }
   const read = viewSchema.safeParse({
     ...data,
     id,

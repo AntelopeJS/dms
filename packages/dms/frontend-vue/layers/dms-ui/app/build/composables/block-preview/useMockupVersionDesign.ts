@@ -16,6 +16,8 @@ interface MockupVersionDesignOptions {
   design: Pick<DesignSystem, "showVersion">;
   /** Told the number of the version whose design the previews draw once it is in place, none for the design as written. */
   onShown?: (seq: number | undefined) => void;
+  /** Whether each version draws with the design version it was made with even when it is still the newest, so a later design write leaves it, and draws nothing once that version does not read: what a drawing of versions for the staging needs. */
+  isFrozen?: boolean;
 }
 
 /**
@@ -24,7 +26,7 @@ interface MockupVersionDesignOptions {
  * system's newest, every page preview draws that version's values and logos,
  * as a version of the design system is previewed. Leaving the preview, or
  * previewing a version made with the design as it is, draws the design as
- * written again.
+ * written again, unless `isFrozen`.
  */
 export function useMockupVersionDesign(
   options: MockupVersionDesignOptions,
@@ -48,10 +50,16 @@ export function useMockupVersionDesign(
         ),
       );
       if (ticket !== requested) return;
-      const isPast = answer?.ok && answer.data.seq !== answer.data.current;
-      show(answer?.ok && isPast ? previewedDesign(answer.data) : undefined);
+      if (!answer?.ok) {
+        if (!options.isFrozen) show(undefined);
+        return;
+      }
+      const isPast = answer.data.seq !== answer.data.current;
+      show(
+        isPast || options.isFrozen ? previewedDesign(answer.data) : undefined,
+      );
     } catch {
-      if (ticket === requested) show(undefined);
+      if (ticket === requested && !options.isFrozen) show(undefined);
     }
   });
 }

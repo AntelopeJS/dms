@@ -250,14 +250,16 @@ export async function readPicture(
   }
 }
 
-/** Deletes each picture of the history in `historyFolder` that no view shows and `keep` does not name: what a draw left when it was overtaken or failed. */
+/** Deletes each picture of the history in `historyFolder` that no view shows and `keep` does not name: what a draw left when it was overtaken or failed. Deletes none while a view file does not read, as a merge conflict leaves it, so its pictures are there once it is fixed. */
 export async function removeUnusedPictures(
   historyFolder: string,
   keep: ReadonlySet<PictureDigest> = new Set(),
 ): Promise<void> {
+  const files = await viewFolders.files(join(historyFolder, VIEWS_FOLDER));
   const shown = new Set(keep);
-  for (const view of (await readViews(historyFolder)).values()) {
-    for (const digest of picturesOf(view)) shown.add(digest);
+  for (const { value } of files.values()) {
+    if (!value) return;
+    for (const digest of picturesOf(value)) shown.add(digest);
   }
   for (const [digest, path] of await pictureFiles(historyFolder)) {
     if (!shown.has(digest)) await rm(path, { force: true });

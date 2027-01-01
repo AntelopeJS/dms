@@ -1,4 +1,5 @@
 import { readdir } from "node:fs/promises";
+import { Logging } from "@antelopejs/interface-core/logging";
 import { listAnnotations, type MockupAnnotation } from "../annotations";
 import { isCustomerNote, type ReplyOutcome } from "../annotations-file";
 import { isNothingThere, parseFsError } from "../files";
@@ -178,6 +179,23 @@ function customerConversations(
   });
 }
 
+/** What `read` answers, or undefined, with a warning, when a file it reads does not read, as a merge conflict leaves it: that part of the mockup goes, not the staging. */
+async function readable<Result>(
+  name: MockupName,
+  what: string,
+  read: () => Promise<Result>,
+): Promise<Result | undefined> {
+  try {
+    return await read();
+  } catch (error) {
+    Logging.Warn(
+      `[DMS] mockup "${name}": its ${what} could not be read for the staging`,
+      error,
+    );
+    return undefined;
+  }
+}
+
 /** The newest version of `versions` whose view was drawn from it as it is, with that view, and the versions before it. */
 function shownOf(
   versions: readonly IdentifiedVersion[],
@@ -213,8 +231,8 @@ export async function readStagingFile(
   const { entry, view, older } = shown;
   const drawn = drawnIds(view);
   const [notes, questions] = await Promise.all([
-    listAnnotations(name, mockupsDir),
-    listQuestions(name, mockupsDir),
+    readable(name, "comments", () => listAnnotations(name, mockupsDir)),
+    readable(name, "questions", () => listQuestions(name, mockupsDir)),
   ]);
   return {
     mockup: name,
@@ -252,7 +270,9 @@ export async function listStagingFiles(
   }
   const names = entries.flatMap((entry) => parseMockupName(entry) ?? []);
   const files = await Promise.all(
-    names.map((name) => readStagingFile(mockupsDir, name)),
+    names.map((name) =>
+      readable(name, "files", () => readStagingFile(mockupsDir, name)),
+    ),
   );
   return files.flatMap((file) => (file ? [file] : []));
 }

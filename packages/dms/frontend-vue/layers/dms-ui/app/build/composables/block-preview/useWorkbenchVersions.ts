@@ -5,6 +5,7 @@ import type { DesignSystem } from "./useDesignSystem";
 import { useDesignVersions } from "./useDesignVersions";
 import type { MockupVersions } from "./useMockupVersions";
 import { useMockupVersionDesign } from "./useMockupVersionDesign";
+import type { useAskedVersion } from "./useVersionDrawing";
 import { useRestoreFailureHandler } from "./useVersionList";
 
 type AuthFetch = ReturnType<typeof useAuthFetch>["$authFetch"];
@@ -28,8 +29,8 @@ interface WorkbenchVersionsOptions {
   health: Pick<DesignHealth, "isOpen">;
   /** The Comments panel, which floats over the Diagram and Flows tabs. */
   comments: { isOpen: Ref<boolean> };
-  /** Told the number of the previewed version once the design it was made with is in place. */
-  onDesignShown?: (seq: number | undefined) => void;
+  /** The version `?version=` asks the viewer to draw, told the number of the previewed version once the design it was made with is in place. */
+  asked?: Pick<ReturnType<typeof useAskedVersion>, "asked" | "designShown">;
 }
 
 /**
@@ -44,7 +45,7 @@ interface WorkbenchVersionsOptions {
 export function useWorkbenchVersions(options: WorkbenchVersionsOptions) {
   const { t } = useI18n();
   const toast = useToast();
-  const { design, history, health } = options;
+  const { design, history, health, asked } = options;
   const designVersions = useDesignVersions({
     authFetch: options.authFetch,
     design,
@@ -62,7 +63,10 @@ export function useWorkbenchVersions(options: WorkbenchVersionsOptions) {
     authFetch: options.authFetch,
     previewing: history.previewing,
     design,
-    ...(options.onDesignShown && { onShown: options.onDesignShown }),
+    ...(asked && {
+      isFrozen: asked.asked !== undefined,
+      onShown: (seq) => (asked.designShown.value = seq),
+    }),
   });
   watch(history.designRestorations, () => {
     design.reloadRestored().catch(() => undefined);
