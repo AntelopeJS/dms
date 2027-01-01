@@ -49,6 +49,7 @@ export function customerTexts(
     flow_choose: text("flow_choose"),
     flow_empty: text("flow_empty"),
     flow_if: text("flow_if"),
+    flow_rules: t("dms.mockup.flows.rules", PLACEHOLDERS),
     flow_state: text("flow_state"),
     hint_diagram: text("hint_diagram"),
     hint_page: text("hint_page"),

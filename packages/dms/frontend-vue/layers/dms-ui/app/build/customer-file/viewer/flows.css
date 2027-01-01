@@ -99,6 +99,10 @@
   padding-inline-start: calc(var(--spacing) * 4);
 }
 
+.cf-flow-rules {
+  display: none;
+}
+
 .cf-arrow-branch {
   stroke: var(--ui-primary);
   stroke-dasharray: calc(var(--cf-line) * 8) calc(var(--cf-line) * 6);
@@ -210,7 +214,25 @@
     -webkit-line-clamp: 2;
   }
 
-  .cf-flow-head ul {
+  .cf-flow-head > ul {
     display: none;
+  }
+
+  .cf-flow-rules {
+    display: block;
+    margin-top: calc(var(--spacing) * 1);
+    font-size: var(--text-xs);
+  }
+
+  .cf-flow-rules summary {
+    padding-block: calc(var(--spacing) * 2);
+    color: var(--ui-text-highlighted);
+    font-weight: var(--font-weight-medium);
+    cursor: pointer;
+  }
+
+  .cf-flow-rules ul {
+    max-height: 20dvh;
+    overflow-y: auto;
   }
 }

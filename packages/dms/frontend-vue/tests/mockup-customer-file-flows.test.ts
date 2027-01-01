@@ -198,7 +198,7 @@ const requestsTo = (url: string) =>
     .map(([, init]) => init?.body);
 
 describe("the flows of a customer's file", () => {
-  it("open on the first flow, list each by role, show its description over its rules, and a comment made on a step is the one All pages shows on that page and state (fails when a description is lost or an empty one leaves a line, a step opens another picture, or a comment counts twice or lands on the page without its state)", async () => {
+  it("open on the first flow, list each by role, show its description over its rules, and a comment made on a step is the one All pages shows on that page and state (fails when a description is lost or an empty one leaves a line, the rules have no block to unfold or it opens by itself, a step opens another picture, or a comment counts twice or lands on the page without its state)", async () => {
     studio = await mountCustomerStudio({ state: shop() });
     file = await openCustomerFile(defined(await studio.exportTo(ADDRESS)));
     const listed = file
@@ -215,9 +215,14 @@ describe("the flows of a customer's file", () => {
         .findAll(".cf-flow-head > *")
         .map((node) => `${node.tagName}: ${node.textContent}`);
     const described = head();
+    const unfolded = () => file.find(".cf-flow-head details[open]") !== null;
+    const atFirst = unfolded();
+    await file.click(".cf-flow-head summary");
+    const asked = unfolded();
     await file.click('[data-flow="return"]');
     const bare = head();
     await file.click('[data-flow="sell"]');
+    const back = unfolded();
 
     await file.click('[data-step][data-page="p2~refused"]');
     await file.clickAt(400, 300);
@@ -253,7 +258,9 @@ describe("the flows of a customer's file", () => {
       "H2: Flow sell",
       "P: What sell is for.",
       "UL: No invoice, no sale.",
+      "DETAILS: Rules to followNo invoice, no sale.",
     ]);
+    expect([atFirst, asked, back]).toEqual([false, true, false]);
     expect(bare).toEqual(["H2: Flow return"]);
     expect(onStep).toBe("1");
     expect(onState).toBe(1);

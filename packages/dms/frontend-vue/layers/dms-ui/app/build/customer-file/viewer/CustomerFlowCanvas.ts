@@ -131,6 +131,7 @@ export const CustomerFlowCanvas = defineComponent(
     watch(() => props.flow.id, reset, { flush: "post" });
     return () => {
       const { zoom, x, y } = camera.value;
+      const { rules } = props.flow;
       return h(
         "section",
         { class: "cf-flow", "data-flow-shown": props.flow.id },
@@ -138,11 +139,20 @@ export const CustomerFlowCanvas = defineComponent(
           h("header", { class: "cf-flow-head" }, [
             h("h2", props.flow.title),
             props.flow.description && h("p", props.flow.description),
-            props.flow.rules &&
+            rules &&
               h(
                 "ul",
-                props.flow.rules.map((rule) => h("li", rule)),
+                rules.map((rule) => h("li", rule)),
               ),
+            rules &&
+              h("details", { key: props.flow.id, class: "cf-flow-rules" }, [
+                h("summary", props.texts.flow_rules),
+                h(
+                  "ul",
+                  { tabindex: 0, "aria-label": props.texts.flow_rules },
+                  rules.map((rule) => h("li", rule)),
+                ),
+              ]),
           ]),
           h("div", { class: "cf-stage" }, [
             h(
