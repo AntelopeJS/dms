@@ -67,6 +67,7 @@ export default defineConfig({
   },
   test: {
     ...testTimeouts,
+    env: { TZ: "UTC" },
     setupFiles: ["./tests/setup.ts"],
     include: ["tests/**/*.test.ts", "tests/**/*.untyped.test.js"],
   },

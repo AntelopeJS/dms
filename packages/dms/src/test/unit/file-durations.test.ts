@@ -27,7 +27,7 @@ describe("[unit] file durations", () => {
     expect(new FileDurations(0).finish(9000)).to.deep.equal({});
   });
 
-  it("names a test file from the working folder with / separators, so the key matches what test-files.mjs prints", () => {
+  it("names a test file from the working folder with / separators, so the key matches what test-files.mjs lists", () => {
     expect(testFilePath(`${process.cwd()}/dist/test/a.test.js`)).to.equal(
       "dist/test/a.test.js",
     );
