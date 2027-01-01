@@ -45,7 +45,6 @@ const {
   history,
   editing,
   database,
-  pdf,
   customerExport,
   customerImport,
   isReadOnly,
@@ -107,20 +106,10 @@ const moreLabel = computed(() =>
     ? t("dms.mockup.more_health", { count: health.count.value })
     : t("dms.mockup.more"),
 );
-const exportLabel = computed(() => {
-  const progress = pdf.progress.value;
-  if (!pdf.isExporting.value) return t("dms.mockup.export_pdf");
-  if (progress === undefined) return t("dms.mockup.export_pdf_running");
-  if (progress.drawn < progress.total)
-    return t("dms.mockup.export_pdf_progress", { ...progress });
-  return t("dms.mockup.export_pdf_printing");
-});
+const { isExporting } = customerExport;
 /** Whether no page is on screen to preview or size: the Overview, the DB explorer over it, or another mode than Pages. */
 const isPageHidden = computed(
   () => isOverview.value || database.isOpen.value || mode.value !== "pages",
-);
-const isExporting = computed(
-  () => pdf.isExporting.value || customerExport.isExporting.value,
 );
 const viewItems = computed(() => [
   { label: t("dms.mockup.view_pages"), value: "pages" satisfies MockupView },
@@ -171,18 +160,9 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
       },
     ],
     [
-      {
-        label: exportLabel.value,
-        icon: "i-ph-file-pdf",
-        "data-dms-mockup-export-pdf": "",
-        disabled: pdf.isExporting.value,
-        onSelect: () => void pdf.run(),
-      },
-    ],
-    [
       { type: "label", label: t("dms.mockup.menu_customer_file") },
       {
-        label: customerExport.isExporting.value
+        label: isExporting.value
           ? t("dms.mockup.customer_export.running")
           : t("dms.mockup.customer_export.menu"),
         icon: "i-ph-file-html",

@@ -127,7 +127,7 @@ describe("the Studio header of the top bar", () => {
 });
 
 describe("the top bar", () => {
-  it("holds the path, the title, the view tabs, Search, the build status of the open page, Preview, Build it with its arrow and the menu, and no health badge, no Export PDF and no agent button (fails when a control stays in the bar that the menu now holds)", async () => {
+  it("holds the path, the title, the view tabs, Search, the build status of the open page, Preview, Build it with its arrow and the menu, and no health badge and no agent button (fails when a control stays in the bar that the menu now holds)", async () => {
     await mountBuilder();
     const bar = defined(find("[data-dms-mockup-topbar]"));
     const [left, middle, right] = [...bar.children];
@@ -156,7 +156,6 @@ describe("the top bar", () => {
     ]);
     for (const control of [
       "health",
-      "export-pdf",
       "own-agent-toggle",
       "undo",
       "redo",
@@ -220,13 +219,12 @@ describe("the top bar", () => {
     ]);
   });
 
-  it("lists Health, History, Export PDF, the customer file's export and import under their heading, my agent and the shortcuts, then the two widths, in the menu on a page (fails when an item is missing, out of its group, or the customer file loses its heading)", async () => {
+  it("lists Health, History, the customer file's export and import under their heading, my agent and the shortcuts, then the two widths, in the menu on a page (fails when an item is missing, out of its group, or the customer file loses its heading)", async () => {
     await mountBuilder();
 
     expect(menu()).toEqual([
       HEALTH_ITEM,
       MENU_ITEM.history,
-      MENU_ITEM.exportPdf,
       "dms.mockup.menu_customer_file",
       MENU_ITEM.customerExport,
       MENU_ITEM.customerImport,
@@ -378,54 +376,41 @@ describe("the top bar: the count on the more button", () => {
   });
 });
 
-describe("the top bar: the PDF export", () => {
-  it("swaps the dots of the more button for a spinner while the PDF prints, keeps it clickable, disables the menu item, and announces the PDF once it is saved (fails when the button is disabled by a loading state, shows no busy state, or saves without a toast)", async () => {
+describe("the top bar: the customer file's export", () => {
+  it("swaps the dots of the more button for a spinner while the pages are drawn, keeps it clickable, and gives the dots back once the export ends (fails when the button is disabled by a loading state, or shows no busy state)", async () => {
     await mountBuilder();
-    let started: () => void = () => undefined;
+    let refuse: () => void = () => undefined;
     runtime.intercept((url, init) => {
-      if (init?.method === "POST" && url.endsWith("/export")) {
+      if (init?.method === "POST" && url.endsWith("/export/pages")) {
         return new Promise((resolve) => {
-          started = () => resolve({ ok: true, id: "job-1" });
+          refuse = () => resolve({ ok: false, message: "No page to draw." });
         });
-      }
-      if (url.endsWith("/export/job-1")) {
-        return Promise.resolve({ status: "done" });
       }
       return undefined;
     });
-    Object.assign(runtime.authFetch, {
-      raw: vi.fn(() =>
-        Promise.resolve({ _data: new Blob(["%PDF"]), headers: new Headers() }),
-      ),
-    });
-    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:pdf");
-    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
-    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
-      () => undefined,
-    );
     const more = () => defined(find("[data-dms-mockup-more]"));
     expect(more().getAttribute("icon")).toBe("i-ph-dots-three-bold");
     expect(more().hasAttribute("aria-busy")).toBe(false);
 
-    defined(find("[data-dms-mockup-export-pdf]")).click();
+    defined(menuItem(viewer.host, MENU_ITEM.customerExport)).click();
+    await flush();
+    const address = defined(find("[data-dms-mockup-customer-export-address]"));
+    if (!(address instanceof HTMLInputElement)) throw new Error("no field");
+    address.value = "studio@example.com";
+    address.dispatchEvent(new Event("input", { bubbles: true }));
+    await flush();
+    defined(find("[data-dms-mockup-customer-export-run]")).click();
     await flush();
 
     expect(more().getAttribute("icon")).toBe("i-ph-circle-notch");
     expect(more().getAttribute("aria-busy")).toBe("true");
     expect(more().hasAttribute("disabled")).toBe(false);
-    expect(find("[data-dms-mockup-export-pdf]")?.hasAttribute("disabled")).toBe(
-      true,
-    );
-    expect(runtime.toasts).toEqual([]);
 
-    started();
+    refuse();
     for (let round = 0; round < 6; round += 1) await flush();
 
     expect(more().getAttribute("icon")).toBe("i-ph-dots-three-bold");
     expect(more().hasAttribute("aria-busy")).toBe(false);
-    expect(runtime.toasts).toEqual([
-      { color: "success", title: "dms.mockup.export_pdf_done" },
-    ]);
   });
 });
 
@@ -437,7 +422,6 @@ describe("the top bar over the Overview", () => {
     expect(items()).toEqual([
       HEALTH_ITEM,
       MENU_ITEM.history,
-      MENU_ITEM.exportPdf,
       MENU_ITEM.customerExport,
       MENU_ITEM.customerImport,
       MENU_ITEM.ownAgent,

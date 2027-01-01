@@ -119,16 +119,6 @@ export interface Frame {
   frameElement(): Promise<ElementHandle>;
 }
 
-/** What `Page.pdf` takes of Chromium's print options. */
-export interface PdfOptions {
-  format: "A4";
-  printBackground: boolean;
-  displayHeaderFooter: boolean;
-  headerTemplate: string;
-  footerTemplate: string;
-  preferCSSPageSize: boolean;
-}
-
 export interface Page extends Frame {
   evaluate<R>(fn: () => R): Promise<R>;
   evaluate<R, A>(fn: (arg: A) => R, arg: A): Promise<R>;
@@ -143,8 +133,6 @@ export interface Page extends Frame {
     options: { timeout: number },
   ): Promise<object>;
   setViewportSize(size: { width: number; height: number }): Promise<void>;
-  setContent(html: string, options: { waitUntil: "load" }): Promise<void>;
-  pdf(options: PdfOptions): Promise<Buffer>;
   frames(): Frame[];
   /** A PNG of the page; `clip` keeps one rectangle of it, in CSS pixels. */
   screenshot(options: {

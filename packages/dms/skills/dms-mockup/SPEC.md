@@ -1369,18 +1369,6 @@ A patch applies whole or not at all: a failed one leaves the spec as it was, so 
 
 `/studio/<name>` on the running DMS (`ajs project dev`, dev only) draws the spec and redraws it on every save; `?page=<id>` opens one page and `&width=mobile` the phone width (`desktop` by default). The user clicks an element there to comment on it.
 
-## PDF export
-
-`mockup_export_pdf` prints the mockup to `mockups/<name>/export.pdf`, as the viewer's **Export PDF** button does: a cover with the title, the date, the counts of pages, modules and entities and the contents grouped by module; one sheet per page, the app's own pages first, then each module in the spec's order, an extended page once with the blocks of every page that extends it, each page drawn in the viewer with the dashboard's sidebar and header on its fixtures, with its menu path, mode and blocks; then the data model when asked. It takes:
-
-- `name`: the mockup;
-- `annotations` (required): `true` prints each page's open annotations under it;
-- `includeSchema` (required): `true` ends with the diagram and the entity table, when the spec has `entities`;
-- `pages` (optional): only those page ids;
-- `saasTenant` (optional): a `fixtures.tenants` id, to draw every page in SaaS mode as that tenant. Without it, a SaaS app prints as its first tenant, as the viewer draws it. It needs a module that provides tenancy, such as `saas`, installed in the project: a mockup that only lists it prints single-tenant, and `saasTenant` is refused.
-
-It answers `{ path, screens, undrawn, schema }`, `undrawn` the pages printed without a picture: the viewer did not draw them in time or, with `ai.analyst: "structure"`, they draw a registered page's real blocks. It drives the headless Chromium of `page_verify`, so its first call installs that browser and takes minutes. Without the tool, the HTTP API runs it as a job: `POST /api/mockup/<name>/export` with the same options but `name` as its body answers `{ ok, id }`; `GET /api/mockup/<name>/export/<id>` answers `{ status: "running", drawn, total }`, then `{ status: "done", screens, undrawn, schema }` once it wrote `export.pdf`, or `{ status: "failed", message }`; `GET /api/mockup/<name>/export/<id>/pdf` downloads the PDF.
-
 ## annotations.json
 
 ```json

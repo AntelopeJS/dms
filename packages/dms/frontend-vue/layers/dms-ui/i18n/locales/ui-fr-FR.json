@@ -1184,15 +1184,8 @@
         "card_version": "Version {number}"
       },
       "build_hint": "Voir ce que le build change, puis le lancer",
-      "export_pdf": "Exporter en PDF",
       "menu_customer_file": "Fichier client",
       "menu_staging": "Staging",
-      "export_pdf_running": "Export…",
-      "export_pdf_progress": "Export {drawn}/{total}…",
-      "export_pdf_printing": "Impression du PDF…",
-      "export_pdf_failed": "L’export PDF a échoué",
-      "export_pdf_done": "PDF prêt",
-      "export_pdf_undrawn": "Ces pages n’ont pas d’image dans le PDF",
       "customer": {
         "add_comment": "Ajouter un commentaire",
         "answer_label": "Votre réponse",

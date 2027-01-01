@@ -1184,15 +1184,8 @@
         "card_version": "Version {number}"
       },
       "build_hint": "See what a build changes, then start it",
-      "export_pdf": "Export PDF",
       "menu_customer_file": "Customer file",
       "menu_staging": "Staging",
-      "export_pdf_running": "Exporting…",
-      "export_pdf_progress": "Exporting {drawn}/{total}…",
-      "export_pdf_printing": "Printing the PDF…",
-      "export_pdf_failed": "The PDF export failed",
-      "export_pdf_done": "PDF ready",
-      "export_pdf_undrawn": "These pages have no picture in the PDF",
       "customer": {
         "add_comment": "Add a comment",
         "answer_label": "Your answer",

@@ -47,7 +47,7 @@ export interface MockupVersionDesign {
   platform: boolean;
 }
 
-/** How a customer received a version: the PDF export, or the file exported for a customer. */
+/** How a customer received a version: the PDF export of an earlier DMS, which a history still holds, or the file exported for a customer. */
 export type MockupSentVia = "pdf" | "customer-file";
 
 /** One time a version was sent to a customer, with the image of each page sent, by page id, named by the digest of its bytes. */

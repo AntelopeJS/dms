@@ -9,14 +9,13 @@ import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
 import { startMockupExport, stopMockupExport } from "../../../mcp";
-import { type ExportOutcome, exportJobs } from "../../../mcp/mockup-export";
+import { exportJobs } from "../../../mcp/mockup-export";
 import { mockupNameSchema } from "../../../mockup";
 import { authorizedClient, registerUser } from "../../helpers/auth";
 import { MOCKUP_API } from "../../helpers/mockup-routes";
 
 const DESK = mockupNameSchema.parse("desk");
-const PRINTED = { screens: ["home"], undrawn: [], schema: false };
-const STORED_PDF = "%PDF-1.7 of an earlier export";
+const PRINTED = { screens: ["home"], undrawn: [] };
 const storedQuestionSchema = z.object({
   number: z.string(),
   sentAt: z.string().optional(),
@@ -37,48 +36,6 @@ function exportRouteIds(): number[] {
     .map((route) => Number(route.id));
 }
 
-describe("[unit] GET /api/mockup/:name/export/:id/pdf", () => {
-  let mockupsDir: string;
-  let owner: AxiosInstance;
-
-  before(async () => {
-    expect(exportRouteIds()).to.deep.equal([]);
-    const { accessToken } = await registerUser({ owner: true });
-    owner = authorizedClient(accessToken);
-    mockupsDir = await mkdtemp(join(tmpdir(), "dms-export-route-"));
-    await mkdir(join(mockupsDir, DESK));
-    await writeFile(join(mockupsDir, DESK, "export.pdf"), STORED_PDF);
-    await startMockupExport(mockupsDir);
-  });
-
-  after(async () => {
-    exportRouteIds().forEach(UnregisterRoute);
-    await stopMockupExport();
-    await rm(mockupsDir, { recursive: true, force: true });
-  });
-
-  async function pdfOf(outcome: ExportOutcome) {
-    const job = exportJobs.start(DESK, 1, () => Promise.resolve(outcome));
-    if (job === undefined) throw new Error("the job did not start");
-    await job.finished;
-    return owner.get(`${MOCKUP_API}/${DESK}/export/${job.id}/pdf`, {
-      responseType: "text",
-    });
-  }
-
-  it("answers the PDF the job wrote", async () => {
-    const answer = await pdfOf({ printed: PRINTED });
-    expect(answer.status).to.equal(200);
-    expect(answer.data).to.equal(STORED_PDF);
-  });
-
-  it("answers 404 for a job that drew pictures and wrote no PDF (fails when it serves the PDF of an earlier export)", async () => {
-    const shots = new Map([["home", Buffer.from("png")]]);
-    const answer = await pdfOf({ printed: PRINTED, shots });
-    expect(answer.status).to.equal(404);
-  });
-});
-
 const reply = (id: string) => ({
   id,
   from: "team",
@@ -92,6 +49,7 @@ function useSentRoute() {
   let owner: AxiosInstance;
 
   before(async () => {
+    expect(exportRouteIds()).to.deep.equal([]);
     const { accessToken } = await registerUser({ owner: true });
     owner = authorizedClient(accessToken);
     mockupsDir = await mkdtemp(join(tmpdir(), "dms-export-sent-"));
@@ -126,14 +84,13 @@ function useSentRoute() {
     await rm(mockupsDir, { recursive: true, force: true });
   });
 
-  async function finished(replies?: string[], onSaved?: () => Promise<void>) {
+  async function finished(
+    replies: string[],
+    onSaved = () => Promise.resolve(),
+  ) {
     const shots = new Map([["home", Buffer.from("png")]]);
     const job = exportJobs.start(DESK, 1, () =>
-      Promise.resolve({
-        printed: { ...PRINTED, ...(replies && { replies }) },
-        shots,
-        ...(onSaved && { onSaved }),
-      }),
+      Promise.resolve({ printed: { ...PRINTED, replies }, shots, onSaved }),
     );
     if (job === undefined) throw new Error("the job did not start");
     await job.finished;
@@ -162,14 +119,11 @@ describe("[unit] POST /api/mockup/:name/export/:id/sent: replies", () => {
     );
   }
 
-  it("stamps only the replies the drawing named and the saved file holds, and answers 404 for an export that named none (fails when a reply no file carried, or one written during the drawing, is marked sent)", async () => {
-    const pdf = await finished();
-    const refused = await sent(pdf, { replies: ["held"] });
+  it("stamps only the replies the drawing named and the saved file holds (fails when a reply no file carried, or one written during the drawing, is marked sent)", async () => {
     const drawing = await finished(["held", "left-out"]);
     const answer = await sent(drawing, { replies: ["held", "written-later"] });
     const sentAt = await sentAtOf();
 
-    expect(refused.status).to.equal(404);
     expect(answer.status).to.equal(200);
     expect(answer.data).to.deep.equal({ sent: ["held"], questions: [] });
     expect(sentAt.held).to.be.a("string");

@@ -1,11 +1,7 @@
 import { availableParallelism, totalmem } from "node:os";
 import { loadWorkspace, ownerAccount, Sessions } from "../page-verify";
 import { launchBrowser } from "../page-verify/browser";
-import type {
-  BrowserContext,
-  Page,
-  PdfOptions,
-} from "../page-verify/playwright";
+import type { BrowserContext, Page } from "../page-verify/playwright";
 import {
   frameDrawn,
   shootFrame,
@@ -14,11 +10,10 @@ import {
   switchStudioView,
   type WindowSize,
 } from "../page-verify/studio-frame";
-import type { ScreenShots } from "./document";
 
 /** Wide enough that the viewer draws the 1280 px desktop frame unscaled beside its panels. */
 const VIEWPORT = { width: 2400, height: 1000 };
-/** How high the picture of a short page is, as the Overview and the Flows tab draw it, in the customer file and the PDF alike. */
+/** How high the picture of a short page is, as the Overview and the Flows tab draw it in the customer file. */
 const SHORT_PAGE_HEIGHT = 800;
 const DEVICE_SCALE = 2;
 /** The most pages drawn at once, each in a tab of its own: every tab makes the user's own dev server render the Studio, on a laptop as often as not. */
@@ -34,6 +29,9 @@ const BLANK = [
   "[data-dms-user-menu]",
 ];
 
+/** The PNG of each page drawn, by the id it is kept under. */
+export type ScreenShots = ReadonlyMap<string, Buffer>;
+
 /** What a capture draws: the mockup, its pages, and the tenant SaaS mode shows. */
 export interface CaptureRequest {
   name: string;
@@ -48,35 +46,6 @@ export interface CaptureRequest {
   version?: number;
   /** The dashboard origin, such as `http://localhost:3001`. */
   origin: string;
-  /** The i18n keys (`$…`) the dashboard is asked to translate. */
-  keys?: readonly string[];
-}
-
-/**
- * Adds to `words` what the dashboard drawn in `page` reads for each of `keys`;
- * a key it has no text for is left out.
- */
-async function readKeys(
-  page: Page,
-  keys: readonly string[],
-  words: Map<string, string>,
-): Promise<void> {
-  const read = await page.evaluate((asked: readonly string[]) => {
-    type Root = Element & {
-      __vue_app__: {
-        config: { globalProperties: { $i18n: { t(key: string): string } } };
-      };
-    };
-    const root = [...document.querySelectorAll("body *")].find(
-      (element): element is Root => "__vue_app__" in element,
-    );
-    const i18n = root?.__vue_app__.config.globalProperties.$i18n;
-    return asked.map((key) => i18n?.t(key.slice(1)));
-  }, keys);
-  for (const [index, key] of keys.entries()) {
-    const text = read[index];
-    if (text !== undefined && text !== key.slice(1)) words.set(key, text);
-  }
 }
 
 /** The window the pages are drawn in, fitted once a short page showed how high its canvas must be. A tab opened at the window before it was fitted fits itself again. */
@@ -96,7 +65,6 @@ async function capturePage(
   tab: DrawingTab,
   request: CaptureRequest,
   target: CaptureRequest["pages"][number],
-  words: Map<string, string>,
   window: DrawingWindow,
 ): Promise<Buffer | undefined> {
   const { page } = tab;
@@ -123,9 +91,6 @@ async function capturePage(
     if (!isSwitched) await page.goto(studioUrl(view), { waitUntil: "load" });
     if (!(await frameDrawn(page, target.hasBlocks))) return undefined;
     tab.shown = view.page;
-    if (request.keys?.length && words.size === 0) {
-      await readKeys(page, request.keys, words);
-    }
     if (!window.isFitted || window.size !== opened) {
       const fitted = await shortPageWindow(page, opened, SHORT_PAGE_HEIGHT);
       if (fitted) {
@@ -202,7 +167,7 @@ async function ownerBrowser(origin: string): Promise<CaptureBrowser> {
  * a busy tab draws slowly is taken at its last frame. Then answers what `use` makes
  * of the PNGs, in page order, in the same browser. A page the viewer does not
  * draw in time, or that fails to load, has no PNG, and the others are drawn
- * still. `use` also gets what the first drawn page reads for `request.keys`.
+ * still.
  * Reports each page through `control.onDrawn`, and rejects once
  * `control.signal` aborts, which closes the browser at once. `open` gives the
  * browser, the platform owner's by default.
@@ -210,11 +175,7 @@ async function ownerBrowser(origin: string): Promise<CaptureBrowser> {
 export async function captureScreens<Result>(
   request: CaptureRequest,
   control: CaptureControl,
-  use: (
-    shots: ScreenShots,
-    context: BrowserContext,
-    words: ReadonlyMap<string, string>,
-  ) => Promise<Result>,
+  use: (shots: ScreenShots, context: BrowserContext) => Promise<Result>,
   open: (origin: string) => Promise<CaptureBrowser> = ownerBrowser,
 ): Promise<Result> {
   control.signal.throwIfAborted();
@@ -226,7 +187,6 @@ export async function captureScreens<Result>(
   try {
     control.signal.throwIfAborted();
     const drawn: (Buffer | undefined)[] = [];
-    const words = new Map<string, string>();
     const window: DrawingWindow = { size: VIEWPORT, isFitted: false };
     let next = 0;
     let finished = 0;
@@ -237,7 +197,7 @@ export async function captureScreens<Result>(
           control.signal.throwIfAborted();
           const target = request.pages[index];
           if (target === undefined) continue;
-          drawn[index] = await capturePage(tab, request, target, words, window);
+          drawn[index] = await capturePage(tab, request, target, window);
           control.onDrawn(++finished);
         }
       } finally {
@@ -257,23 +217,9 @@ export async function captureScreens<Result>(
         return shot ? [[target.id, shot] as const] : [];
       }),
     );
-    return await use(shots, context, words);
+    return await use(shots, context);
   } finally {
     control.signal.removeEventListener("abort", closeOnAbort);
     await close();
-  }
-}
-
-/** Prints `html` to a PDF in a page of `context`. */
-export async function printSheet(
-  context: BrowserContext,
-  { html, pdf }: { html: string; pdf: PdfOptions },
-): Promise<Buffer> {
-  const sheet = await context.newPage();
-  try {
-    await sheet.setContent(html, { waitUntil: "load" });
-    return await sheet.pdf(pdf);
-  } finally {
-    await sheet.close();
   }
 }

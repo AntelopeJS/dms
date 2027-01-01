@@ -25,7 +25,6 @@ describe("[unit] mockup MCP tools: their effects", () => {
       mockup_link_component: "builder",
       mockup_from_page: "builder",
       mockup_apply_to_page: "builder",
-      mockup_export_pdf: "builder",
       mockup_verify: "read",
       mockup_build_run: "read",
       mockup_report_build: "builder",

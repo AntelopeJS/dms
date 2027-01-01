@@ -130,11 +130,9 @@ async function drawVersion(
   views: ReadonlyMap<number, MockupView>,
 ): Promise<MockupView> {
   const folder = historyDirectory(mockupsDir, name);
-  const options = { annotations: false, includeSchema: false };
   const planned = await planCapture(
-    { name, mockupsDir, origin, options },
+    { name, mockupsDir, origin },
     JSON.stringify(version.spec),
-    "customer-file",
   );
   if (!planned.ok) throw new Error(planned.message);
   const { capture, screens } = planned;

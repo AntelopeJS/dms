@@ -7,7 +7,6 @@ export const MENU_ITEM = {
   desktop: "dms.mockup.width_desktop",
   history: "dms.mockup.history",
   shortcuts: "dms.mockup.shortcuts_title",
-  exportPdf: "dms.mockup.export_pdf",
   customerExport: "dms.mockup.customer_export.menu",
   customerImport: "dms.mockup.customer_import.menu",
   ownAgent: "dms.mockup.agent_open",

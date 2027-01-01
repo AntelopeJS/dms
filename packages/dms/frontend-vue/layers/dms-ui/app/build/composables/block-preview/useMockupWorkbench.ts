@@ -30,7 +30,6 @@ import { useMockupSyncFromBuild } from "./useMockupSyncFromBuild";
 import { useMockupTenancy } from "./useMockupTenancy";
 import { useMockupToolModes } from "./useMockupToolModes";
 import { useMockupViewerActivation } from "./useMockupViewerActivation";
-import { useMockupViewerExport } from "./useMockupViewerExport";
 import { useMockupViewerHandoff } from "./useMockupViewerHandoff";
 import { useMockupViewerPages } from "./useMockupViewerPages";
 import { useSettledPreviewVariables } from "./useSettledPreviewVariables";
@@ -100,7 +99,6 @@ function useWorkbenchMockup(
     computed(() => viewed.shown.value?.tenants),
     options.initialTenant,
   );
-  const pdf = useMockupViewerExport(options.name, tenancy.tenant, pages);
   const customerExport = useMockupCustomerExport({
     name: options.name,
     viewed,
@@ -152,7 +150,6 @@ function useWorkbenchMockup(
     openPage,
     closePage,
     database,
-    pdf,
     customerExport,
     previewSrc,
     sidebars,

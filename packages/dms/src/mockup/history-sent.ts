@@ -22,7 +22,7 @@ const SENT_FOLDER = "sent";
 /** The folder of a history that keeps the images of the pages sent, each named by the digest of its bytes. */
 const IMAGES_FOLDER = "images";
 
-/** How a customer received a version: the PDF export, or the customer file. */
+/** How a customer received a version: the PDF export of an earlier DMS, which a history still holds, or the customer file. */
 const SENT_VIAS = ["pdf", "customer-file"] as const;
 export type SentVia = (typeof SENT_VIAS)[number];
 

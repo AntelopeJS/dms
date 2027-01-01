@@ -181,7 +181,6 @@ UTooltip.props = ["text", "kbds"];
 const PASSED_ATTRIBUTES = [
   "data-dms-mockup-history",
   "data-dms-mockup-health",
-  "data-dms-mockup-export-pdf",
   "data-dms-mockup-own-agent-open",
   "data-dms-mockup-shortcuts-open",
   "data-dms-mockup-title-edit",

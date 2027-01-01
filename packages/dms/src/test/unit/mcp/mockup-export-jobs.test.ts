@@ -14,10 +14,15 @@ const OTHER = mockupNameSchema.parse("other");
 const PRINTED: PrintedExport = {
   screens: ["orders", "vehicles"],
   undrawn: ["vehicles"],
-  schema: true,
+  replies: [],
+};
+const DRAWN: ExportOutcome = {
+  printed: PRINTED,
+  shots: new Map(),
+  onSaved: () => Promise.resolve(),
 };
 
-function controlledWork(outcome: ExportOutcome = { printed: PRINTED }) {
+function controlledWork(outcome: ExportOutcome = DRAWN) {
   let draw: (drawn: number) => void = () => undefined;
   let signal: AbortSignal | undefined;
   let settle: { finish: () => void; fail: (error: Error) => void } | undefined;
@@ -58,7 +63,7 @@ function manualTicker() {
 }
 
 describe("mockup export jobs", () => {
-  it("answers progress while the job runs, then its outcome (fails when the request waits for the PDF or progress never moves)", async () => {
+  it("answers progress while the job runs, then its outcome (fails when the request waits for the pictures or progress never moves)", async () => {
     const jobs = createExportJobs();
     const export_ = controlledWork();
     const started = jobs.start(FLEET, 2, export_.work);
@@ -94,7 +99,7 @@ describe("mockup export jobs", () => {
     expect(jobs.status(FLEET, started.id)).to.deep.equal(failed);
   });
 
-  it("refuses a second export of a mockup while one runs, and starts one once it ended (fails when two exports write one export.pdf)", async () => {
+  it("refuses a second export of a mockup while one runs, and starts one once it ended (fails when two exports draw one mockup at once)", async () => {
     const jobs = createExportJobs();
     const first = controlledWork();
     const started = jobs.start(FLEET, 2, first.work);
@@ -110,7 +115,7 @@ describe("mockup export jobs", () => {
     expect(jobs.status(FLEET, next.id)?.status).to.equal("running");
   });
 
-  it("knows no job by another mockup's name (fails when a job id alone opens another mockup's PDF)", async () => {
+  it("knows no job by another mockup's name (fails when a job id alone opens another mockup's pictures)", async () => {
     const jobs = createExportJobs();
     const export_ = controlledWork();
     const started = jobs.start(FLEET, 1, export_.work);
@@ -124,7 +129,7 @@ describe("mockup export jobs", () => {
     const jobs = createExportJobs();
     const orders = Buffer.from("orders");
     const first = controlledWork({
-      printed: PRINTED,
+      ...DRAWN,
       shots: new Map([["orders", orders]]),
     });
     const started = jobs.start(FLEET, 2, first.work);
@@ -138,7 +143,7 @@ describe("mockup export jobs", () => {
     expect(jobs.shot(FLEET, started.id, "orders")).to.equal(orders);
     expect(jobs.shot(FLEET, started.id, "vehicles")).to.equal(undefined);
     expect(jobs.shot(OTHER, started.id, "orders")).to.equal(undefined);
-    const next = controlledWork({ printed: PRINTED });
+    const next = controlledWork();
     const second = jobs.start(FLEET, 2, next.work);
     next.finish();
     await second?.finished;
@@ -163,11 +168,11 @@ describe("mockup export jobs", () => {
 });
 
 describe("mockup export jobs a Studio follows", () => {
-  it("stops a polled job once nobody read its status for 10 ticks, with a reason the Studio shows (fails when a left Studio keeps Chromium drawing, or the job stops a tick early)", async () => {
+  it("stops a job once nobody read its status for 10 ticks, with a reason the Studio shows (fails when a left Studio keeps Chromium drawing, or the job stops a tick early)", async () => {
     const ticks = manualTicker();
     const jobs = createExportJobs(ticks.ticker);
     const export_ = controlledWork();
-    const started = jobs.start(FLEET, 2, export_.work, { polled: true });
+    const started = jobs.start(FLEET, 2, export_.work);
     if (started === undefined) throw new Error("the job did not start");
     ticks.fire(9);
     expect(export_.aborted()).to.equal(false);
@@ -181,22 +186,18 @@ describe("mockup export jobs a Studio follows", () => {
     expect(ticks.running()).to.equal(0);
   });
 
-  it("keeps a polled job read once a minute, as a hidden tab reads it, and a job its caller awaits unread (fails when a hidden tab or mockup_export_pdf loses its export)", async () => {
+  it("keeps a job read once a minute, as a hidden tab reads it (fails when a hidden tab loses its export)", async () => {
     const ticks = manualTicker();
     const jobs = createExportJobs(ticks.ticker);
     const polled = controlledWork();
-    const read = jobs.start(FLEET, 2, polled.work, { polled: true });
-    const awaited = controlledWork();
-    jobs.start(OTHER, 2, awaited.work);
+    const read = jobs.start(FLEET, 2, polled.work);
     if (read === undefined) throw new Error("the job did not start");
     for (let minute = 0; minute < 30; minute += 1) {
       ticks.fire(2);
       jobs.status(FLEET, read.id);
     }
     expect(polled.aborted()).to.equal(false);
-    expect(awaited.aborted()).to.equal(false);
     polled.finish();
-    awaited.finish();
     await read.finished;
     expect(ticks.running()).to.equal(0);
   });
