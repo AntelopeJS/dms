@@ -94,7 +94,9 @@ export function createExportJobs(ticker: Ticker = everyHalfMinute) {
     return ticker(() => {
       job.unread = (job.unread ?? 0) + 1;
       if (job.unread === UNREAD_TICKS) {
-        Logging.Warn(`[DMS] mockup "${name}": its export ${UNREAD_JOB_REASON}`);
+        Logging.Warn(
+          `[DMS] mockup "${name}": the export stopped, since nobody read its progress for 5 minutes`,
+        );
         job.abort.abort(new Error(UNREAD_JOB_REASON));
       }
     });
