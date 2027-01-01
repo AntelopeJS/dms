@@ -19,6 +19,7 @@ import { saveSpec } from "../../../mcp/tools";
 import { type Json, parseMockupName } from "../../../mockup";
 import { readRegularFile } from "../../../utils";
 import { budget } from "../../helpers/budgets";
+import { htmlParsesDuring } from "../../helpers/mockup";
 import { eventually, followEvents } from "../../helpers/mockup-events";
 import { MOCKUP_API, serveMockupRoutes } from "../../helpers/mockup-routes";
 import { itOnPosix } from "../../helpers/posix";
@@ -131,6 +132,9 @@ const sketchedSpec = () => ({
 const savedSchema = z.object({ ok: z.literal(true), digest: z.string() });
 /** The most CPU time of the main thread a Studio save of a one-field edit of {@link spacedSpec} or {@link sketchedSpec} may take, from its request to the state the viewer is pushed. */
 const SAVE_CPU_MS = budget("mockup", "saveCpuMs");
+/** How many HTML parses a Studio save of a one-field edit of {@link spacedSpec} or {@link sketchedSpec} may run: it changes no sketch. */
+const SKETCH_PARSES = budget("mockup", "unchangedSketchParsesPerSave");
+
 const spacedStateSchema = z.object({
   issues: z.array(z.object({ path: z.string() })),
   spaces: z.array(z.object({ id: z.string() })),
@@ -314,7 +318,7 @@ describe("[unit] a mockup of several spaces", () => {
     ["tables", spacedSpec],
     ["sketches", sketchedSpec],
   ] as const) {
-    it(`of 300 pages and 12 MB of ${drawn} saves a one-field edit from the Studio within its budget, answer and pushed state included (fails when a save parses, compiles, checks the unchanged sketches or reads the history of the whole spec more often than it needs)`, async () => {
+    it(`of 300 pages and 12 MB of ${drawn} saves a one-field edit from the Studio within its budget, answer and pushed state included (fails when a save parses, compiles, parses an unchanged sketch or reads the history of the whole spec more often than it needs)`, async () => {
       const { owner, ownerToken } = served();
       const spec = spacedOrSketched();
       const first = await owner.put(
@@ -334,16 +338,19 @@ describe("[unit] a mockup of several spaces", () => {
         );
         const opened = stream.frames.length;
         const started = process.threadCpuUsage();
-        const put = await owner.put(
-          `${MOCKUP_API}/desk/spec`,
-          { spec: { ...spec, title: "Shop, renamed" }, digest },
-          SPACED,
-        );
-        savedSchema.parse(put.data);
-        expect(await eventually(() => pushed(opened), SPACED.timeout)).to.equal(
-          true,
-        );
+        const parses = await htmlParsesDuring(async () => {
+          const put = await owner.put(
+            `${MOCKUP_API}/desk/spec`,
+            { spec: { ...spec, title: "Shop, renamed" }, digest },
+            SPACED,
+          );
+          savedSchema.parse(put.data);
+          expect(
+            await eventually(() => pushed(opened), SPACED.timeout),
+          ).to.equal(true);
+        });
         const { user, system } = process.threadCpuUsage(started);
+        expect(parses).to.be.at.most(SKETCH_PARSES);
         expect((user + system) / 1000).to.be.below(SAVE_CPU_MS);
       } finally {
         stream.close();

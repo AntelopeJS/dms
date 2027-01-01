@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { GetBlockType } from "@antelopejs/interface-dms/base/block-types";
+import { Parser } from "parse5";
 import { z } from "zod";
 import { type Json, jsonSchema, type MockupIssue } from "../../mockup";
 
@@ -72,4 +73,23 @@ export function agentText(
   issues: readonly Pick<MockupIssue, "path" | "message">[],
 ): Array<Pick<MockupIssue, "path" | "message">> {
   return issues.map(({ path, message }) => ({ path, message }));
+}
+
+/** How many documents parse5 parsed while `run` ran: each sketch check and CSS read parses its markup once. */
+export async function htmlParsesDuring(
+  run: () => Promise<void>,
+): Promise<number> {
+  const kept = Object.getOwnPropertyDescriptor(Parser, "parse");
+  const parse = Parser.parse.bind(Parser);
+  let count = 0;
+  Reflect.set(Parser, "parse", (...args: Parameters<typeof parse>) => {
+    count++;
+    return parse(...args);
+  });
+  try {
+    await run();
+  } finally {
+    if (kept) Object.defineProperty(Parser, "parse", kept);
+  }
+  return count;
 }
