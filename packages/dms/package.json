@@ -178,7 +178,7 @@
     "knip": "^6.34.0",
     "mocha": "^12.0.3",
     "mongodb": "^8.0.0",
-    "mongodb-memory-server-core": "^11.0.1",
+    "mongodb-memory-server-core": "^12.0.0",
     "mysql2": "^3.26.4",
     "oxfmt": "^0.84.0",
     "oxlint": "1.99.0",
