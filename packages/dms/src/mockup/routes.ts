@@ -51,6 +51,7 @@ import { registerFromPageRoute } from "./from-page-routes";
 import { BUILDER_PAGES, type LivePages } from "./live-page";
 import { registerHistoryRoutes } from "./history-routes";
 import { registerQuestionRoutes } from "./question-routes";
+import { registerStagingFetchRoute } from "./staging-fetch";
 import type {
   MockupCreated,
   MockupEvent,
@@ -332,6 +333,7 @@ export function registerMockupRoutes(engine: MockupEngine) {
   registerCreatedRoute(engine);
   registerAnnotationRoutes(store);
   registerQuestionRoutes(store.mockupsDir);
+  registerStagingFetchRoute();
   registerBuildRoutes(store);
   registerFixtureRoutes(store);
   registerSpecRoutes(store.mockupsDir, engine.presence, store.buildReader);

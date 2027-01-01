@@ -18,9 +18,12 @@ import type { MockupSession } from "./useMockupSession";
 /** Which comments the panel lists: the open ones of the team, the open ones of the customer, or every resolved one. */
 export type MockupCommentsFilter = "team" | "customer" | "resolved";
 
-/** The customer file a reply to a customer's comment leaves in: the next one of every space, the next one of the space titled `title`, or none the Studio can export now. */
+/** Where a reply to a customer's comment leaves: in the next customer file of every space, in the next one of the space titled `title`, in none the Studio can export now, or with the next deployment to the staging the comment came from. */
 export type MockupReplyFile =
-  { kind: "every" } | { kind: "space"; title: string } | { kind: "none" };
+  | { kind: "every" }
+  | { kind: "space"; title: string }
+  | { kind: "none" }
+  | { kind: "staging" };
 
 /** A comment of the list: its note and number, its page and the state of it it was pinned in, and the flows that show it. */
 export interface MockupComment {
@@ -58,12 +61,13 @@ interface CommentsOptions {
   openPage: (page: string, record?: string, state?: string) => void;
 }
 
-/** The file a reply to the customer's comment `note` leaves in: a file holds only the comments written in a file exported as it is, and the Studio exports a file of one space only once the mockup has two. */
+/** Where a reply to the customer's comment `note` leaves: a file holds only the comments written in a file exported as it is, the Studio exports a file of one space only once the mockup has two, and a comment fetched from the staging goes back there. */
 function replyFileOf(
   note: MockupAnnotation,
   spaces: readonly MockupSpace[],
 ): MockupReplyFile | undefined {
   if (!isCustomerNote(note)) return undefined;
+  if (note.workspace !== undefined) return { kind: "staging" };
   const canPick = spaces.length > 1;
   if (note.fileSpace === undefined) {
     return canPick ? { kind: "every" } : undefined;

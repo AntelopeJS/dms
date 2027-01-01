@@ -13,7 +13,8 @@ import {
  * replies of the team and the customer's answers, then the reply to send,
  * which the AI may have proposed. The outcome the user picks decides what
  * the reply does with the comment; a reply with none changes nothing. A reply
- * leaves with the next file sent to the customer.
+ * leaves with the next file sent to the customer, or with the next deployment
+ * to the staging for a comment fetched from there.
  */
 const props = defineProps<{
   comment: MockupComment;
@@ -38,6 +39,7 @@ const leaves = computed(() => {
       space: processI18n(file.title),
     });
   }
+  if (file.kind === "staging") return t("dms.mockup.comments.leaves_staging");
   return file.kind === "every"
     ? t("dms.mockup.comments.leaves_next_every")
     : t("dms.mockup.comments.leaves_none");
@@ -138,6 +140,13 @@ async function sendReply(): Promise<void> {
       </span>
       <span v-if="note.version" class="text-muted block text-xs">
         {{ t("dms.mockup.comments.pinned_on", { version: note.version }) }}
+      </span>
+      <span
+        v-if="note.withdrawnAt"
+        class="text-muted block text-xs"
+        data-dms-mockup-conversation-withdrawn
+      >
+        {{ t("dms.mockup.comments.withdrawn") }}
       </span>
     </p>
     <div class="bg-elevated me-6 rounded-md px-3 py-2">

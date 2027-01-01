@@ -410,7 +410,8 @@ export interface MountedViewer {
   say: (message: WithoutChannel<PreviewOutboundMessage>) => Promise<void>;
   /** Has the backend send a stream event, and lets the viewer settle. */
   publish: (
-    type: "state" | "annotations" | "build" | "presence" | "questions",
+    type:
+      "state" | "annotations" | "build" | "presence" | "questions" | "drawing",
     data: Parameters<FakeMockupFeed["emit"]>[1],
   ) => Promise<void>;
   unmount: () => void;

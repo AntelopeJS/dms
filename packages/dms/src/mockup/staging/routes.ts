@@ -26,6 +26,7 @@ import {
   type FeedbackRefusal,
   type FeedbackView,
   replyBodySchema,
+  rowsOf,
   type StagingContext,
   writeAnswer,
   writeComment,
@@ -94,6 +95,17 @@ async function summariesOf(
 
 /** The most a write's body holds: an answer at its longest, each character four bytes, and room to spare. */
 const BODY_LIMIT = 64 * 1024;
+
+/** What the staging shows of `name` to the workspace `tenant`, with every row its members wrote on it. */
+async function workspaceRead(
+  mockupsDir: string,
+  name: MockupName,
+  tenant: string,
+) {
+  const rows = await rowsOf(tenant, name);
+  const read = await readStagingFile(mockupsDir, name, { tenant, rows });
+  return read && { ...read, rows };
+}
 
 /** The answer of a refused write: a 409 once the member wrote all they may, else a 404 naming what is missing. */
 function refused(refusal: FeedbackRefusal): HTTPResult {
@@ -164,11 +176,11 @@ export function registerStagingRoutes(mockupsDir: string) {
     }
 
     async mockupOf(rawName: string): Promise<StagingContext> {
-      const reader = await this.reader();
+      const { tenant, me } = await this.reader();
       const name = nameOf(rawName);
-      const file = await readStagingFile(mockupsDir, name);
-      if (!file) throw notFound("mockup");
-      return { ...reader, name, file };
+      const read = await workspaceRead(mockupsDir, name, tenant);
+      if (!read) throw notFound("mockup");
+      return { tenant, me, name, ...read };
     }
 
     @Get("/")

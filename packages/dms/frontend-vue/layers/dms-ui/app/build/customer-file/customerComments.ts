@@ -34,6 +34,8 @@ export interface CustomerComment {
   version?: number;
   /** The space the file it was written in was exported for; absent from a file of every space. */
   space?: string;
+  /** On a comment fetched from the staging, the workspace its author belongs to. */
+  workspace?: string;
 }
 
 /** The customer's answer to the replies of the team on one of their earlier comments. */
@@ -44,6 +46,8 @@ export interface CustomerAnswer {
   text: string;
   /** When the customer last changed it, on their clock: a mail sent before carries an older one. */
   at: string;
+  /** On an answer fetched from the staging, the workspace its author belongs to. */
+  workspace?: string;
 }
 
 /** The customer's answer to a question of the file, which names the question by its id. */
@@ -52,6 +56,10 @@ export interface CustomerQuestionAnswer {
   text: string;
   /** When the customer last changed it, on their clock. */
   at: string;
+  /** On an answer fetched from the staging, the id the staging gave its author's answer. */
+  id?: string;
+  /** On an answer fetched from the staging, the workspace its author belongs to. */
+  workspace?: string;
 }
 
 /** The comments and answers of one mail or file, and the mockup they were written on. */

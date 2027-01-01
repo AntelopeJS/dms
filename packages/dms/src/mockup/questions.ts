@@ -1,7 +1,7 @@
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
-import { exists } from "./annotations-file";
+import { exists, workspaceIdSchema } from "./annotations-file";
 import { mockupDirectory } from "./files";
 import { freshId } from "./history-lineage";
 import type { MockupName } from "./model";
@@ -10,6 +10,7 @@ import { readSpecFile, withSpecLock } from "./source";
 import {
   highestNumber,
   type MockupQuestion,
+  type QuestionAnswer,
   type QuestionAuthor,
   type QuestionLink,
   questionLinkSchema,
@@ -324,16 +325,18 @@ export async function stampSentQuestions(
   return stamped.kind === "stamped" ? stamped.sent : undefined;
 }
 
-/** A customer's answer to the question `question`, by its id, and when they last changed it on their clock: a mail sent before carries an older one. */
+/** A customer's answer to the question `question`, by its id, and when they last changed it on their clock: a mail sent before carries an older one. An answer fetched from the staging carries the `id` the staging gave its author's answer and the `workspace` they belong to. */
 const customerAnswerSchema = z
   .object({
     question: z.number().int().positive(),
     text: text(MAX_ANSWER),
     at: z.iso.datetime({ offset: true }),
+    id: z.string().min(1).max(200).optional(),
+    workspace: workspaceIdSchema.optional(),
   })
   .strict();
 
-/** What the Studio posts to bring a customer's answers to its questions back. */
+/** What the Studio posts to bring a customer's answers to its questions back, from their mail or from the staging. */
 export const questionAnswersImportSchema = z
   .object({ answers: z.array(customerAnswerSchema).min(1).max(MAX_IMPORT) })
   .strict();
@@ -350,10 +353,11 @@ export interface ImportedQuestionAnswers {
  * Adds each answer of a customer to its question, found by its id, never by
  * its number alone, and moves the question to process. An answer the
  * question holds already, or one written before the newest it holds from the
- * customer, changes nothing, so a second import or an older mail pasted last
- * adds none. A newer one replaces the customer's answer the team has not
- * processed yet, as the customer changed it, so mails come in in any order.
- * A draft takes none, as no file holds one.
+ * same author, changes nothing, so a second import or an older mail pasted
+ * last adds none. A newer one replaces that author's answer the team has not
+ * processed yet, as they changed it, so mails come in in any order. The
+ * author is the customer of a file, or on the staging the member whose
+ * answer the staging names by `id`. A draft takes none, as no file holds one.
  */
 export async function importQuestionAnswers(
   name: MockupName,
@@ -367,41 +371,49 @@ export async function importQuestionAnswers(
       missing: [],
     };
     const byId = new Map(read.questions.map((entry) => [entry.id, entry]));
-    for (const { question: id, text: answer, at } of answers) {
+    for (const given of answers) {
+      const { question: id, text: answer, at } = given;
       const question = byId.get(id);
       if (!question || question.status === "draft") {
         outcome.missing.push(id);
         continue;
       }
-      const isKnown = (question.answers ?? []).some(
-        ({ by, writtenAt }) =>
-          by === "customer" &&
-          writtenAt !== undefined &&
-          Date.parse(writtenAt) >= Date.parse(at),
+      const kept = question.answers ?? [];
+      const isTheirs = ({ by, id: from }: QuestionAnswer) =>
+        by === "customer" && from === given.id;
+      const isKnown = kept.some(
+        (entry) =>
+          isTheirs(entry) &&
+          entry.writtenAt !== undefined &&
+          Date.parse(entry.writtenAt) >= Date.parse(at),
       );
       if (isKnown) {
         outcome.unchanged.push(id);
         continue;
       }
       const { answeredAt: _done, ...open } = question;
-      const kept = question.answers ?? [];
-      const last = kept.at(-1);
+      const previous = kept.findLastIndex(isTheirs);
+      const earlier: QuestionAnswer | undefined = kept[previous];
       const isCorrection =
         question.status === "to_process" &&
-        last?.by === "customer" &&
-        last.writtenAt !== undefined &&
-        last.question === question.text;
+        earlier?.writtenAt !== undefined &&
+        earlier.question === question.text &&
+        kept.slice(previous + 1).every(({ by }) => by === "customer");
       const next: StoredQuestion = {
         ...open,
         status: "to_process",
         answers: [
-          ...(isCorrection ? kept.slice(0, -1) : kept),
+          ...kept.filter((_, index) => !isCorrection || index !== previous),
           {
             text: answer,
             by: "customer",
             at: new Date().toISOString(),
             writtenAt: at,
             question: question.text,
+            ...(given.id !== undefined && { id: given.id }),
+            ...(given.workspace !== undefined && {
+              workspace: given.workspace,
+            }),
           },
         ],
       };

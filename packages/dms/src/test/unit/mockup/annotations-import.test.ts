@@ -36,6 +36,7 @@ describe("[unit] mockup routes: a customer's comments", () => {
       answered: [],
       unchanged: [],
       missing: ["on-ghost-1"],
+      withdrawn: [],
     });
     expect(await notes()).to.deep.equal([
       {
@@ -243,6 +244,7 @@ describe("[unit] mockup routes: the conversation on a customer's comment", () =>
       answered: ["answer-0001"],
       unchanged: [],
       missing: ["answer-0002"],
+      withdrawn: [],
     });
     expect(again.data).to.have.deep.property("unchanged", ["answer-0001"]);
     expect(note.status).to.equal("open");

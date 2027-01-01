@@ -19,8 +19,9 @@ const CUSTOMER_PREFIX = "customer-";
  * space, or for the space of `shown`, which draws the pages of `drawn`. A
  * comment written in another file may come from another customer, wherever
  * its block is now, and a comment whose block moved to a page this file does
- * not draw shows on no page. A note of the team, another reply not sent yet
- * and the AI's proposal stay out.
+ * not draw shows on no page. A note of the team, another reply not sent yet,
+ * the AI's proposal, and a comment or an answer fetched from the staging,
+ * which its workspace reads there, stay out.
  */
 export function customerConversations(
   notes: readonly MockupAnnotation[],
@@ -35,9 +36,10 @@ export function customerConversations(
   const isDrawn = (page: string) => !shown || shown.drawn.has(page);
   const conversations = notes.flatMap((note): CustomerConversation[] => {
     if (!isCustomerNote(note) || note.fileSpace !== shown?.space) return [];
+    if (note.workspace !== undefined) return [];
     const said = (note.messages ?? []).filter(
       (message) =>
-        message.from === "customer" ||
+        (message.from === "customer" && message.workspace === undefined) ||
         message.sentAt !== undefined ||
         sending.has(message.id),
     );

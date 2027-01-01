@@ -928,7 +928,13 @@
         "no_free_title": "No free name for this title: give another title",
         "no_event_stream": "This viewer has no event stream open on the mockup",
         "block_held": "{holder} is editing this block",
-        "feedback_full": "You have written all a member may write on this mockup: delete a comment to write another"
+        "feedback_full": "You have written all a member may write on this mockup: delete a comment to write another",
+        "staging_not_set": "To get the comments of the staging, set studio.stagingUrl in the DMS config and DMS_STUDIO_TOKEN in the environment, then restart",
+        "staging_token_short": "DMS_STUDIO_TOKEN must be at least 32 characters",
+        "staging_not_https": "studio.stagingUrl must be an https address",
+        "staging_unreachable": "The staging did not answer: check studio.stagingUrl, then try again",
+        "staging_refused": "The staging refused the token: set the same DMS_STUDIO_TOKEN on both servers",
+        "staging_no_mockup": "The staging does not show this mockup, or does not let the Studio fetch its comments: deploy it with DMS_STUDIO_TOKEN set"
       },
       "audit_log": {
         "unsupported_filter": "The audit log cannot filter {column} with \"{filter}\"."

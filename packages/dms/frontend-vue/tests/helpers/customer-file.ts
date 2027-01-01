@@ -5,6 +5,7 @@ import en from "../../layers/dms-ui/app/entries/i18n/locales/ui-en-GB.json";
 import fr from "../../layers/dms-ui/app/entries/i18n/locales/ui-fr-FR.json";
 import type { MockupState } from "../../layers/dms-ui/app/entries/utils/mockup";
 import type { MockupVersionListEntry } from "../../layers/dms-ui/app/entries/utils/mockupVersions";
+import type { ImportAnswer } from "../../layers/dms-ui/app/entries/customer-file/customerImport";
 import type { JsonValue } from "../../layers/dms-core/app/types/json";
 import { textDigest } from "../../layers/dms-core/app/utils/textDigest";
 import { defined } from "./defined";
@@ -55,9 +56,7 @@ interface CustomerBackend {
   /** The replies the drawing names: those not sent when it started. */
   replies?: string[];
   /** What an import answers. */
-  imported?: Partial<
-    Record<"added" | "updated" | "answered" | "unchanged" | "missing", string[]>
-  >;
+  imported?: Partial<ImportAnswer>;
   /** The questions of the mockup, as its folder keeps them. */
   questions?: readonly object[];
   /** What an import of answers to the questions answers, by question id. */
@@ -134,6 +133,7 @@ function answerCustomer(
         answered: [],
         unchanged: [],
         missing: [],
+        withdrawn: [],
         ...imported,
       });
     }

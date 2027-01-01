@@ -188,6 +188,7 @@ function commentList({
     current: comments.current.value,
     isKept: kept.isKept.value,
     canAdd: page.value !== undefined && !shown.old.value,
+    version: file.version,
     texts: file.texts,
     onAdd: () => {
       const { current } = comments;

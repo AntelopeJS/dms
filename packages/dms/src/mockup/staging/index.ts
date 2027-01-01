@@ -4,13 +4,17 @@ import {
 } from "@antelopejs/interface-api";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { defaultMockupsDir } from "../files";
+import { registerFeedbackFetch } from "./feedback-fetch";
 import { registerStagingPages } from "./pages";
 import { registerStagingRoutes, STUDIO_STAGING_API } from "./routes";
+import { studioToken } from "./token";
 
 export * from "./reader";
 export { STUDIO_PERMISSION_ID, STUDIO_STAGING_API } from "./routes";
 export type { StagingMockup, StagingSummary } from "./routes";
 export { type FeedbackView, MAX_FEEDBACK_PER_MEMBER } from "./feedback";
+export type { StagingFeedbackFetch } from "./feedback-fetch";
+export { STUDIO_TOKEN_ENV } from "./token";
 
 let started = false;
 
@@ -18,15 +22,20 @@ let started = false;
  * Serves the Studio to read and comment, outside development: the pages and
  * the routes of the mockups `mockupsDir` holds, each at every version the
  * Studio drew in development. It warns in the log first, since the DMS
- * cannot tell a staging from production.
+ * cannot tell a staging from production. With `DMS_STUDIO_TOKEN` set, the
+ * development Studio that presents it fetches the comments.
+ *
+ * @throws When `DMS_STUDIO_TOKEN` is shorter than 32 characters
  */
 export function startStagingStudio(mockupsDir = defaultMockupsDir()): void {
   if (started) return;
+  const token = studioToken();
   started = true;
   Logging.Warn(
     "[DMS] The Studio is on outside development (studio.staging): every member whose role holds See and comment the mockups reads the mockups deployed with this server and comments on them. The DMS cannot tell a staging from production: turn studio.staging off in production.",
   );
   registerStagingRoutes(mockupsDir);
+  if (token) registerFeedbackFetch(mockupsDir, token);
   registerStagingPages();
 }
 

@@ -48,6 +48,7 @@ const {
   pdf,
   customerExport,
   customerImport,
+  session,
   isReadOnly,
   runs,
   building,
@@ -198,6 +199,19 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
           customerImport.isOpen.value = true;
         },
       },
+      ...(session.drawing.value
+        ? [
+            {
+              label: customerImport.isImporting.value
+                ? t("dms.mockup.customer_import.staging_running")
+                : t("dms.mockup.customer_import.staging_menu"),
+              icon: "i-ph-cloud-arrow-down",
+              "data-dms-mockup-staging-fetch": "",
+              disabled: isReadOnly.value || customerImport.isImporting.value,
+              onSelect: () => void customerImport.fetchStaging(),
+            },
+          ]
+        : []),
       {
         label: t("dms.mockup.agent_open"),
         icon: "i-ph-terminal-window",

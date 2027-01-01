@@ -6,18 +6,23 @@ import {
   readComments,
 } from "../../customer-file/customerComments";
 import {
+  type CustomerWords,
+  type FetchedFeedback,
+  fetchedWords,
   type ImportAnswer,
   importedComment,
 } from "../../customer-file/customerImport";
 import { mockupEndpoint } from "../../utils/mockup";
 import type { PinCanvas } from "../../utils/mockupPins";
 
-/** What an import did: how many comments it added, updated and knew already, how many answers it added to a conversation, how many questions it answered and how many answers to them it knew already, then the comments on a page the mockup no longer has, the answers on a comment it no longer has and the answers to a question it no longer has. */
+/** What an import did: where its words came from, how many comments it added, updated and knew already, how many answers it added to a conversation, how many comments the staging no longer holds, how many questions it answered and how many answers to them it knew already, then the comments on a page the mockup no longer has, the answers on a comment it no longer has and the answers to a question it no longer has. */
 export interface CustomerImportReport {
+  source: "mail" | "staging";
   added: number;
   updated: number;
   answered: number;
   unchanged: number;
+  withdrawn: number;
   questionsAnswered: number;
   questionsUnchanged: number;
   missing: CustomerComment[];
@@ -38,6 +43,7 @@ const NOTHING_IMPORTED: ImportAnswer = {
   unchanged: [],
   answered: [],
   missing: [],
+  withdrawn: [],
 };
 
 const NO_QUESTION_ANSWERED: QuestionsImportAnswer = {
@@ -53,11 +59,13 @@ function useImportRequests(
 ) {
   const { $authFetch } = useAuthFetch();
   return {
+    /** Imports `sent` and `answered`; `staging` says they are every comment and answer of the staging, so one fetched before that they lack was deleted there. */
     notes(
       sent: readonly CustomerComment[],
       answered: readonly CustomerAnswer[],
+      staging = false,
     ): Promise<ImportAnswer> {
-      if (!sent.length && !answered.length) {
+      if (!staging && !sent.length && !answered.length) {
         return Promise.resolve(NOTHING_IMPORTED);
       }
       return $authFetch<ImportAnswer>(
@@ -69,9 +77,13 @@ function useImportRequests(
               importedComment(comment, canvases.value),
             ),
             ...(answered.length > 0 && { answers: answered }),
+            ...(staging && { staging }),
           },
         },
       );
+    },
+    staging(): Promise<{ feedback: FetchedFeedback[] }> {
+      return $authFetch(mockupEndpoint(name, "/staging/feedback"));
     },
     questionAnswers(
       given: readonly CustomerQuestionAnswer[],
@@ -85,6 +97,36 @@ function useImportRequests(
   };
 }
 
+/** Sends `words` through `requests` and counts what became of them. */
+async function importedReport(
+  requests: ReturnType<typeof useImportRequests>,
+  words: CustomerWords,
+  source: CustomerImportReport["source"],
+): Promise<CustomerImportReport> {
+  const { comments: sent, answers: answered, questions: given } = words;
+  const [answer, toQuestions] = await Promise.all([
+    requests.notes(sent, answered, source === "staging"),
+    requests.questionAnswers(given),
+  ]);
+  const missing = new Set(answer.missing);
+  const missingQuestions = new Set(toQuestions.missing);
+  return {
+    source,
+    added: answer.added.length,
+    updated: answer.updated.length,
+    answered: answer.answered.length,
+    unchanged: answer.unchanged.length,
+    withdrawn: answer.withdrawn.length,
+    questionsAnswered: toQuestions.answered.length,
+    questionsUnchanged: toQuestions.unchanged.length,
+    missing: sent.filter((comment) => missing.has(comment.id)),
+    missingAnswers: answered.filter((entry) => missing.has(entry.id)),
+    missingQuestions: given.filter((entry) =>
+      missingQuestions.has(entry.question),
+    ),
+  };
+}
+
 /**
  * The viewer's import of a customer's comments, from the text of a mail or
  * the file attached to it. Each comes back as a note the team can hand to the
@@ -92,7 +134,8 @@ function useImportRequests(
  * joins the conversation on its comment. Each answer to a question goes to
  * the question it names by id, to process. The text comes from outside, so
  * nothing of it is sent unless all of it is what the file writes, for this
- * mockup: `problem` says in words why it is not.
+ * mockup: `problem` says in words why it is not. `fetchStaging` imports the
+ * same way every comment, reply and answer the staging's members wrote.
  */
 export function useMockupCustomerImport(
   name: string,
@@ -147,37 +190,43 @@ export function useMockupCustomerImport(
   }
 
   async function run(): Promise<void> {
-    const sent = comments.value;
-    const answered = answers.value;
-    const given = questions.value;
+    const words = {
+      comments: comments.value,
+      answers: answers.value,
+      questions: questions.value,
+    };
     const pasted = text.value;
-    if (sent.length + answered.length + given.length === 0) return;
-    if (isImporting.value) return;
+    const count =
+      words.comments.length + words.answers.length + words.questions.length;
+    if (count === 0 || isImporting.value) return;
     isImporting.value = true;
     try {
-      const [answer, toQuestions] = await Promise.all([
-        requests.notes(sent, answered),
-        requests.questionAnswers(given),
-      ]);
+      const done = await importedReport(requests, words, "mail");
       if (text.value !== pasted) return;
-      const missing = new Set(answer.missing);
-      const missingQuestions = new Set(toQuestions.missing);
-      report.value = {
-        added: answer.added.length,
-        updated: answer.updated.length,
-        answered: answer.answered.length,
-        unchanged: answer.unchanged.length,
-        questionsAnswered: toQuestions.answered.length,
-        questionsUnchanged: toQuestions.unchanged.length,
-        missing: sent.filter((comment) => missing.has(comment.id)),
-        missingAnswers: answered.filter((entry) => missing.has(entry.id)),
-        missingQuestions: given.filter((entry) =>
-          missingQuestions.has(entry.question),
-        ),
-      };
+      report.value = done;
       isOpen.value = true;
     } catch (error) {
       presentFailure(error);
+    } finally {
+      isImporting.value = false;
+    }
+  }
+
+  async function fetchStaging(): Promise<void> {
+    if (isImporting.value) return;
+    isImporting.value = true;
+    try {
+      const { feedback } = await requests.staging();
+      report.value = await importedReport(
+        requests,
+        fetchedWords(feedback),
+        "staging",
+      );
+      isOpen.value = true;
+    } catch (error) {
+      presenter.presentError(error, {
+        fallbackKey: "dms.mockup.customer_import.staging_failed",
+      });
     } finally {
       isImporting.value = false;
     }
@@ -193,6 +242,7 @@ export function useMockupCustomerImport(
     isImporting,
     report,
     run,
+    fetchStaging,
     /** Reads the file a customer attached in place of the text. */
     async drop([file]: readonly File[]): Promise<void> {
       if (!file) return;

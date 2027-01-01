@@ -420,6 +420,7 @@ describe("The import of a customer's comments, when it does not go straight", ()
       answered: [],
       unchanged: [],
       missing: ["comment-1"],
+      withdrawn: [],
     });
     await flush();
 
@@ -440,6 +441,69 @@ describe("The import of a customer's comments, when it does not go straight", ()
       color: "error",
       fallbackKey: "dms.mockup.customer_import.failed",
     });
+  });
+});
+
+describe("Get the comments of the staging", () => {
+  it("offers it once the Studio draws versions for a staging, then imports every comment and answer of the staging with its workspace, as every comment the staging holds, and says which ones their authors deleted (fails when the import drops the staging's flag or a comment's workspace, or the report hides a deletion)", async () => {
+    studio = await mountCustomerStudio({
+      state: crm(),
+      imported: { added: ["comment-1"], withdrawn: ["comment-0"] },
+    });
+    const label = "Get the comments of the staging";
+    const entry = () => studio.find(`[data-menu-item="${label}"]`);
+    const feedback = [
+      {
+        workspace: "acme",
+        id: "comment-1",
+        kind: "comment",
+        text: "One",
+        at: "2027-01-01T10:00:00.000Z",
+        page: "leads",
+        x: 10,
+        y: 20,
+        version: 3,
+      },
+      {
+        workspace: "acme",
+        id: "reply-0001",
+        kind: "reply",
+        text: "Two",
+        at: "2027-01-01T10:01:00.000Z",
+        comment: "c-9",
+      },
+    ];
+    studio.runtime.intercept((url) =>
+      url === "/api/mockup/demo/staging/feedback"
+        ? Promise.resolve({ feedback })
+        : undefined,
+    );
+    const before = entry();
+
+    await studio.viewer.publish("drawing", { state: "ready" });
+    defined(entry()).click();
+    await vi.waitFor(() =>
+      expect(
+        studio.find("[data-dms-mockup-customer-import-report]"),
+      ).not.toBeNull(),
+    );
+
+    expect(before).toBeNull();
+    const [, init] = defined(
+      studio.runtime.authFetch.mock.calls.find(
+        ([url]) => url === "/api/mockup/demo/annotations/import",
+      ),
+    );
+    expect(init?.body).toMatchObject({
+      staging: true,
+      comments: [{ id: "comment-1", workspace: "acme", version: 3 }],
+      answers: [{ id: "reply-0001", comment: "c-9", workspace: "acme" }],
+    });
+    const report = studio.find("[data-dms-mockup-customer-import-report]");
+    expect(report?.textContent).toContain("1 comment added");
+    expect(report?.textContent).toContain(
+      "1 comment its author deleted on the staging, resolved",
+    );
   });
 });
 
@@ -465,6 +529,7 @@ describe("A mail pasted while an import is still going on", () => {
       answered: [],
       unchanged: [],
       missing: [],
+      withdrawn: [],
     });
     await vi.waitFor(() =>
       expect(

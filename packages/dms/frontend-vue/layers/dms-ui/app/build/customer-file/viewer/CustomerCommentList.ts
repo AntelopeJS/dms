@@ -34,6 +34,8 @@ interface CommentListProps {
   isKept: boolean;
   /** Whether a page is open to pin a comment on. */
   canAdd: boolean;
+  /** The number of the version the file shows, when it knows it. */
+  version?: number;
   texts: CustomerTexts;
 }
 
@@ -51,9 +53,13 @@ interface CommentListEvents {
   open: (page: string) => void;
 }
 
-/** What the team's last reply on `conversation` did with it. */
-function outcomeOf({ messages }: CustomerConversation) {
-  return messages.filter((message) => message.from === "team").at(-1)?.outcome;
+/** What the team's last reply on `conversation` did with it, unless it closed it and a member wrote on it since. */
+function outcomeOf({ messages, status }: CustomerConversation) {
+  const outcome = messages
+    .filter((message) => message.from === "team")
+    .at(-1)?.outcome;
+  const closes = outcome === "fixed" || outcome === "refused";
+  return status === "open" && closes ? undefined : outcome;
 }
 
 /** A conversation: its page, or that it was removed, what became of it, the customer's comment, the replies and answers after it, the version it was written on, then the field of the customer's answer. */
@@ -145,12 +151,30 @@ function replyField(
   });
 }
 
-/** The member's own comment: its page, its words written and edited in place, and the replies on it. */
+/** The version a comment was pinned on, when it is older than the one the file shows. */
+function olderVersion(
+  { version }: NumberedComment,
+  { version: shown, texts }: Pick<CommentListProps, "version" | "texts">,
+) {
+  return (
+    version !== undefined &&
+    shown !== undefined &&
+    version < shown &&
+    h(
+      "p",
+      { class: "cf-entry-foot", "data-posted-on": version },
+      fillText(texts.posted_on, { number: version }),
+    )
+  );
+}
+
+/** The member's own comment: its page, its words written and edited in place, the version it was pinned on when older, and the replies on it. */
 function ownEntry(
-  { id, number, page, text }: NumberedComment,
+  comment: NumberedComment,
   props: CommentListProps,
   emit: SetupContext<CommentListEvents>["emit"],
 ) {
+  const { id, number, page, text } = comment;
   return h("li", { key: id, class: "cf-entry", "data-entry": id }, [
     h("div", { class: "cf-entry-head" }, [
       h("span", { class: "cf-number", "aria-hidden": "true" }, number),
@@ -184,16 +208,18 @@ function ownEntry(
         if (document.activeElement !== event.target) emit("settle", id);
       },
     }),
+    olderVersion(comment, props),
     ...repliesOn(id, props),
   ]);
 }
 
-/** Another member's comment on the staging Studio: its page, its words and who wrote it, to read only, the replies on it, and the field of the member's own reply. */
+/** Another member's comment on the staging Studio: its page, its words and who wrote it, to read only, the version it was pinned on when older, the replies on it, and the field of the member's own reply. */
 function othersEntry(
-  { id, number, page, text, author }: NumberedComment,
+  comment: NumberedComment,
   props: CommentListProps,
   emit: SetupContext<CommentListEvents>["emit"],
 ) {
+  const { id, number, page, text, author } = comment;
   return h("li", { key: id, class: "cf-entry", "data-entry": id }, [
     h("div", { class: "cf-entry-head" }, [
       h("span", { class: "cf-number", "aria-hidden": "true" }, number),
@@ -205,6 +231,7 @@ function othersEntry(
     ]),
     h("p", { class: "cf-message", "data-from": "customer" }, text),
     h("p", { class: "cf-entry-foot" }, author || props.texts.member),
+    olderVersion(comment, props),
     ...repliesOn(id, props),
     replyField(id, props, emit),
   ]);
@@ -320,6 +347,7 @@ export const CustomerCommentList = defineComponent(
       current: String,
       isKept: { type: Boolean, required: true },
       canAdd: { type: Boolean, required: true },
+      version: { type: Number, required: false },
       texts: { type: Object, required: true },
     },
     emits: [
