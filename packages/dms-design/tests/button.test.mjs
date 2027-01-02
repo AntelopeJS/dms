@@ -62,7 +62,7 @@ await test("the default compile gives today's primary button: no image, none und
   }
 });
 
-await test("primaryFill gives the image and the whole shadow of each value: solid and gradient the flat control shadow, glow that shadow and the accent glow after it, so a brutalist button keeps its hard shadow and a glow adds to it; a table that writes the glow alone, or none for solid, fails it", () => {
+await test("primaryFill gives the image and the whole shadow of each value: solid and gradient the flat control shadow, glow that shadow and the accent glow after it, so a button with a hard shadow keeps it and a glow adds to it; a table that writes the glow alone, or none for solid, fails it", () => {
   for (const [value, expected] of Object.entries(FILLS)) {
     const result = compiledWith({ button: { "*": { primaryFill: value } } });
     for (const selector of [":root", ".dark"]) {

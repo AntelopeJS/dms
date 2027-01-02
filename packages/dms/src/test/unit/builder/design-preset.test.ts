@@ -137,4 +137,18 @@ describe("a design system that starts from a preset", function () {
     }
     expect(await documentOf()).to.deep.equal(before);
   });
+
+  it("refuses brutalist, which the DMS no longer ships, with an error that names every start it offers; an error that only says the value is wrong leaves the caller guessing the new ids", async () => {
+    const result = await UpdateDesign(
+      offContractDesignUpdate({ action: "Start", preset: "brutalist" }),
+    );
+
+    const message =
+      !result.ok && result.error.code === "invalid_config"
+        ? JSON.stringify(result.error.issues)
+        : "";
+    for (const preset of ["dms-default", ...DESIGN_PRESETS]) {
+      expect(message, preset).to.include(`\\"${preset}\\"`);
+    }
+  });
 });

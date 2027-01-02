@@ -14,13 +14,13 @@ export const PRESET_LOOKS: Record<DesignPreset, string> = {
     "blue on white, light lines, rounded corners: close to the DMS default",
   editorial:
     "a cream page, a dark green sidebar, serif headings and figures, thin rules, terracotta and green charts",
-  brutalist:
-    "a yellow sidebar, thick black borders, heavy type, a solid black active item, outlined bars",
+  glass:
+    "light and dark, translucent blurred cards over a soft many-coloured canvas, a floating sidebar, pill buttons, a blue primary and violet second series",
   pastel:
     "a lavender canvas, 24 px corners, pill buttons and bars, a floating sidebar",
   terminal:
     "dark only, monospace everywhere, square corners, a solid lime active item, hatched secondary series, wide-spaced labels",
-  glass:
+  aurora:
     "dark only, blurred translucent cards over a violet and amber aurora, a glowing gradient button",
 };
 

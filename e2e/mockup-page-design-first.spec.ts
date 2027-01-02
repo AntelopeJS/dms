@@ -36,7 +36,7 @@ test("draws a mockup page in its design system from its first block when the des
   writeKoraMockup(
     dms.state.runPlayground ?? dms.state.playground,
     MOCKUP,
-    "brutalist",
+    "glass",
     "light",
   );
 
