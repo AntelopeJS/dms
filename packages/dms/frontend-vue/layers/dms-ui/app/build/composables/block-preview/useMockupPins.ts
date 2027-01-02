@@ -12,8 +12,10 @@ import type {
   MockupAnnotationStatus,
   MockupPinPlace,
 } from "../../utils/mockupAnnotations";
+import type { MockupPageState } from "../../utils/mockup";
 import {
   isOnCanvas,
+  notePageState,
   pinDropAt,
   pinSpot,
   showsNote,
@@ -21,6 +23,7 @@ import {
   type PagePoint,
   type PinCanvas,
 } from "../../utils/mockupPins";
+import { pageStateOf } from "../../utils/mockupPageStates";
 import {
   parseNodePointer,
   type MockupSpecDocument,
@@ -37,6 +40,8 @@ interface PinsOptions {
   session: MockupSession;
   /** The spec on screen: it names the page a block of a merged page belongs to. */
   spec: Readonly<Ref<MockupSpecDocument | undefined>>;
+  /** The pages of the mockup on screen, whose states' titles the cards name. */
+  pages: Readonly<Ref<readonly MockupPageState[]>>;
   /**
    * The pages on screen, each with where its blocks sit and the size of its
    * frame's document: the page in view, or every page of the overview.
@@ -87,6 +92,8 @@ export interface MockupPins {
   /** What each note's card held unsaved when it closed, by note id: the card opens on it again. */
   unsaved: Map<string, string>;
   drawn: ComputedRef<DrawnPin[]>;
+  /** The title of the page state `note` was pinned on; undefined on the page itself and on a sketch's own state. */
+  stateTitleOf: (note: MockupAnnotation) => string | undefined;
   /** Notes whose block or page was removed. */
   tray: ComputedRef<NumberedNote[]>;
   /** The open notes of the whole mockup. */
@@ -527,6 +534,10 @@ export function useMockupPins(options: PinsOptions): MockupPins {
   }
 
   return {
+    stateTitleOf: (note) => {
+      const page = options.pages.value.find(({ id }) => id === note.page);
+      return page && pageStateOf(page, notePageState(note, page))?.title;
+    },
     isPlacing: placing.isPlacing,
     isReadOnly,
     draft: placing.draft,

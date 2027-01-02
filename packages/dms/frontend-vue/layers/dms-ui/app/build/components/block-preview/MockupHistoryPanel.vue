@@ -263,19 +263,17 @@ function pageCounts(version: MockupVersionSummary) {
                 {{ versionSummaryText(version, t, te) }}
               </p>
               <p
-                class="text-muted text-2xs mt-0.5 flex flex-wrap items-center gap-x-1.5"
+                class="text-muted text-2xs mt-0.5 flex flex-wrap items-center gap-x-3"
               >
-                <span>
+                <span class="text-default font-medium">
                   {{ t("dms.mockup.history_version", { number: version.seq }) }}
                 </span>
-                <span aria-hidden="true">·</span>
                 <span>{{ t(AUTHOR_KEYS[version.by]) }}</span>
-                <span aria-hidden="true">·</span>
                 <time :datetime="version.at">
                   {{ formatActivityTime(version.at, locale) }}
                 </time>
                 <span v-if="version.seq === newest" class="text-info">
-                  · {{ t("dms.mockup.history_current") }}
+                  {{ t("dms.mockup.history_current") }}
                 </span>
                 <span
                   v-if="graph.rows.get(version.seq)?.from !== undefined"
@@ -283,7 +281,6 @@ function pageCounts(version: MockupVersionSummary) {
                     graph.rows.get(version.seq)?.from
                   "
                 >
-                  ·
                   {{
                     t("dms.mockup.history_from", {
                       number: graph.rows.get(version.seq)?.from,

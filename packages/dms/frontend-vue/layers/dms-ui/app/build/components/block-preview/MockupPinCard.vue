@@ -30,6 +30,8 @@ const props = defineProps<{
   /** The note the card shows; absent while a new pin is written. */
   note?: MockupAnnotation;
   number?: number;
+  /** The title of the page state the note was pinned on; absent for a sketch's own state, which the card names by its key. */
+  stateTitle?: string;
   /** Shows the note's text and status without a way to change it. */
   readOnly?: boolean;
   /** What each note's card held unsaved when it closed, by note id. */
@@ -49,6 +51,7 @@ const PRIMARY_BUTTON = 0;
 const PAN_SURFACE = "[data-dms-mockup-overview-pan]";
 
 const { t } = useI18n();
+const { processI18n } = useTranslation();
 const card = useTemplateRef<HTMLElement>("card");
 const text = ref(
   props.note ? (props.unsaved?.get(props.note.id) ?? props.note.text) : "",
@@ -147,7 +150,11 @@ onBeforeUnmount(() => {
       :data-dms-mockup-pin-sketch-state="note.state"
     >
       <UIcon name="i-ph-stack" class="size-3.5" />
-      {{ t("dms.mockup.pin_sketch_state", { state: note.state }) }}
+      {{
+        t("dms.mockup.pin_sketch_state", {
+          state: stateTitle ? processI18n(stateTitle) : note.state,
+        })
+      }}
     </p>
     <template v-if="note && readOnly">
       <p class="text-default text-sm break-words whitespace-pre-wrap">

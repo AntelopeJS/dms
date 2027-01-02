@@ -1,6 +1,10 @@
 import type { PreviewRect } from "./blockPreviewMessages";
 import type { MockupFlow, MockupFlowStep } from "./mockupFlows";
-import { OVERVIEW_FRAME_WIDTH, OVERVIEW_MIN_HEIGHT } from "./mockupOverview";
+import {
+  framesBounds,
+  OVERVIEW_FRAME_WIDTH,
+  OVERVIEW_MIN_HEIGHT,
+} from "./mockupOverview";
 
 /** The most a step's texts grow past their size on the screen, as the canvas zooms out: further out, they shrink with it. */
 const FLOW_TEXT_MAX_SCALE = 4;
@@ -152,6 +156,16 @@ export function layoutFlow(
     bottom = Math.max(...row.map(({ rect }) => rect.y + rect.height));
   });
   return { frames, arrows };
+}
+
+/** The frames' box with the texts above them, which a fit shows whole. */
+export function flowBounds(
+  frames: readonly FlowFrame[],
+): PreviewRect | undefined {
+  const bounds = framesBounds(frames);
+  if (!bounds) return undefined;
+  const top = Math.min(...frames.map(({ rect, head }) => rect.y - head));
+  return { ...bounds, y: top, height: bounds.y + bounds.height - top };
 }
 
 /** The SVG path through `points`. */

@@ -1,6 +1,10 @@
 import { computed, ref, watch, type Ref, type WritableComputedRef } from "vue";
 import type { MockupPageState, MockupState } from "../../utils/mockup";
-import { layoutFlow, type FlowFrame } from "../../utils/mockupFlowLayout";
+import {
+  flowBounds,
+  layoutFlow,
+  type FlowFrame,
+} from "../../utils/mockupFlowLayout";
 import {
   flowGroups,
   flowsInSpace,
@@ -8,7 +12,7 @@ import {
   type MockupFlowStep,
 } from "../../utils/mockupFlows";
 import type { MockupMode } from "../../utils/mockupModes";
-import { framesBounds, pageAt } from "../../utils/mockupOverview";
+import { pageAt } from "../../utils/mockupOverview";
 import {
   pageInState,
   statePageId,
@@ -93,14 +97,6 @@ function stepOf(
   return onPage.find(({ step }) => step.state === state) ?? onPage[0];
 }
 
-/** The frames' box with the texts above them. */
-function withTexts(frames: readonly FlowFrame[]) {
-  const bounds = framesBounds(frames);
-  if (!bounds) return undefined;
-  const head = Math.max(0, ...frames.map((frame) => frame.head));
-  return { ...bounds, y: bounds.y - head, height: bounds.height + head };
-}
-
 /**
  * The Flows tab: the flows of the space shown by role and chapter, the one
  * shown, its steps laid out on a canvas of its own, and the step picked. A
@@ -157,7 +153,7 @@ export function useMockupFlows(options: FlowsOptions) {
     waiting = undefined;
     picked.value = frame?.id;
     const opening = frames.value.filter(({ number }) => number !== undefined);
-    const box = withTexts(frame ? [frame] : opening.slice(0, OPENING_STEPS));
+    const box = flowBounds(frame ? [frame] : opening.slice(0, OPENING_STEPS));
     if (box && camera.fit(box)) aimed = id;
   }
   watch([() => flow.value?.id, isOpen, viewport.hasSize], aim, {

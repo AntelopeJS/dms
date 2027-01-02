@@ -9,7 +9,11 @@ import {
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
-import { mountOverviewViewer, overviewDriver } from "./helpers/mockup-overview";
+import {
+  mountOverviewViewer,
+  overviewDriver,
+  overviewPages,
+} from "./helpers/mockup-overview";
 
 const ANNOTATIONS_URL = "/api/mockup/demo/annotations";
 
@@ -306,6 +310,48 @@ describe("comments in the overview", () => {
     window.removeEventListener(MOCKUP_ASSISTANT_PROMPT_EVENT, listen);
 
     expect(received).toEqual([{ prompt: "demo", source: "resolve-comments" }]);
+  });
+});
+
+describe("the card of a pin on a page state", () => {
+  it("names the state by its title, and a sketch's own state by its key (fails when the card shows the key of a page state)", async () => {
+    const pages = overviewPages(2);
+    const note = { page: "p1", path: undefined };
+    ({ viewer, runtime } = await mountOverviewViewer(
+      2,
+      [
+        annotation({ ...note, id: "a1", state: "edit-row" }),
+        annotation({ ...note, id: "a2", state: "own-state" }),
+      ],
+      { page: "p1" },
+      pages.map((page) => ({
+        ...page,
+        states: [
+          { name: "edit-row", title: "Edit the row", tree: [], paths: {} },
+        ],
+      })),
+    ));
+    await viewer.publish("annotations", { annotations: runtime.notes });
+    await openOverview();
+    await drawLive("p1");
+
+    const said: (string | undefined)[] = [];
+    for (const id of ["a1", "a2"]) {
+      const pin = find(`[data-dms-mockup-pin="${id}"]`);
+      pin?.dispatchEvent(pointer("pointerdown", { x: 1, y: 1 }));
+      window.dispatchEvent(pointer("pointerup", { x: 1, y: 1 }));
+      await flush();
+      said.push(
+        find(
+          `[data-dms-mockup-pin-card="${id}"] [data-dms-mockup-pin-sketch-state]`,
+        )?.textContent?.trim(),
+      );
+    }
+
+    expect(said).toEqual([
+      "dms.mockup.pin_sketch_state Edit the row",
+      "dms.mockup.pin_sketch_state own-state",
+    ]);
   });
 });
 
