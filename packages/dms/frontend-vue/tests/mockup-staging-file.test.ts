@@ -179,7 +179,7 @@ describe("every version on the staging", () => {
     const bar = () => opened.find(".cf-project p")?.textContent;
     const latestBar = bar();
     const commentTool = () =>
-      file.find(
+      opened.find(
         ".cf-stage:not([hidden]) .cf-toolbar button[aria-keyshortcuts='C']",
       );
     const latestTool = commentTool()?.hasAttribute("disabled");
