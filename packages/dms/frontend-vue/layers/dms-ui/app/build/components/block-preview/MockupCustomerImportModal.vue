@@ -28,7 +28,14 @@ const {
   report,
   run,
   drop,
+  staging,
 } = props.importing;
+
+/** Leaves the report for the Connect a staging window, to change the address or the secret. */
+function changeStaging(): void {
+  isOpen.value = false;
+  void staging.open();
+}
 
 /** The title of each page and of each state, by the id a comment names: a state reads as its page and its own title. */
 const titles = computed(
@@ -223,6 +230,16 @@ const outcome = computed(() => {
     </template>
     <template #footer>
       <div class="flex w-full justify-end gap-2">
+        <UButton
+          v-if="isStaging"
+          color="neutral"
+          variant="ghost"
+          class="me-auto"
+          data-dms-mockup-staging-change
+          @click="changeStaging"
+        >
+          {{ t("dms.mockup.staging_connect.change") }}
+        </UButton>
         <UButton color="neutral" variant="ghost" @click="isOpen = false">
           {{ t("dms.mockup.close") }}
         </UButton>

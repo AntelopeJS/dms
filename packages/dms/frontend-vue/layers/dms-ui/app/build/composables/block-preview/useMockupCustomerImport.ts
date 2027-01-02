@@ -1,6 +1,5 @@
 import {
   computed,
-  onMounted,
   ref,
   type Ref,
   shallowRef,
@@ -22,6 +21,7 @@ import {
 } from "../../customer-file/customerImport";
 import { mockupEndpoint } from "../../utils/mockup";
 import type { PinCanvas } from "../../utils/mockupPins";
+import { useStagingConnect } from "./useStagingConnect";
 
 /** What an import did: where its words came from, how many comments it added, updated and knew already, how many answers it added to a conversation, how many comments the staging no longer holds, how many questions it answered and how many answers to them it knew already, then the comments on a page the mockup no longer has, the answers on a comment it no longer has and the answers to a question it no longer has. */
 export interface CustomerImportReport {
@@ -90,10 +90,6 @@ function useImportRequests(
         },
       );
     },
-    /** Whether `studio.stagingUrl` is set: the address and the secret stay on the server. */
-    isStagingSet(): Promise<{ isSet: boolean }> {
-      return $authFetch(mockupEndpoint(name, "/staging"));
-    },
     staging(): Promise<{ feedback: FetchedFeedback[] }> {
       return $authFetch(mockupEndpoint(name, "/staging/feedback"));
     },
@@ -142,11 +138,13 @@ async function importedReport(
 /**
  * The staging's side of the import: `hasStaging`, whether `studio.stagingUrl`
  * is set, which shows the Studio's Get the staging comments, false until the
- * server said so, and `fetchStaging`, which imports every comment, reply and
- * answer the staging's members wrote and reports it in `report`, as an import
- * of a mail.
+ * server said so; `staging`, the Connect a staging window; and
+ * `fetchStaging`, which imports every comment, reply and answer the staging's
+ * members wrote and reports it in `report`, as an import of a mail. A fetch
+ * that fails offers to change the staging.
  */
 function useStagingFetch(
+  name: string,
   requests: ReturnType<typeof useImportRequests>,
   {
     isOpen,
@@ -159,24 +157,26 @@ function useStagingFetch(
   },
 ) {
   const presenter = useApiErrorPresenter();
-  const hasStaging = ref(false);
-  onMounted(() => {
-    requests.isStagingSet().then(
-      ({ isSet }) => {
-        hasStaging.value = isSet === true;
-      },
-      () => undefined,
-    );
-  });
+  const staging = useStagingConnect(name);
+  const changeStaging = {
+    labelKey: "dms.mockup.staging_connect.change",
+    onSelect: () => staging.open(),
+  };
 
   async function fetchStaging(): Promise<void> {
     if (isImporting.value) return;
     isImporting.value = true;
     try {
-      const { feedback } = await requests.staging();
+      const fetched = await requests.staging().catch((error: unknown) => {
+        presenter.presentError(error, {
+          fallbackKey: "dms.mockup.customer_import.staging_failed",
+          actions: [changeStaging],
+        });
+      });
+      if (!fetched) return;
       report.value = await importedReport(
         requests,
-        fetchedWords(feedback),
+        fetchedWords(fetched.feedback),
         "staging",
       );
       isOpen.value = true;
@@ -189,7 +189,7 @@ function useStagingFetch(
     }
   }
 
-  return { hasStaging, fetchStaging };
+  return { hasStaging: staging.isSet, staging, fetchStaging };
 }
 
 /**
@@ -288,7 +288,7 @@ export function useMockupCustomerImport(
     isImporting,
     report,
     run,
-    ...useStagingFetch(requests, { isOpen, isImporting, report }),
+    ...useStagingFetch(name, requests, { isOpen, isImporting, report }),
     /** Reads the file a customer attached in place of the text. */
     async drop([file]: readonly File[]): Promise<void> {
       if (!file) return;

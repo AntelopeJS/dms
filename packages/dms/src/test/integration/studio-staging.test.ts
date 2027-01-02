@@ -102,6 +102,9 @@ describe("[integration] the Studio on a staging, who reaches it", () => {
       ["put", `/api/mockup/${MOCKUP}/spec`],
       ["post", `/api/mockup/${MOCKUP}/annotations`],
       ["get", `/api/mockup/${MOCKUP}/history`],
+      ["get", `/api/mockup/${MOCKUP}/staging/connection`],
+      ["put", `/api/mockup/${MOCKUP}/staging/connection`],
+      ["post", `/api/mockup/${MOCKUP}/staging/connection/secret`],
     ] as const) {
       const answer = await owner.request({ method, url, data: {} });
       expect(answer.status, `${method} ${url}`).to.equal(HTTP_NOT_FOUND);

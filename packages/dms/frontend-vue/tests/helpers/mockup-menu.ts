@@ -9,6 +9,7 @@ export const MENU_ITEM = {
   shortcuts: "dms.mockup.shortcuts_title",
   customerExport: "dms.mockup.customer_export.menu",
   customerImport: "dms.mockup.customer_import.menu",
+  stagingConnect: "dms.mockup.staging_connect.menu",
   ownAgent: "dms.mockup.agent_open",
 } as const;
 

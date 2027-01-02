@@ -282,6 +282,21 @@ function clearBrowserStorage(): void {
   if (typeof localStorage !== "undefined") localStorage.clear();
 }
 
+const refusalSchema = z.object({
+  data: z.object({ message: z.string().startsWith("$") }),
+});
+
+/** Answers a server refusal by its translation key, as a catalog of keys would translate it, else the fallback key. */
+const resolveError: ApiErrorPresenter["resolveError"] = (error, init) => {
+  const refusal = refusalSchema.safeParse(error);
+  return {
+    message: refusal.success
+      ? refusal.data.data.message.slice(1)
+      : init.fallbackKey,
+    severity: "error",
+  };
+};
+
 /** Stubs what the viewer reads from the dashboard and the browser. */
 export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
   FakeMockupFeed.instances = [];
@@ -359,7 +374,10 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
   vi.stubGlobal("useDmsAppConfig", () => ({ branding: {} }));
   const presentError: ApiErrorPresenter["presentError"] = (_error, init) =>
     toasts.push({ color: "error", ...init });
-  vi.stubGlobal("useApiErrorPresenter", () => ({ presentError }));
+  vi.stubGlobal("useApiErrorPresenter", () => ({
+    presentError,
+    resolveError,
+  }));
   vi.stubGlobal("useToast", () => ({
     add: (toast: Toast) => toasts.push(toast),
   }));

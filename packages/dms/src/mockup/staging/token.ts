@@ -4,7 +4,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 export const STUDIO_TOKEN_ENV = "DMS_STUDIO_TOKEN";
 
 /** The shortest secret taken: 32 characters are out of reach of a guess. */
-const MIN_TOKEN_LENGTH = 32;
+export const MIN_TOKEN_LENGTH = 32;
 
 /**
  * The secret `DMS_STUDIO_TOKEN` holds, shared by the development Studio and

@@ -18,6 +18,7 @@ import MockupReplaceModal from "./MockupReplaceModal.vue";
 import MockupSearch from "./MockupSearch.vue";
 import MockupSectionDeleteModal from "./MockupSectionDeleteModal.vue";
 import MockupShortcutsModal from "./MockupShortcutsModal.vue";
+import MockupStagingConnectModal from "./MockupStagingConnectModal.vue";
 import MockupStatusBanners from "./MockupStatusBanners.vue";
 import MockupTopBar from "./MockupTopBar.vue";
 
@@ -122,6 +123,7 @@ watch(
     <MockupOwnAgentModal v-model:open="showsAgent" :prompts="prompts" />
     <MockupCustomerExportModal :exporting="customerExport" />
     <MockupCustomerImportModal :importing="customerImport" :pages="pages" />
+    <MockupStagingConnectModal :connecting="customerImport.staging" />
     <DesignStartModal
       v-if="hasOpenedDesignStart"
       :flow="designStart"

@@ -95,6 +95,7 @@ export * from "./questions-file";
 export * from "./references";
 export * from "./refusals";
 export * from "./routes";
+export type { StagingConnection } from "./staging-connect";
 export * from "./sample-rows";
 export * from "./sketch-link";
 export * from "./seed-pages";
