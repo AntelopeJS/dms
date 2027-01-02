@@ -219,8 +219,10 @@ describe("the top bar", () => {
       "data-dms-mockup-more",
     ]);
   });
+});
 
-  it("lists Health and History, the customer file's export and import, my agent and the shortcuts, then the two widths, each group between separators and none under a heading, in the menu on a page (fails when an item is missing or leaves its group, or a group gets a heading)", async () => {
+describe("the top bar: the ⋯ menu", () => {
+  it("lists Health and History, the customer file's export and import, the staging, my agent and the shortcuts, then the two widths, each group between separators and none under a heading, in the menu on a page (fails when an item is missing or leaves its group, or a group gets a heading)", async () => {
     await mountBuilder();
 
     expect(menu()).toEqual([
@@ -229,6 +231,8 @@ describe("the top bar", () => {
       "—",
       MENU_ITEM.customerExport,
       MENU_ITEM.customerImport,
+      "—",
+      MENU_ITEM.stagingConnect,
       "—",
       MENU_ITEM.ownAgent,
       MENU_ITEM.shortcuts,
@@ -427,6 +431,7 @@ describe("the top bar over the Overview", () => {
       MENU_ITEM.history,
       MENU_ITEM.customerExport,
       MENU_ITEM.customerImport,
+      MENU_ITEM.stagingConnect,
       MENU_ITEM.ownAgent,
       MENU_ITEM.shortcuts,
     ]);

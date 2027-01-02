@@ -181,21 +181,24 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
         },
       },
     ],
-    ...(customerImport.hasStaging.value
-      ? [
-          [
-            {
-              label: customerImport.isImporting.value
-                ? t("dms.mockup.customer_import.staging_running")
-                : t("dms.mockup.customer_import.staging_menu"),
-              icon: "i-ph-cloud-arrow-down",
-              "data-dms-mockup-staging-fetch": "",
-              disabled: isReadOnly.value || customerImport.isImporting.value,
-              onSelect: () => void customerImport.fetchStaging(),
-            },
-          ] satisfies DropdownMenuItem[],
-        ]
-      : []),
+    [
+      customerImport.hasStaging.value
+        ? {
+            label: customerImport.isImporting.value
+              ? t("dms.mockup.customer_import.staging_running")
+              : t("dms.mockup.customer_import.staging_menu"),
+            icon: "i-ph-cloud-arrow-down",
+            "data-dms-mockup-staging-fetch": "",
+            disabled: isReadOnly.value || customerImport.isImporting.value,
+            onSelect: () => void customerImport.fetchStaging(),
+          }
+        : {
+            label: t("dms.mockup.staging_connect.menu"),
+            icon: "i-ph-plugs-connected",
+            "data-dms-mockup-staging-connect": "",
+            onSelect: () => void customerImport.staging.open(),
+          },
+    ],
     [
       {
         label: t("dms.mockup.agent_open"),
