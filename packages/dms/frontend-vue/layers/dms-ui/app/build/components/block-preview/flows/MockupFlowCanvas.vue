@@ -42,6 +42,8 @@ const props = defineProps<{
   isOpen: boolean;
   /** Whether the Comments panel floats over the top right corner. */
   hasPanel: boolean;
+  /** Whether the tray of comments without a block takes the top left corner: the flow's card sits beside it. */
+  hasTray: boolean;
 }>();
 const emit = defineEmits<{
   open: [page: string, state?: string];
@@ -167,13 +169,23 @@ function openStep(frame: FlowFrame | undefined): void {
       <MockupPinLayer v-if="isOpen" :pins="pins" :page="frame.id" />
     </div>
     <template #screen>
-      <div class="pointer-events-none absolute inset-x-0 top-0 z-40 flex">
+      <div
+        class="pointer-events-none absolute inset-x-0 top-0 z-40 flex"
+        :class="{
+          'pe-91': props.hasPanel,
+          'flex-col': props.hasTray && props.hasPanel,
+        }"
+      >
         <MockupFlowCard
-          class="pointer-events-auto m-3 shrink-0"
+          class="pointer-events-auto my-3 me-3 min-w-0"
+          :class="props.hasTray ? 'ms-70' : 'ms-3'"
           :flow="flow"
           @review="emit('review')"
         />
-        <div class="relative flex-1" :class="{ 'me-91': props.hasPanel }">
+        <div
+          class="relative flex-1"
+          :class="{ 'ms-70': props.hasTray && props.hasPanel }"
+        >
           <MockupSelectionPill
             v-if="picked"
             tab="flows"

@@ -8,6 +8,8 @@ defineProps<{
   /** On a past version: no chrome shows over the canvas. */
   isLocked: boolean;
   pins: MockupPins;
+  /** Whether a fit of the canvas keeps clear of the tray, as the Flows canvas does. */
+  isTrayCover?: boolean;
   mode: { kind: "comment" } | { kind: "place"; name: string } | undefined;
   isUnclaimed: boolean;
   isResolving: boolean;
@@ -24,6 +26,7 @@ const emit = defineEmits<{
       :pins="pins"
       class="absolute start-3 top-3 z-40"
       data-dms-canvas-overlay
+      :data-dms-canvas-cover="isTrayCover ? 'corner' : undefined"
     />
     <div
       v-if="mode"
