@@ -141,9 +141,10 @@ async function importedReport(
 
 /**
  * The staging's side of the import: `hasStaging`, whether `studio.stagingUrl`
- * is set, which shows the Studio's Staging menu, false until the server said
- * so, and `fetchStaging`, which imports every comment, reply and answer the
- * staging's members wrote and reports it in `report`, as an import of a mail.
+ * is set, which shows the Studio's Get the staging comments, false until the
+ * server said so, and `fetchStaging`, which imports every comment, reply and
+ * answer the staging's members wrote and reports it in `report`, as an import
+ * of a mail.
  */
 function useStagingFetch(
   requests: ReturnType<typeof useImportRequests>,
