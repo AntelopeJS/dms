@@ -114,6 +114,10 @@
       "$type": "color",
       "$value": "{color.blue.600}"
     },
+    "accent-fill-hover": {
+      "$type": "color",
+      "$value": "{color.blue.700}"
+    },
     "bg-field": {
       "$type": "color",
       "$value": {
