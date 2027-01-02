@@ -4,10 +4,10 @@ import { join } from "node:path";
 export const DESIGN_PRESETS = [
   "clean",
   "editorial",
-  "brutalist",
+  "glass",
   "pastel",
   "terminal",
-  "glass",
+  "aurora",
 ] as const;
 
 export type DesignPreset = (typeof DESIGN_PRESETS)[number];

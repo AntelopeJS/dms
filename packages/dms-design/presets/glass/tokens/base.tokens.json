@@ -1,1 +1,17 @@
-{}
+{
+  "ui": {
+    "radius": {
+      "$type": "dimension",
+      "$value": {
+        "value": 0.5,
+        "unit": "rem"
+      }
+    }
+  },
+  "font": {
+    "label": {
+      "$type": "fontFamily",
+      "$value": ["Geist", "ui-sans-serif", "system-ui", "sans-serif"]
+    }
+  }
+}

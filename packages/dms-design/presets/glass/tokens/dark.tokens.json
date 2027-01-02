@@ -4,32 +4,32 @@
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.0471, 0.0431, 0.1255],
-        "hex": "#0c0b20"
+        "components": [0.1569, 0.1804, 0.2431],
+        "hex": "#282e3e"
       }
     },
     "bg-muted": {
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.0235, 0.0196, 0.0627],
-        "hex": "#060510"
+        "components": [0.0627, 0.0745, 0.1098],
+        "hex": "#10131c"
       }
     },
     "bg-elevated": {
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.0902, 0.0824, 0.251],
-        "hex": "#171540"
+        "components": [0.1961, 0.2235, 0.2863],
+        "hex": "#323949"
       }
     },
     "bg-accented": {
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.1255, 0.1137, 0.3216],
-        "hex": "#201d52"
+        "components": [0.2314, 0.2627, 0.3333],
+        "hex": "#3b4355"
       }
     },
     "border": {
@@ -58,23 +58,63 @@
     },
     "text-highlighted": {
       "$type": "color",
-      "$value": "{color.slate.50}"
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.9608, 0.9686, 0.9843],
+        "hex": "#f5f7fb"
+      }
     },
     "text": {
       "$type": "color",
-      "$value": "{color.slate.200}"
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.8902, 0.9059, 0.9373],
+        "hex": "#e3e7ef"
+      }
     },
     "text-toned": {
       "$type": "color",
-      "$value": "{color.slate.300}"
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.8039, 0.8275, 0.8706],
+        "hex": "#cdd3de"
+      }
     },
     "text-muted": {
       "$type": "color",
-      "$value": "{color.slate.300}"
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.7647, 0.7922, 0.8431],
+        "hex": "#c3cad7"
+      }
     },
     "text-dimmed": {
       "$type": "color",
-      "$value": "{color.slate.400}"
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.7373, 0.7647, 0.8196],
+        "hex": "#bcc3d1"
+      }
+    },
+    "primary": {
+      "$type": "color",
+      "$value": "{color.blue.300}"
+    },
+    "secondary": {
+      "$type": "color",
+      "$value": "{color.violet.300}"
+    },
+    "success": {
+      "$type": "color",
+      "$value": "{color.emerald.300}"
+    },
+    "info": {
+      "$type": "color",
+      "$value": "{color.sky.300}"
+    },
+    "error": {
+      "$type": "color",
+      "$value": "{color.red.300}"
     }
   },
   "dms": {
@@ -82,40 +122,48 @@
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.0392, 0.0353, 0.098],
-        "hex": "#0a0919"
+        "components": [0.1569, 0.1804, 0.2431],
+        "hex": "#282e3e"
       }
+    },
+    "accent-fill": {
+      "$type": "color",
+      "$value": "{color.blue.600}"
+    },
+    "accent-fill-hover": {
+      "$type": "color",
+      "$value": "{color.blue.700}"
     },
     "bg-field": {
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.0392, 0.0353, 0.098],
-        "hex": "#0a0919"
+        "components": [0.1098, 0.1294, 0.1882],
+        "hex": "#1c2130"
       }
     },
     "bg-muted": {
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.0627, 0.0549, 0.1725],
-        "hex": "#100e2c"
+        "components": [0.1333, 0.1569, 0.2196],
+        "hex": "#222838"
       }
     },
     "neutral-tint": {
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.102, 0.0941, 0.2667],
-        "hex": "#1a1844"
+        "components": [0.2314, 0.2627, 0.3333],
+        "hex": "#3b4355"
       }
     },
     "skeleton": {
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.102, 0.0941, 0.2667],
-        "hex": "#1a1844"
+        "components": [0.2314, 0.2627, 0.3333],
+        "hex": "#3b4355"
       }
     },
     "chart-grid": {
@@ -126,15 +174,110 @@
         "alpha": 0.1
       }
     },
+    "chart-1": {
+      "$type": "color",
+      "$value": "{dms.data.1}"
+    },
+    "chart-2": {
+      "$type": "color",
+      "$value": "{dms.data.2}"
+    },
+    "chart-3": {
+      "$type": "color",
+      "$value": "{dms.data.3}"
+    },
+    "chart-4": {
+      "$type": "color",
+      "$value": "{dms.data.4}"
+    },
+    "chart-5": {
+      "$type": "color",
+      "$value": "{dms.data.5}"
+    },
+    "shadow-diffuse": {
+      "$type": "shadow",
+      "$value": [
+        {
+          "color": {
+            "colorSpace": "srgb",
+            "components": [1, 1, 1],
+            "alpha": 0.14
+          },
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 0,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 0,
+            "unit": "px"
+          },
+          "spread": {
+            "value": 1,
+            "unit": "px"
+          }
+        },
+        {
+          "color": {
+            "colorSpace": "srgb",
+            "components": [1, 1, 1],
+            "alpha": 0.22
+          },
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 1,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 0,
+            "unit": "px"
+          },
+          "spread": {
+            "value": 0,
+            "unit": "px"
+          },
+          "inset": true
+        },
+        {
+          "color": {
+            "colorSpace": "srgb",
+            "components": [0, 0, 0],
+            "alpha": 0.34
+          },
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 14,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 40,
+            "unit": "px"
+          },
+          "spread": {
+            "value": -6,
+            "unit": "px"
+          }
+        }
+      ]
+    },
     "accent-gradient": {
       "$type": "gradient",
       "$value": [
         {
-          "color": "{color.violet.400}",
+          "color": "{color.blue.600}",
           "position": 0
         },
         {
-          "color": "{color.fuchsia.400}",
+          "color": "{color.blue.700}",
           "position": 1
         }
       ]
@@ -146,18 +289,26 @@
           {
             "color": {
               "colorSpace": "srgb",
-              "components": [0.4392, 0.0314, 0.9059],
-              "alpha": 0.4
+              "components": [0.1725, 0.2902, 0.5804],
+              "alpha": 0.6
             },
             "position": 0
           },
           {
             "color": {
               "colorSpace": "srgb",
-              "components": [0.4392, 0.0314, 0.9059],
+              "components": [0.3569, 0.2275, 0.5608],
+              "alpha": 0.4
+            },
+            "position": 0.5
+          },
+          {
+            "color": {
+              "colorSpace": "srgb",
+              "components": [0.3569, 0.2275, 0.5608],
               "alpha": 0
             },
-            "position": 0.7
+            "position": 1
           }
         ]
       },
@@ -167,18 +318,26 @@
           {
             "color": {
               "colorSpace": "srgb",
-              "components": [0.7333, 0.302, 0.0],
-              "alpha": 0.25
+              "components": [0.0706, 0.3804, 0.4275],
+              "alpha": 0.6
             },
             "position": 0
           },
           {
             "color": {
               "colorSpace": "srgb",
-              "components": [0.7333, 0.302, 0.0],
+              "components": [0.4275, 0.2078, 0.3137],
+              "alpha": 0.4
+            },
+            "position": 0.5
+          },
+          {
+            "color": {
+              "colorSpace": "srgb",
+              "components": [0.4275, 0.2078, 0.3137],
               "alpha": 0
             },
-            "position": 0.7
+            "position": 1
           }
         ]
       }
@@ -186,19 +345,19 @@
     "data": {
       "1": {
         "$type": "color",
-        "$value": "{color.violet.400}"
+        "$value": "{color.blue.400}"
       },
       "2": {
         "$type": "color",
-        "$value": "{color.amber.400}"
+        "$value": "{color.violet.400}"
       },
       "3": {
         "$type": "color",
-        "$value": "{color.cyan.400}"
+        "$value": "{color.rose.400}"
       },
       "4": {
         "$type": "color",
-        "$value": "{color.fuchsia.400}"
+        "$value": "{color.amber.400}"
       },
       "5": {
         "$type": "color",
@@ -206,15 +365,15 @@
       },
       "6": {
         "$type": "color",
-        "$value": "{color.orange.400}"
+        "$value": "{color.teal.400}"
       },
       "7": {
         "$type": "color",
-        "$value": "{color.sky.400}"
+        "$value": "{color.indigo.400}"
       },
       "8": {
         "$type": "color",
-        "$value": "{color.rose.400}"
+        "$value": "{color.pink.400}"
       }
     }
   }

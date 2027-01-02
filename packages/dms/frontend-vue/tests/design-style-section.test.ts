@@ -117,10 +117,10 @@ describe("the Style section of the Simple level", () => {
     ).toEqual([
       "clean",
       "editorial",
-      "brutalist",
+      "glass",
       "pastel",
       "terminal",
-      "glass",
+      "aurora",
     ]);
     expect(
       findAll("[data-dms-design-style]").map((row) =>

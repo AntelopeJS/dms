@@ -53,7 +53,7 @@ await test("each preset's theme.json holds only the fields design_update writes,
   }
 });
 
-await test("terminal and glass support only dark and the other four both modes; a dark-only preset that still lists light would draw its look under a light mode", () => {
+await test("terminal and aurora support only dark and the other four both modes; a dark-only preset that still lists light would draw its look under a light mode", () => {
   assert.deepEqual(
     Object.fromEntries(
       DESIGN_PRESETS.map((preset) => [
@@ -64,10 +64,10 @@ await test("terminal and glass support only dark and the other four both modes; 
     {
       clean: ["light", "dark"],
       editorial: ["light", "dark"],
-      brutalist: ["light", "dark"],
+      glass: ["light", "dark"],
       pastel: ["light", "dark"],
       terminal: ["dark"],
-      glass: ["dark"],
+      aurora: ["dark"],
     },
   );
 });
@@ -110,10 +110,17 @@ const SIGNATURES = [
     /^"Georgia", "Times New Roman", serif$/u,
   ],
   ["editorial", "dark", "--dms-chart-bar-radius", /^0$/u],
-  ["brutalist", "light", "--border-width-thin", /^2px$/u],
-  ["brutalist", "light", "--border-width-thick", /^3px$/u],
-  ["brutalist", "light", "--font-weight-semibold", /^800$/u],
-  ["brutalist", "light", "--dms-chart-series-fill", /^outlined$/u],
+  ["glass", "light", "--dms-surface-backdrop", /^blur\(24px\)$/u],
+  ["glass", "light", "--dms-card-border-width", /^0px$/u],
+  ["glass", "light", "--dms-card-shadow", /inset/u],
+  ["glass", "dark", "--dms-card-shadow", /inset/u],
+  [
+    "glass",
+    "light",
+    "--dms-canvas-layer",
+    /^radial-gradient.*radial-gradient/u,
+  ],
+  ["glass", "dark", "--dms-accent-fill-image", /^linear-gradient\(135deg/u],
   ["pastel", "light", "--dms-chart-series-fill", /^gradient$/u],
   ["pastel", "dark", "--dms-chart-bar-radius", /^calc\(infinity \* 1px\)$/u],
   ["pastel", "light", "--dms-sidebar-frame", /^1px$/u],
@@ -124,11 +131,16 @@ const SIGNATURES = [
   ["terminal", "dark", "--font-data", /^"Geist Mono"/u],
   ["terminal", "dark", "--font-label", /^"Geist Mono"/u],
   ["terminal", "dark", "--dms-chart-series-fill", /^hatched$/u],
-  ["glass", "dark", "--dms-surface-backdrop", /^blur\(16px\)$/u],
-  ["glass", "dark", "--dms-surface-card", /^rgba\(\d+, \d+, \d+, 0\.6\)$/u],
-  ["glass", "dark", "--dms-canvas-layer", /^radial-gradient.*radial-gradient/u],
-  ["glass", "dark", "--dms-accent-fill-image", /^linear-gradient\(135deg/u],
-  ["glass", "dark", "--dms-chart-series-fill", /^gradient$/u],
+  ["aurora", "dark", "--dms-surface-backdrop", /^blur\(16px\)$/u],
+  ["aurora", "dark", "--dms-surface-card", /^rgba\(\d+, \d+, \d+, 0\.6\)$/u],
+  [
+    "aurora",
+    "dark",
+    "--dms-canvas-layer",
+    /^radial-gradient.*radial-gradient/u,
+  ],
+  ["aurora", "dark", "--dms-accent-fill-image", /^linear-gradient\(135deg/u],
+  ["aurora", "dark", "--dms-chart-series-fill", /^gradient$/u],
 ];
 
 await test("each look's distinguishing choice reaches the compiled variables; a token or a component setting written under a name the compiler does not read leaves the look as the default", () => {
@@ -145,12 +157,9 @@ await test("each look's distinguishing choice reaches the compiled variables; a 
 /**
  * @type {readonly (readonly [import("../dist/index.js").DesignPreset, readonly ("light" | "dark")[]])[]}
  */
-const SOLID_NAV = [
-  ["brutalist", ["light", "dark"]],
-  ["terminal", ["dark"]],
-];
+const SOLID_NAV = [["terminal", ["dark"]]];
 
-await test("brutalist and terminal fill the active menu item with the accent fill, both the page's and the sidebar's, and pastel tints it; a preset that sets nav active on a scope the compiler skips draws the default tint", () => {
+await test("terminal fills the active menu item with the accent fill, both the page's and the sidebar's, and pastel tints it; a preset that sets nav active on a scope the compiler skips draws the default tint", () => {
   for (const [preset, modes] of SOLID_NAV) {
     for (const mode of modes) {
       const values = compilePreset(preset).resolved[mode];

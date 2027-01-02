@@ -1,15 +1,31 @@
 {
   "resolver": "tokens/design.resolver.json",
-  "colorModes": ["dark"],
   "roles": {
-    "primary": "violet",
-    "secondary": "amber",
+    "primary": "blue",
+    "secondary": "violet",
     "neutral": "slate"
   },
   "components": {
     "card": {
       "*": {
         "radius": "xl"
+      }
+    },
+    "button": {
+      "*": {
+        "radius": "full",
+        "primaryFill": "glow"
+      }
+    },
+    "label": {
+      "*": {
+        "case": "none",
+        "tracking": "normal"
+      }
+    },
+    "badge": {
+      "*": {
+        "radius": "full"
       }
     },
     "sidebar": {
@@ -22,15 +38,10 @@
         "active": "tinted"
       }
     },
-    "button": {
-      "*": {
-        "primaryFill": "glow"
-      }
-    },
     "chart": {
       "*": {
-        "seriesFill": "gradient",
-        "barRadius": "md"
+        "barRadius": "md",
+        "legendMarker": "circle"
       }
     },
     "canvas": {
@@ -40,8 +51,9 @@
     },
     "surface": {
       "*": {
+        "border": "none",
         "translucency": "glass",
-        "blur": "lg",
+        "blur": "xl",
         "cardShadow": "diffuse",
         "controlShadow": "none"
       }
