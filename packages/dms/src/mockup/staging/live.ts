@@ -69,9 +69,13 @@ interface Viewer {
   /** Ends the tab's feed, which makes the viewer leave. */
   end: () => void;
   isGone: boolean;
-  /** The cursors that moved, by id, since the last frame; null for one gone or out of the version. */
+  /** The cursors that moved, by id, since the last frame; null for one gone. */
   moved: Map<string, LiveCursor | null>;
   frame?: NodeJS.Timeout;
+  /** Counts the times the tab was sent every cursor, so only the last read of the shared store sends. */
+  resets: number;
+  /** While the shared store is read for a reset, a cursor that moves waits in {@link Viewer.moved} for it. */
+  isResetting: boolean;
   /** The last place the tab sent, not yet passed on. */
   place?: CursorPlace;
   pace?: NodeJS.Timeout;
@@ -107,6 +111,8 @@ type Frame =
       payload: {
         conversations: StagingConversation[];
         feedback: FeedbackView[];
+        /** When the staging read what the frame holds, ISO 8601: a word its member wrote later may be missing from it. */
+        readAt: string;
       };
     };
 
@@ -148,6 +154,8 @@ export class LiveStudio {
       id: cursorIdOf(join.sessionId),
       isGone: false,
       moved: new Map(),
+      resets: 0,
+      isResetting: false,
       passedAt: 0,
       hasCursor: false,
     };
@@ -208,10 +216,9 @@ export class LiveStudio {
     }
     if (!viewer.hasCursor) return;
     fireAndForget(
-      Promise.all([
+      dropCursor(viewer.name, viewer.id).then(() =>
         this.tell(viewer, { type: GONE_EVENT, payload: { id: viewer.id } }),
-        dropCursor(viewer.name, viewer.id),
-      ]),
+      ),
       "studio live cursor end",
     );
   }
@@ -257,15 +264,12 @@ export class LiveStudio {
       name: viewer.displayName,
     };
     fireAndForget(
-      Promise.all([
-        this.tell(viewer, { type: CURSOR_EVENT, payload: cursor }),
-        keepCursor(viewer.name, {
-          tenant: viewer.tenant,
-          user: viewer.user,
-          at,
-          cursor,
-        }),
-      ]),
+      keepCursor(viewer.name, {
+        tenant: viewer.tenant,
+        user: viewer.user,
+        at,
+        cursor,
+      }).then(() => this.tell(viewer, { type: CURSOR_EVENT, payload: cursor })),
       "studio live cursor",
     );
   }
@@ -290,40 +294,60 @@ export class LiveStudio {
     if (id === undefined) return;
     for (const viewer of this.onMockup.get(name)?.viewers ?? []) {
       if (viewer.tenant !== tenant || viewer.user === event.actorId) continue;
-      const shown = cursor?.version === viewer.version ? cursor : null;
-      viewer.moved.set(id, shown);
+      viewer.moved.set(id, cursor ?? null);
+      if (viewer.isResetting) continue;
       viewer.frame ??= setTimeout(() => this.sendMoved(viewer), FRAME_MS);
     }
   }
 
+  /** Sends `viewer` the cursors that moved since its last frame: those on the version it shows, and the others as gone. */
   private sendMoved(viewer: Viewer): void {
     viewer.frame = undefined;
     const moved = [...viewer.moved];
     viewer.moved.clear();
+    const isShown = (cursor: LiveCursor | null): cursor is LiveCursor =>
+      cursor?.version === viewer.version;
     this.send(viewer, {
       type: LIVE_CURSORS_FRAME,
       payload: {
-        cursors: moved.flatMap(([, cursor]) => cursor ?? []),
-        gone: moved.flatMap(([id, cursor]) => (cursor ? [] : id)),
+        cursors: moved.flatMap(([, cursor]) => (isShown(cursor) ? cursor : [])),
+        gone: moved.flatMap(([id, cursor]) => (isShown(cursor) ? [] : id)),
       },
     });
   }
 
-  /** Sends `viewer` every cursor of the other members of its workspace on the version it shows. */
+  /**
+   * Sends `viewer` every cursor of the other members of its workspace on the
+   * version it shows: those the shared store keeps, then those that moved
+   * while it was read, so no frame brings an older place after it.
+   */
   private async sendCursors(viewer: Viewer): Promise<void> {
-    const { version } = viewer;
+    viewer.resets += 1;
+    const reset = viewer.resets;
+    viewer.isResetting = true;
+    clearTimeout(viewer.frame);
+    viewer.frame = undefined;
     const kept = await cursorsOn(viewer.name, Date.now());
-    if (version !== viewer.version) return;
+    if (reset !== viewer.resets) return;
+    viewer.isResetting = false;
+    const shown = new Map(
+      kept.flatMap(({ tenant, user, cursor }) =>
+        tenant === viewer.tenant && user !== viewer.user
+          ? [[cursor.id, cursor] as const]
+          : [],
+      ),
+    );
+    for (const [id, cursor] of viewer.moved) {
+      if (cursor) shown.set(id, cursor);
+      else shown.delete(id);
+    }
+    viewer.moved.clear();
     this.send(viewer, {
       type: LIVE_CURSORS_FRAME,
       payload: {
         reset: true,
-        cursors: kept.flatMap(({ tenant, user, cursor }) =>
-          tenant === viewer.tenant &&
-          user !== viewer.user &&
-          cursor.version === version
-            ? [cursor]
-            : [],
+        cursors: [...shown.values()].filter(
+          ({ version }) => version === viewer.version,
         ),
         gone: [],
       },
@@ -371,6 +395,7 @@ export class LiveStudio {
             (viewer) => viewer.tenant === tenant,
           );
     if (targets().every(({ isGone }) => isGone)) return;
+    const readAt = new Date().toISOString();
     const rows = await rowsOf(tenant, name);
     const read = await readStagingFile(this.mockupsDir, name, {
       tenant,
@@ -384,6 +409,7 @@ export class LiveStudio {
         payload: {
           conversations: read.file.conversations,
           feedback: feedbackOf(viewer.user),
+          readAt,
         },
       });
     }
@@ -409,6 +435,7 @@ export class LiveStudio {
     ].map((topic) => subscribeRealtime(topic, check));
     const timer = setInterval(check, ACCESS_CHECK_MS);
     timer.unref();
+    check();
     return () => {
       for (const stop of stops) stop();
       clearInterval(timer);

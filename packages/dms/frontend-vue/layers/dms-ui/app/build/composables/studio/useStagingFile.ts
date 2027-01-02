@@ -3,6 +3,7 @@ import type { JsonValue } from "../../../../../dms-core/app/types/json";
 import { customerHtml } from "../../customer-file/customerHtml";
 import type { FeedPayload } from "../../../../../dms-core/app/entries/utils/realtimeFeeds";
 import type { CustomerFileData } from "../../customer-file/customerFile";
+import { isString } from "../../../../../dms-core/app/utils/type-check";
 import {
   type CustomerLive,
   LIVE_MESSAGE,
@@ -17,10 +18,12 @@ import { stagingTexts } from "../../customer-file/customerTexts";
 import {
   customerFileOf,
   isStagingFeedback,
+  keepSaved,
   liveOf,
   type SavedList,
   savedListOf,
   savedOf,
+  savedAtOf,
   type StagingMockup,
   stagingEndpoint,
   stagingSaves,
@@ -56,13 +59,11 @@ function useStagingSaves(name: string) {
     if (!kept) return;
     for (const save of stagingSaves(kept, next)) {
       try {
-        await $authFetch(stagingEndpoint(name, save.path), {
-          method: save.method,
-          ...(save.body && { body: save.body }),
-        });
-        const entry = next.get(save.key);
-        if (entry) kept.set(save.key, entry);
-        else kept.delete(save.key);
+        const answer = await $authFetch<JsonValue>(
+          stagingEndpoint(name, save.path),
+          { method: save.method, ...(save.body && { body: save.body }) },
+        );
+        keepSaved(kept, save.key, next.get(save.key), savedAtOf(answer));
       } catch (error) {
         presentError(error, { fallbackKey: "dms.mockup.staging.save_failed" });
       }
@@ -96,9 +97,9 @@ function useStagingSaves(name: string) {
       for (const [list, next] of handed) pending.set(list, next);
       detach(flush());
     },
-    /** What of the member's own words `live` changed, taken in so handing it back saves nothing; undefined before the start. */
-    ownChanges(live: CustomerLive) {
-      return saved && takeOwnChanges(saved, live);
+    /** What of the member's own words `live`, read at `readAt`, changed, taken in so handing it back saves nothing; undefined before the start. */
+    ownChanges(live: CustomerLive, readAt?: string) {
+      return saved && takeOwnChanges(saved, live, readAt);
     },
   };
 }
@@ -185,7 +186,10 @@ export function useStagingFile(
       ? sent.feedback.filter(isStagingFeedback)
       : [];
     const live = liveOf(rows, { ...data, conversations });
-    const own = saves.ownChanges(live);
+    const own = saves.ownChanges(
+      live,
+      isString(sent.readAt) ? sent.readAt : undefined,
+    );
     if (!own) return;
     feedback = undefined;
     data.conversations = conversations;

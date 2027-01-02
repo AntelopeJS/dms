@@ -35,6 +35,7 @@ export function cursorMarks(
     cursor.page === page &&
     x !== undefined &&
     y !== undefined &&
+    x <= OVERVIEW_FRAME_WIDTH &&
     y <= height
       ? [
           h(

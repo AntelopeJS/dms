@@ -429,6 +429,25 @@ describe("[integration] the Studio on a staging, live across two servers", () =>
     return { session, leave, shown };
   }
 
+  it("sends a tab that turned to another version no cursor of the one it left, even one that moved just before (fails when a frame queued before the turn goes out after it)", async () => {
+    const server = new LiveStudio(served.dir);
+    const anna = viewer(server, "anna", "Anna Martin");
+    const ben = viewer(server, "ben", "Ben Carter");
+
+    server.move(ben.session.id, NAME, {
+      version: SHOWN,
+      page: "sale",
+      x: 1,
+      y: 2,
+    });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    server.move(anna.session.id, NAME, { version: SHOWN - 1 });
+    await settled();
+
+    expect(anna.shown()).to.deep.equal([]);
+    server.close();
+  });
+
   it("shows a cursor moved on one server to a member on the other, to a member who comes later from the shared store, and takes it away when its tab leaves (fails when a server keeps cursors to itself)", async () => {
     const first = new LiveStudio(served.dir);
     const second = new LiveStudio(served.dir);

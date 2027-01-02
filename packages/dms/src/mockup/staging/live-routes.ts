@@ -2,7 +2,10 @@ import { Controller, Parameter, Post, Put } from "@antelopejs/interface-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import { z } from "zod";
-import { holdsPermission } from "../../implementations/dms/page";
+import {
+  holdsPermission,
+  type PermissionHolder,
+} from "../../implementations/dms/page";
 import { loadTokenSession } from "../../implementations/dms-auth/services";
 import {
   attachSessionFeed,
@@ -29,6 +32,26 @@ export const STUDIO_LIVE_API = "/api/realtime/studio";
 const followBodySchema = feedRequestSchema
   .extend({ version: z.number().int().positive() })
   .strict();
+
+/** Who follows a mockup live, as their feed checks again that they may: the member, the sign-in their tab's session was opened with, and their workspace. */
+interface StudioAccess extends Omit<PermissionHolder, "user"> {
+  me: string;
+  signIn?: string;
+}
+
+/** Whether the member is still signed in with the sign-in their session was opened with, and still holds the permission to see and comment the mockups. */
+async function holdsStudio({
+  me,
+  signIn,
+  ...holder
+}: StudioAccess): Promise<boolean> {
+  const [user, session] = await Promise.all([
+    GetModel(UserModel).get(me),
+    signIn === undefined ? undefined : loadTokenSession(signIn),
+  ]);
+  if (!user || (signIn !== undefined && session?.userId !== me)) return false;
+  return holdsPermission({ ...holder, user }, STUDIO_PERMISSION_ID);
+}
 
 /** The answer of a live route: whether the tab follows the mockup on this server. */
 interface LiveAck {
@@ -59,22 +82,6 @@ export function registerLiveRoutes(live: LiveStudio, mockupsDir: string) {
         : undefined;
     }
 
-    /** Whether the caller is still signed in with the sign-in their session was opened with, and still holds the permission. */
-    async holdsAccess(me: string, signIn?: string): Promise<boolean> {
-      const [user, session] = await Promise.all([
-        GetModel(UserModel).get(me),
-        signIn === undefined ? undefined : loadTokenSession(signIn),
-      ]);
-      if (!user || (signIn !== undefined && session?.userId !== me)) {
-        return false;
-      }
-      const { requestContext, roleModel, memberModel } = this;
-      return holdsPermission(
-        { requestContext, roleModel, memberModel, user },
-        STUDIO_PERMISSION_ID,
-      );
-    }
-
     @Post(":name/feed")
     async follow(@Parameter("name") rawName: string): Promise<LiveAck> {
       const { tenant, me } = await this.reader();
@@ -85,8 +92,14 @@ export function registerLiveRoutes(live: LiveStudio, mockupsDir: string) {
         : undefined;
       if (!target) return { ok: false };
       if (!(await readStagingFile(mockupsDir, name))) throw notFound("mockup");
-      const { user } = this;
-      const signIn = getSessionInfo(target.sessionId)?.signInSessionId;
+      const { user, roleModel, memberModel } = this;
+      const access: StudioAccess = {
+        me,
+        tenantId: tenant,
+        roleModel,
+        memberModel,
+        signIn: getSessionInfo(target.sessionId)?.signInSessionId,
+      };
       let leave: (() => void) | undefined;
       if (!attachSessionFeed(target.sessionId, feed, () => leave?.())) {
         return { ok: false };
@@ -100,7 +113,7 @@ export function registerLiveRoutes(live: LiveStudio, mockupsDir: string) {
         version,
         send: target.send,
         end: () => detachSessionFeed(target.sessionId, feed),
-        holdsAccess: () => this.holdsAccess(me, signIn),
+        holdsAccess: () => holdsStudio(access),
       });
       return { ok: true };
     }

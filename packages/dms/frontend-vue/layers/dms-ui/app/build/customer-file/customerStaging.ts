@@ -212,15 +212,22 @@ export function isStagingFeedback(
   );
 }
 
+/** Whether `at` comes after `than`, both times the staging gave; true when either is unknown. */
+const isLater = (at: string | undefined, than: string | undefined) =>
+  at === undefined || than === undefined || at > than;
+
 /**
  * What of the member's own words changed elsewhere since the Studio saved
- * `saved`, now that the staging holds `live`: each entry of a list it holds
- * otherwise, and each key it no longer holds. `saved` takes the change in,
- * so the file handing it back saves nothing.
+ * `saved`, now that the staging holds `live`, as it read it at `readAt`:
+ * each entry of a list it holds in a later version, and each key it no
+ * longer holds that the Studio did not write after that read. `saved` takes
+ * the change in, so the file handing it back saves nothing. A word the
+ * Studio took back stays taken back until a frame no longer holds it.
  */
 export function takeOwnChanges(
   saved: Record<LiveList, SavedList>,
   live: CustomerLive,
+  readAt?: string,
 ): Partial<Record<LiveList, LiveOwnChange<object>>> {
   const entries: Record<LiveList, Map<string, object>> = {
     comments: new Map(live.comments.map((entry) => [entry.id, entry])),
@@ -234,16 +241,18 @@ export function takeOwnChanges(
   for (const list of ["comments", "answers", "questions"] as const) {
     const kept = saved[list];
     const now = held[list];
-    const gone = [...kept.keys()].filter((key) => !now.has(key));
+    const gone = [...kept].flatMap(([key, before]) => {
+      if (now.has(key) || !isLater(readAt, before.at)) return [];
+      kept.delete(key);
+      return before.isGone ? [] : key;
+    });
     const set = [...now].flatMap(([key, entry]) => {
       const before = kept.get(key);
-      if (JSON.stringify(before?.body) === JSON.stringify(entry.body)) {
-        return [];
-      }
+      if (before && !isLater(entry.at, before.at)) return [];
       kept.set(key, entry);
+      if (!before?.isGone && sameBody(before, entry)) return [];
       return entries[list].get(key) ?? [];
     });
-    for (const key of gone) kept.delete(key);
     if (set.length > 0 || gone.length > 0) own[list] = { set, gone };
   }
   return own;
@@ -259,11 +268,21 @@ export interface StagingSave {
   body?: Record<string, string | number>;
 }
 
-/** What the Studio last saved of one list, by the key of each entry: its path and its body. */
-export type SavedList = Map<
-  string,
-  { path: string; body: Record<string, string | number> }
->;
+/** One of the member's words as the Studio last saved it: its path and its body. */
+export interface SavedEntry {
+  path: string;
+  body: Record<string, string | number>;
+  /** When the staging last wrote the row the Studio holds, ISO 8601; absent in a list the file handed. */
+  at?: string;
+  /** Taken back by the Studio, until a frame no longer holds it. */
+  isGone?: true;
+}
+
+/** What the Studio last saved of one list, by the key of each entry. */
+export type SavedList = Map<string, SavedEntry>;
+
+const sameBody = (before: SavedEntry | undefined, entry: SavedEntry) =>
+  JSON.stringify(before?.body) === JSON.stringify(entry.body);
 
 const commentSaved = ({ id, page, x, y, text }: CustomerComment) =>
   [id, { path: `/comments/${id}`, body: { page, x, y, text } }] as const;
@@ -274,13 +293,47 @@ const replySaved = ({ id, comment, text }: CustomerAnswer) =>
 const answerSaved = ({ question, text }: CustomerQuestionAnswer) =>
   [String(question), { path: `/answers/${question}`, body: { text } }] as const;
 
-/** What the Studio holds saved of each list of the member's words the file starts with. */
+/** `toSaved`, with the time the staging gave the entry. */
+const stamped =
+  <Entry extends { at?: string }>(
+    toSaved: (entry: Entry) => readonly [string, SavedEntry],
+  ) =>
+  (entry: Entry): [string, SavedEntry] => {
+    const [key, saved] = toSaved(entry);
+    return [key, { ...saved, at: entry.at }];
+  };
+
+/** What the Studio holds saved of each list of the member's words `live` holds, each at the time the staging gave it. */
 export function savedOf(live: CustomerLive): Record<LiveList, SavedList> {
   return {
-    comments: new Map(live.comments.map(commentSaved)),
-    answers: new Map(live.answers.map(replySaved)),
-    questions: new Map(live.questions.map(answerSaved)),
+    comments: new Map(live.comments.map(stamped(commentSaved))),
+    answers: new Map(live.answers.map(stamped(replySaved))),
+    questions: new Map(live.questions.map(stamped(answerSaved))),
   };
+}
+
+/** The time the staging gave the row a save wrote, from its answer; none for one that took a word back. */
+export function savedAtOf(answer: JsonValue): string | undefined {
+  if (!isObjectValue(answer)) return undefined;
+  const { reply, answer: written } = answer;
+  const row = isObjectValue(reply)
+    ? reply
+    : isObjectValue(written)
+      ? written
+      : answer;
+  return isString(row.at) ? row.at : undefined;
+}
+
+/** Takes in `kept` a save of `key` the staging answered: `entry` as written at `at`, or, without it, the word taken back. */
+export function keepSaved(
+  kept: SavedList,
+  key: string,
+  entry: SavedEntry | undefined,
+  at: string | undefined,
+): void {
+  const before = kept.get(key);
+  if (entry) kept.set(key, { path: entry.path, body: entry.body, at });
+  else if (before) kept.set(key, { ...before, isGone: true });
 }
 
 /** The entries of `list` the file handed, each by its key, as {@link SavedList} keeps them; an entry the file does not write is left out. */
@@ -321,11 +374,11 @@ export function stagingSaves(saved: SavedList, next: SavedList): StagingSave[] {
   const saves: StagingSave[] = [];
   for (const [key, entry] of next) {
     const before = saved.get(key);
-    if (JSON.stringify(before?.body) === JSON.stringify(entry.body)) continue;
-    saves.push({ key, method: "PUT", ...entry });
+    if (!before?.isGone && sameBody(before, entry)) continue;
+    saves.push({ key, method: "PUT", path: entry.path, body: entry.body });
   }
-  for (const [key, { path, body }] of saved) {
-    if (next.has(key)) continue;
+  for (const [key, { path, body, isGone }] of saved) {
+    if (next.has(key) || isGone) continue;
     saves.push(
       path.startsWith("/comments/")
         ? { key, method: "DELETE", path }

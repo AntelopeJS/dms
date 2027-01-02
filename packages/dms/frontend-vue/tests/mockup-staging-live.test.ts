@@ -5,7 +5,9 @@ import type { JsonValue } from "../layers/dms-core/app/types/json";
 import { customerHtml } from "../layers/dms-ui/app/entries/customer-file/customerHtml";
 import { parseLiveRequest } from "../layers/dms-ui/app/entries/customer-file/customerLive";
 import {
+  keepSaved,
   liveOf,
+  savedAtOf,
   savedListOf,
   savedOf,
   stagingSaves,
@@ -16,7 +18,7 @@ import {
   openCustomerFile,
   SHEET,
 } from "./helpers/customer-file";
-import { FEEDBACK, feedback, FILE } from "./helpers/staging-file";
+import { AT, FEEDBACK, feedback, FILE } from "./helpers/staging-file";
 
 let file: CustomerFileWindow | undefined;
 
@@ -87,6 +89,92 @@ describe("a file shown live on the staging Studio, as the other members write", 
         savedListOf("answers", handed().at(-1) ?? []),
       ),
     ).toEqual([]);
+  });
+});
+
+describe("the member's own words, as the Studio takes them from a live frame", () => {
+  it("stay as the member saved them when a frame read before their saves comes late, and take in what they changed in another tab since (fails when a late frame puts back an older text or a reply the member took back, drops a comment they just wrote, or a later change is ignored)", () => {
+    const saved = savedOf(liveOf(FEEDBACK, FILE));
+    const savedAt = "2026-12-31T10:00:05.000Z";
+    const rewritten = {
+      page: "leads",
+      x: 300,
+      y: 400,
+      text: "My comment, rewritten",
+    };
+    const created = { page: "leads", x: 5, y: 6, text: "Written just now" };
+    keepSaved(
+      saved.comments,
+      "mine-0001",
+      { path: "/comments/mine-0001", body: rewritten },
+      savedAtOf({ id: "mine-0001", at: savedAt }),
+    );
+    keepSaved(
+      saved.comments,
+      "new-00001",
+      { path: "/comments/new-00001", body: created },
+      savedAtOf({ id: "new-00001", at: savedAt }),
+    );
+    keepSaved(saved.answers, "mine-rep1", undefined, savedAtOf({}));
+
+    const late = takeOwnChanges(
+      saved,
+      liveOf(FEEDBACK, FILE),
+      "2026-12-31T10:00:02.000Z",
+    );
+    const handedAgain = stagingSaves(
+      saved.answers,
+      savedListOf("answers", [
+        { id: "reply-0001", comment: "conversation-1", text: "Thanks", at: AT },
+      ]),
+    );
+    const after = [
+      ...FEEDBACK.filter(({ id }) => id !== "mine-rep1").map((entry) =>
+        entry.id === "mine-0001"
+          ? { ...entry, text: rewritten.text, at: savedAt }
+          : entry,
+      ),
+      feedback({ id: "new-00001", ...created, at: savedAt, mine: true }),
+    ];
+    const fresh = takeOwnChanges(
+      saved,
+      liveOf(after, FILE),
+      "2026-12-31T10:00:06.000Z",
+    );
+    const elsewhere = takeOwnChanges(
+      saved,
+      liveOf(
+        after.map((entry) =>
+          entry.id === "mine-0001"
+            ? {
+                ...entry,
+                text: "From my other tab",
+                at: "2026-12-31T10:00:08.000Z",
+              }
+            : entry,
+        ),
+        FILE,
+      ),
+      "2026-12-31T10:00:09.000Z",
+    );
+
+    expect({ late, handedAgain, fresh }).toEqual({
+      late: {},
+      handedAgain: [],
+      fresh: {},
+    });
+    expect(saved.answers.has("mine-rep1")).toBe(false);
+    expect(elsewhere).toEqual({
+      comments: {
+        set: [
+          expect.objectContaining({
+            id: "mine-0001",
+            text: "From my other tab",
+          }),
+        ],
+        gone: [],
+      },
+    });
   });
 });
 
