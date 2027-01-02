@@ -8,7 +8,7 @@ import {
   watch,
 } from "vue";
 import { rectStyle } from "../../utils/blockPreviewRects";
-import { OVERVIEW_MIN_HEIGHT } from "../../utils/mockupOverview";
+import { CANVAS_COVER_ATTRIBUTE } from "../../utils/canvasRoom";
 import {
   type FlowFrame,
   flowArrowPath,
@@ -23,9 +23,17 @@ import {
   fillText,
 } from "../customerFile";
 import type { CustomerTexts } from "../customerTexts";
-import { zoomControls } from "./controls";
+import { canvasStage } from "./canvasChrome";
+import { canvasListeners, useZoomKeys } from "./canvasTool";
 import { cursorMarks } from "./cursors";
+import {
+  CANVAS_PROPS,
+  type CanvasEvents,
+  type CanvasProps,
+  heightIn,
+} from "./CustomerDiagram";
 import { thumbnail } from "./CustomerPageStates";
+import { pinLayer, pinsByPage } from "./CustomerPageView";
 import { icon } from "./icons";
 import { IMAGE_SCREEN } from "./images";
 import { useDiagramCamera } from "./useDiagramCamera";
@@ -103,140 +111,154 @@ function stepFrame(
   );
 }
 
-interface FlowCanvasProps {
+interface FlowCanvasProps extends CanvasProps {
   flow: CustomerFlow;
-  /** Every page and state of the file, by id, in the version shown. */
-  pages: ReadonlyMap<string, CustomerPage>;
-  /** How many comments each page or state has, by its id. */
-  counts: ReadonlyMap<string, number>;
-  texts: CustomerTexts;
 }
 
-/** The flow shown: its title, description and rules over its steps, laid out as the Studio's Flows tab lays them out. */
+/** The flow's title, description and rules, in a card the fit keeps the steps clear of. */
+function flowHead(
+  { id, title, description, rules }: CustomerFlow,
+  texts: CustomerTexts,
+) {
+  return h(
+    "header",
+    { class: "cf-flow-head", [CANVAS_COVER_ATTRIBUTE]: "corner" },
+    [
+      h("h2", title),
+      description && h("p", description),
+      rules &&
+        h(
+          "ul",
+          rules.map((rule) => h("li", rule)),
+        ),
+      rules &&
+        h("details", { key: id, class: "cf-flow-rules" }, [
+          h("summary", texts.flow_rules),
+          h(
+            "ul",
+            { tabindex: 0, "aria-label": texts.flow_rules },
+            rules.map((rule) => h("li", rule)),
+          ),
+        ]),
+    ],
+  );
+}
+
+function flowArrows(arrows: ReturnType<typeof layoutFlow>["arrows"]) {
+  return h("svg", { class: "cf-arrows", "aria-hidden": "true" }, [
+    h(
+      "defs",
+      Object.entries(HEADS).map(([kind, id]) =>
+        h(
+          "marker",
+          {
+            key: id,
+            id,
+            class: `cf-arrow-head-${kind}`,
+            viewBox: "0 0 10 10",
+            refX: 9,
+            refY: 5,
+            markerWidth: 6,
+            markerHeight: 6,
+            orient: "auto",
+          },
+          h("path", { d: "M 0 0 L 10 5 L 0 10 z" }),
+        ),
+      ),
+    ),
+    arrows.map((arrow) =>
+      h("path", {
+        key: arrow.id,
+        class: ["cf-arrow", arrow.isBranch && "cf-arrow-branch"],
+        d: flowArrowPath(arrow.points),
+        "marker-end": `url(#${arrow.isBranch ? HEADS.branch : HEADS.main})`,
+      }),
+    ),
+  ]);
+}
+
+/**
+ * The flow shown, laid out as the Studio's Flows tab lays it out, on its dot
+ * grid, with the Studio's toolbar and minimap: its title, description and
+ * rules in a card over the canvas's top left corner on a wide screen, above
+ * the canvas on a narrow one, which a fit keeps the steps clear of. The tools
+ * act on the steps as on the pages of All pages, and each step shows the pins
+ * of the comments on its page and state.
+ */
 export const CustomerFlowCanvas = defineComponent(
-  (
-    props: FlowCanvasProps,
-    { emit }: SetupContext<{ open: (page: string) => void }>,
-  ) => {
+  (props: FlowCanvasProps, { emit }: SetupContext<CanvasEvents>) => {
     const viewport = ref<HTMLElement>();
     provide(IMAGE_SCREEN, viewport);
+    const heightOf = computed(() => heightIn(props.pages));
     const layout = computed(() =>
-      layoutFlow(
-        asLaidOut(props.flow),
-        (step) =>
-          props.pages.get(step.page)?.picture?.height ?? OVERVIEW_MIN_HEIGHT,
-      ),
+      layoutFlow(asLaidOut(props.flow), (step) => heightOf.value(step.page)),
     );
-    const { camera, isDragging, fit, reset, step, listeners } =
-      useDiagramCamera(viewport, () => flowBounds(layout.value.frames), {
-        leastFitZoom: FLOW_OPEN_ZOOM,
-      });
-    watch(() => props.flow.id, reset, { flush: "post" });
+    const view = useDiagramCamera(
+      viewport,
+      () => flowBounds(layout.value.frames),
+      { leastFitZoom: FLOW_OPEN_ZOOM },
+    );
+    const listeners = canvasListeners(view, props.tool, (point) =>
+      emit("pin", point),
+    );
+    useZoomKeys(view, () => true);
+    watch(() => props.flow.id, view.start, { flush: "post" });
     return () => {
-      const { zoom, x, y } = camera.value;
-      const { rules } = props.flow;
+      const { tool, texts } = props;
+      const pinsOn = pinsByPage(
+        props.comments,
+        props.currentComment,
+        texts,
+        (id) => emit("pick", id),
+      );
+      const { frames, arrows } = layout.value;
       return h(
         "section",
         { class: "cf-flow", "data-flow-shown": props.flow.id },
         [
-          h("header", { class: "cf-flow-head" }, [
-            h("h2", props.flow.title),
-            props.flow.description && h("p", props.flow.description),
-            rules &&
-              h(
-                "ul",
-                rules.map((rule) => h("li", rule)),
-              ),
-            rules &&
-              h("details", { key: props.flow.id, class: "cf-flow-rules" }, [
-                h("summary", props.texts.flow_rules),
-                h(
-                  "ul",
-                  { tabindex: 0, "aria-label": props.texts.flow_rules },
-                  rules.map((rule) => h("li", rule)),
+          flowHead(props.flow, texts),
+          canvasStage(
+            {
+              viewport,
+              view,
+              listeners,
+              tool,
+              canComment: props.canComment,
+              texts,
+              label: props.flow.title,
+              frames,
+              scales: {
+                "--cf-flow-scale": String(
+                  flowTextScale(view.camera.value.zoom),
                 ),
-              ]),
-          ]),
-          h("div", { class: "cf-stage" }, [
-            h(
-              "div",
-              {
-                ref: viewport,
-                class: ["cf-diagram", isDragging.value && "cf-diagram-dragged"],
-                role: "group",
-                "aria-label": props.flow.title,
-                ...listeners,
               },
-              h(
-                "div",
-                {
-                  class: "cf-world",
-                  style: {
-                    transform: `translate(${x}px, ${y}px) scale(${zoom})`,
-                    "--cf-line": `${1 / zoom}px`,
-                    "--cf-flow-scale": String(flowTextScale(zoom)),
-                    "--cf-badge-scale": String(1 / zoom),
-                  },
-                },
-                [
-                  h("svg", { class: "cf-arrows", "aria-hidden": "true" }, [
-                    h(
-                      "defs",
-                      Object.entries(HEADS).map(([kind, id]) =>
-                        h(
-                          "marker",
-                          {
-                            key: id,
-                            id,
-                            class: `cf-arrow-head-${kind}`,
-                            viewBox: "0 0 10 10",
-                            refX: 9,
-                            refY: 5,
-                            markerWidth: 6,
-                            markerHeight: 6,
-                            orient: "auto",
-                          },
-                          h("path", { d: "M 0 0 L 10 5 L 0 10 z" }),
-                        ),
-                      ),
-                    ),
-                    layout.value.arrows.map((arrow) =>
-                      h("path", {
-                        key: arrow.id,
-                        class: [
-                          "cf-arrow",
-                          arrow.isBranch && "cf-arrow-branch",
-                        ],
-                        d: flowArrowPath(arrow.points),
-                        "marker-end": `url(#${arrow.isBranch ? HEADS.branch : HEADS.main})`,
-                      }),
-                    ),
-                  ]),
-                  layout.value.frames.map((frame) =>
-                    stepFrame(frame, {
-                      page: props.pages.get(frame.step.page),
-                      count: props.counts.get(frame.step.page) ?? 0,
-                      texts: props.texts,
-                      onOpen: () => emit("open", frame.step.page),
-                    }),
-                  ),
-                ],
+            },
+            [
+              flowArrows(arrows),
+              frames.map((frame) =>
+                stepFrame(frame, {
+                  page: props.pages.get(frame.step.page),
+                  count: props.counts.get(frame.step.page) ?? 0,
+                  texts,
+                  onOpen: () => emit("open", frame.step.page),
+                }),
               ),
-            ),
-            zoomControls({ zoom, texts: props.texts, step, fit }),
-          ]),
+              frames.map(({ id, rect, step }) =>
+                pinLayer(
+                  id,
+                  rect,
+                  pinsOn(step.page, heightOf.value(step.page)),
+                ),
+              ),
+            ],
+          ),
         ],
       );
     };
   },
   {
     name: "CustomerFlowCanvas",
-    props: {
-      flow: { type: Object, required: true },
-      pages: { type: Map, required: true },
-      counts: { type: Map, required: true },
-      texts: { type: Object, required: true },
-    },
-    emits: ["open"],
+    props: { ...CANVAS_PROPS, flow: { type: Object, required: true } },
+    emits: ["open", "pin", "pick"],
   },
 );

@@ -2,7 +2,7 @@ import { shallowRef, watch } from "vue";
 import { useRafFn } from "@vueuse/core";
 import type { PreviewRect } from "../../utils/blockPreviewMessages";
 import type { FramePoint } from "../../utils/mockupPins";
-import { CANVAS_COVER_ATTRIBUTE } from "./useCanvasCamera";
+import { CANVAS_COVER_ATTRIBUTE } from "../../utils/canvasRoom";
 
 /** Where a card opens from its pin's spot: right of the pin, a little above it. */
 const CARD_REM = { x: 2.25, y: -2 };

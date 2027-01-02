@@ -62,13 +62,14 @@ async function pictureUrl(name: string): Promise<string> {
   return `data:image/svg+xml;base64,${svg}`;
 }
 
-function defaultTokens(css: string): string {
+/** The DMS default's value of each token `code` names, the stylesheet's and the script's: the dot grid's colour is a token its script writes. */
+function defaultTokens(code: string): string {
   const dms = dmsDefaultDesign();
   const values = new Map([
     ...Object.entries(compileDesign(dms.sources, dms).resolved.light),
     ...TAILWIND_STEPS,
   ]);
-  const names = new Set([...css.matchAll(VARIABLE)].map(([, name]) => name));
+  const names = new Set([...code.matchAll(VARIABLE)].map(([, name]) => name));
   const declarations = [...names].flatMap((name) => {
     const value = name && values.get(name);
     return value ? [`${name}:${value}`] : [];
@@ -97,7 +98,7 @@ export function customerFileViewer(): VitePlugin {
         if (file.startsWith(LAYERS)) this.addWatchFile(file);
       }
       const logo = `.cf-logo{background-image:url("${await pictureUrl("light")}")}`;
-      const style = `${defaultTokens(css)}${css}${logo}`;
+      const style = `${defaultTokens(css + chunk.code)}${css}${logo}`;
       return `export default ${JSON.stringify({
         script: chunk.code,
         style,

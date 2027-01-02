@@ -19,6 +19,7 @@ import {
   parseLiveImage,
   parseLiveVersion,
 } from "../customerLive";
+import { surfaceUnder } from "./pagePoint";
 
 /** Sends `request` to the Studio the file is shown in. */
 export function tellStudio(request: LiveRequest): void {
@@ -86,17 +87,11 @@ addEventListener("message", (event: MessageEvent<JsonValue>) => {
   if (feedback) for (const handler of feedbackHandlers) handler(feedback);
 });
 
-/** The elements that draw a page at the desktop width's scale, each naming its page: the page open, and a page of the diagram or of a flow. */
-const SURFACE = "[data-sheet], .cf-frame[data-page], .cf-step[data-page]";
-
-/** Where `event` points on the version `version`: the page under it and the place on that page, or nowhere. */
+/** Where `event` points on the version `version`: the page under it and the place on that page, at the desktop width's scale, or nowhere. */
 function placeOf(event: PointerEvent, version: number): LivePlace {
-  const surface =
-    event.target instanceof Element ? event.target.closest(SURFACE) : null;
-  const page =
-    surface?.getAttribute("data-sheet") ?? surface?.getAttribute("data-page");
-  const box = surface?.getBoundingClientRect();
-  if (!page || !box?.width) return { version };
+  const surface = surfaceUnder(event.target);
+  if (!surface) return { version };
+  const { page, box } = surface;
   const scale = OVERVIEW_FRAME_WIDTH / box.width;
   const x = Math.round((event.clientX - box.left) * scale);
   const y = Math.round((event.clientY - box.top) * scale);

@@ -1,13 +1,5 @@
-import {
-  computed,
-  onBeforeUnmount,
-  ref,
-  shallowRef,
-  watch,
-  type Ref,
-} from "vue";
+import { computed, ref, shallowRef, watch, type Ref } from "vue";
 import { useResizeObserver, useTimeoutFn } from "@vueuse/core";
-import { isReducedMotionActive } from "../../../utils/reducedMotion";
 import {
   zoomAt,
   zoomFloor,
@@ -24,16 +16,13 @@ import {
 } from "../../utils/mockupOverview";
 import type { PreviewRect } from "../../utils/blockPreviewMessages";
 import {
+  canvasCovers,
   roomOf,
   type CanvasCover,
   type ViewportRoom,
 } from "../../utils/canvasRoom";
+import { useEasedCamera } from "./useEasedCamera";
 import type { ClientPoint } from "./useMockupPins";
-
-/** Marks what floats over a canvas, as the toolbar does: a fit shows what it fits clear of it. Its value is `corner` on a box in a corner, which {@link fitClear} leaves beside what it fits when there is room. */
-export const CANVAS_COVER_ATTRIBUTE = "data-dms-canvas-cover";
-
-const EASE_MS = 220;
 
 const REST_MS = 250;
 
@@ -91,61 +80,6 @@ interface CanvasCameraOptions {
   fitView?: (room: ViewportRoom) => CanvasView | undefined;
 }
 
-function between(
-  from: CanvasView,
-  to: CanvasView,
-  progress: number,
-): CanvasView {
-  const at = (start: number, end: number) => start + (end - start) * progress;
-  return {
-    x: at(from.x, to.x),
-    y: at(from.y, to.y),
-    zoom: at(from.zoom, to.zoom),
-  };
-}
-
-function useCamera(camera: Ref<CanvasView>) {
-  let easing: number | undefined;
-  let target = camera.value;
-
-  function stop(): void {
-    if (easing !== undefined) cancelAnimationFrame(easing);
-    easing = undefined;
-  }
-
-  function jump(next: CanvasView): void {
-    stop();
-    camera.value = next;
-  }
-
-  function ease(next: CanvasView): void {
-    if (isReducedMotionActive()) {
-      jump(next);
-      return;
-    }
-    stop();
-    target = next;
-    const from = camera.value;
-    const start = performance.now();
-    const frame = (now: number) => {
-      const progress = Math.min(1, (now - start) / EASE_MS);
-      camera.value = between(from, next, 1 - (1 - progress) ** 3);
-      easing = progress < 1 ? requestAnimationFrame(frame) : undefined;
-    };
-    easing = requestAnimationFrame(frame);
-  }
-
-  onBeforeUnmount(stop);
-
-  return {
-    camera,
-    jump,
-    ease,
-    /** Where the camera is going, or stands once it is still. */
-    aim: () => (easing === undefined ? camera.value : target),
-  };
-}
-
 /** The element the frames are drawn in, its size, the room nothing floats over, and where a point of the screen falls on it. */
 export function useCanvasViewport() {
   const element = shallowRef<HTMLElement>();
@@ -156,22 +90,8 @@ export function useCanvasViewport() {
       height: entry?.contentRect.height ?? 0,
     };
   });
-  function covers(): CanvasCover[] {
-    const box = element.value?.getBoundingClientRect();
-    if (!box) return [];
-    return [...document.querySelectorAll(`[${CANVAS_COVER_ATTRIBUTE}]`)].map(
-      (cover) => {
-        const rect = cover.getBoundingClientRect();
-        return {
-          x: rect.left - box.left,
-          y: rect.top - box.top,
-          width: rect.width,
-          height: rect.height,
-          isCorner: cover.getAttribute(CANVAS_COVER_ATTRIBUTE) === "corner",
-        };
-      },
-    );
-  }
+  const covers = (): CanvasCover[] =>
+    element.value ? canvasCovers(element.value) : [];
 
   return {
     size,
@@ -202,7 +122,7 @@ function useKeptCamera(options: CanvasCameraOptions) {
   const key = (name: string) =>
     `dms.mockup.${options.canvas}.${name}:${options.mockup}`;
   return {
-    ...useCamera(
+    ...useEasedCamera(
       useDmsState<CanvasView>(key("camera"), () => ({ x: 0, y: 0, zoom: 1 })),
     ),
     isFitted: useDmsState<boolean>(key("fitted"), () => true),

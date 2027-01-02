@@ -21,6 +21,7 @@ export function customerTexts(
   t: (key: string, values: typeof PLACEHOLDERS) => string,
 ) {
   const text = (key: string) => t(`dms.mockup.customer.${key}`, PLACEHOLDERS);
+  const canvas = (key: string) => t(`dms.flow_canvas.${key}`, PLACEHOLDERS);
   return {
     add_comment: text("add_comment"),
     answer_label: text("answer_label"),
@@ -32,6 +33,7 @@ export function customerTexts(
     back_flow: text("back_flow"),
     back_pages: text("back_pages"),
     back_questions: text("back_questions"),
+    canvas_tools: canvas("toolbar"),
     close: text("close"),
     comment_label: text("comment_label"),
     comment_placeholder: text("comment_placeholder"),
@@ -62,6 +64,7 @@ export function customerTexts(
     mail_state: text("mail_state"),
     mail_subject: text("mail_subject"),
     member: text("member"),
+    minimap: canvas("minimap"),
     next_page: text("next_page"),
     no_picture: text("no_picture"),
     not_in_version: text("not_in_version"),
@@ -107,14 +110,19 @@ export function customerTexts(
     tab_questions: text("tab_questions"),
     tab_replied: text("tab_replied"),
     tab_to_send: text("tab_to_send"),
+    tool_comment: t("dms.mockup.comment_hint", PLACEHOLDERS),
+    tool_hand: canvas("tool_hand"),
+    tool_select: canvas("tool_pointer"),
     version_current: text("version_current"),
     version_label: text("version_label"),
     version_latest: text("version_latest"),
     version_notice: text("version_notice"),
     version_see_latest: text("version_see_latest"),
     version_sent: text("version_sent"),
+    zoom: canvas("zoom"),
     zoom_in: text("zoom_in"),
     zoom_out: text("zoom_out"),
+    zoom_reset: canvas("zoom_reset"),
   };
 }
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { CANVAS_COVER_ATTRIBUTE } from "../../composables/block-preview/useCanvasCamera";
+import { CANVAS_COVER_ATTRIBUTE } from "../../utils/canvasRoom";
 import {
   SELECTION_TABS,
   type SelectionTab,
