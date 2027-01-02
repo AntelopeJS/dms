@@ -3,7 +3,7 @@ import { computed, ref, watch } from "vue";
 import type { MockupCustomerExport } from "../../composables/block-preview/useMockupCustomerExport";
 
 /**
- * Export the file, of the Customer file menu: asks where the customer's
+ * Export the customer file, of the `⋯` menu: asks where the customer's
  * comments are sent and, when the mockup has spaces, which one the file is
  * for, then shows how far the export is. It goes on with the dialog closed.
  */

@@ -100,7 +100,7 @@ A capture is the image of a page that the Overview and the Studio's list draw in
 
 ## Top bar
 
-[`C/MockupTopBar.vue`](packages/dms/frontend-vue/layers/dms-ui/app/build/components/block-preview/MockupTopBar.vue) sits in the Studio's header, [`B/components/studio/StudioHeader.vue`](packages/dms/frontend-vue/layers/dms-ui/app/build/components/studio/StudioHeader.vue), which draws **App**, the logo and **Mockups**, the first place of the path, on every page of the Studio. The top bar adds the rest of the path, search, the Pages, Database and Design system switch, the Preview toggle, Build and its menu, the Health chip and the "…" menu: history, export for a customer and import of their comments under **Customer file**, **Get the comments** under **Staging** once `studio.stagingUrl` is set, own agent, shortcuts and width.
+[`C/MockupTopBar.vue`](packages/dms/frontend-vue/layers/dms-ui/app/build/components/block-preview/MockupTopBar.vue) sits in the Studio's header, [`B/components/studio/StudioHeader.vue`](packages/dms/frontend-vue/layers/dms-ui/app/build/components/studio/StudioHeader.vue), which draws **App**, the logo and **Mockups**, the first place of the path, on every page of the Studio. The top bar adds the rest of the path, search, the Pages, Database and Design system switch, the Preview toggle, Build and its menu, the Health chip and the "…" menu: history, **Export the customer file…** and **Import the customer's feedback…**, **Get the staging comments** once `studio.stagingUrl` is set, own agent, shortcuts and width, each group between separators and none under a heading.
 
 | File | Owns |
 | --- | --- |

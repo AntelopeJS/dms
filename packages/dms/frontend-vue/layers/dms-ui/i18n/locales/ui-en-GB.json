@@ -1184,8 +1184,6 @@
         "card_version": "Version {number}"
       },
       "build_hint": "See what a build changes, then start it",
-      "menu_customer_file": "Customer file",
-      "menu_staging": "Staging",
       "customer": {
         "add_comment": "Add a comment",
         "answer_label": "Your answer",
@@ -1283,8 +1281,8 @@
         "zoom_out": "Zoom out"
       },
       "customer_export": {
-        "menu": "Export the file…",
-        "running": "Exporting the file…",
+        "menu": "Export the customer file…",
+        "running": "Exporting the customer file…",
         "title": "Export for a customer",
         "description": "One HTML file with the flows, a picture of every page, the questions and the versions sent before. Your customer opens it without an internet connection, comments on the pages, answers the questions and sends it all back by email.",
         "address": "Send the comments to",
@@ -1305,7 +1303,7 @@
         "failed": "The export for a customer failed"
       },
       "customer_import": {
-        "menu": "Import their feedback…",
+        "menu": "Import the customer's feedback…",
         "title": "Import a customer’s comments",
         "description": "Paste the customer’s email, or drop the file attached to it.",
         "paste": "The email",
@@ -1328,8 +1326,8 @@
         "questions_unchanged": "{count} answer to a question already here | {count} answers to questions already here",
         "missing_questions": "These answers are on a question the Studio no longer has",
         "withdrawn": "{count} comment its author deleted on the staging, resolved | {count} comments their authors deleted on the staging, resolved",
-        "staging_menu": "Get the comments",
-        "staging_running": "Getting the comments…",
+        "staging_menu": "Get the staging comments",
+        "staging_running": "Getting the staging comments…",
         "staging_title": "The comments of the staging",
         "staging_description": "Each comment keeps its id and the version it was pinned on. Your replies reach its workspace with the next deployment.",
         "staging_nothing": "No member has written on this mockup on the staging yet.",

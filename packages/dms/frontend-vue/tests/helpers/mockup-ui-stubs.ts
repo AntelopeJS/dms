@@ -209,71 +209,95 @@ function passedAttributes(item: MenuItem): Record<string, string | undefined> {
   return Object.fromEntries(PASSED_ATTRIBUTES.map((key) => [key, item[key]]));
 }
 
+/** A separator, which Nuxt UI draws between two groups of a menu. */
+const SEPARATOR: MenuItem = { type: "separator" };
+
+/** The groups of a menu's `items`: a flat list is one group. */
+function groupsOf(items: (MenuItem | MenuItem[])[]): MenuItem[][] {
+  const flat = items.filter(
+    (entry): entry is MenuItem => !Array.isArray(entry),
+  );
+  return flat.length > 0
+    ? [flat]
+    : items.filter((entry) => Array.isArray(entry));
+}
+
 /**
  * Stands in for Nuxt UI's dropdown menu: it draws its trigger and each item,
- * of one group or of several, as a button; the items stay drawn whether the
- * menu is open or not. An item picked runs its action (a checkbox item
- * reports its new state), then closes the menu as Reka does: the content's
- * `onCloseAutoFocus` may keep the focus where it is, else the trigger takes
- * it back. A disabled item does nothing.
+ * of one group or of several, as a button, with a separator between two
+ * groups; the items stay drawn whether the menu is open or not. An item
+ * picked runs its action (a checkbox item reports its new state), then
+ * closes the menu as Reka does: the content's `onCloseAutoFocus` may keep
+ * the focus where it is, else the trigger takes it back. A disabled item
+ * does nothing.
  */
 export const UDropdownMenu: FunctionalComponent<{
   items?: MenuItem[] | MenuItem[][];
   content?: { onCloseAutoFocus?: (event: Event) => void };
 }> = (props, { slots }) => {
-  const items = (props.items ?? []).flat();
+  const items = groupsOf(props.items ?? []).flatMap((group, index) =>
+    index === 0 ? group : [SEPARATOR, ...group],
+  );
   return h("div", [
     slots.default?.(),
     ...items.map((item) =>
-      item.type === "label"
-        ? h("div", [
-            h(
-              "div",
+      item.type === "separator"
+        ? h("hr", { "data-menu-separator": "" })
+        : item.type === "label"
+          ? h("div", [
+              h(
+                "div",
+                {
+                  "data-menu-label": item.label,
+                  "data-menu-badge": item.badge,
+                  "data-menu-label-class": item.ui?.label,
+                },
+                item.label,
+              ),
+              h(
+                "div",
+                { "data-menu-label-content": item.label },
+                slots[`${item.slot}-label`]?.({ item }),
+              ),
+            ])
+          : h(
+              "button",
               {
-                "data-menu-label": item.label,
-                "data-menu-badge": item.badge,
-                "data-menu-label-class": item.ui?.label,
+                ...passedAttributes(item),
+                type: "button",
+                role:
+                  item.type === "checkbox" ? "menuitemcheckbox" : "menuitem",
+                "aria-checked":
+                  item.type === "checkbox" ? !!item.checked : undefined,
+                disabled: item.disabled,
+                "data-to": item.to,
+                "data-menu-item": item.label,
+                "data-menu-icon": item.icon,
+                "data-menu-description": item.description,
+                "data-menu-kbds": JSON.stringify(item.kbds ?? []),
+                onClick: async (event: Event) => {
+                  const trigger =
+                    event.currentTarget instanceof Element
+                      ? event.currentTarget.parentElement?.firstElementChild
+                      : undefined;
+                  if (item.type === "checkbox")
+                    item.onUpdateChecked?.(!item.checked);
+                  item.onSelect?.();
+                  await nextTick();
+                  const close = new Event("closeAutoFocus", {
+                    cancelable: true,
+                  });
+                  props.content?.onCloseAutoFocus?.(close);
+                  if (
+                    !close.defaultPrevented &&
+                    trigger instanceof HTMLElement
+                  ) {
+                    trigger.focus();
+                  }
+                },
               },
-              item.label,
+              slots[`${item.slot ?? "item"}-label`]?.({ item }) ?? item.label,
             ),
-            h(
-              "div",
-              { "data-menu-label-content": item.label },
-              slots[`${item.slot}-label`]?.({ item }),
-            ),
-          ])
-        : h(
-            "button",
-            {
-              ...passedAttributes(item),
-              type: "button",
-              role: item.type === "checkbox" ? "menuitemcheckbox" : "menuitem",
-              "aria-checked":
-                item.type === "checkbox" ? !!item.checked : undefined,
-              disabled: item.disabled,
-              "data-to": item.to,
-              "data-menu-item": item.label,
-              "data-menu-icon": item.icon,
-              "data-menu-description": item.description,
-              "data-menu-kbds": JSON.stringify(item.kbds ?? []),
-              onClick: async (event: Event) => {
-                const trigger =
-                  event.currentTarget instanceof Element
-                    ? event.currentTarget.parentElement?.firstElementChild
-                    : undefined;
-                if (item.type === "checkbox")
-                  item.onUpdateChecked?.(!item.checked);
-                item.onSelect?.();
-                await nextTick();
-                const close = new Event("closeAutoFocus", { cancelable: true });
-                props.content?.onCloseAutoFocus?.(close);
-                if (!close.defaultPrevented && trigger instanceof HTMLElement) {
-                  trigger.focus();
-                }
-              },
-            },
-            slots[`${item.slot ?? "item"}-label`]?.({ item }) ?? item.label,
-          ),
     ),
   ]);
 };

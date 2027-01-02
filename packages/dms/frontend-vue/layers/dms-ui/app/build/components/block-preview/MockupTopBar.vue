@@ -160,7 +160,6 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
       },
     ],
     [
-      { type: "label", label: t("dms.mockup.menu_customer_file") },
       {
         label: isExporting.value
           ? t("dms.mockup.customer_export.running")
@@ -185,7 +184,6 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
     ...(customerImport.hasStaging.value
       ? [
           [
-            { type: "label", label: t("dms.mockup.menu_staging") },
             {
               label: customerImport.isImporting.value
                 ? t("dms.mockup.customer_import.staging_running")

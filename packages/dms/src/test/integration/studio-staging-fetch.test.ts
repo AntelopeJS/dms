@@ -92,7 +92,7 @@ async function deploy(mockups: string, staging: string): Promise<void> {
   await cp(join(mockups, "desk"), join(staging, "desk"), { recursive: true });
 }
 
-/** Fetches the staging's comments into the development checkout as the Studio's Get the comments does, every comment on the page it names. */
+/** Fetches the staging's comments into the development checkout as the Studio's Get the staging comments does, every comment on the page it names. */
 async function fetchInto(owner: AxiosInstance): Promise<ImportedAnnotations> {
   const fetched = await owner.get<StagingFeedbackFetch>(FETCH);
   expect(fetched.status, JSON.stringify(fetched.data)).to.equal(HTTP_OK);
