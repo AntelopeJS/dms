@@ -11,28 +11,16 @@ import {
   Put,
 } from "@antelopejs/interface-api";
 import { z } from "zod";
-import { getConfig, isBuilderEnabled, studioStagingUrl } from "../config";
-import { literalString } from "../implementations/dms-builder/engine/constant-value";
-import { shadowing } from "../implementations/dms-builder/engine/inherited-variables";
-import { errorText } from "../implementations/dms-builder/engine/map-resources-pages";
-import { ownModuleId } from "../implementations/dms-builder/engine/own-connections";
 import {
-  MODULES,
-  objectAt,
-  propertyNamed,
-  StepRefusal,
-} from "../implementations/dms-builder/engine/project-config";
-import { configureProject } from "../implementations/dms-builder/engine/project-config-ops";
-import { readableConfig } from "../implementations/dms-builder/engine/project-config-readers";
-import {
-  type EnvCommitRisk,
-  EnvRefusal,
-  envFileText,
-  projectEnvRisk,
-  projectVariable,
-  restoreProjectEnv,
-  setEnvironmentVariable,
-} from "../implementations/dms-builder/engine/project-env";
+  getConfig,
+  isBuilderEnabled,
+  isStudioDrawing,
+  studioStagingUrl,
+} from "../config";
+import type {
+  EnvCommitRisk,
+  WrittenStagingUrl,
+} from "../implementations/dms-builder/engine";
 import { MOCKUP_API } from "./fixtures";
 import { MockupOwnerController } from "./owner-controller";
 import { HTTP_CONFLICT, nameOf, readBody } from "./refusals";
@@ -42,7 +30,13 @@ import { MIN_TOKEN_LENGTH, STUDIO_TOKEN_ENV } from "./staging/token";
 const HTTP_FORBIDDEN = 403;
 /** The bytes of a secret the Studio makes: 43 characters once written in base64url. */
 const SECRET_BYTES = 32;
-const STAGING_URL_KEY = "stagingUrl";
+
+type Engine = typeof import("../implementations/dms-builder/engine");
+
+/** The builder engine, loaded at the first call so a start that serves no Studio never loads it. */
+function engine(): Promise<Engine> {
+  return import("../implementations/dms-builder/engine");
+}
 
 const connectSchema = z
   .object({
@@ -68,6 +62,8 @@ export interface StagingConnection {
   envRisk?: EnvCommitRisk;
   /** Whether the running project lacks the address or the secret the files hold, which it loads at its next start. */
   restartNeeded: boolean;
+  /** Whether the Studio draws each version for the staging, which shows only drawn versions: `studio.staging` on in development. */
+  isDrawing: boolean;
 }
 
 /** Why the window's write did nothing, each with the translation key it answers. */
@@ -105,61 +101,35 @@ function addressOf(raw: string): string | undefined {
   return `${url.origin}${url.pathname.replace(/\/+$/, "")}`;
 }
 
-/** What `antelope.config.ts` gives `studio.stagingUrl`: nothing, a plain string, or code the Studio does not rewrite. */
-type WrittenAddress =
-  | { kind: "none" }
-  | { kind: "plain"; address: string }
-  | { kind: "code" };
-
-function writtenAddress(): WrittenAddress {
-  const draft = readableConfig();
-  if (!draft) return { kind: "none" };
-  try {
-    const studio = objectAt(draft, [
-      MODULES,
-      ownModuleId(),
-      "config",
-      "studio",
-    ]);
-    const property = studio && propertyNamed(studio, STAGING_URL_KEY);
-    if (!property) return { kind: "none" };
-    const address = literalString(property.getInitializer())?.trim();
-    return address ? { kind: "plain", address } : { kind: "code" };
-  } catch (error) {
-    if (error instanceof StepRefusal) return { kind: "code" };
-    throw error;
-  }
-}
-
 /** The plain address `antelope.config.ts` gives the staging, if any. */
-function plainAddress(): string | undefined {
-  const written = writtenAddress();
+function plainAddress(e: Engine): string | undefined {
+  const written = e.writtenStagingUrl();
   return written.kind === "plain" ? written.address : undefined;
 }
 
 /** The secret the project starts with: the one of `.env`, else the one of the environment that started it. */
-function currentSecret(): string | undefined {
+function currentSecret(e: Engine): string | undefined {
   const value =
-    projectVariable(STUDIO_TOKEN_ENV) ?? process.env[STUDIO_TOKEN_ENV];
+    e.projectVariable(STUDIO_TOKEN_ENV) ?? process.env[STUDIO_TOKEN_ENV];
   return value?.trim() || undefined;
 }
 
-function secretState(): SecretState {
-  const secret = currentSecret();
+function secretState(e: Engine): SecretState {
+  const secret = currentSecret(e);
   if (secret === undefined) return "none";
   return secret.length < MIN_TOKEN_LENGTH ? "short" : "set";
 }
 
 /** Whether the running project lacks what `antelope.config.ts` and `.env` now hold. A secret the environment that started it overrides would not load at a restart either. */
-function isRestartNeeded(): boolean {
-  const address = plainAddress();
-  const secret = projectVariable(STUDIO_TOKEN_ENV)?.trim();
+function isRestartNeeded(e: Engine): boolean {
+  const address = plainAddress(e);
+  const secret = e.projectVariable(STUDIO_TOKEN_ENV)?.trim();
   const isAddressStale =
     address !== undefined && address !== studioStagingUrl();
   const isSecretStale =
     !!secret &&
     secret !== process.env[STUDIO_TOKEN_ENV]?.trim() &&
-    shadowing(STUDIO_TOKEN_ENV, secret) === undefined;
+    e.shadowing(STUDIO_TOKEN_ENV, secret) === undefined;
   return isAddressStale || isSecretStale;
 }
 
@@ -194,15 +164,17 @@ async function isDashboardOrigin(
 }
 
 /** Writes a new secret in `.env`, refused while git might commit `.env` or the environment that started the project holds another. */
-function writeSecret(): void {
-  const risk = projectEnvRisk();
+function writeSecret(e: Engine): void {
+  const risk = e.projectEnvRisk();
   if (risk) throw refused(`env_${risk}`);
   const secret = randomBytes(SECRET_BYTES).toString("base64url");
-  if (shadowing(STUDIO_TOKEN_ENV, secret)) throw refused("secret_outside_env");
+  if (e.shadowing(STUDIO_TOKEN_ENV, secret)) {
+    throw refused("secret_outside_env");
+  }
   try {
-    setEnvironmentVariable(STUDIO_TOKEN_ENV, secret);
+    e.setEnvironmentVariable(STUDIO_TOKEN_ENV, secret);
   } catch (error) {
-    if (error instanceof EnvRefusal) {
+    if (error instanceof e.EnvRefusal) {
       throw refused("write_refused", error.message);
     }
     throw error;
@@ -214,8 +186,10 @@ function writeSecret(): void {
  * it already, or when code of the project sets the address the project runs
  * with. Refused when that code sets another, which only the person changes.
  */
-function needsAddressWrite(address: string): boolean {
-  const written = writtenAddress();
+function needsAddressWrite(
+  written: WrittenStagingUrl,
+  address: string,
+): boolean {
   if (written.kind === "plain") return written.address !== address;
   if (written.kind === "none") return true;
   if (address === studioStagingUrl()) return false;
@@ -223,15 +197,9 @@ function needsAddressWrite(address: string): boolean {
 }
 
 /** Writes `address` as `studio.stagingUrl` in `antelope.config.ts`. */
-function writeAddress(address: string): void {
-  const written = configureProject([
-    {
-      op: "ConfigureModule",
-      id: ownModuleId(),
-      entry: { config: { studio: { [STAGING_URL_KEY]: address } } },
-    },
-  ]);
-  if (!written.ok) throw refused("write_refused", errorText(written.error));
+function writeAddress(e: Engine, address: string): void {
+  const refusal = e.writeStagingUrl(address);
+  if (refusal !== undefined) throw refused("write_refused", refusal);
 }
 
 /**
@@ -263,14 +231,16 @@ export function registerStagingConnectRoutes() {
       @Parameter("name") rawName: string,
     ): Promise<StagingConnection> {
       await this.assertOwnerFromDashboard(rawName);
-      const address = plainAddress() ?? studioStagingUrl();
-      const envRisk = projectEnvRisk();
+      const e = await engine();
+      const address = plainAddress(e) ?? studioStagingUrl();
+      const envRisk = e.projectEnvRisk();
       return {
         isSet: studioStagingUrl() !== undefined,
         ...(address !== undefined && { address }),
-        secret: secretState(),
+        secret: secretState(e),
         ...(envRisk !== undefined && { envRisk }),
-        restartNeeded: isRestartNeeded(),
+        restartNeeded: isRestartNeeded(e),
+        isDrawing: isStudioDrawing(true),
       };
     }
 
@@ -290,21 +260,22 @@ export function registerStagingConnectRoutes() {
       const request = readBody(connectSchema, body);
       const address = addressOf(request.address);
       if (address === undefined) throw refused("address_invalid");
-      const secret = secretState();
+      const e = await engine();
+      const secret = secretState(e);
       if (secret === "short" && !request.newSecret) {
         throw refused("secret_short");
       }
-      const writesAddress = needsAddressWrite(address);
-      const before = envFileText();
+      const writesAddress = needsAddressWrite(e.writtenStagingUrl(), address);
+      const before = e.envFileText();
       const makesSecret = secret === "none" || request.newSecret === true;
-      if (makesSecret) writeSecret();
+      if (makesSecret) writeSecret(e);
       try {
-        if (writesAddress) writeAddress(address);
+        if (writesAddress) writeAddress(e, address);
       } catch (error) {
-        if (makesSecret) restoreProjectEnv(before);
+        if (makesSecret) e.restoreProjectEnv(before);
         throw error;
       }
-      return { restartNeeded: isRestartNeeded() };
+      return { restartNeeded: isRestartNeeded(e) };
     }
 
     /** The secret the project starts with, for the owner to copy onto the staging. */
@@ -313,7 +284,7 @@ export function registerStagingConnectRoutes() {
       @Parameter("name") rawName: string,
     ): Promise<{ secret: string }> {
       await this.assertOwnerFromDashboard(rawName);
-      const secret = currentSecret();
+      const secret = currentSecret(await engine());
       if (secret === undefined) throw refused("no_secret");
       return { secret };
     }

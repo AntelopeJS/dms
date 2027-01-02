@@ -12,8 +12,8 @@ import {
   getConfig,
   setBuilderConfig,
 } from "../../config";
-import { ownModuleId } from "../../implementations/dms-builder/engine/own-connections";
-import type { StagingConnection } from "../../mockup/staging-connect";
+import { ownModuleId } from "../../implementations/dms-builder/engine";
+import type { StagingConnection } from "../../mockup";
 import { STUDIO_TOKEN_ENV, startStagingStudio } from "../../mockup/staging";
 import { authorizedClient, memberHolding } from "../helpers/auth";
 import { DESK_SPEC } from "../helpers/customer-comments";
@@ -130,6 +130,7 @@ describe("[integration] connecting a staging from the Studio", () => {
       isSet: false,
       secret: "none",
       restartNeeded: false,
+      isDrawing: false,
     });
 
     const written = await owner().put(CONNECTION, {
@@ -149,6 +150,7 @@ describe("[integration] connecting a staging from the Studio", () => {
       address: STAGING,
       secret: "set",
       restartNeeded: true,
+      isDrawing: false,
     });
     expect(JSON.stringify(after.data)).not.to.include(secret);
     const copied = await owner().post<{ secret: string }>(SECRET);
@@ -246,6 +248,7 @@ describe("[integration] connecting a staging over one set up by hand", () => {
       address: STAGING,
       secret: "set",
       restartNeeded: false,
+      isDrawing: false,
     });
     expect([same.status, other.status, other.data.message]).to.deep.equal([
       HTTP_OK,
