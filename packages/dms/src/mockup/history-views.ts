@@ -192,25 +192,35 @@ function extensionOf(bytes: Uint8Array): "webp" | "jpg" | undefined {
     : undefined;
 }
 
+/** The digest and type of `bytes` when they are a WebP or JPEG picture, with the extension its file takes. */
+export function describePicture(
+  bytes: Uint8Array,
+): { digest: PictureDigest; type: string; extension: string } | undefined {
+  const extension = extensionOf(bytes);
+  const type = extension && PICTURE_TYPES.get(extension);
+  if (!extension || !type) return undefined;
+  const digest = createHash("sha1").update(bytes).digest("hex");
+  return { digest, type, extension };
+}
+
 /** Keeps `bytes` among the images of the history in `historyFolder`, named by their digest, once; undefined when they are no WebP or JPEG picture. */
 export async function keepPicture(
   historyFolder: string,
   bytes: Uint8Array,
 ): Promise<PictureDigest | undefined> {
-  const extension = extensionOf(bytes);
-  if (!extension) return undefined;
-  const digest = createHash("sha1").update(bytes).digest("hex");
+  const described = describePicture(bytes);
+  if (!described) return undefined;
   const folder = join(historyFolder, IMAGES_FOLDER);
-  const path = join(folder, `${digest}.${extension}`);
+  const path = join(folder, `${described.digest}.${described.extension}`);
   if ((await stampOf(path)) === undefined) {
     await mkdir(folder, { recursive: true });
     await writeAtomically(path, bytes);
   }
-  return digest;
+  return described.digest;
 }
 
-/** The file of each picture the history in `historyFolder` keeps, by its digest: the PNGs of the pages sent are no pictures of a view. */
-async function pictureFiles(
+/** The file of each picture the history in `historyFolder` keeps, by its digest: the PNGs of the pages sent before the pages were drawn ahead are no pictures. */
+export async function pictureFiles(
   historyFolder: string,
 ): Promise<Map<PictureDigest, string>> {
   const folder = join(historyFolder, IMAGES_FOLDER);
@@ -234,34 +244,58 @@ async function pictureFiles(
   return files;
 }
 
+/** The bytes and type of each picture of `digests` the history in `historyFolder` keeps, by its digest; one it does not keep is left out. */
+export async function readPictures(
+  historyFolder: string,
+  digests: Iterable<PictureDigest>,
+): Promise<Map<PictureDigest, { bytes: Buffer; type: string }>> {
+  const files = await pictureFiles(historyFolder);
+  const read = new Map<PictureDigest, { bytes: Buffer; type: string }>();
+  for (const digest of new Set(digests)) {
+    const path = files.get(digest);
+    const type =
+      path && PICTURE_TYPES.get(path.slice(path.lastIndexOf(".") + 1));
+    if (!path || !type) continue;
+    try {
+      read.set(digest, { bytes: await readFile(path), type });
+    } catch (error) {
+      if (!isNothingThere(parseFsError(error))) throw error;
+    }
+  }
+  return read;
+}
+
 /** The bytes and type of the picture `digest` of the history in `historyFolder`, or undefined when it keeps none. */
 export async function readPicture(
   historyFolder: string,
   digest: PictureDigest,
 ): Promise<{ bytes: Buffer; type: string } | undefined> {
-  const path = (await pictureFiles(historyFolder)).get(digest);
-  const type = path && PICTURE_TYPES.get(path.slice(path.lastIndexOf(".") + 1));
-  if (!path || !type) return undefined;
-  try {
-    return { bytes: await readFile(path), type };
-  } catch (error) {
-    if (isNothingThere(parseFsError(error))) return undefined;
-    throw error;
-  }
+  return (await readPictures(historyFolder, [digest])).get(digest);
 }
 
-/** Deletes each picture of the history in `historyFolder` that no view shows and `keep` does not name: what a draw left when it was overtaken or failed. Deletes none while a view file does not read, as a merge conflict leaves it, so its pictures are there once it is fixed. */
-export async function removeUnusedPictures(
+/** Every picture a view of the history in `historyFolder` shows, by its digest; undefined while a view file does not read, as a merge conflict leaves it. */
+export async function viewPictures(
   historyFolder: string,
-  keep: ReadonlySet<PictureDigest> = new Set(),
-): Promise<void> {
+): Promise<Set<PictureDigest> | undefined> {
   const files = await viewFolders.files(join(historyFolder, VIEWS_FOLDER));
-  const shown = new Set(keep);
+  const shown = new Set<PictureDigest>();
   for (const { value } of files.values()) {
-    if (!value) return;
+    if (!value) return undefined;
     for (const digest of picturesOf(value)) shown.add(digest);
   }
-  for (const [digest, path] of await pictureFiles(historyFolder)) {
-    if (!shown.has(digest)) await rm(path, { force: true });
+  return shown;
+}
+
+/** Deletes the views of the folder `historyFolder` but the `kept` newest ones, by the id of their version. */
+export async function pruneViews(
+  historyFolder: string,
+  kept: number,
+): Promise<void> {
+  const folder = join(historyFolder, VIEWS_FOLDER);
+  const ids = [...(await viewFolders.files(folder)).keys()].sort(
+    (a, b) => b - a,
+  );
+  for (const id of ids.slice(kept)) {
+    await rm(join(folder, `${id}.json`), { force: true });
   }
 }

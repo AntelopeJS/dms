@@ -16,9 +16,11 @@ import {
   readBody,
   stampSentQuestions,
   stampSentReplies,
+  type ViewPicture,
 } from "../../mockup";
 import { dashboardOrigin } from "../tools/page-verify";
 import {
+  type DrawingAhead,
   type ExportJobView,
   exportJobs,
   type ExportStart,
@@ -40,6 +42,12 @@ const sentRepliesSchema = z
     questions: z.array(z.number().int().positive()).max(10_000).optional(),
   })
   .strict();
+
+/** What the pictures of a finished export answer: the picture of each page and state, by its id, and each of their images as a data URL, by digest. */
+export interface ExportPicturesAnswer {
+  pages: Record<string, ViewPicture>;
+  images: Record<string, string>;
+}
 
 /** What starting an export answers: the job to poll, or why the export is refused. */
 export type ExportStartAnswer =
@@ -80,14 +88,19 @@ async function markSaved(
  * page as a job with the options of its JSON body;
  * `GET /api/mockup/:name/export/:id` answers the job's progress, then its
  * outcome, and a job it has not answered for 5 minutes stops;
- * `GET /api/mockup/:name/export/:id/pages/:page` answers the PNG of one page.
+ * `GET /api/mockup/:name/export/:id/pictures` answers the pictures of every
+ * page, and `GET /api/mockup/:name/export/:id/pages/:page` the full image of
+ * one page's picture.
  * `POST /api/mockup/:name/export/:id/sent` says the customer file of a
  * drawing was saved: it marks the drawn version sent with
  * its pictures, stamps sent the replies the file holds that the drawing named
  * and the questions it holds, and writes down the number each question shows.
  * A reply, a question or a version no saved file holds stays for the next one.
  */
-export function registerMockupExportRoute(mockupsDir: string) {
+export function registerMockupExportRoute(
+  mockupsDir: string,
+  ahead: DrawingAhead,
+) {
   class MockupExportController extends Controller(
     MOCKUP_API,
     MockupOwnerController,
@@ -104,13 +117,30 @@ export function registerMockupExportRoute(mockupsDir: string) {
         return { ok: false, message: options.error.message };
       }
       return startAnswer(
-        await startDrawing({
-          name,
-          mockupsDir,
-          origin: dashboardOrigin(),
-          ...options.data,
-        }),
+        await startDrawing(
+          { name, mockupsDir, origin: dashboardOrigin(), ...options.data },
+          ahead,
+        ),
       );
+    }
+
+    @Get(":name/export/:id/pictures")
+    async pictures(
+      @Parameter("name") rawName: string,
+      @Parameter("id") id: string,
+    ): Promise<ExportPicturesAnswer> {
+      await this.assertOwner();
+      const pictures = exportJobs.pictures(nameOf(rawName), id);
+      if (pictures === undefined) throw notFound("export");
+      return {
+        pages: Object.fromEntries(pictures.pages),
+        images: Object.fromEntries(
+          [...pictures.images].map(([digest, { bytes, type }]) => [
+            digest,
+            `data:${type};base64,${bytes.toString("base64")}`,
+          ]),
+        ),
+      };
     }
 
     @Get(":name/export/:id/pages/:page")
@@ -120,11 +150,13 @@ export function registerMockupExportRoute(mockupsDir: string) {
       @Parameter("page") page: string,
     ): Promise<void> {
       await this.assertOwner();
-      const shot = exportJobs.shot(nameOf(rawName), id, page);
-      if (shot === undefined) throw notFound("page");
+      const pictures = exportJobs.pictures(nameOf(rawName), id);
+      const full = pictures?.pages.get(page)?.full;
+      const image = full && pictures.images.get(full);
+      if (!image) throw notFound("page");
       const { response } = this.requestContext;
-      response.addHeader("Content-Length", String(shot.length));
-      response.getWriteStream("image/png").end(shot);
+      response.addHeader("Content-Length", String(image.bytes.length));
+      response.getWriteStream(image.type).end(image.bytes);
     }
 
     @Post(":name/export/:id/sent")

@@ -72,7 +72,7 @@ describe("Export for a customer", () => {
     );
   });
 
-  it("falls back to a JPEG data URL when the canvas does not encode WebP", async () => {
+  it("offers the Studio's drawing of pages the encoder of their pictures, which falls back to a JPEG data URL when the canvas does not encode WebP (fails when the drawing finds no encoder, or keeps a PNG many times the size)", async () => {
     studio = await mountCustomerStudio({ state: crm() });
     vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(
       function drawn(this: HTMLCanvasElement, done, mime) {
@@ -83,11 +83,11 @@ describe("Export for a customer", () => {
         );
       },
     );
-    file = await openCustomerFile(defined(await studio.exportTo(ADDRESS)));
-    await file.open("quote");
-    expect(file.find("[data-sheet] img")?.getAttribute("src")).toBe(
+    const picture = await defined(window.dmsPictureImages)(btoa("png"));
+    expect([picture.thumbnail, picture.full]).toEqual([
+      `data:image/jpeg;base64,${btoa("jpeg 640")}`,
       `data:image/jpeg;base64,${btoa("jpeg 2560")}`,
-    );
+    ]);
   });
 
   it("holds nothing of the mockup but what the customer sees (fails when a block, a build status or a note of the team leaves with the file)", async () => {

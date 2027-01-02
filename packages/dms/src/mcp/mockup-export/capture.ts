@@ -29,18 +29,17 @@ const BLANK = [
   "[data-dms-user-menu]",
 ];
 
-/** The PNG of each page drawn, by the id it is kept under. */
-export type ScreenShots = ReadonlyMap<string, Buffer>;
+/** A page a capture draws: the id its picture is kept under, whether its tree holds a block the frame waits for, and the page and state it is when it is a state. */
+export interface CaptureTarget {
+  id: string;
+  hasBlocks: boolean;
+  state?: { page: string; name: string };
+}
 
 /** What a capture draws: the mockup, its pages, and the tenant SaaS mode shows. */
 export interface CaptureRequest {
   name: string;
-  /** The pages to draw, each by the id its PNG is kept under, whether its tree holds a block the frame waits for, and the page and state it is when it is a state. */
-  pages: readonly {
-    id: string;
-    hasBlocks: boolean;
-    state?: { page: string; name: string };
-  }[];
+  pages: readonly CaptureTarget[];
   saasTenant?: string;
   /** The number of the version drawn, as it was; the spec as it is when absent. */
   version?: number;
@@ -54,7 +53,7 @@ interface DrawingWindow {
   isFitted: boolean;
 }
 
-/** A tab of the capture: the browser page it draws in, the mockup page its viewer shows drawn, if any, and how many pages it opened since it last loaded the viewer. */
+/** A tab of the capture: the browser page it draws in, the id of the page or state its viewer shows drawn, if any, and how many it opened since it last loaded the viewer. */
 interface DrawingTab {
   page: Page;
   shown?: string;
@@ -64,9 +63,10 @@ interface DrawingTab {
 async function capturePage(
   tab: DrawingTab,
   request: CaptureRequest,
-  target: CaptureRequest["pages"][number],
+  target: CaptureTarget,
   window: DrawingWindow,
-): Promise<Buffer | undefined> {
+  onShot: CaptureControl["onShot"],
+): Promise<boolean> {
   const { page } = tab;
   const view = {
     name: request.name,
@@ -84,13 +84,13 @@ async function capturePage(
     await page.setViewportSize(opened);
     const isSwitched =
       shown !== undefined &&
-      shown !== view.page &&
+      shown !== target.id &&
       tab.switched < SWITCHES_PER_LOAD &&
       (await switchStudioView(page, view));
     tab.switched = isSwitched ? tab.switched + 1 : 0;
     if (!isSwitched) await page.goto(studioUrl(view), { waitUntil: "load" });
-    if (!(await frameDrawn(page, target.hasBlocks))) return undefined;
-    tab.shown = view.page;
+    if (!(await frameDrawn(page, target.hasBlocks))) return false;
+    tab.shown = target.id;
     if (!window.isFitted || window.size !== opened) {
       const fitted = await shortPageWindow(page, opened, SHORT_PAGE_HEIGHT);
       if (fitted) {
@@ -98,17 +98,20 @@ async function capturePage(
         Object.assign(window, { size: fitted, isFitted: true });
       }
     }
-    return await shootFrame(page, size, { blank: BLANK });
+    await onShot(target, await shootFrame(page, size, { blank: BLANK }), page);
+    return true;
   } catch {
     tab.shown = undefined;
-    return undefined;
+    return false;
   }
 }
 
-/** How a capture reports its progress, and what stops it. */
+/** How a capture reports its progress, what it does with each PNG, and what stops it. */
 export interface CaptureControl {
   /** Called after each page, with the number of pages drawn so far. */
   onDrawn: (drawn: number) => void;
+  /** Takes the PNG of `target` in the tab that drew it, which still shows it, before that tab draws its next page; a page whose call rejects is not drawn. */
+  onShot: (target: CaptureTarget, png: Buffer, page: Page) => Promise<void>;
   /** Closes the browser, and so stops the capture, once it aborts. */
   signal: AbortSignal;
 }
@@ -133,10 +136,13 @@ export interface CaptureBrowser {
   close: () => Promise<void>;
 }
 
-/** Launches the headless Chromium `page_verify` drives, signed in to the dashboard at `origin` as the platform owner. */
-async function ownerBrowser(origin: string): Promise<CaptureBrowser> {
+/** Launches the headless Chromium `page_verify` drives, signed in to the dashboard at `origin` as the platform owner; with `install` false, it downloads no Chromium, as {@link launchBrowser} says. */
+export async function ownerBrowser(
+  origin: string,
+  { install = true }: { install?: boolean } = {},
+): Promise<CaptureBrowser> {
   const workspace = await loadWorkspace();
-  const browser = await launchBrowser();
+  const browser = await launchBrowser(require, { install });
   const sessions = new Sessions(browser, origin, {
     locale: "en-US",
     colorScheme: "light",
@@ -161,21 +167,21 @@ async function ownerBrowser(origin: string): Promise<CaptureBrowser> {
 /**
  * Draws each page of the mockup in the dashboard's `/studio` viewer, signed
  * in as the platform owner in the headless Chromium `page_verify` drives,
- * and takes a PNG of its frame: the page with the dashboard's sidebar and
- * header, as the viewer shows it on sample data. Draws several pages at once,
- * each in a tab of its own ({@link tabsFor}), with reduced motion, so a chart
- * a busy tab draws slowly is taken at its last frame. Then answers what `use` makes
- * of the PNGs, in page order, in the same browser. A page the viewer does not
- * draw in time, or that fails to load, has no PNG, and the others are drawn
- * still.
- * Reports each page through `control.onDrawn`, and rejects once
- * `control.signal` aborts, which closes the browser at once. `open` gives the
- * browser, the platform owner's by default.
+ * and hands the PNG of its frame to `control.onShot`: the page with the
+ * dashboard's sidebar and header, as the viewer shows it on sample data.
+ * Draws several pages at once, each in a tab of its own ({@link tabsFor}),
+ * with reduced motion, so a chart a busy tab draws slowly is taken at its
+ * last frame. Then answers what `use` makes of the ids of the pages drawn,
+ * in page order, in the same browser. A page the viewer does not draw in
+ * time, that fails to load, or whose PNG `onShot` refuses is not drawn, and
+ * the others are drawn still. Reports each page through `control.onDrawn`,
+ * and rejects once `control.signal` aborts, which closes the browser at
+ * once. `open` gives the browser, the platform owner's by default.
  */
 export async function captureScreens<Result>(
   request: CaptureRequest,
   control: CaptureControl,
-  use: (shots: ScreenShots, context: BrowserContext) => Promise<Result>,
+  use: (drawn: readonly string[], context: BrowserContext) => Promise<Result>,
   open: (origin: string) => Promise<CaptureBrowser> = ownerBrowser,
 ): Promise<Result> {
   control.signal.throwIfAborted();
@@ -186,7 +192,7 @@ export async function captureScreens<Result>(
   control.signal.addEventListener("abort", closeOnAbort, { once: true });
   try {
     control.signal.throwIfAborted();
-    const drawn: (Buffer | undefined)[] = [];
+    const drawn: boolean[] = [];
     const window: DrawingWindow = { size: VIEWPORT, isFitted: false };
     let next = 0;
     let finished = 0;
@@ -197,7 +203,13 @@ export async function captureScreens<Result>(
           control.signal.throwIfAborted();
           const target = request.pages[index];
           if (target === undefined) continue;
-          drawn[index] = await capturePage(tab, request, target, window);
+          drawn[index] = await capturePage(
+            tab,
+            request,
+            target,
+            window,
+            control.onShot,
+          );
           control.onDrawn(++finished);
         }
       } finally {
@@ -211,13 +223,10 @@ export async function captureScreens<Result>(
     await Promise.allSettled(tabs);
     control.signal.throwIfAborted();
     await Promise.all(tabs);
-    const shots: ScreenShots = new Map(
-      request.pages.flatMap((target, index) => {
-        const shot = drawn[index];
-        return shot ? [[target.id, shot] as const] : [];
-      }),
+    return await use(
+      request.pages.flatMap((target, index) => (drawn[index] ? target.id : [])),
+      context,
     );
-    return await use(shots, context);
   } finally {
     control.signal.removeEventListener("abort", closeOnAbort);
     await close();

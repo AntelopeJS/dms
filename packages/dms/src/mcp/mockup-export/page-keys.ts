@@ -1,12 +1,11 @@
 import {
-  DMS_VERSION,
   digestOfJson,
   isJsonObject,
   type MockupVersion,
   type PictureDigest,
   toJsonObject,
 } from "../../mockup";
-import type { CaptureRequest } from "./capture";
+import type { CaptureTarget } from "./capture";
 
 /** The fields of a spec page that draw the page alone; the others place it in the menu every page shows, and its fixtures feed its sub-pages and the pages naming the same entity. */
 const OWN_FIELDS = new Set([
@@ -18,17 +17,25 @@ const OWN_FIELDS = new Set([
   "tree",
 ]);
 
+/** What every page of a drawing shows besides its version: the tenant it is drawn as, the version of the DMS that draws it, and the modules the project runs, each as `id@version`. */
+export interface DrawnWith {
+  tenant: string | undefined;
+  dms: string;
+  installed: readonly string[];
+}
+
 /**
  * The input key of each page and state `targets` draws of `version`: what
  * its picture is drawn from, the page itself, and what every page shows,
  * its menu, the rest of the spec but the flows, the compositions and the
- * design version it used, and the version of the DMS. A later version whose
- * page has the same key shows the same picture.
+ * design version it used, the version of the DMS, and what it is drawn with
+ * (`with`). A later version whose page has the same key shows the same
+ * picture.
  */
 export function pageKeys(
   version: Pick<MockupVersion, "spec" | "uses" | "design">,
-  targets: CaptureRequest["pages"],
-  tenant: string | undefined,
+  targets: readonly CaptureTarget[],
+  { tenant, dms, installed }: DrawnWith,
 ): Map<string, PictureDigest> {
   const { pages, flows: _flows, $schema: _schema, ...rest } = version.spec;
   const specPages = Array.isArray(pages) ? pages.filter(isJsonObject) : [];
@@ -41,8 +48,9 @@ export function pageKeys(
     spec: rest,
     menu,
     drawn: toJsonObject({ uses: version.uses, design: version.design }),
-    dms: DMS_VERSION,
+    dms,
     tenant: tenant ?? null,
+    installed: [...installed].sort(),
   });
   const byId = new Map(specPages.map((page) => [page.id, page]));
   return new Map(

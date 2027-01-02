@@ -35,15 +35,17 @@ export type ActivationEvent =
 
 /**
  * The identity of what the page view's frame draws: the page, the tenant it
- * is drawn for. A render of the same scope
- * redraws the page in place, so it fades nothing; another scope draws
- * something else, which the frame shows once it acknowledged that render.
+ * is drawn for, and the state of the page it is drawn in. A render of the
+ * same scope redraws the page in place, so it fades nothing; another scope
+ * draws something else, which the frame shows once it acknowledged that
+ * render.
  */
 export function activationScope(
   page: string,
   tenant: string | undefined,
+  state?: string,
 ): string {
-  return JSON.stringify([page, tenant ?? null]);
+  return JSON.stringify([page, tenant ?? null, state ?? null]);
 }
 
 /**

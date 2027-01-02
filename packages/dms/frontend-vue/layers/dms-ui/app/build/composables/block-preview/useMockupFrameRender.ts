@@ -13,6 +13,7 @@ import {
   withRenderData,
 } from "../../utils/mockupFrame";
 import { mockupPageParams } from "../../utils/mockupLinks";
+import type { MockupPageStateEntry } from "../../utils/mockupPageStateEntry";
 import { withTenantFixtures } from "../../utils/mockupTenancy";
 import type { PreviewHeader } from "../../utils/previewHeader";
 import {
@@ -41,6 +42,8 @@ export interface FrameRenderOptions {
   query: Readonly<Ref<Record<string, string> | undefined>>;
   /** The tenant the page is drawn as in SaaS mode, which reads its fixtures as that tenant; none in single-tenant mode. */
   tenant: Readonly<Ref<string | undefined>>;
+  /** The state the page is drawn in; none for the page itself. */
+  pageState: Readonly<Ref<MockupPageStateEntry | undefined>>;
   navigation: Readonly<Ref<PreviewNavigation>>;
   /** Whether the module store is drawn in place of the page. */
   isStoreOpen: Readonly<Ref<boolean>>;
@@ -119,7 +122,11 @@ export function useMockupFrameRender(
         ),
         { scope, fixtures: read.fixtures },
       ),
-      activation: activationScope(page.id, tenant),
+      activation: activationScope(
+        page.id,
+        tenant,
+        options.pageState.value?.name,
+      ),
       scope,
     };
   }

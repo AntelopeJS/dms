@@ -1,6 +1,8 @@
 import { Logging } from "@antelopejs/interface-core/logging";
 import {
   compileSpecWithModules,
+  DMS_VERSION,
+  type IdentifiedVersion,
   type JsonObject,
   loadModuleContext,
   markSent,
@@ -10,27 +12,34 @@ import {
   parseSpec,
   parseSpecObject,
   projectCompile,
+  readIdentifiedVersions,
   readSpecText,
   recordDiskText,
+  recordOutsideDrawing,
+  type SentPicture,
   sealDrawnVersion,
   statePageId,
   unsentReplies,
+  versionDigest,
   withSpecLock,
 } from "../../mockup";
 import { analyzePages, type PageFacts } from "../mockup-verify/analysis";
+import type { CaptureControl, CaptureRequest } from "./capture";
 import {
-  type CaptureControl,
-  type CaptureRequest,
-  captureScreens,
-  type ScreenShots,
-} from "./capture";
-import { type ExportOutcome, exportJobs, type StartedJob } from "./jobs";
+  type ExportOutcome,
+  type ExportPictures,
+  exportJobs,
+  type StartedJob,
+} from "./jobs";
+import { pageKeys } from "./page-keys";
+import { drawPictures, type PictureStore } from "./pictures";
 import { describeRefusal, planExport } from "./plan";
 
 export * from "./capture";
 export * from "./jobs";
 export * from "./plan";
 export * from "./page-keys";
+export * from "./pictures";
 
 /** What an export asks: the mockup, where mockups live, the dashboard to draw it in, and the tenant to draw it as. */
 export interface ExportRequest {
@@ -58,8 +67,10 @@ interface DrawnExport {
   capture: CaptureRequest;
   /** The spec the export draws, which names the version it sends. */
   spec: JsonObject;
-  /** The number the history shows for the version it draws; absent when no version holds its spec. */
-  version?: number;
+  /** The modules the project runs, each as `id@version`, which every page is drawn with. */
+  installed: string[];
+  /** The version it draws; absent when no version holds its spec. */
+  version?: IdentifiedVersion;
 }
 
 /** A state of a page the viewer draws: its name, and whether its tree holds a block. */
@@ -132,22 +143,27 @@ function inScope(
 
 /**
  * `spec.json` of `name` as an export draws it, recorded as a version first
- * when an editor or git changed it, with that version sealed: no write folds
- * into it while the export draws, so the version marked sent once the export
- * ends holds what it drew. Answers the number that version shows beside the
- * text, and no text when the mockup has no spec.
+ * when an editor or git changed it, or what draws it did, its design system
+ * or a composition it uses, with that version sealed: no write folds into it
+ * while the export draws, so the version marked sent once the export ends
+ * holds what it drew. Answers that version beside the text, and no text when
+ * the mockup has no spec.
  */
 function drawnText(
   mockupsDir: string,
   name: MockupName,
-): Promise<{ text?: string; version?: number }> {
+): Promise<{ text?: string; version?: IdentifiedVersion }> {
   return withSpecLock(mockupsDir, name, async () => {
     const text = await readSpecText(mockupsDir, name);
     const spec = text === undefined ? undefined : parseSpecObject(text);
     if (text === undefined || !spec) return { text };
     await recordDiskText(mockupsDir, name, text);
-    const version = await sealDrawnVersion(mockupsDir, name, spec);
-    return { text, ...(version !== undefined && { version }) };
+    await recordOutsideDrawing(mockupsDir, name, spec);
+    const number = await sealDrawnVersion(mockupsDir, name, spec);
+    const version = (await readIdentifiedVersions(mockupsDir, name)).find(
+      (entry) => entry.version.seq === number,
+    );
+    return { text, ...(version && { version }) };
   });
 }
 
@@ -190,7 +206,8 @@ export async function planCapture(
     };
   }
   const listed = read.spec.modules ?? [];
-  const modules = moduleStates(listed, await loadModuleContext(listed));
+  const context = await loadModuleContext(listed);
+  const modules = moduleStates(listed, context);
   const planned = planExport(read.spec, saasTenant, modules);
   if (!planned.ok) {
     return {
@@ -213,6 +230,9 @@ export async function planCapture(
   return {
     ok: true,
     spec: parseSpecObject(text) ?? {},
+    installed: context.runtime.map(
+      (module) => `${module.id}@${module.version ?? ""}`,
+    ),
     screens: [
       ...screens,
       ...targets.flatMap(({ id, state }) => (state ? [id] : [])),
@@ -228,18 +248,26 @@ export async function planCapture(
 
 /**
  * Marks the version of `request`'s mockup whose spec the export drew as sent
- * to a customer in a customer file, with the images it drew of its pages. A
+ * to a customer in a customer file, with the pictures of its pages. A
  * failure is logged and the export stands.
  */
 async function markSentVersion(
   { mockupsDir, name }: ExportRequest,
   spec: JsonObject,
-  { images, space }: { images: ScreenShots; space?: string },
+  { pictures, space }: { pictures: ExportPictures; space?: string },
 ): Promise<void> {
+  const sent = new Map<string, SentPicture>();
+  for (const [page, { thumbnail, full, height }] of pictures.pages) {
+    const small = pictures.images.get(thumbnail);
+    const large = pictures.images.get(full);
+    if (small && large) {
+      sent.set(page, { thumbnail: small.bytes, full: large.bytes, height });
+    }
+  }
   try {
     const marked = await markSent(mockupsDir, name, spec, {
       via: "customer-file",
-      images,
+      pictures: sent,
       ...(space !== undefined && { space }),
     });
     if (marked === undefined) {
@@ -257,7 +285,10 @@ async function markSentVersion(
 
 async function startJob(
   request: ExportRequest,
-  work: (drawn: DrawnExport, control: CaptureControl) => Promise<ExportOutcome>,
+  work: (
+    drawn: DrawnExport,
+    control: Pick<CaptureControl, "onDrawn" | "signal">,
+  ) => Promise<ExportOutcome>,
   space?: string,
 ): Promise<ExportStart> {
   try {
@@ -284,45 +315,122 @@ async function startJob(
   }
 }
 
+/** Whether the version `entry` of `name` still shows its number and content, which a merge of another branch's history can change. */
+export async function isUnchanged(
+  mockupsDir: string,
+  name: MockupName,
+  { id, version }: IdentifiedVersion,
+): Promise<boolean> {
+  const now = (await readIdentifiedVersions(mockupsDir, name)).find(
+    (entry) => entry.id === id,
+  );
+  return (
+    now?.version.seq === version.seq &&
+    versionDigest(now.version) === versionDigest(version)
+  );
+}
+
+/** What an export draws with: where the pictures drawn ahead are kept, and the drawing ahead, which gives way to it while it draws. */
+export interface DrawingAhead {
+  store: PictureStore;
+  giveWay: () => Promise<() => void>;
+}
+
+/** The pictures of `drawn`, each with the bytes of its two images: those drawn now as they were drawn, the others read from `store`; a page whose images are gone has none. */
+async function exportPictures(
+  store: PictureStore,
+  name: MockupName,
+  drawn: Awaited<ReturnType<typeof drawPictures>>,
+): Promise<ExportPictures> {
+  const digests = [...drawn.pictures.values()].flatMap(
+    ({ thumbnail, full }) => [thumbnail, full],
+  );
+  const images = new Map([
+    ...(await store.read(
+      name,
+      digests.filter((digest) => !drawn.images.has(digest)),
+    )),
+    ...drawn.images,
+  ]);
+  const pages = new Map(
+    [...drawn.pictures].filter(
+      ([, { thumbnail, full }]) => images.has(thumbnail) && images.has(full),
+    ),
+  );
+  return { pages, images };
+}
+
 /**
- * Starts drawing every page of the mockup in the dashboard's `/studio` viewer,
- * with its states, as a job of `exportJobs` that keeps the PNG of each and
- * writes no file: the viewer makes its customer file of them. With `space`,
- * it draws the pages of that space and those its flows step on. The job names
- * the replies to the customer's comments not sent when the drawing starts:
- * the file may carry those alone, so a reply never reaches the customer
- * before the version it speaks of. The drawn version is marked sent, with the
- * PNGs, and the route stamps those replies sent, only once the viewer saved
- * the file that holds them. Refuses before the job starts a mockup that is
- * missing, a spec or a tenant it cannot draw, a mockup whose export already
- * runs, and a spec it could not read.
+ * Starts the pictures of every page of the mockup, with its states, as a job
+ * of `exportJobs` that keeps them and writes no file: the viewer makes its
+ * customer file of them. With `space`, they are of the pages of that space
+ * and those its flows step on. The drawing ahead gives way to the job, which
+ * takes each picture ready, whose input key is that of the page as the
+ * version drawn shows it ({@link pageKeys}), and draws only the others in
+ * the dashboard's `/studio` viewer, at that version, kept for later
+ * drawings. The job names the replies to the customer's comments not sent
+ * when it starts: the file may carry those alone, so a reply never reaches
+ * the customer before the version it speaks of. The drawn version is marked
+ * sent, with the pictures, and the route stamps those replies sent, only
+ * once the viewer saved the file that holds them. Refuses before the job
+ * starts a mockup that is missing, a spec or a tenant it cannot draw, a
+ * mockup whose export already runs, and a spec it could not read.
  */
-export function startDrawing({
-  space,
-  ...request
-}: ExportRequest & { space?: string }): Promise<ExportStart> {
+export function startDrawing(
+  { space, ...request }: ExportRequest & { space?: string },
+  ahead: DrawingAhead,
+): Promise<ExportStart> {
   return startJob(
     request,
-    async ({ screens, capture, spec, version }, control) => {
+    async ({ screens, capture, spec, version, installed }, control) => {
       const replies = await unsentReplies(request.name, request.mockupsDir);
-      const drawn = await captureScreens(capture, control, async (shots) => ({
-        shots,
-        printed: {
-          screens,
-          undrawn: screens.filter((id) => !shots.has(id)),
-          replies: [...replies],
-          ...(version !== undefined && { version }),
-        },
-      }));
-      control.signal.throwIfAborted();
-      return {
-        ...drawn,
-        onSaved: () =>
-          markSentVersion(request, spec, {
-            images: drawn.shots,
-            ...(space !== undefined && { space }),
-          }),
-      };
+      const giveBack = await ahead.giveWay();
+      try {
+        const keys =
+          version &&
+          pageKeys(version.version, capture.pages, {
+            tenant: capture.saasTenant,
+            dms: DMS_VERSION,
+            installed,
+          });
+        const drawn = await drawPictures({
+          store: ahead.store,
+          request: {
+            ...capture,
+            name: request.name,
+            ...(version && { version: version.version.seq }),
+          },
+          ...(keys && { keys }),
+          control,
+        });
+        control.signal.throwIfAborted();
+        if (
+          version &&
+          !(await isUnchanged(request.mockupsDir, request.name, version))
+        ) {
+          ahead.store.forget(request.name, drawn.drawnKeys);
+          throw new Error(
+            "the version it drew changed its number as it was drawn. Export again.",
+          );
+        }
+        const pictures = await exportPictures(ahead.store, request.name, drawn);
+        return {
+          pictures,
+          printed: {
+            screens,
+            undrawn: screens.filter((id) => !pictures.pages.has(id)),
+            replies: [...replies],
+            ...(version && { version: version.version.seq }),
+          },
+          onSaved: () =>
+            markSentVersion(request, spec, {
+              pictures,
+              ...(space !== undefined && { space }),
+            }),
+        };
+      } finally {
+        giveBack();
+      }
     },
     space,
   );

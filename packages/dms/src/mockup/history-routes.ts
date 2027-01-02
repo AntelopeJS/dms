@@ -451,7 +451,7 @@ export function registerHistoryRoutes(
       return { versions: await listedVersions(mockupsDir, name) };
     }
 
-    /** The PNG image of a page a version was sent with, named by the digest of its bytes, which never changes. */
+    /** The image of a page a version was sent with, its PNG or the thumbnail of its picture, named by the digest of its bytes, which never changes. */
     @Get(":name/history/images/:digest")
     async sentImage(
       @Parameter("name") rawName: string,
@@ -461,12 +461,12 @@ export function registerHistoryRoutes(
       const image = await readSentImage(mockupsDir, nameOf(rawName), digest);
       if (image === undefined) throw notFound("capture");
       const { response } = this.requestContext;
-      response.addHeader("Content-Length", String(image.length));
+      response.addHeader("Content-Length", String(image.bytes.length));
       response.addHeader(
         "Cache-Control",
         "private, max-age=31536000, immutable",
       );
-      response.getWriteStream("image/png").end(image);
+      response.getWriteStream(image.type).end(image.bytes);
     }
 
     @Get(":name/history/:seq")

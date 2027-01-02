@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect } from "chai";
 import { z } from "zod";
@@ -19,7 +19,9 @@ import {
   readVersion,
   readVersions,
   recordVersion,
+  removeUnusedPictures,
   sealDrawnVersion,
+  writeView,
 } from "../../../mockup";
 import {
   at,
@@ -325,38 +327,56 @@ describe("[unit] mockup history: two branches that both added versions", () => {
   });
 });
 
-describe("[unit] mockup history: versions sent to a customer", () => {
+const first = specOf(page("a", "A"), page("b", "B"));
+const second = specOf(page("a", "A"), page("b", "B, renamed"));
+const webp = (label: string) =>
+  Buffer.concat([Buffer.from("RIFF\0\0\0\0WEBP"), Buffer.from(label)]);
+const picture = (label: string) => ({
+  thumbnail: webp(`${label} small`),
+  full: webp(`${label} full`),
+  height: 480,
+});
+const digest = (bytes: Buffer) =>
+  createHash("sha1").update(bytes).digest("hex");
+const digestsOf = (label: string) => ({
+  thumbnail: digest(webp(`${label} small`)),
+  full: digest(webp(`${label} full`)),
+  height: 480,
+});
+
+/** A project whose mockup `desk` holds two versions, `first` and `second`, a day apart; answers where its mockups live. */
+function useSentProject(): () => string {
   const project = useProject();
+  let mockups = "";
+  beforeEach(async () => {
+    mockups = project();
+    await recordVersion(mockups, DESK, first, { by: "ai", at: at(0) });
+    await recordVersion(mockups, DESK, second, { by: "you", at: at(DAY) });
+  });
+  return () => mockups;
+}
+
+describe("[unit] mockup history: versions sent to a customer", () => {
+  const project = useSentProject();
   let mockups = "";
   beforeEach(() => {
     mockups = project();
   });
 
-  const first = specOf(page("a", "A"), page("b", "B"));
-  const second = specOf(page("a", "A"), page("b", "B, renamed"));
-  const png = (label: string) => Buffer.from(`\x89PNG ${label}`);
-  const digest = (bytes: Buffer) =>
-    createHash("sha1").update(bytes).digest("hex");
-
-  beforeEach(async () => {
-    await recordVersion(mockups, DESK, first, { by: "ai", at: at(0) });
-    await recordVersion(mockups, DESK, second, { by: "you", at: at(DAY) });
-  });
-
-  it("marks the version whose spec was sent, with the space of a customer file of one, and keeps the image of each page it was sent with, an unchanged page's image once (fails when another version is marked, the space is lost, or an image is copied per sending)", async () => {
+  it("marks the version whose spec was sent, with the space of a customer file of one, and keeps the picture of each page it was sent with, an unchanged page's images once (fails when another version is marked, the space is lost, or an image is copied per sending)", async () => {
     const sentFirst = await markSent(mockups, DESK, first, {
-      via: "pdf",
-      images: new Map([
-        ["a", png("a")],
-        ["b", png("b")],
+      via: "customer-file",
+      pictures: new Map([
+        ["a", picture("a")],
+        ["b", picture("b")],
       ]),
       at: at(2 * DAY),
     });
     const sentSecond = await markSent(mockups, DESK, second, {
       via: "customer-file",
-      images: new Map([
-        ["a", png("a")],
-        ["b", png("b, renamed")],
+      pictures: new Map([
+        ["a", picture("a")],
+        ["b", picture("b, renamed")],
       ]),
       space: "counter",
       at: at(3 * DAY),
@@ -367,44 +387,28 @@ describe("[unit] mockup history: versions sent to a customer", () => {
     expect(oldest?.sent).to.deep.equal([
       {
         at: at(2 * DAY).toISOString(),
-        via: "pdf",
-        pages: { a: digest(png("a")), b: digest(png("b")) },
+        via: "customer-file",
+        pages: {
+          a: digestsOf("a").thumbnail,
+          b: digestsOf("b").thumbnail,
+        },
+        pictures: { a: digestsOf("a"), b: digestsOf("b") },
       },
     ]);
     expect(newest?.sent?.[0]?.space).to.equal("counter");
-    expect(newest?.sent?.[0]?.pages).to.deep.equal({
-      a: digest(png("a")),
-      b: digest(png("b, renamed")),
+    expect(newest?.sent?.[0]?.pictures).to.deep.equal({
+      a: digestsOf("a"),
+      b: digestsOf("b, renamed"),
     });
     expect(
       await folderOf(join(historyDirectory(mockups, DESK), "images")),
-    ).to.have.length(3);
-  });
-
-  it("still serves the images an old version was sent with once later versions were made and sent (fails when a later sending replaces them)", async () => {
-    await markSent(mockups, DESK, first, {
-      via: "pdf",
-      images: new Map([["b", png("b")]]),
-    });
-    await recordVersion(mockups, DESK, specOf(page("c", "C")), {
-      by: "ai",
-      at: at(5 * DAY),
-    });
-    await markSent(mockups, DESK, specOf(page("c", "C")), {
-      via: "pdf",
-      images: new Map([["b", png("c")]]),
-    });
-
-    const oldest = (await listVersions(mockups, DESK)).at(-1);
-    const image = oldest?.sent?.[0]?.pages.b;
-    if (image === undefined) throw new Error("version 1 was sent with b");
-    expect(await readSentImage(mockups, DESK, image)).to.deep.equal(png("b"));
+    ).to.have.length(6);
   });
 
   it("keeps a sent version as it was sent: a stamp leaves it, and a write by the same author right after starts a new version (fails when the stamp rewrites it, or the write folds into the version the customer received)", async () => {
     await markSent(mockups, DESK, second, {
       via: "pdf",
-      images: new Map(),
+      pictures: new Map(),
       at: at(DAY + 1000),
     });
     await amendNewest(mockups, DESK, second, {
@@ -436,7 +440,7 @@ describe("[unit] mockup history: versions sent to a customer", () => {
 
     const marked = await markSent(mockups, DESK, second, {
       via: "pdf",
-      images: new Map(),
+      pictures: new Map(),
     });
 
     expect(marked).to.equal(2);
@@ -448,12 +452,73 @@ describe("[unit] mockup history: versions sent to a customer", () => {
   it("marks no version for a spec no version holds, and lists the versions never sent without a mark (fails when a sending lands on the newest version whatever was sent)", async () => {
     const marked = await markSent(mockups, DESK, specOf(page("x", "X")), {
       via: "pdf",
-      images: new Map(),
+      pictures: new Map(),
     });
 
     expect(marked).to.equal(undefined);
     expect(
       (await listVersions(mockups, DESK)).map((version) => version.sent),
     ).to.deep.equal([undefined, undefined]);
+  });
+});
+
+describe("[unit] mockup history: the pictures a version was sent with", () => {
+  const project = useSentProject();
+  let mockups = "";
+  beforeEach(() => {
+    mockups = project();
+  });
+
+  it("still serves the pictures an old version was sent with, once later versions were made, sent and drawn and the unused pictures cleaned (fails when a later sending replaces them, or the cleaning deletes the pictures a sending names)", async () => {
+    const folder = historyDirectory(mockups, DESK);
+    await markSent(mockups, DESK, first, {
+      via: "customer-file",
+      pictures: new Map([["b", picture("b")]]),
+    });
+    await recordVersion(mockups, DESK, specOf(page("c", "C")), {
+      by: "ai",
+      at: at(5 * DAY),
+    });
+    await markSent(mockups, DESK, specOf(page("c", "C")), {
+      via: "customer-file",
+      pictures: new Map([["b", picture("c")]]),
+    });
+    await writeView(folder, {
+      id: 3,
+      content: "0".repeat(40),
+      at: at(5 * DAY).toISOString(),
+      title: "Desk",
+      pages: [{ id: "c", title: "C", picture: digestsOf("c") }],
+      diagram: { frames: [], sections: [], arrows: [] },
+      spaces: [],
+      flows: [],
+      keys: { c: "1".repeat(40) },
+    });
+    await removeUnusedPictures(folder);
+
+    const oldest = (await listVersions(mockups, DESK)).at(-1);
+    const sent = oldest?.sent?.[0]?.pictures?.b;
+    if (sent === undefined) throw new Error("version 1 was sent with b");
+    expect(await readSentImage(mockups, DESK, sent.thumbnail)).to.deep.equal({
+      bytes: webp("b small"),
+      type: "image/webp",
+    });
+    expect(await readSentImage(mockups, DESK, sent.full)).to.deep.equal({
+      bytes: webp("b full"),
+      type: "image/webp",
+    });
+  });
+
+  it("serves the PNG a version was sent with before its pages were drawn ahead, with its type (fails when an older sending loses its images)", async () => {
+    const png = Buffer.from("\x89PNG b");
+    const images = join(historyDirectory(mockups, DESK), "images");
+    await mkdir(images, { recursive: true });
+    await writeFile(join(images, `${digest(png)}.png`), png);
+    await removeUnusedPictures(historyDirectory(mockups, DESK));
+
+    expect(await readSentImage(mockups, DESK, digest(png))).to.deep.equal({
+      bytes: png,
+      type: "image/png",
+    });
   });
 });

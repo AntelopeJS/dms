@@ -10,10 +10,6 @@ import type { MockupVersions } from "./useMockupVersions";
 /** What the viewer offers the Studio's drawing of a version in the background, once the viewer shows that version with its design. */
 interface VersionDrawing {
   version: number;
-  /** The two images of a page's picture from the PNG drawn of it, in base64. */
-  picture: (
-    png: string,
-  ) => Promise<{ thumbnail: string; full: string; height: number }>;
   /** What the view of the version holds, of the pages and states `drawn` and their pictures. */
   view: (input: {
     drawn: string[];
@@ -24,6 +20,10 @@ interface VersionDrawing {
 declare global {
   interface Window {
     dmsVersionDrawing?: VersionDrawing;
+    /** The two images of a page's picture from the PNG drawn of it, in base64, as the customer file holds them: what the Studio's drawing of pages keeps of each. */
+    dmsPictureImages?: (
+      png: string,
+    ) => Promise<{ thumbnail: string; full: string; height: number }>;
   }
 }
 
@@ -65,10 +65,11 @@ function pngOf(base64: string): Blob {
 }
 
 /**
- * Offers `window.dmsVersionDrawing` while the viewer shows the version
- * `asked` names with its design: the pictures the customer file encodes of
- * each PNG drawn, and the view `viewOf` makes of them. Nothing without a
- * version asked.
+ * Offers the Studio's drawing of pages `window.dmsPictureImages`, the
+ * pictures the customer file encodes of each PNG drawn, and
+ * `window.dmsVersionDrawing` while the viewer shows the version `asked`
+ * names with its design: the view `viewOf` makes of the pictures of that
+ * version.
  */
 export function offerVersionDrawing(
   asked: ReturnType<typeof useAskedVersion>,
@@ -77,8 +78,13 @@ export function offerVersionDrawing(
     pictures: ReadonlyMap<string, CustomerPicture>,
   ) => CustomerFileData,
 ): void {
+  if (typeof window === "undefined") return;
+  window.dmsPictureImages = (png) => pictureImages(pngOf(png));
+  onScopeDispose(() => {
+    window.dmsPictureImages = undefined;
+  });
   const version = asked.asked;
-  if (version === undefined || typeof window === "undefined") return;
+  if (version === undefined) return;
   watch(
     asked.held,
     (held) => {
@@ -86,7 +92,6 @@ export function offerVersionDrawing(
         ? undefined
         : {
             version,
-            picture: (png) => pictureImages(pngOf(png)),
             view: ({ drawn, pictures }) =>
               Promise.resolve(
                 viewOf(new Set(drawn), new Map(Object.entries(pictures))),

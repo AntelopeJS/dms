@@ -136,7 +136,7 @@ describe("swapping and reopening a page", () => {
 });
 
 describe("the scope of what the frame draws", () => {
-  it("tells a page and a tenant apart, and a page from itself never (fails when a tenant switch keeps the frame of the other)", () => {
+  it("tells a page, a tenant and a state apart, and a page from itself never (fails when a tenant or state switch keeps the frame's acknowledgment of the other, as the export's capture waits for it to clear)", () => {
     const scope = activationScope("orders", undefined);
 
     expect(activationScope("orders", undefined)).toBe(scope);
@@ -144,6 +144,13 @@ describe("the scope of what the frame draws", () => {
     expect(activationScope("orders", "acme")).not.toBe(scope);
     expect(activationScope("orders", "acme")).not.toBe(
       activationScope("orders", "globex"),
+    );
+    expect(activationScope("orders", undefined, "empty")).not.toBe(scope);
+    expect(activationScope("orders", undefined, "empty")).not.toBe(
+      activationScope("orders", undefined, "error"),
+    );
+    expect(activationScope("orders", undefined, "empty")).toBe(
+      activationScope("orders", undefined, "empty"),
     );
   });
 });

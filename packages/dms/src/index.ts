@@ -182,7 +182,10 @@ export async function construct(config: Config): Promise<void> {
     );
     await (
       await import("./mcp")
-    ).startMockupExport(mockup.defaultMockupsDir(), isStudioDrawing(dev));
+    ).startMockupExport(mockup.defaultMockupsDir(), {
+      draws: true,
+      staging: isStudioDrawing(dev),
+    });
   } else if (isStudioOnStaging(dev)) {
     stagingStudio = await import("./mockup/staging");
     stagingStudio.startStagingStudio();

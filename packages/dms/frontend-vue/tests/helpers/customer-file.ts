@@ -5,6 +5,7 @@ import en from "../../layers/dms-ui/app/entries/i18n/locales/ui-en-GB.json";
 import fr from "../../layers/dms-ui/app/entries/i18n/locales/ui-fr-FR.json";
 import type { MockupState } from "../../layers/dms-ui/app/entries/utils/mockup";
 import type { MockupVersionListEntry } from "../../layers/dms-ui/app/entries/utils/mockupVersions";
+import { OVERVIEW_FRAME_WIDTH } from "../../layers/dms-ui/app/entries/utils/mockupOverview";
 import type { ImportAnswer } from "../../layers/dms-ui/app/entries/customer-file/customerImport";
 import type { JsonValue } from "../../layers/dms-core/app/types/json";
 import { textDigest } from "../../layers/dms-core/app/utils/textDigest";
@@ -130,11 +131,8 @@ function answerCustomer(
     if (url === `${EXPORT_URL}/job-1/sent`) {
       return Promise.resolve({ sent: [], questions: [] });
     }
-    if (url.startsWith(`${EXPORT_URL}/job-1/pages/`)) {
-      const page = decodeURIComponent(url.split("/").at(-1) ?? "");
-      return Promise.resolve(
-        new Blob([`png of ${page}`], { type: "image/png" }),
-      );
+    if (url === `${EXPORT_URL}/job-1/pictures`) {
+      return Promise.resolve(drawnPictures(screens, undrawn));
     }
     if (url === IMPORT_URL) {
       return Promise.resolve({
@@ -149,6 +147,29 @@ function answerCustomer(
     }
     return answerQuestionsAndHistory(url, backend);
   });
+}
+
+/** The pictures an export drew of `screens` but `undrawn`, each image a data URL that names its width and the page, as `picture <width> of png of <page>`, as the browser encodes a PNG in {@link stubPictures}. */
+function drawnPictures(screens: readonly string[], undrawn: readonly string[]) {
+  const images: Record<string, string> = {};
+  const image = (width: number, page: string) => {
+    const digest = `${width}-${page}`;
+    images[digest] =
+      `data:image/webp;base64,${btoa(`picture ${width} of png of ${page}`)}`;
+    return digest;
+  };
+  const drawn = screens.filter((page) => !undrawn.includes(page));
+  const pages = Object.fromEntries(
+    drawn.map((page) => [
+      page,
+      {
+        thumbnail: image(640, page),
+        full: image(PNG.width, page),
+        height: Math.round((PNG.height * OVERVIEW_FRAME_WIDTH) / PNG.width),
+      },
+    ]),
+  );
+  return { pages, images };
 }
 
 /** What the fake backend answers to the questions and the history the export reads, and to the answers an import brings; undefined for any other request. */

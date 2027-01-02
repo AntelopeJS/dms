@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { Logging } from "@antelopejs/interface-core/logging";
-import type { MockupName } from "../../mockup";
+import type { MockupName, PictureDigest, ViewPicture } from "../../mockup";
 import { BrowserFailureSchema } from "../tool";
-import type { ScreenShots } from "./capture";
+import type { PictureImage } from "./pictures";
 
 /** What an export drew for the customer file: the pages, and what the file may carry. */
 export interface PrintedExport {
@@ -26,10 +26,16 @@ export type ExportJobView =
   | { status: "running"; drawn: number; total: number }
   | FinishedJobView;
 
+/** The pictures of an export: of each page and state, by its id, and the bytes of each of their images, by digest. */
+export interface ExportPictures {
+  pages: ReadonlyMap<string, ViewPicture>;
+  images: ReadonlyMap<PictureDigest, PictureImage>;
+}
+
 /** What the work of an export ends with: what it holds, and the pictures the job keeps for the viewer to fetch. */
 export interface ExportOutcome {
   printed: PrintedExport;
-  shots: ScreenShots;
+  pictures: ExportPictures;
   /** What the export does once the viewer saved the file it made: it marks the version it drew sent. */
   onSaved: () => Promise<void>;
 }
@@ -48,7 +54,7 @@ export interface StartedJob {
 
 interface Job extends StartedJob {
   view: ExportJobView;
-  shots?: ScreenShots;
+  pictures?: ExportPictures;
   onSaved?: () => Promise<void>;
   /** Set once the viewer said it saved the file, so a second report does nothing more. */
   saved?: Promise<void>;
@@ -119,8 +125,8 @@ export function createExportJobs(ticker: Ticker = everyHalfMinute) {
       }
     }, running.abort.signal)
       .then(
-        ({ printed, shots, onSaved }): FinishedJobView => {
-          running.shots = shots;
+        ({ printed, pictures, onSaved }): FinishedJobView => {
+          running.pictures = pictures;
           running.onSaved = onSaved;
           return { status: "done", ...printed };
         },
@@ -149,10 +155,10 @@ export function createExportJobs(ticker: Ticker = everyHalfMinute) {
       job.unread = 0;
       return job.view;
     },
-    /** The PNG of page `page` that job `id` of `name` kept; undefined for a page it did not draw, before it is done, and once another export replaced it. */
-    shot: (name: MockupName, id: string, page: string): Buffer | undefined => {
+    /** The pictures job `id` of `name` kept; undefined before it is done, and once another export replaced it. */
+    pictures: (name: MockupName, id: string): ExportPictures | undefined => {
       const job = jobs.get(name);
-      return job?.id === id ? job.shots?.get(page) : undefined;
+      return job?.id === id ? job.pictures : undefined;
     },
     /** Runs, once, what job `id` of `name` does once the viewer saved its file; nothing before it is done, and once another export replaced it. */
     saved: (name: MockupName, id: string): Promise<void> => {

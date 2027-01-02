@@ -137,7 +137,26 @@ const sending = (
   pages,
 });
 
-const version = (seq: number, sent?: ReturnType<typeof sending>[]) => ({
+/** A sending made once the pages were drawn ahead: the picture of each page, whose full image is `digest`, its thumbnail `<digest>t`. */
+const drawnSending = (at: string, pages: Record<string, string>) => ({
+  ...sending(
+    at,
+    Object.fromEntries(
+      Object.entries(pages).map(([page, digest]) => [page, `${digest}t`]),
+    ),
+  ),
+  pictures: Object.fromEntries(
+    Object.entries(pages).map(([page, digest]) => [
+      page,
+      { thumbnail: `${digest}t`, full: digest, height: 900 },
+    ]),
+  ),
+});
+
+const version = (
+  seq: number,
+  sent?: (ReturnType<typeof sending> | ReturnType<typeof drawnSending>)[],
+) => ({
   seq,
   at: "2026-12-01T10:00:00.000Z",
   by: "you" as const,
@@ -146,12 +165,15 @@ const version = (seq: number, sent?: ReturnType<typeof sending>[]) => ({
   ...(sent && { sent }),
 });
 
-/** Version 4 is drawn and was sent once already; 3 went out twice, with p1 and the refused card the second time; 2 never went out; 1 went out with p1 and p5. */
+/** Version 4 is drawn and was sent once already; 3 went out twice, with p1 and the refused card the second time, whose pictures were drawn ahead; 2 never went out; 1 went out with p1 and p5, as PNGs. */
 const HISTORY = [
   version(4, [sending("2026-12-28T10:00:00.000Z", { p1: "d4" })]),
   version(3, [
     sending("2026-12-10T10:00:00.000Z", { p1: "d0" }),
-    sending("2026-12-20T10:00:00.000Z", { p1: "d3", "p2~refused": "d3r" }),
+    drawnSending("2026-12-20T10:00:00.000Z", {
+      p1: "d3",
+      "p2~refused": "d3r",
+    }),
   ]),
   version(2),
   version(1, [sending("2026-11-02T10:00:00.000Z", { p1: "d1", p5: "d1h" })]),
@@ -346,7 +368,7 @@ describe("the questions of a customer's file", () => {
 });
 
 describe("the versions sent before, in a customer's file", () => {
-  it("show each version sent but the one drawn, with the pictures it was last sent with, and take no comment (fails when a version shows today's pictures, its first sending's, or takes a comment)", async () => {
+  it("show each version sent but the one drawn, with the pictures it was last sent with, and take no comment (fails when a version shows today's pictures, its first sending's, encodes again a picture drawn ahead, or takes a comment)", async () => {
     studio = await mountCustomerStudio({
       state: shop(),
       history: HISTORY,
@@ -384,7 +406,7 @@ describe("the versions sent before, in a customer's file", () => {
     expect(banner).toContain(
       "You are looking at version 3, sent on 20 December 2026.",
     );
-    expect(sent).toBe("picture 2560 of png d3");
+    expect(sent).toBe("png d3");
     expect(pins).toBe(0);
     expect(canAddLatest).toBe(true);
     expect(canAdd).toBe(false);
@@ -510,7 +532,7 @@ describe("a customer's file of one space", () => {
           ? [url.split("/").at(-1)]
           : [],
       ),
-    ).toEqual(["d3", "d3r", "d1"]);
+    ).toEqual(["d3t", "d3", "d3rt", "d3r", "d1"]);
     expect(requestsTo("/api/mockup/demo/export/job-1/sent")).toEqual([
       { replies: ["r-p1"], questions: [1, 3] },
     ]);
