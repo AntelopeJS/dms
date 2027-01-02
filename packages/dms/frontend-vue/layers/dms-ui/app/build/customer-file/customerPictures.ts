@@ -1,4 +1,5 @@
 import { readAsDataUrl } from "../composables/block-preview/previewCaptureAssets";
+import type { MockupSentPicture } from "../utils/mockupVersions";
 import { OVERVIEW_FRAME_WIDTH } from "../utils/mockupOverview";
 import type { CustomerImage, CustomerPicture } from "./customerFile";
 
@@ -57,13 +58,6 @@ async function digestOf(png: Blob): Promise<string> {
   ).join("");
 }
 
-/** A picture drawn ahead: its two images, by the digest of their bytes, and the height the diagram draws it at. */
-export interface KeptPicture {
-  thumbnail: string;
-  full: string;
-  height: number;
-}
-
 /** The images of a file, as {@link customerPictures} gathers them. */
 export interface CustomerPictures {
   /** The data URL of each image, by its key. */
@@ -74,7 +68,7 @@ export interface CustomerPictures {
   known: (digest: string) => Promise<CustomerPicture> | undefined;
   /** The picture `kept`, each of its images read with `url`, by its digest, once however many versions and pages show it; undefined when one of them cannot be read. */
   adopt: (
-    kept: KeptPicture,
+    kept: MockupSentPicture,
     url: (digest: string) => Promise<string | undefined>,
   ) => Promise<CustomerPicture | undefined>;
 }

@@ -342,7 +342,9 @@ function pageCounts(version: MockupVersionSummary) {
                     :key="page"
                   >
                     <ULink
-                      :to="sentImageUrl(digest)"
+                      :to="
+                        sentImageUrl(sending.pictures?.[page]?.full ?? digest)
+                      "
                       external
                       target="_blank"
                       rel="noopener"

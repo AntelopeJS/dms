@@ -63,7 +63,7 @@ export interface MockupVersionSending {
   pictures?: Record<string, MockupSentPicture>;
 }
 
-/** The picture of a page sent: its two images, by digest, and the height the diagram draws it at. */
+/** The picture of a page drawn ahead, as an export answers it and a sending keeps it: its two images, by digest, and the height the diagram draws it at. */
 export interface MockupSentPicture {
   thumbnail: string;
   full: string;

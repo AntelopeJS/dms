@@ -286,16 +286,13 @@ export async function viewPictures(
   return shown;
 }
 
-/** Deletes the views of the folder `historyFolder` but the `kept` newest ones, by the id of their version. */
+/** Deletes the views of the folder `historyFolder` but those of the versions whose ids are `kept`. */
 export async function pruneViews(
   historyFolder: string,
-  kept: number,
+  kept: ReadonlySet<number>,
 ): Promise<void> {
   const folder = join(historyFolder, VIEWS_FOLDER);
-  const ids = [...(await viewFolders.files(folder)).keys()].sort(
-    (a, b) => b - a,
-  );
-  for (const id of ids.slice(kept)) {
-    await rm(join(folder, `${id}.json`), { force: true });
+  for (const id of (await viewFolders.files(folder)).keys()) {
+    if (!kept.has(id)) await rm(join(folder, `${id}.json`), { force: true });
   }
 }

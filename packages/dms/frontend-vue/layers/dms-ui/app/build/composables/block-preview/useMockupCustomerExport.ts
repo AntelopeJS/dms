@@ -13,7 +13,6 @@ import { fileNameOf } from "../../customer-file/customerMail";
 import {
   type CustomerPictures,
   customerPictures,
-  type KeptPicture,
 } from "../../customer-file/customerPictures";
 import { readAsDataUrl } from "./previewCaptureAssets";
 import { customerTexts } from "../../customer-file/customerTexts";
@@ -21,6 +20,7 @@ import { mockupEndpoint, type MockupPageState } from "../../utils/mockup";
 import { parseAnnotations } from "../../utils/mockupAnnotations";
 import {
   mockupHistoryEndpoint,
+  type MockupSentPicture,
   type MockupVersionListEntry,
   parseVersionList,
 } from "../../utils/mockupVersions";
@@ -60,7 +60,7 @@ function saveHtml(html: string, fileName: string): number {
 
 /** What the pictures of a finished export answer: the picture of each page and state, by its id, and each of their images as a data URL, by digest. */
 interface ExportPicturesAnswer {
-  pages: Record<string, KeptPicture>;
+  pages: Record<string, MockupSentPicture>;
   images: Record<string, string>;
 }
 
@@ -99,7 +99,7 @@ interface SentVersionsOptions {
 }
 
 /** How a page was last sent: the digest of its PNG, or its picture. */
-type SentPage = { png: string } | { picture: KeptPicture };
+type SentPage = { png: string } | { picture: MockupSentPicture };
 
 /** Of the sendings of a version to every space or to the space `shown`, each page of the file as it was last sent, and when the last of them was sent; none when no such sending holds a page of the file. */
 function sentPages(

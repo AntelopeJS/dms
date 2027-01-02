@@ -9,6 +9,7 @@ import {
   type MockupView,
   onVersionWritten,
   parseMockupName,
+  type PictureDigest,
   readIdentifiedVersions,
   setDrawing,
   versionDigest,
@@ -29,6 +30,8 @@ const SETTLE_MS = 15_000;
 const VERSION_TIMEOUT_MS = 60_000;
 /** How many pages the background draws at once: one, so the dev server and the machine keep their other cores, and an export, which draws with more, is never waited on. */
 const BACKGROUND_TABS = 1;
+/** Why a pass stops when the version it draws is written: what it drew of that version may show the new content. */
+const WRITTEN = "the version drawn was written";
 
 /** What the viewer at `?version=` offers the drawing, once that version and its design are in place (`useVersionDrawing`). */
 interface ViewerDrawing {
@@ -87,30 +90,37 @@ async function viewerAt(page: Page, version: number): Promise<void> {
   );
 }
 
-/** What a draw of one version needs: where its pictures go, the mockup, the dashboard, what stops it, and the browser it draws in. */
+/** What a draw of one version needs: where its pictures go, the mockup, the dashboard, what stops it, the browser it draws in, and where the input key of each of its pages is added. */
 interface VersionDraw {
   store: PictureStore;
   name: MockupName;
   origin: string;
   signal: AbortSignal;
   open: (origin: string) => Promise<CaptureBrowser>;
+  needed: Set<PictureDigest>;
 }
 
 /**
- * Draws `entry` in the viewer as it was, at `?version=`: each of its pages
- * and states whose input key has no picture in the store yet, as the
- * customer file draws them, each kept as soon as it is drawn, then the view
- * the customer file's own code makes of them in that viewer, written whole.
- * Rejects once `signal` aborts, when a page or state has no picture, or when
- * the version shows another number or content by the end, as a merge of
- * another branch's history can make it: no view is kept then, and no later
- * drawing reuses what it drew.
+ * Draws the version `id` of the mockup in the viewer as it is now, at
+ * `?version=`: each of its pages and states whose input key has no picture
+ * in the store yet, as the customer file draws them, each kept as soon as it
+ * is drawn, then the view the customer file's own code makes of them in that
+ * viewer, written whole. Call it once a write of that version stops the
+ * draw, as the version is read then. Rejects once `signal` aborts, when a
+ * page or state has no picture, or when the version shows another number or
+ * content by the end, as a merge of another branch's history can make it: no
+ * view is kept then. No later drawing reuses what it drew once the version
+ * was written as it drew, or shows another content.
  */
 async function drawVersion(
-  { store, name, origin, signal, open }: VersionDraw,
-  entry: IdentifiedVersion,
+  { store, name, origin, signal, open, needed }: VersionDraw,
+  id: number,
 ): Promise<void> {
-  const { id, version } = entry;
+  const entry = (await readIdentifiedVersions(store.mockupsDir, name)).find(
+    (version) => version.id === id,
+  );
+  if (!entry) throw new Error("the version left the history");
+  const { version } = entry;
   const planned = await planCapture(
     { name, mockupsDir: store.mockupsDir, origin },
     JSON.stringify(version.spec),
@@ -122,75 +132,87 @@ async function drawVersion(
     capture.pages,
     await drawnWith({ capture, installed }),
   );
-  const drawn = await drawPictures(
-    {
-      store,
-      request: {
-        ...capture,
-        name,
-        version: version.seq,
-        tabs: BACKGROUND_TABS,
+  for (const key of keys.values()) needed.add(key);
+  const drawnKeys: PictureDigest[] = [];
+  try {
+    const drawn = await drawPictures(
+      {
+        store,
+        request: {
+          ...capture,
+          name,
+          version: version.seq,
+          tabs: BACKGROUND_TABS,
+        },
+        keys,
+        drawnKeys,
+        control: { onDrawn: () => undefined, signal },
+        open,
       },
-      keys,
-      control: { onDrawn: () => undefined, signal },
-      open,
-    },
-    async (context, pictures) => {
-      const page = await context.newPage();
-      try {
-        await page.goto(
-          studioUrl({
-            name,
-            page: capture.pages[0]?.id ?? "",
-            origin,
-            version: version.seq,
-            ...(capture.saasTenant !== undefined && {
-              tenant: capture.saasTenant,
+      async (context, pictures) => {
+        const page = await context.newPage();
+        try {
+          await page.goto(
+            studioUrl({
+              name,
+              page: capture.pages[0]?.id ?? "",
+              origin,
+              version: version.seq,
+              ...(capture.saasTenant !== undefined && {
+                tenant: capture.saasTenant,
+              }),
             }),
-          }),
-          { waitUntil: "load" },
-        );
-        await viewerAt(page, version.seq);
-        return await page.evaluate(
-          async (input) => {
-            const drawing = window.dmsVersionDrawing;
-            if (!drawing) throw new Error("the viewer left the version");
-            return drawing.view(input);
-          },
-          { drawn: screens, pictures: Object.fromEntries(pictures) },
-        );
-      } finally {
-        await page.close().catch(() => undefined);
-      }
-    },
-  );
-  signal.throwIfAborted();
-  const { pictures } = drawn;
-  const undrawn = capture.pages.filter((target) => !pictures.has(target.id));
-  if (undrawn.length > 0) {
-    throw new Error(
-      `${undrawn.map((target) => target.id).join(", ")} not drawn`,
+            { waitUntil: "load" },
+          );
+          await viewerAt(page, version.seq);
+          return await page.evaluate(
+            async (input) => {
+              const drawing = window.dmsVersionDrawing;
+              if (!drawing) throw new Error("the viewer left the version");
+              return drawing.view(input);
+            },
+            { drawn: screens, pictures: Object.fromEntries(pictures) },
+          );
+        } finally {
+          await page.close().catch(() => undefined);
+        }
+      },
     );
+    signal.throwIfAborted();
+    const { pictures } = drawn;
+    const undrawn = capture.pages.filter((target) => !pictures.has(target.id));
+    if (undrawn.length > 0) {
+      throw new Error(
+        `${undrawn.map((target) => target.id).join(", ")} not drawn`,
+      );
+    }
+    if (!(await isUnchanged(store.mockupsDir, name, entry))) {
+      throw new Error(
+        "the version changed its number or content as it was drawn",
+      );
+    }
+    const read = viewSchema.safeParse({
+      ...drawn.result,
+      id,
+      content: versionDigest(version),
+      at: version.at,
+      keys: Object.fromEntries(
+        [...keys].filter(([target]) => pictures.has(target)),
+      ),
+    });
+    if (!read.success) {
+      throw new Error(`the viewer made no view: ${read.error.message}`);
+    }
+    await store.writeView(name, read.data);
+  } catch (error) {
+    if (
+      signal.reason === WRITTEN ||
+      !(await isUnchanged(store.mockupsDir, name, entry).catch(() => false))
+    ) {
+      store.forget(name, drawnKeys);
+    }
+    throw error;
   }
-  if (!(await isUnchanged(store.mockupsDir, name, entry))) {
-    store.forget(name, drawn.drawnKeys);
-    throw new Error(
-      "the version changed its number or content as it was drawn",
-    );
-  }
-  const read = viewSchema.safeParse({
-    ...drawn.result,
-    id,
-    content: versionDigest(version),
-    at: version.at,
-    keys: Object.fromEntries(
-      [...keys].filter(([target]) => pictures.has(target)),
-    ),
-  });
-  if (!read.success) {
-    throw new Error(`the viewer made no view: ${read.error.message}`);
-  }
-  await store.writeView(name, read.data);
 }
 
 /** The mockups of `mockupsDir`, by their folder. */
@@ -259,11 +281,11 @@ function logOf(store: PictureStore): (...args: unknown[]) => void {
   return store.staging ? Logging.Warn : Logging.Debug;
 }
 
-/** Draws each version of `pending` in `browser`, newest first, stopping at the first that fails or once the pass stops; whether each was drawn. */
+/** Draws each version of `pending` in `browser`, newest first, stopping at the first that fails or once the pass stops, adding the input key of each of their pages to `needed`; whether each was drawn. */
 async function drawEach(
   context: PassContext,
   pending: readonly IdentifiedVersion[],
-  browser: CaptureBrowser,
+  { browser, needed }: { browser: CaptureBrowser; needed: Set<PictureDigest> },
 ): Promise<boolean> {
   const { store, name, drawer, origin, signal } = context;
   const open = () =>
@@ -273,7 +295,10 @@ async function drawEach(
     drawer.drawing = entry.id;
     tell(context, { state: "drawing", version: entry.version.seq });
     try {
-      await drawVersion({ store, name, origin: origin(), signal, open }, entry);
+      await drawVersion(
+        { store, name, origin: origin(), signal, open, needed },
+        entry.id,
+      );
     } catch (error) {
       if (signal.aborted) return false;
       tell(context, { state: "failed", version: entry.version.seq });
@@ -289,7 +314,7 @@ async function drawEach(
   return true;
 }
 
-/** One pass of the drawing ahead of a mockup: the versions it lacks, drawn, then what no later drawing needs, deleted. */
+/** One pass of the drawing ahead of a mockup: the versions it lacks, drawn, then what no later drawing needs, deleted, but the pictures of the versions it drew when one failed. */
 async function drawPending(context: PassContext): Promise<void> {
   const { store, name, origin, signal } = context;
   const views = await store.views(name);
@@ -297,18 +322,20 @@ async function drawPending(context: PassContext): Promise<void> {
   const pending = store.staging
     ? pendingVersions(versions, views)
     : newestPending(versions, views);
+  const needed = new Set<PictureDigest>();
+  let isDrawn = true;
   if (pending.length > 0) {
     const browser = await passBrowser(origin(), signal);
     if (!browser) return;
     try {
-      if (!(await drawEach(context, pending, browser))) return;
+      isDrawn = await drawEach(context, pending, { browser, needed });
     } finally {
       await browser.close();
     }
   }
   if (signal.aborted) return;
-  await store.clean(name);
-  tell(context, { state: "ready" });
+  await store.clean(name, needed);
+  if (isDrawn) tell(context, { state: "ready" });
 }
 
 /**
@@ -391,7 +418,7 @@ export function startVersionDrawing(
       (!store.staging || drawer.drawing === id)
     ) {
       drawer.again = true;
-      drawer.pass?.abort();
+      drawer.pass?.abort(drawer.drawing === id ? WRITTEN : undefined);
     }
     schedule(name);
   });

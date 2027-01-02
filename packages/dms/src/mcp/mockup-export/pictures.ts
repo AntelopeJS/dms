@@ -12,6 +12,7 @@ import {
   pictureFiles,
   projectRootOf,
   pruneViews,
+  readIdentifiedVersions,
   readPictures,
   readViews,
   removeUnusedPictures,
@@ -32,7 +33,7 @@ const AHEAD_FOLDER = [".antelope", "mockup-pictures"];
 const IGNORE_ALL = "*\n";
 /** The code of a write refused because its file exists. */
 const EXISTS = "EEXIST";
-/** How many versions of a mockup keep their pictures in that folder: the newest ones drawn. */
+/** How many versions of a mockup keep their pictures in that folder: the newest ones of its history. */
 const KEPT_VERSIONS = 3;
 
 /** The two images of a page's picture as the viewer encodes them, each a data URL, and the height the diagram draws it at. */
@@ -128,8 +129,8 @@ export interface PictureStore {
     name: MockupName,
     digests: Iterable<PictureDigest>,
   ) => Promise<Map<PictureDigest, PictureImage>>;
-  /** Deletes what no later drawing needs of `name`: out of a staging, the views but the newest ones; then each picture no view or sending names. Call it only while nothing draws `name`. */
-  clean: (name: MockupName) => Promise<void>;
+  /** Deletes what no later drawing needs of `name`: out of a staging, the views but those of the newest versions of its history; then each picture no view or sending names, but those drawn in this process of the input keys `keep`, as a drawing that failed keeps them for the next. Call it only while nothing draws `name`. */
+  clean: (name: MockupName, keep: ReadonlySet<PictureDigest>) => Promise<void>;
   /** Deletes the folder kept of each mockup not in `names`, out of a staging. */
   forgetGone: (names: readonly MockupName[]) => Promise<void>;
 }
@@ -195,11 +196,26 @@ export function pictureStore(
       await writeView(folderOf(name), view);
     },
     read: (name, digests) => readPictures(folderOf(name), digests),
-    async clean(name) {
+    async clean(name, keep) {
       const folder = folderOf(name);
-      drawn.delete(name);
-      if (!staging) await pruneViews(folder, KEPT_VERSIONS);
-      await removeUnusedPictures(folder);
+      const kept = new Map([...drawnOf(name)].filter(([key]) => keep.has(key)));
+      drawn.set(name, kept);
+      if (!staging) {
+        const versions = await readIdentifiedVersions(mockupsDir, name);
+        await pruneViews(
+          folder,
+          new Set(versions.slice(-KEPT_VERSIONS).map(({ id }) => id)),
+        );
+      }
+      await removeUnusedPictures(
+        folder,
+        new Set(
+          [...kept.values()].flatMap(({ thumbnail, full }) => [
+            thumbnail,
+            full,
+          ]),
+        ),
+      );
     },
     async forgetGone(names) {
       if (staging) return;
@@ -229,14 +245,15 @@ export interface PictureDraw {
   request: CaptureRequest & { name: MockupName };
   /** The input key of each page and state of `request`: a page whose key has a picture is not drawn again, and each page drawn is kept for later drawings. Without keys every page is drawn and none is kept. */
   keys?: ReadonlyMap<string, PictureDigest>;
+  /** Where the input key of each page drawn is added as soon as its picture is kept, so a caller whose drawing stopped knows what it kept. */
+  drawnKeys: PictureDigest[];
   control: Pick<CaptureControl, "onDrawn" | "signal">;
   open?: (origin: string) => Promise<CaptureBrowser>;
 }
 
-/** The pictures of a drawing: of each page and state drawn, by its id, the input keys drawn now, and the images of the pictures drawn now, by digest. */
+/** The pictures of a drawing: of each page and state drawn, by its id, and the images of the pictures drawn now, by digest. */
 export interface DrawnPictures {
   pictures: Map<string, ViewPicture>;
-  drawnKeys: PictureDigest[];
   images: Map<PictureDigest, PictureImage>;
 }
 
@@ -251,7 +268,7 @@ export interface DrawnPictures {
  * viewer does not draw has no picture.
  */
 export async function drawPictures<Result>(
-  { store, request, keys, control, open }: PictureDraw,
+  { store, request, keys, drawnKeys, control, open }: PictureDraw,
   use?: (
     context: BrowserContext,
     pictures: ReadonlyMap<string, ViewPicture>,
@@ -268,7 +285,7 @@ export async function drawPictures<Result>(
   const ready = pictures.size;
   control.onDrawn(ready);
   const missing = request.pages.filter(({ id }) => !pictures.has(id));
-  const drawn: DrawnPictures = { pictures, drawnKeys: [], images: new Map() };
+  const drawn: DrawnPictures = { pictures, images: new Map() };
   if (!missing.length && !use) return drawn;
   const result = await captureScreens(
     { ...request, pages: missing },
@@ -281,7 +298,7 @@ export async function drawPictures<Result>(
         const kept = key
           ? await store.keep(request.name, key, encoded)
           : describeEncoded(encoded);
-        if (key) drawn.drawnKeys.push(key);
+        if (key) drawnKeys.push(key);
         for (const [digest, image] of kept.images) {
           drawn.images.set(digest, image);
         }

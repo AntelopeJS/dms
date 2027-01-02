@@ -4,7 +4,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect } from "chai";
 import { pictureStore } from "../../../mcp/mockup-export";
-import { mockupNameSchema, type PictureDigest } from "../../../mockup";
+import {
+  mockupNameSchema,
+  type PictureDigest,
+  readIdentifiedVersions,
+  recordVersion,
+} from "../../../mockup";
 
 const DESK = mockupNameSchema.parse("desk");
 
@@ -62,26 +67,37 @@ describe("[unit] the pictures drawn ahead without a staging", () => {
     ).to.equal("");
   });
 
-  it("keeps the views of the 3 newest versions and the pictures they show once cleaned, and reuses none of the others (fails when the folder grows with each version drawn, or still offers a picture it deleted)", async () => {
+  it("keeps the views of the history's 3 newest versions, the pictures they show and those a failed drawing kept, once cleaned, and reuses none of the others (fails when the folder grows with each version drawn, when the newer views another branch left outlive this branch's, or when a failed drawing's pictures are all deleted or all kept)", async () => {
     const store = pictureStore(mockups, false);
-    for (const id of [1, 2, 3, 4, 5]) {
+    for (const n of [1, 2, 3, 4, 5]) {
+      await recordVersion(
+        mockups,
+        DESK,
+        { version: 1, pages: [{ id: "home", title: `Home ${n}` }] },
+        { by: "you", at: new Date(Date.UTC(2026, 0, n)), sealed: true },
+      );
+    }
+    const ids = (await readIdentifiedVersions(mockups, DESK)).map(
+      ({ id }) => id,
+    );
+    const otherBranch = [Math.max(...ids) + 1, Math.max(...ids) + 2];
+    for (const id of [...ids, ...otherBranch]) {
       const kept = await store.keep(DESK, key(id), encoded(`home ${id}`));
       await store.writeView(DESK, viewOf(id, kept.picture));
     }
+    await store.keep(DESK, key(98), encoded("failed, kept"));
+    await store.keep(DESK, key(99), encoded("failed, dropped"));
 
-    await store.clean(DESK);
+    await store.clean(DESK, new Set([key(98)]));
 
     const folder = join(root, ".antelope", "mockup-pictures", DESK);
-    expect((await readdir(join(folder, "views"))).sort()).to.deep.equal([
-      "3.json",
-      "4.json",
-      "5.json",
-    ]);
-    expect(await readdir(join(folder, "images"))).to.have.length(6);
-    expect([...(await store.known(DESK)).keys()].sort()).to.deep.equal([
-      key(3),
-      key(4),
-      key(5),
-    ]);
+    const newest = ids.slice(-3);
+    expect((await readdir(join(folder, "views"))).sort()).to.deep.equal(
+      newest.map((id) => `${id}.json`).sort(),
+    );
+    expect(await readdir(join(folder, "images"))).to.have.length(8);
+    expect([...(await store.known(DESK)).keys()].sort()).to.deep.equal(
+      [...newest.map(key), key(98)].sort(),
+    );
   });
 });

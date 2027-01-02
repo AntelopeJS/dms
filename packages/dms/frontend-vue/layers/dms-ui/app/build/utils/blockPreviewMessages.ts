@@ -115,6 +115,7 @@ export interface PreviewRenderMessage {
   type: "render";
   tree: PreviewTree;
   theme?: PreviewTheme;
+  /** The language the blocks are drawn in; the frame's own when absent. */
   locale?: string;
   /** Paints no background; kept from the previous state when absent. */
   transparent?: boolean;

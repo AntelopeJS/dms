@@ -43,7 +43,7 @@ export type ActivationEvent =
 export function activationScope(
   page: string,
   tenant: string | undefined,
-  state?: string,
+  state: string | undefined,
 ): string {
   return JSON.stringify([page, tenant ?? null, state ?? null]);
 }
