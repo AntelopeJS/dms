@@ -59,9 +59,12 @@ const { t } = useI18n();
         tag="span"
       >
         <template #command>
-          <code v-bind="commandBadge">
-            {{ FRONTEND_BUILD_COMMAND }}
-          </code>
+          <span class="inline-flex items-center gap-1">
+            <code v-bind="commandBadge">
+              {{ FRONTEND_BUILD_COMMAND }}
+            </code>
+            <DmsCopyButton :value="FRONTEND_BUILD_COMMAND" />
+          </span>
         </template>
       </i18n-t>
     </template>
