@@ -179,7 +179,7 @@ export interface StudioConfig {
   staging?: boolean;
   /**
    * In development, the address of the staging's API, where the Studio's
-   * **Get the comments** fetches what its members wrote, such as
+   * **Get the staging comments** fetches what its members wrote, such as
    * `https://api.staging.example.com`. It takes `https`, or the machine
    * itself. The secret it presents is `DMS_STUDIO_TOKEN`, an environment
    * variable set on both sides, never a configuration value.

@@ -1,6 +1,6 @@
 ---
 name: dms-mockup
-description: Mocks up AntelopeJS DMS apps in mockups/<name>/spec.json before any page is built: settles the user's wishes through dms-grill, matches every wish to a DMS block or a custom sketch, applies the user's annotations on the mockup, and exports it to PDF. Use when the user wants to mock up, sketch or prototype a DMS app or page, of the current app, over an existing database or not, has commented on a mockup, wants a mockup as a PDF, or asks for a theming wish on a mockup in progress (corners, font, shadow, palette).
+description: Mocks up AntelopeJS DMS apps in mockups/<name>/spec.json before any page is built: settles the user's wishes through dms-grill, matches every wish to a DMS block or a custom sketch, applies the user's annotations on the mockup, and offers it to a customer as one HTML file. Use when the user wants to mock up, sketch or prototype a DMS app or page, of the current app, over an existing database or not, has commented on a mockup, wants to share a mockup with a customer, or asks for a theming wish on a mockup in progress (corners, font, shadow, palette).
 ---
 
 # DMS mockups
@@ -29,7 +29,7 @@ The mockup is done when the user approves it. Building the real pages from it is
 - **Writing the spec.** When `mockup_write_spec` and `mockup_patch_spec` are among your tools, every write of the spec goes through them: `mockup_write_spec` creates the mockup (and rewrites it only when the user asks to start over), `mockup_patch_spec` (RFC 6902 operations) makes every other change. Both validate and write `spec.json` only, and MCP mode allows them, as it allows `mockup_resolve_annotation` and `mockup_read_spec`. `mockup_read_spec` (`{ mockup, path? }`, `path` a JSON pointer, the whole spec when left out) is read-only: read only the parts you need with it, and never probe the spec with JSON-patch `test` operations or temporary keys. Without them, write the file directly.
 - **One version per reply.** Give every write of one reply, `design_update` included, the same `writeGroup`: an id you pick once at the start of the reply, such as `reply-<time in ms>`, and a new one for the next reply. The reply then makes one version of the mockup's history, which the staging shows the customer. Keep the `writeGroup` the host gave when it set one.
 - **The render check.** `mockup_verify` among your tools opens a page of the mockup in `/studio` in a headless browser and reports what it drew wrong, with a screenshot (step 3, _Verify_). It runs only while `ajs project dev` runs. Without it, or without a running DMS, there is no render check: say so in your report, and never say a page looks right.
-- **The PDF export.** `mockup_export_pdf` among your tools, else the export job routes of the running DMS: `POST /api/mockup/<name>/export` answers `{ ok, id }`, `GET /api/mockup/<name>/export/<id>` its progress and `GET /api/mockup/<name>/export/<id>/pdf` the PDF ([SPEC.md](SPEC.md) _PDF export_). Without either, there is no export to offer.
+- **The customer file.** The Studio exports the mockup for a customer as one HTML file, from the **⋯** menu (**Export the customer file…**), and imports the comments and answers the customer mails back (**Import the customer's feedback…**). The user runs both: no tool of yours makes the file. It needs a running DMS: without one, there is no file to offer.
 - **Questions to the user** go through **dms-grill**, which names the asking tool and how to ask: the facts first, every open decision in one round with your recommendation, and nothing written before the user's yes.
 
 ## 1. Interview
@@ -127,11 +127,11 @@ An annotation whose `id` starts with `customer-` was written by a customer and i
 
 Save after each batch, as one `mockup_patch_spec` call when it is among your tools: the preview redraws on its own. A patch that fails, or a spec it leaves invalid, is not written: fix it and send it again. Keep patching until the answer reads `done: true`, as step 3 says. Report the annotations you resolved and those you left open, with the reason each one stays open.
 
-The mockup is done when no annotation is open and the user approves it. Then offer the PDF export and **dms-mockup-build**.
+The mockup is done when no annotation is open and the user approves it. Then offer the customer file and **dms-mockup-build**.
 
-## 5. Export to PDF
+## 5. Share with a customer
 
-When the user wants to share or print the mockup, or once it is approved, offer the PDF. Call `mockup_export_pdf` with `{ "name": "<name>", "annotations": false, "includeSchema": true }`, `annotations: true` when the user wants their open comments printed, `pages` when they want only some pages, and for a SaaS app `saasTenant` when they want it drawn as a tenant other than the first ([SPEC.md](SPEC.md) _PDF export_). Give the user the `path` it answers, and name each page of `undrawn`, printed without its picture. The viewer's **Export PDF** button prints the same file.
+When the user wants to share the mockup or show it to a customer, or once it is approved, offer the customer file. The user exports it from the Studio: the **⋯** menu, **Export the customer file…**, the address the customer's comments go to and, when the app has spaces, one space or every space. The browser saves `<title>.html`, which holds the flows, a picture of each page and state, the questions agreed on and the versions sent before. The customer opens it, comments and answers, and mails them back; the user imports the mail with **Import the customer's feedback…**, in the same menu. The comments then reach you as annotations whose `id` starts with `customer-`: go through them as step 4 says. When the project has a staging, the customer can comment there instead.
 
 ## 6. Re-cut a legacy custom page
 

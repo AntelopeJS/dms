@@ -69,7 +69,7 @@ let stopDrawing: (() => Promise<void>) | undefined;
 
 /**
  * Serves the export job routes (`/api/mockup/:name/export`) beside the
- * mockup engine's routes, for the viewer's Export PDF button. With `draws`,
+ * mockup engine's routes, for the viewer's customer file. With `draws`,
  * also draws each version of every mockup for the staging in the
  * background, as `startVersionDrawing` says, a change on disk included.
  */

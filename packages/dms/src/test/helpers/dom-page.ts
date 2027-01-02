@@ -163,8 +163,6 @@ export function domPage(source: DomPageSource): Page {
     frames: () => [],
     frameElement: unused,
     setViewportSize: async () => undefined,
-    setContent: unused,
-    pdf: unused,
     screenshot: unused,
     context: () => context,
     keyboard: { press: async () => undefined },

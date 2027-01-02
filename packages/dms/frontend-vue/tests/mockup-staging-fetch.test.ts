@@ -21,41 +21,47 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** The headings and the entries of the `⋯` menu, in their order. */
+/** The headings, the entries and the separators of the `⋯` menu, in their order, a separator as `—`. */
 const menuOf = () =>
-  [...studio.viewer.host.querySelectorAll("[data-menu-label],[data-menu-item]")]
+  [
+    ...studio.viewer.host.querySelectorAll(
+      "[data-menu-label],[data-menu-separator],[data-menu-item]",
+    ),
+  ]
     .map(
       (node) =>
         node.getAttribute("data-menu-label") ??
-        node.getAttribute("data-menu-item"),
+        node.getAttribute("data-menu-item") ??
+        "—",
     )
     .filter((label) => label !== "Copy the prompt for my agent");
 
 describe("The customer file and the staging in the ⋯ menu", () => {
-  it("groups the file's export and import under Customer file, and shows no Staging group while the server says studio.stagingUrl is unset (fails when an entry leaves its group, or the Staging group shows without a staging)", async () => {
+  it("puts the customer file's export and import in a group of their own with no heading, and shows no staging entry while the server says studio.stagingUrl is unset (fails when an entry leaves its group, a heading shows, or the staging entry shows without a staging)", async () => {
     studio = await mountCustomerStudio({ state: crm() });
     await flush();
 
     const menu = menuOf();
-    const file = menu.indexOf("Customer file");
-    expect(menu.slice(file, file + 3)).toEqual([
-      "Customer file",
-      "Export the file…",
-      "Import their feedback…",
+    const file = menu.indexOf("Export the customer file…");
+    expect(menu.slice(file - 1, file + 3)).toEqual([
+      "—",
+      "Export the customer file…",
+      "Import the customer's feedback…",
+      "—",
     ]);
-    expect(menu).not.toContain("Staging");
-    expect(menu).not.toContain("Get the comments");
+    expect(studio.find("[data-menu-label]")).toBeNull();
+    expect(menu).not.toContain("Get the staging comments");
   });
 });
 
 describe("Get the comments of the staging", () => {
-  it("offers it under Staging once the server says a staging is configured, then imports every comment and answer of the staging with its workspace, as every comment the staging holds, and says which ones their authors deleted (fails when the entry leaves its group, the import drops the staging's flag or a comment's workspace, or the report hides a deletion)", async () => {
+  it("offers it in a group of its own with no heading once the server says a staging is configured, then imports every comment and answer of the staging with its workspace, as every comment the staging holds, and says which ones their authors deleted (fails when the entry leaves its group or gets a heading, the import drops the staging's flag or a comment's workspace, or the report hides a deletion)", async () => {
     studio = await mountCustomerStudio({
       state: crm(),
       staging: true,
       imported: { added: ["comment-1"], withdrawn: ["comment-0"] },
     });
-    const label = "Get the comments";
+    const label = "Get the staging comments";
     const entry = () => studio.find(`[data-menu-item="${label}"]`);
     const feedback = [
       {
@@ -93,8 +99,9 @@ describe("Get the comments of the staging", () => {
     );
 
     expect(
-      menu.slice(menu.indexOf("Staging"), menu.indexOf("Staging") + 2),
-    ).toEqual(["Staging", label]);
+      menu.slice(menu.indexOf(label) - 1, menu.indexOf(label) + 2),
+    ).toEqual(["—", label, "—"]);
+    expect(studio.find("[data-menu-label]")).toBeNull();
     const [, init] = defined(
       studio.runtime.authFetch.mock.calls.find(
         ([url]) => url === "/api/mockup/demo/annotations/import",

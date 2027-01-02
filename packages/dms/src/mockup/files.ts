@@ -15,7 +15,7 @@ export const ANNOTATIONS_FILE = "annotations.json";
 /** The build of a mockup the Studio started, in its directory. */
 export const BUILD_FILE = "build.json";
 
-/** The PDF `mockup_export_pdf` prints a mockup to, beside its spec. */
+/** The PDF an earlier DMS printed a mockup to, beside its spec. No DMS writes it now, and a copy of the mockup leaves it out. */
 export const EXPORT_PDF_FILE = "export.pdf";
 
 /** What each scheme's image of a mockup's first page shows, in its directory. */

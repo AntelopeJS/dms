@@ -125,11 +125,11 @@ export async function fetchStagingFeedback(
 
 /**
  * `GET /api/mockup/:name/staging/feedback`, which the Studio's **Get the
- * comments** calls: what the staging's members wrote on the mockup, for the
- * Studio to import as it imports a customer's file. The secret stays on the
- * server; the platform owner alone calls it. `GET /api/mockup/:name/staging`
- * says whether `studio.stagingUrl` is set, which shows the Studio's Staging
- * menu, and never the address or the secret.
+ * staging comments** calls: what the staging's members wrote on the mockup,
+ * for the Studio to import as it imports a customer's file. The secret stays
+ * on the server; the platform owner alone calls it. `GET /api/mockup/:name/staging`
+ * says whether `studio.stagingUrl` is set, which shows the Studio's **Get
+ * the staging comments**, and never the address or the secret.
  */
 export function registerStagingFetchRoute() {
   class MockupStagingFetchController extends Controller(

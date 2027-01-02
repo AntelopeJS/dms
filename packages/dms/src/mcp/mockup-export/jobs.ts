@@ -2,18 +2,17 @@ import { randomUUID } from "node:crypto";
 import { Logging } from "@antelopejs/interface-core/logging";
 import type { MockupName } from "../../mockup";
 import { BrowserFailureSchema } from "../tool";
-import type { ScreenShots } from "./document";
+import type { ScreenShots } from "./capture";
 
-/** What an export holds: a PDF written to `mockups/<name>/export.pdf`, or the pictures of the pages. */
+/** What an export drew for the customer file: the pages, and what the file may carry. */
 export interface PrintedExport {
-  /** Page ids in print order. */
+  /** Page ids in the menu's order. */
   screens: string[];
-  /** Page ids the viewer did not draw in time, printed without a picture. */
+  /** Page ids the viewer did not draw in time, which the file shows without a picture. */
   undrawn: string[];
-  schema: boolean;
-  /** For a customer file, the ids of the replies to the customer's comments not sent when the drawing started: the file may carry those alone. */
-  replies?: string[];
-  /** For a customer file, the number the history shows for the version drawn; absent when no version holds its spec. */
+  /** The ids of the replies to the customer's comments not sent when the drawing started: the file may carry those alone. */
+  replies: string[];
+  /** The number the history shows for the version drawn; absent when no version holds its spec. */
   version?: number;
 }
 
@@ -27,12 +26,12 @@ export type ExportJobView =
   | { status: "running"; drawn: number; total: number }
   | FinishedJobView;
 
-/** What the work of an export ends with: what it holds, and the pictures the job keeps for the viewer to fetch, when it wrote no file. */
+/** What the work of an export ends with: what it holds, and the pictures the job keeps for the viewer to fetch. */
 export interface ExportOutcome {
   printed: PrintedExport;
-  shots?: ScreenShots;
-  /** What the export does once the viewer saved the file it made: a customer file marks the version it drew sent. */
-  onSaved?: () => Promise<void>;
+  shots: ScreenShots;
+  /** What the export does once the viewer saved the file it made: it marks the version it drew sent. */
+  onSaved: () => Promise<void>;
 }
 
 /** The work of one export: reports each screen drawn, and stops when `signal` aborts. */
@@ -54,15 +53,15 @@ interface Job extends StartedJob {
   /** Set once the viewer said it saved the file, so a second report does nothing more. */
   saved?: Promise<void>;
   abort: AbortController;
-  /** For a job its caller polls, the ticks of {@link Ticker} since its status was last read. */
-  unread?: number;
+  /** The ticks of {@link Ticker} since its status was last read. */
+  unread: number;
 }
 
 /** Calls `tick` at a steady pace until the function it answers is called. */
 export type Ticker = (tick: () => void) => () => void;
 
 const TICK_MS = 30_000;
-/** How many ticks a polled job runs with no read of its status before it aborts: 5 minutes, room for a hidden tab that reads once a minute. */
+/** How many ticks a job runs with no read of its status before it aborts: 5 minutes, room for a hidden tab that reads once a minute. */
 const UNREAD_TICKS = 10;
 
 /** Ticks every {@link TICK_MS}. A machine that slept fires one late tick on waking, so the tab that polls has the ticks left to read again. */
@@ -72,16 +71,16 @@ const everyHalfMinute: Ticker = (tick) => {
   return () => clearInterval(timer);
 };
 
-/** Why a polled job nobody reads any more stops: the Studio that started it was left. */
+/** Why a job nobody reads any more stops: the Studio that started it was left. */
 export const UNREAD_JOB_REASON =
   "nobody read its progress for 5 minutes, so it stopped. Export again from the Studio.";
 
 /**
  * The mockup exports running in this process, one job per mockup: each runs
  * outside the request that started it, and its view and its pictures stay
- * readable until the next export of that mockup replaces it. A job started
- * `polled` aborts once {@link UNREAD_TICKS} ticks of `ticker` passed with no
- * read of its status.
+ * readable until the next export of that mockup replaces it. A job aborts
+ * once {@link UNREAD_TICKS} ticks of `ticker` passed with no read of its
+ * status.
  */
 export function createExportJobs(ticker: Ticker = everyHalfMinute) {
   const jobs = new Map<MockupName, Job>();
@@ -90,9 +89,8 @@ export function createExportJobs(ticker: Ticker = everyHalfMinute) {
     name: MockupName,
     job: Omit<Job, "finished">,
   ): () => void {
-    job.unread = 0;
     return ticker(() => {
-      job.unread = (job.unread ?? 0) + 1;
+      job.unread += 1;
       if (job.unread === UNREAD_TICKS) {
         Logging.Warn(
           `[DMS] mockup "${name}": the export stopped, since nobody read its progress for 5 minutes`,
@@ -106,15 +104,15 @@ export function createExportJobs(ticker: Ticker = everyHalfMinute) {
     name: MockupName,
     total: number,
     work: ExportWork,
-    { polled = false }: { polled?: boolean } = {},
   ): StartedJob | undefined {
     if (jobs.get(name)?.view.status === "running") return undefined;
     const running: Omit<Job, "finished"> = {
       id: randomUUID(),
       view: { status: "running", drawn: 0, total },
       abort: new AbortController(),
+      unread: 0,
     };
-    const stopWatching = polled ? watchReads(name, running) : () => undefined;
+    const stopWatching = watchReads(name, running);
     const finished = work((drawn) => {
       if (running.view.status === "running") {
         running.view = { ...running.view, drawn };
@@ -142,21 +140,14 @@ export function createExportJobs(ticker: Ticker = everyHalfMinute) {
   }
 
   return {
-    /** Starts `work` as the export job of `name`, `polled` when its caller reads its status as it runs; undefined while one already runs. */
+    /** Starts `work` as the export job of `name`, whose caller reads its status as it runs; undefined while one already runs. */
     start,
-    /** The view of job `id` of `name`, which counts as a read of a polled job; undefined once another export replaced it. */
+    /** The view of job `id` of `name`, which counts as a read of it; undefined once another export replaced it. */
     status: (name: MockupName, id: string): ExportJobView | undefined => {
       const job = jobs.get(name);
       if (job?.id !== id) return undefined;
-      if (job.unread !== undefined) job.unread = 0;
+      job.unread = 0;
       return job.view;
-    },
-    /** Whether job `id` of `name` is done and wrote `export.pdf`; false for one that kept pictures instead, and once another export replaced it. */
-    wrotePdf: (name: MockupName, id: string): boolean => {
-      const job = jobs.get(name);
-      return (
-        job?.id === id && job.view.status === "done" && job.shots === undefined
-      );
     },
     /** The PNG of page `page` that job `id` of `name` kept; undefined for a page it did not draw, before it is done, and once another export replaced it. */
     shot: (name: MockupName, id: string, page: string): Buffer | undefined => {
@@ -181,5 +172,5 @@ export function createExportJobs(ticker: Ticker = everyHalfMinute) {
   };
 }
 
-/** The export jobs of this process, which the route and `mockup_export_pdf` share. */
+/** The export jobs of this process, which the route starts and reads. */
 export const exportJobs = createExportJobs();

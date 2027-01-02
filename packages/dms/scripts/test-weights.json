@@ -663,7 +663,6 @@
   "dist/test/unit/mcp/mockup-empty.test.js": 0.2,
   "dist/test/unit/mcp/mockup-export-jobs.test.js": 0,
   "dist/test/unit/mcp/mockup-export-live-pages.test.js": 0.1,
-  "dist/test/unit/mcp/mockup-export-titles.test.js": 0,
   "dist/test/unit/mcp/mockup-export.test.js": 0,
   "dist/test/unit/mcp/mockup-fixture-answers.test.js": 0.3,
   "dist/test/unit/mcp/mockup-history.test.js": 0.3,

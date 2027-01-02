@@ -7,7 +7,7 @@ import { expect } from "chai";
 import * as pageImpl from "../../../implementations/dms/page";
 import * as permissionsImpl from "../../../implementations/dms/permissions";
 import * as permissionsResolverImpl from "../../../implementations/dms/permissions-resolver";
-import { type ExportUse, planRequest } from "../../../mcp/mockup-export";
+import { planRequest } from "../../../mcp/mockup-export";
 import { defaultMockupsDir, mockupNameSchema } from "../../../mockup";
 import {
   restoreAiConfig,
@@ -22,16 +22,12 @@ import {
 const TARGET = "pages.export-live";
 const SECTION = { type: "Section", options: { title: "Note" } };
 
-async function plan(use: ExportUse) {
-  const planned = await planRequest(
-    {
-      name: mockupNameSchema.parse(NAME),
-      mockupsDir: defaultMockupsDir(),
-      origin: "http://localhost:3001",
-      options: { annotations: false, includeSchema: false },
-    },
-    use,
-  );
+async function plan() {
+  const planned = await planRequest({
+    name: mockupNameSchema.parse(NAME),
+    mockupsDir: defaultMockupsDir(),
+    origin: "http://localhost:3001",
+  });
   if (!planned.ok) throw new Error(planned.message);
   return {
     screens: planned.screens,
@@ -57,7 +53,7 @@ describe("[unit] the pages a mockup export draws", () => {
 
   after(restoreAiConfig);
 
-  it("prints a page that draws a registered page's real blocks without its picture while agents see no row value, and draws it otherwise (fails when the PDF an agent can read shows it, or when a page of sample data or a picture kept from the project's files is left out too)", async () => {
+  it("draws a page that draws a registered page's real blocks, while agents see no row value too (fails when the customer file, which no agent reads, leaves it out)", async () => {
     const written = await run(mockupTool("mockup_write_spec"), {
       mockup: NAME,
       spec: {
@@ -70,14 +66,10 @@ describe("[unit] the pages a mockup export draws", () => {
     });
     expect(written.isError, written.text).to.equal(false);
 
-    const strict = await underStructureOnly(() => plan("pdf"));
-    const viewer = await underStructureOnly(() => plan("customer-file"));
-    const open = await plan("pdf");
+    const strict = await underStructureOnly(plan);
 
     expect(strict.screens).to.have.members(["home", "live"]);
-    expect(strict.drawn).to.deep.equal(["home"]);
-    expect(viewer.drawn).to.have.members(["home", "live"]);
-    expect(open.drawn).to.have.members(["home", "live"]);
+    expect(strict.drawn).to.have.members(["home", "live"]);
   });
 
   it("waits for the real blocks of a page that adds none of its own, as Sync from build leaves it, and for none on an empty page (fails when the picture is taken before the viewer drew the page)", async () => {
@@ -93,10 +85,10 @@ describe("[unit] the pages a mockup export draws", () => {
     });
     expect(written.isError, written.text).to.equal(false);
 
-    expect((await plan("customer-file")).withBlocks).to.deep.equal(["live"]);
+    expect((await plan()).withBlocks).to.deep.equal(["live"]);
   });
 
-  it("draws each state of a page right after the page for the customer file, under the page's id and the state's name, and none for the PDF (fails when the customer file lacks a state's picture or the PDF prints one)", async () => {
+  it("draws each state of a page right after the page, under the page's id and the state's name (fails when the customer file lacks a state's picture)", async () => {
     const written = await run(mockupTool("mockup_write_spec"), {
       mockup: NAME,
       spec: {
@@ -130,8 +122,7 @@ describe("[unit] the pages a mockup export draws", () => {
     });
     expect(written.isError, written.text).to.equal(false);
 
-    const file = await plan("customer-file");
-    const pdf = await plan("pdf");
+    const file = await plan();
 
     expect(file.drawn).to.deep.equal([
       "home",
@@ -145,7 +136,5 @@ describe("[unit] the pages a mockup export draws", () => {
       "home~empty",
       "home~new-note",
     ]);
-    expect(pdf.drawn).to.deep.equal(["home", "other"]);
-    expect(pdf.screens).to.deep.equal(["home", "other"]);
   });
 });

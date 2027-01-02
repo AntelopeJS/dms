@@ -259,7 +259,7 @@ function useFileParts({ name, viewed, session }: CustomerExportOptions) {
 }
 
 /**
- * The viewer's Export the file, of the Customer file menu: the backend draws
+ * The viewer's Export the customer file, of the `⋯` menu: the backend draws
  * the pages of every space, or of the one space picked, then the browser
  * puts the pictures, the flows, the questions, the versions sent before with
  * their pictures and the file's own viewer in one HTML file and saves it.

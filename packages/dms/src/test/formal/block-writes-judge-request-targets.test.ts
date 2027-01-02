@@ -65,7 +65,6 @@ const NO_BLOCK_OPTIONS = [
   "mockup_convert_to_component",
   "mockup_link_component",
   "mockup_from_page",
-  "mockup_export_pdf",
   "mockup_install_modules",
   "mockup_report_build",
 ] as const;
