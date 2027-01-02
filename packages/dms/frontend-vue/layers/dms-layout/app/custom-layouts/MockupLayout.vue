@@ -48,7 +48,7 @@ useStudioAtoms();
       <StudioHeader ref="headerRef" data-dms-studio-header>
         <template v-if="props.place === 'new'" #crumb>
           <span
-            class="text-highlighted px-1 text-sm font-semibold"
+            class="text-highlighted min-w-0 truncate px-1 text-sm font-semibold"
             aria-current="page"
           >
             {{ t("dms.mockup.studio.new_mockup") }}

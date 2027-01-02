@@ -231,7 +231,7 @@ it("tells the assistant's next steps from the own agent's (fails on steps that s
   const assistant = reactive({ isAvailable: false, startConversation });
   const root = await mountNewPage({ assistant });
   const steps = () => text(root, "[data-dms-mockup-new-summary-steps]");
-  expect(steps()).toContain("You copy the request the viewer shows");
+  expect(steps()).toContain("You copy the prompt the viewer shows");
 
   assistant.isAvailable = true;
   await nextTick();

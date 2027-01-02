@@ -1059,7 +1059,7 @@
       "new_failed": "La maquette n’a pas pu être créée.",
       "new_link_title": "Envoyer cette demande à l’assistant ?",
       "new_link_description": "Un lien a rempli le titre ou la description. L’assistant les suit dans votre projet : lisez-les d’abord.",
-      "new_own_agent_note": "Aucun assistant DMS n’est connecté : le visualiseur s’ouvre avec un prompt à copier dans votre propre agent.",
+      "new_own_agent_note": "Aucun assistant DMS n’est connecté.",
       "new_received": {
         "title": "Ce que l’IA va recevoir",
         "ring": "{ready} sur {total} prêts",
@@ -1105,7 +1105,7 @@
         "steps_assistant_1": "L’IA vous pose ses questions, avec une réponse conseillée.",
         "steps_assistant_2": "Elle dessine les pages, leurs états et les parcours.",
         "steps_assistant_3": "Vous commentez dans le Studio, elle corrige.",
-        "steps_own_agent_1": "Vous copiez dans votre agent la demande que le visualiseur affiche.",
+        "steps_own_agent_1": "Vous copiez dans votre agent le prompt que le visualiseur affiche.",
         "steps_own_agent_2": "Il pose ses questions, puis dessine les pages, leurs états et les parcours.",
         "steps_own_agent_3": "Vous commentez dans le Studio, il corrige."
       },

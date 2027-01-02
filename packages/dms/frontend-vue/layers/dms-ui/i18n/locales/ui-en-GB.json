@@ -1059,7 +1059,7 @@
       "new_failed": "The mockup could not be created.",
       "new_link_title": "Send this request to the assistant?",
       "new_link_description": "A link filled in the title or the description. The assistant follows them in your project: read them first.",
-      "new_own_agent_note": "No DMS assistant is connected: the viewer opens with a prompt to copy into your own agent.",
+      "new_own_agent_note": "No DMS assistant is connected.",
       "new_received": {
         "title": "What the AI will receive",
         "ring": "{ready} of {total} ready",
@@ -1105,7 +1105,7 @@
         "steps_assistant_1": "The AI asks its questions, each with the answer it recommends.",
         "steps_assistant_2": "It draws the pages, their states and the flows.",
         "steps_assistant_3": "You comment in the Studio, and it corrects.",
-        "steps_own_agent_1": "You copy the request the viewer shows into your own agent.",
+        "steps_own_agent_1": "You copy the prompt the viewer shows into your own agent.",
         "steps_own_agent_2": "It asks its questions, then draws the pages, their states and the flows.",
         "steps_own_agent_3": "You comment in the Studio, and it corrects."
       },
