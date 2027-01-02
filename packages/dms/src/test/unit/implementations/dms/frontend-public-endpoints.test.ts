@@ -7,13 +7,18 @@ import {
   AddFrontendModule,
   GetFrontendModules,
 } from "../../../../implementations/dms/page";
+import { suiteFrontendLayer } from "../../../helpers/frontend-suite-layer";
 
 const RENDERER = { name: "public-endpoints-test", version: "1" };
 
-function register(name: string, publicEndpoints?: FrontendPublicEndpoint[]) {
+function register(
+  layer: string,
+  name: string,
+  publicEndpoints?: FrontendPublicEndpoint[],
+) {
   const config: AddFrontendModuleOptions = {
     name,
-    sourcePath: process.cwd(),
+    sourcePath: layer,
     renderer: RENDERER,
   };
   if (publicEndpoints) config.publicEndpoints = publicEndpoints;
@@ -26,13 +31,15 @@ function endpointsOf(name: string): FrontendPublicEndpoint[] | undefined {
 }
 
 describe("[unit] frontend module public endpoints", () => {
+  const layer = suiteFrontendLayer();
+
   it("defaults to declaring none", () => {
-    register("public-none");
+    register(layer, "public-none");
     expect(endpointsOf("public-none")).to.deep.equal([]);
   });
 
   it("spells out the methods and lowercases the headers", () => {
-    register("public-declared", [
+    register(layer, "public-declared", [
       {
         path: "/api/mailing/events/*/*",
         headers: ["X-Mailing-Webhook-Secret"],
@@ -50,7 +57,7 @@ describe("[unit] frontend module public endpoints", () => {
   });
 
   it("hands out a copy the caller cannot use to widen the declaration", () => {
-    register("public-copy", [{ path: "/api/hooks/stripe" }]);
+    register(layer, "public-copy", [{ path: "/api/hooks/stripe" }]);
     endpointsOf("public-copy")?.[0]?.headers?.push("x-other");
     expect(endpointsOf("public-copy")?.[0]?.headers).to.deep.equal([]);
   });
@@ -77,7 +84,7 @@ describe("[unit] frontend module public endpoints", () => {
     { path: "/api/hooks", headers: ["x-dms-oauth-relay"] },
   ]) {
     it(`refuses to register ${JSON.stringify(endpoint)}`, () => {
-      expect(() => register("public-invalid", [endpoint])).to.throw(
+      expect(() => register(layer, "public-invalid", [endpoint])).to.throw(
         /invalid publicEndpoints/,
       );
     });

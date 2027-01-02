@@ -7,13 +7,18 @@ import {
   AddFrontendModule,
   GetFrontendModules,
 } from "../../../../implementations/dms/page";
+import { suiteFrontendLayer } from "../../../helpers/frontend-suite-layer";
 
 const RENDERER = { name: "backend-proxies-test", version: "1" };
 
-function register(name: string, backendProxies?: FrontendBackendProxy[]) {
+function register(
+  layer: string,
+  name: string,
+  backendProxies?: FrontendBackendProxy[],
+) {
   const config: AddFrontendModuleOptions = {
     name,
-    sourcePath: process.cwd(),
+    sourcePath: layer,
     renderer: RENDERER,
   };
   if (backendProxies) config.backendProxies = backendProxies;
@@ -26,13 +31,15 @@ function proxiesOf(name: string): FrontendBackendProxy[] | undefined {
 }
 
 describe("[unit] frontend module backend proxies", () => {
+  const layer = suiteFrontendLayer();
+
   it("defaults to declaring none", () => {
-    register("proxies-none");
+    register(layer, "proxies-none");
     expect(proxiesOf("proxies-none")).to.deep.equal([]);
   });
 
   it("spells out the session auth when none is given", () => {
-    register("proxies-declared", [
+    register(layer, "proxies-declared", [
       { path: "/media/**", auth: "none" },
       { path: "/webhooks/acme/*" },
       { path: "/exports/*/download" },
@@ -51,12 +58,12 @@ describe("[unit] frontend module backend proxies", () => {
       { path: "/.well-known/oauth-protected-resource/dms/mcp", auth: "bearer" },
       { path: "/.well-known/oauth-authorization-server", auth: "bearer" },
     ];
-    register("proxies-bearer", declared);
+    register(layer, "proxies-bearer", declared);
     expect(proxiesOf("proxies-bearer")).to.deep.equal(declared);
   });
 
   it("hands out a copy the caller cannot use to change the declaration", () => {
-    register("proxies-copy", [{ path: "/media/**", auth: "none" }]);
+    register(layer, "proxies-copy", [{ path: "/media/**", auth: "none" }]);
     const copy = proxiesOf("proxies-copy");
     if (copy?.[0]) copy[0].auth = "session";
     expect(proxiesOf("proxies-copy")?.[0]?.auth).to.equal("none");
@@ -85,7 +92,7 @@ describe("[unit] frontend module backend proxies", () => {
     { path: "/node_modules/**" },
   ]) {
     it(`refuses to register ${JSON.stringify(proxy)}`, () => {
-      expect(() => register("proxies-invalid", [proxy])).to.throw(
+      expect(() => register(layer, "proxies-invalid", [proxy])).to.throw(
         /invalid backendProxies/,
       );
     });

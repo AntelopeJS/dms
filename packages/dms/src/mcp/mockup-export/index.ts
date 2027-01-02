@@ -38,7 +38,7 @@ import {
   type StartedJob,
 } from "./jobs";
 import { localFrontendDigest } from "./frontend-code";
-import { type DrawnWith, pageKeys } from "./page-keys";
+import { type DrawnWith, pageKeys, servesAsRead } from "./page-keys";
 import { drawPictures, type PictureStore } from "./pictures";
 import { describeRefusal, planExport } from "./plan";
 
@@ -460,7 +460,9 @@ export function startDrawing(
             ...(version && { version: version.version.seq }),
           },
           ...(keys && { keys }),
-          ...(drawing && { served: drawing.served }),
+          ...(drawing && {
+            isServedAsKeyed: () => servesAsRead(drawing.served),
+          }),
           drawnKeys,
           control,
         });

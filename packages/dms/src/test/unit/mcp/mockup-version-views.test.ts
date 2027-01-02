@@ -8,10 +8,6 @@ import {
   pageKeys,
 } from "../../../mcp/mockup-export";
 import type { MockupVersion } from "../../../mockup";
-import {
-  AddFrontendModule,
-  removeFrontendModulesUnder,
-} from "../../../store/frontend";
 import type { RegisteredPage } from "../../../types";
 
 const TARGETS = [
@@ -263,36 +259,34 @@ describe("[unit] the views of a mockup's versions: local frontend code", () => {
   beforeEach(async () => {
     root = await mkdtemp(join(tmpdir(), "dms-frontend-code-"));
   });
-  afterEach(async () => {
-    removeFrontendModulesUnder(root);
-    await rm(root, { recursive: true, force: true });
-  });
+  afterEach(() => rm(root, { recursive: true, force: true }));
 
   it("changes when a file of a local module's layer changes to bytes of the same size, and not when an installed module's does (fails when the digest trusts a file's size alone, or counts a package whose version is in the key already)", async () => {
-    const layer = async (folder: string, name: string) => {
-      await mkdir(join(folder, "components"), { recursive: true });
-      await writeFile(join(folder, "components", "Card.vue"), "<b>one</b>");
-      AddFrontendModule({
-        name,
-        sourcePath: folder,
-        renderer: { name: "vue", version: "3" },
-      });
-      return join(folder, "components", "Card.vue");
-    };
-    const local = await layer(join(root, "frontend-vue"), "shop-local");
-    const installed = await layer(
-      join(root, "node_modules", "shop-pkg", "frontend-vue"),
-      "shop-installed",
+    const modules = [
+      { name: "shop-local", sourcePath: join(root, "frontend-vue") },
+      {
+        name: "shop-installed",
+        sourcePath: join(root, "node_modules", "shop-pkg", "frontend-vue"),
+      },
+    ];
+    const [local, installed] = await Promise.all(
+      modules.map(async ({ sourcePath }) => {
+        await mkdir(join(sourcePath, "components"), { recursive: true });
+        const card = join(sourcePath, "components", "Card.vue");
+        await writeFile(card, "<b>one</b>");
+        return card;
+      }),
     );
+    if (!local || !installed) throw new Error("both layers hold a card");
     const later = new Date(Date.now() + 60_000);
-    const before = await localFrontendDigest();
+    const before = await localFrontendDigest(modules);
 
     await writeFile(installed, "<b>two</b>");
     await utimes(installed, later, later);
-    const afterInstalled = await localFrontendDigest();
+    const afterInstalled = await localFrontendDigest(modules);
     await writeFile(local, "<b>two</b>");
     await utimes(local, later, later);
-    const afterLocal = await localFrontendDigest();
+    const afterLocal = await localFrontendDigest(modules);
 
     expect({
       installed: afterInstalled === before,

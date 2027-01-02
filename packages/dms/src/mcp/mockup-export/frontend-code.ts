@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readdir, readFile, stat } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
+import type { FrontendModuleMetadata } from "@antelopejs/interface-dms/page";
 import { GetFrontendModules } from "../../store/frontend";
 
 /** The folder a package manager installs packages in: a frontend module under it has a version that moves with its code. */
@@ -70,12 +71,18 @@ async function digestOf(
  * changes: every file of its layer, by its path in the layer. A module
  * under `node_modules` is left out, as its version says what it serves; one
  * AntelopeJS installs in its own cache folder is read like a local one. A
- * file unchanged since the last call is not read again.
+ * file unchanged since the last call is not read again. `modules` are the
+ * frontend modules the project registers, unless a caller names others.
  */
-export async function localFrontendDigest(): Promise<string> {
+export async function localFrontendDigest(
+  modules: readonly Pick<
+    FrontendModuleMetadata,
+    "name" | "sourcePath"
+  >[] = GetFrontendModules(),
+): Promise<string> {
   const hash = createHash("sha1");
   const now = new Map<string, KnownFile>();
-  const local = GetFrontendModules()
+  const local = modules
     .filter(({ sourcePath }) => !`${sourcePath}${sep}`.includes(INSTALLED))
     .sort((a, b) => a.name.localeCompare(b.name));
   for (const { name, sourcePath } of local) {

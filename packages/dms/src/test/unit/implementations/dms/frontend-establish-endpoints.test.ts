@@ -4,13 +4,18 @@ import {
   AddFrontendModule,
   GetFrontendModules,
 } from "../../../../implementations/dms/page";
+import { suiteFrontendLayer } from "../../../helpers/frontend-suite-layer";
 
 const RENDERER = { name: "establish-test", version: "1" };
 
-function register(name: string, authEstablishEndpoints?: string[]) {
+function register(
+  layer: string,
+  name: string,
+  authEstablishEndpoints?: string[],
+) {
   const config: AddFrontendModuleOptions = {
     name,
-    sourcePath: process.cwd(),
+    sourcePath: layer,
     renderer: RENDERER,
   };
   if (authEstablishEndpoints) {
@@ -25,13 +30,15 @@ function endpointsOf(name: string): string[] | undefined {
 }
 
 describe("[unit] frontend module establish endpoints", () => {
+  const layer = suiteFrontendLayer();
+
   it("defaults to declaring none", () => {
-    register("establish-none");
+    register(layer, "establish-none");
     expect(endpointsOf("establish-none")).to.deep.equal([]);
   });
 
   it("keeps declared endpoints in order, without duplicates", () => {
-    register("establish-declared", [
+    register(layer, "establish-declared", [
       "/api/saas/register/finalize",
       "/api/invitations/redeem",
       "/api/saas/register/finalize",
@@ -43,7 +50,7 @@ describe("[unit] frontend module establish endpoints", () => {
   });
 
   it("hands out a copy the caller cannot use to widen the allow-list", () => {
-    register("establish-copy", ["/api/saas/register/finalize"]);
+    register(layer, "establish-copy", ["/api/saas/register/finalize"]);
     endpointsOf("establish-copy")?.push("/api/auth/login");
     expect(endpointsOf("establish-copy")).to.deep.equal([
       "/api/saas/register/finalize",
@@ -60,7 +67,7 @@ describe("[unit] frontend module establish endpoints", () => {
     "",
   ]) {
     it(`refuses to register ${JSON.stringify(endpoint)}`, () => {
-      expect(() => register("establish-invalid", [endpoint])).to.throw(
+      expect(() => register(layer, "establish-invalid", [endpoint])).to.throw(
         /invalid authEstablishEndpoints/,
       );
     });

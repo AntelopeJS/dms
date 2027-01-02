@@ -145,7 +145,7 @@ async function drawVersion(
         },
         keys,
         drawnKeys,
-        served,
+        isServedAsKeyed: () => servesAsRead(served),
         control: { onDrawn: () => undefined, signal },
         open,
       },

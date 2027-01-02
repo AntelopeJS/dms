@@ -3,6 +3,7 @@ import {
   AddFrontendModule,
   GetFrontendModules,
 } from "../../../../implementations/dms/page";
+import { suiteFrontendLayer } from "../../../helpers/frontend-suite-layer";
 import { FrontendModulesChanged } from "@antelopejs/interface-dms/page";
 import { isObject } from "@antelopejs/interface-dms/utils/internal/type-check";
 
@@ -11,11 +12,13 @@ const LOWER_PRIORITY = -2;
 const HIGHER_PRIORITY = 8;
 
 describe("[unit] frontend module metadata", () => {
+  const layer = suiteFrontendLayer();
+
   it("returns ordered public source snapshots without exposing mutable registration state", () => {
     for (const priority of [HIGHER_PRIORITY, LOWER_PRIORITY]) {
       AddFrontendModule({
         name: `metadata-${priority}`,
-        sourcePath: process.cwd(),
+        sourcePath: layer,
         renderer: new Proxy(RENDERER, {}),
         priority,
         options: new Proxy({ locale: new Proxy({ editable: true }, {}) }, {}),
@@ -30,7 +33,7 @@ describe("[unit] frontend module metadata", () => {
       HIGHER_PRIORITY,
     ]);
     expect(modules[0]).to.not.have.property("privateOptions");
-    expect(modules[0].sourcePath).to.equal(process.cwd());
+    expect(modules[0].sourcePath).to.equal(layer);
     const locale = modules[0].options.locale;
     if (!locale || !isObject(locale) || Array.isArray(locale)) {
       throw new Error("Expected nested locale options");
@@ -46,6 +49,8 @@ describe("[unit] frontend module metadata", () => {
 });
 
 describe("[unit] frontend modules changed event", () => {
+  const layer = suiteFrontendLayer();
+
   it("fires when a module registers its frontend", () => {
     let fired = 0;
     const onChange = () => {
@@ -55,7 +60,7 @@ describe("[unit] frontend modules changed event", () => {
     try {
       AddFrontendModule({
         name: "metadata-event",
-        sourcePath: process.cwd(),
+        sourcePath: layer,
         renderer: RENDERER,
       });
     } finally {

@@ -3,11 +3,7 @@ import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect } from "chai";
-import {
-  drawPictures,
-  localFrontendDigest,
-  pictureStore,
-} from "../../../mcp/mockup-export";
+import { drawPictures, pictureStore } from "../../../mcp/mockup-export";
 import type { BrowserContext, Page } from "../../../mcp/page-verify";
 import {
   mockupNameSchema,
@@ -192,10 +188,7 @@ describe("[unit] a drawing of the pictures while the project changes", () => {
   it("keeps for later drawings a picture drawn while the project stayed as its key read it, and none drawn while a module changed (fails when a picture of a project that reloaded as it drew stays reusable under the key read before)", async () => {
     const store = pictureStore(mockups, false);
     const draw = async (pageKey: PictureDigest, onLoad?: () => void) => {
-      const served = {
-        modules: modulesVersion(),
-        frontend: await localFrontendDigest(),
-      };
+      const modules = modulesVersion();
       const browser = studioBrowser({
         encode: async () => encoded("home"),
         ...(onLoad && { onLoad }),
@@ -209,7 +202,7 @@ describe("[unit] a drawing of the pictures while the project changes", () => {
         },
         keys: new Map([["home", pageKey]]),
         drawnKeys: [],
-        served,
+        isServedAsKeyed: async () => modulesVersion() === modules,
         control: {
           onDrawn: () => undefined,
           signal: new AbortController().signal,
