@@ -1,5 +1,11 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, shallowReactive, watch } from "vue";
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  shallowReactive,
+  watch,
+} from "vue";
 import type { ProposedScreen } from "./database/analysis";
 import {
   csvDimensions,
@@ -61,6 +67,15 @@ const databaseStatus = computed(
       ?.status,
 );
 const drawer = computed(() => (props.hasAssistant ? "assistant" : "own_agent"));
+/** What to add next; a database already chosen says what holds it back instead. */
+const nextText = computed(() => {
+  const { next } = readiness.value;
+  const status = databaseStatus.value;
+  if (next === "database" && status !== undefined && status !== "none") {
+    return t(`${PREFIX}.empty_database_${status}`);
+  }
+  return t(`${PREFIX}.next_${next ?? "done"}`);
+});
 const images = computed(() => props.files.filter(isImageFile));
 const documents = computed(() =>
   props.files.filter((file) => !isImageFile(file)),
@@ -100,6 +115,21 @@ watch(
   },
   { immediate: true },
 );
+
+/** Removes `file`, then keeps the focus in its block: on a remove button left, else on Add. */
+async function remove(file: File, event: Event): Promise<void> {
+  const { currentTarget } = event;
+  const block =
+    currentTarget instanceof HTMLElement
+      ? currentTarget.closest("section")
+      : null;
+  emit("remove", file);
+  await nextTick();
+  const next =
+    block?.querySelector<HTMLElement>("[data-dms-mockup-new-file-remove]") ??
+    block?.querySelector<HTMLElement>("button");
+  next?.focus();
+}
 
 onBeforeUnmount(() => {
   for (const url of imageUrls.values()) URL.revokeObjectURL(url);
@@ -162,7 +192,7 @@ onBeforeUnmount(() => {
           {{ t(`${PREFIX}.level_${readiness.level}`) }}
         </p>
         <p class="text-muted mt-0.5 text-xs" data-dms-mockup-new-summary-next>
-          {{ t(`${PREFIX}.next_${readiness.next ?? "done"}`) }}
+          {{ nextText }}
         </p>
       </div>
     </div>
@@ -236,7 +266,7 @@ onBeforeUnmount(() => {
             class="absolute top-1 right-1"
             :aria-label="t('dms.mockup.new_files_remove', { name: file.name })"
             data-dms-mockup-new-file-remove
-            @click="emit('remove', file)"
+            @click="remove(file, $event)"
           />
           <p class="flex justify-between gap-2 px-2 py-1 text-xs">
             <span class="text-default truncate">{{ file.name }}</span>
@@ -305,7 +335,7 @@ onBeforeUnmount(() => {
             icon="i-lucide-x"
             :aria-label="t('dms.mockup.new_files_remove', { name: file.name })"
             data-dms-mockup-new-file-remove
-            @click="emit('remove', file)"
+            @click="remove(file, $event)"
           />
         </li>
       </ul>
@@ -375,7 +405,10 @@ onBeforeUnmount(() => {
       <h3 class="text-highlighted mb-2 text-sm font-semibold">
         {{ t(`${PREFIX}.next_steps`) }}
       </h3>
-      <ol class="text-muted space-y-1.5 text-xs" data-dms-mockup-new-summary-steps>
+      <ol
+        class="text-muted space-y-1.5 text-xs"
+        data-dms-mockup-new-summary-steps
+      >
         <li v-for="step in NEXT_STEPS" :key="step" class="flex gap-2">
           <span class="text-highlighted font-semibold tabular-nums">
             {{ step }}

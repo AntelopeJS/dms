@@ -110,7 +110,7 @@ it("draws the column beside the form, after it in the document so a narrow scree
   ).not.toBeNull();
 });
 
-it("counts out of five from the form alone, asks for the first part missing, and checks each part as it fills in (fails on a count that does not follow the form, a file kept after it is removed, or a request called complete without a title)", async () => {
+it("counts out of five from the form alone, asks for the first part missing, and checks each part as it fills in (fails on a count that does not follow the form, a file kept after it is removed, a focus lost with the removed file, or a request called complete without a title)", async () => {
   const root = await mountNewPage();
   expect(readyParts(root)).toEqual([]);
   expect(ring(root)).toEqual({
@@ -150,6 +150,10 @@ it("counts out of five from the form alone, asks for the first part missing, and
   expect(readyParts(root)).toEqual(["title", "request", "documents"]);
   expect(ring(root)).toMatchObject({ count: "3/5", level: "enough" });
   expect(root.querySelector("[data-dms-mockup-new-summary-image]")).toBeNull();
+  await nextTick();
+  expect(document.activeElement).toBe(
+    root.querySelector("[data-dms-mockup-new-summary-add-images]"),
+  );
 });
 
 it("keeps each block when it is empty, says what the AI does without it, and leads to the field that fills it (fails on a block hidden while empty, or an Add or Choose button that leads nowhere)", async () => {
@@ -303,6 +307,12 @@ it("lists a project connection's tables with their fields and links, drops one o
   await settle();
   expect(readyParts(root)).not.toContain("database");
   expect(databaseState(root)).toBe("not_read");
+  await type(root, DESCRIPTION, TWELVE_WORDS);
+  await attach(root, [new File(["p"], "a.png"), new File(["d"], "b.pdf")]);
+  expect(ring(root)).toMatchObject({
+    count: "4/5",
+    next: "The tables could not be read. The AI gets the connection alone.",
+  });
   expect(tableCards(root)).toEqual([]);
 });
 
