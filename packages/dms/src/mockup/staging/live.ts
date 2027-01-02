@@ -9,6 +9,7 @@ import {
   getRealtimeBroker,
   getSessionInfo,
   MENU_BROADCAST_TOPIC,
+  REALTIME_RESUMED_TOPIC,
   type RealtimeEvent,
   subscribeRealtime,
   type Unsubscribe,
@@ -160,12 +161,7 @@ export class LiveStudio {
       hasCursor: false,
     };
     this.viewers.set(key, viewer);
-    const mockup = this.onMockup.get(join.name) ?? {
-      viewers: new Set<Viewer>(),
-      stop: subscribeRealtime(topicOf(join.name), (event) =>
-        this.hear(join.name, event),
-      ),
-    };
+    const mockup = this.onMockup.get(join.name) ?? this.follow(join.name);
     this.onMockup.set(join.name, mockup);
     mockup.viewers.add(viewer);
     viewer.stopChecks = this.watchAccess(viewer, join.holdsAccess);
@@ -199,6 +195,31 @@ export class LiveStudio {
     for (const viewer of this.viewers.values()) viewer.end();
     for (const { timer } of this.reads.values()) clearTimeout(timer);
     this.reads.clear();
+  }
+
+  /** Starts hearing what the servers tell about `name`, and catches its viewers up once the broker receives again after a gap. */
+  private follow(name: MockupName) {
+    const stops = [
+      subscribeRealtime(topicOf(name), (event) => this.hear(name, event)),
+      subscribeRealtime(REALTIME_RESUMED_TOPIC, () => this.catchUp(name)),
+    ];
+    return {
+      viewers: new Set<Viewer>(),
+      stop: () => {
+        for (const stop of stops) stop();
+      },
+    };
+  }
+
+  /** Sends every viewer of `name` every cursor and what its workspace wrote, which the broker may have missed while it did not receive. */
+  private catchUp(name: MockupName): void {
+    const viewers = [...(this.onMockup.get(name)?.viewers ?? [])];
+    for (const tenant of new Set(viewers.map((viewer) => viewer.tenant))) {
+      this.read(name, tenant);
+    }
+    for (const viewer of viewers) {
+      fireAndForget(this.sendCursors(viewer), "studio live cursors");
+    }
   }
 
   private leave(key: string, viewer: Viewer): void {

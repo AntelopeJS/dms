@@ -1,12 +1,14 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { mock } from "node:test";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import { RoleModel } from "@antelopejs/interface-dms/db/models";
 import { pageRoutePath } from "@antelopejs/interface-dms/page";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
+import Redis from "ioredis";
 import { z } from "zod";
 import {
   type CursorPlace,
@@ -18,6 +20,7 @@ import {
   getRealtimeBroker,
   InMemoryBroker,
   type RealtimeBroker,
+  RedisBroker,
   setRealtimeBroker,
 } from "../../realtime";
 import { authorizedClient, registerUser } from "../helpers/auth";
@@ -373,6 +376,70 @@ describe("[integration] the Studio on a staging, live comments and access", () =
       true,
     );
     expect(await back.readsAsReload()).to.equal(true);
+  });
+});
+
+describe("[integration] the Studio on a staging, live across a gap in Redis", () => {
+  const { member, following } = liveStaging();
+  const kv = createKv();
+  const client = new Redis({ lazyConnect: true });
+  const subscriber = client.duplicate();
+  const link = { isUp: true };
+  class GappedBroker extends RedisBroker {
+    getKvStore() {
+      return kv;
+    }
+  }
+  let previous: RealtimeBroker;
+  const mocked: Array<{ mock: { restore: () => void } }> = [];
+
+  before(() => {
+    mocked.push(
+      mock.method(client, "duplicate", () => subscriber),
+      mock.method(client, "publish", async (_: string, message: string) => {
+        if (link.isUp) subscriber.emit("message", "dms:realtime", message);
+        return 1;
+      }),
+      mock.method(subscriber, "subscribe", async () => 1),
+      mock.method(subscriber, "ping", async () => "PONG"),
+    );
+    previous = getRealtimeBroker();
+    setRealtimeBroker(new GappedBroker(async () => client));
+  });
+
+  after(() => {
+    setRealtimeBroker(previous);
+    for (const method of mocked) method.mock.restore();
+    client.disconnect();
+    subscriber.disconnect();
+  });
+
+  it("gives a tab what the members wrote and where they point while the server's Redis subscription was down, once it is back (fails when what was told during the gap waits for the next write)", async () => {
+    const anna = await following(await member("Anna Martin"));
+    const ben = await following(await member("Ben Carter"));
+    expect(await anna.readsAsReload()).to.equal(true);
+
+    link.isUp = false;
+    subscriber.emit("close");
+    await ben.move({ version: SHOWN, page: "sale", x: 5, y: 6 });
+    await ben.http.put(`${API}/${MOCKUP}/comments/in-the-gap`, {
+      page: "sale",
+      x: 1,
+      y: 1,
+      text: "Written while the server's Redis subscription was down",
+    });
+    await settled();
+    expect(anna.feedback()?.feedback).to.deep.equal([]);
+    expect([...anna.cursors().values()]).to.deep.equal([]);
+
+    link.isUp = true;
+    subscriber.emit("ready");
+
+    expect(await within(() => anna.feedback()?.feedback.length === 1)).to.equal(
+      true,
+    );
+    expect(await anna.readsAsReload()).to.equal(true);
+    expect(await anna.shows("Ben Carter", { x: 5, y: 6 })).to.equal(true);
   });
 });
 

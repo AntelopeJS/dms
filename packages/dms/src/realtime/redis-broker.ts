@@ -4,6 +4,7 @@ import { fireAndForget } from "@antelopejs/interface-dms/utils/fire-and-forget";
 import {
   InMemoryBroker,
   type KvStore,
+  REALTIME_RESUMED_TOPIC,
   type RealtimeBroker,
   type RealtimeEvent,
   type RealtimeEventHandler,
@@ -132,10 +133,7 @@ export class RedisBroker implements RealtimeBroker {
       this.isReceiving = false;
     });
     subscriber.on("ready", () =>
-      fireAndForget(
-        this.startReceiving(subscriber),
-        "redis broker resubscription",
-      ),
+      fireAndForget(this.resume(subscriber), "redis broker resubscription"),
     );
     this.heartbeat = setInterval(() => {
       subscriber.ping().catch(() => undefined);
@@ -148,6 +146,16 @@ export class RedisBroker implements RealtimeBroker {
     await subscriber.subscribe(REDIS_CHANNEL);
     this.local.restartHistory();
     this.isReceiving = true;
+  }
+
+  /** Receives again after a gap, then tells this server's subscribers of {@link REALTIME_RESUMED_TOPIC}. */
+  private async resume(subscriber: RedisClient): Promise<void> {
+    await this.startReceiving(subscriber);
+    await this.local.publish({
+      topic: REALTIME_RESUMED_TOPIC,
+      type: "resumed",
+      ts: Date.now(),
+    });
   }
 
   private dispatchMessage(message: string): void {

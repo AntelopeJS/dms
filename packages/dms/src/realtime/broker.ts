@@ -14,6 +14,13 @@ export interface RealtimeEvent {
   ts: number;
 }
 
+/**
+ * The topic a broker publishes on, on its own server only, once it receives
+ * again after a gap. What the other servers published during the gap never
+ * comes, so a subscriber that pushes state to its tabs reads it again.
+ */
+export const REALTIME_RESUMED_TOPIC = "dms:realtime:resumed";
+
 /** The view of a session that receives the events of every tenant. */
 export const EVERY_TENANT = Symbol("every tenant");
 
