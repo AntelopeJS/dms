@@ -456,6 +456,7 @@ export const CustomerFile = defineComponent(
           mode: view.mode.value,
           space: view.space.value,
           page: page.value && { inTurn: inTurn.value, index: index.value },
+          isPlacing: tool.isPlacing.value,
           onMode: (next) => {
             view.mode.value = next;
           },

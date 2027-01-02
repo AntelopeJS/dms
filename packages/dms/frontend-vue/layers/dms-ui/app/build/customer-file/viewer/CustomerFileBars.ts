@@ -138,6 +138,8 @@ interface NavOptions {
   space: string | undefined;
   /** The page open, among the pages one opens in turn; none while no page is. */
   page?: { inTurn: readonly CustomerPage[]; index: number };
+  /** Whether a click on a canvas places a comment: the Comment tool is on. */
+  isPlacing: boolean;
   onMode: (mode: FileMode) => void;
   onSpace: (space: string | undefined) => void;
   open: (page: string) => void;
@@ -231,14 +233,16 @@ function spaceTabs(
   ]);
 }
 
+/** What a click does, said in the bar: on the page open or with the Comment tool, it places a comment; on a canvas, it opens a page. */
+function hintOf({ texts }: CustomerFileData, options: NavOptions) {
+  if (options.page) return texts.hint_page;
+  if (options.mode === "questions") return undefined;
+  return options.isPlacing ? texts.hint_page : texts.hint_diagram;
+}
+
 /** The bar under the head: the views and the spaces, or the way back from the page open, then what a click does. */
 export function fileNav(file: CustomerFileData, options: NavOptions) {
-  const { texts } = file;
-  const hint = options.page
-    ? texts.hint_page
-    : options.mode === "questions"
-      ? undefined
-      : texts.hint_diagram;
+  const hint = hintOf(file, options);
   return h("nav", { class: "cf-bar" }, [
     ...(options.page
       ? pageBar(file, options)

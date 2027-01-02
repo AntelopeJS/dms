@@ -670,8 +670,8 @@ body {
   gap: calc(var(--spacing) * 3);
   overflow: auto;
   min-height: 0;
-  margin: 0 calc(var(--spacing) * -1);
-  padding: 0 calc(var(--spacing) * 1);
+  margin: calc(var(--spacing) * -1);
+  padding: calc(var(--spacing) * 1);
   list-style: none;
 }
 

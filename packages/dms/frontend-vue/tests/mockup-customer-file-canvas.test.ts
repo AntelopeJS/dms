@@ -88,8 +88,10 @@ const pinsIn = (selector: string) =>
 
 const isPageOpen = () => file.find("[data-sheet]") !== null;
 
+const hint = () => file.find(".cf-hint")?.textContent;
+
 describe("the canvases of a customer's file", () => {
-  it("place a comment with the Comment tool where a flow step, a page of All pages or a state in its tray is clicked, without opening it, the same comment the open page pins and the mail brings back, while a click with the Hand, a key typed in a comment and a key pressed in the send dialog change nothing (fails when a comment lands on another page, state or point, shows twice, opens its page, or when the Hand, a typed letter or a key pressed in the send dialog acts)", async () => {
+  it("place a comment with the Comment tool where a flow step, a page of All pages or a state in its tray is clicked, without opening it, while the bar says a click places a comment, the same comment the open page pins and the mail brings back, while a click with the Hand, a key typed in a comment and a key pressed in the send dialog change nothing (fails when the bar says a click opens a page while the tool is on, when a comment lands on another page, state or point, shows twice, opens its page, or when the Hand, a typed letter or a key pressed in the send dialog acts)", async () => {
     const capture = {
       key: "k",
       src: "data:image/webp;base64,AAAA",
@@ -102,8 +104,10 @@ describe("the canvases of a customer's file", () => {
     });
     file = await openCustomerFile(defined(await studio.exportTo(ADDRESS)));
     await key("c");
+    const armedHint = hint();
     await clickAt('.cf-step[data-page="p1"]', 600, 320);
     const stepOpened = isPageOpen();
+    const placedHint = hint();
     await file.write("Say who sells");
     await key("h", defined(file.find("textarea[data-comment]")));
     const toolWhileTyping = pressed();
@@ -147,6 +151,10 @@ describe("the canvases of a customer's file", () => {
       false,
       false,
       false,
+    ]);
+    expect([armedHint, placedHint]).toEqual([
+      "Click the page where you want to comment.",
+      "Click a page to open it and comment on it.",
     ]);
     expect([toolWhileTyping, toolUnderDialog]).toEqual([
       ["Select"],
