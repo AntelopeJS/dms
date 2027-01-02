@@ -79,7 +79,10 @@ const description = computed(() =>
             data-dms-mockup-staging-connect-address
           />
         </UFormField>
-        <div class="flex flex-col gap-2 text-sm">
+        <div
+          v-if="secret !== 'none' || !envRisk"
+          class="flex flex-col gap-2 text-sm"
+        >
           <p class="text-default" data-dms-mockup-staging-connect-secret>
             {{
               t(
@@ -143,7 +146,7 @@ const description = computed(() =>
           data-dms-mockup-staging-connect-restart="restart"
         />
         <UAlert
-          v-if="status && !status.isDrawing"
+          v-if="status && !status.isDrawing && restart === undefined"
           color="warning"
           variant="subtle"
           icon="i-ph-image"
@@ -231,7 +234,11 @@ const description = computed(() =>
           type="submit"
           :form="FORM_ID"
           :loading="isSaving"
-          :disabled="!address.trim() || (secret === 'short' && !newSecret)"
+          :disabled="
+            !address.trim() ||
+            (secret === 'short' && !newSecret) ||
+            envRisk !== undefined
+          "
           data-dms-mockup-staging-connect-save
         >
           {{ isChanging ? t(`${KEY}.save`) : t(`${KEY}.connect`) }}

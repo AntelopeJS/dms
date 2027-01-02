@@ -128,14 +128,27 @@ describe("Get the comments of the staging", () => {
   });
 });
 
-/** Answers the window's requests as a project that starts with no staging, writes the one the window sends, then runs with it once `restarted` says the project came back. */
-function answerConnection(project: { written: boolean; restarted: boolean }) {
+/** How the project starts: no staging by default, or the staging and secret `written` already set, with `.env` at risk when `envRisk` says so. */
+interface StartingProject {
+  written: boolean;
+  restarted: boolean;
+  envRisk?: "not_ignored";
+  isDrawing?: boolean;
+}
+
+/** Answers the window's requests as a project that writes the staging the window sends, then runs with it once `restarted` says the project came back. */
+function answerConnection(project: StartingProject) {
   studio.runtime.intercept((url, init) => {
     if (url === CONNECTION && init?.method === "PUT") {
       project.written = true;
+      project.restarted = false;
       return Promise.resolve({ restartNeeded: true });
     }
     if (url === CONNECTION) {
+      const shared = {
+        isDrawing: project.isDrawing ?? true,
+        ...(project.envRisk && { envRisk: project.envRisk }),
+      };
       return Promise.resolve(
         project.written
           ? {
@@ -143,13 +156,13 @@ function answerConnection(project: { written: boolean; restarted: boolean }) {
               address: STAGING,
               secret: "set",
               restartNeeded: !project.restarted,
-              isDrawing: true,
+              ...shared,
             }
           : {
               isSet: false,
               secret: "none",
               restartNeeded: false,
-              isDrawing: true,
+              ...shared,
             },
       );
     }
@@ -271,5 +284,128 @@ describe("Connect a staging", () => {
       studio.find('[data-dms-mockup-staging-connect-test="failed"]')
         ?.textContent,
     ).toBe("dms.refusals.mockup.staging_missing");
+  });
+});
+
+describe("Connect a staging: the warnings of the window", () => {
+  it("keeps Connect off while git does not ignore .env and the Studio would write a secret there, with the warning alone (fails when Connect sends a secret the server must refuse, or the window says .env is ignored above the warning)", async () => {
+    studio = await mountCustomerStudio({ state: crm() });
+    answerConnection({
+      written: false,
+      restarted: false,
+      envRisk: "not_ignored",
+    });
+    await flush();
+
+    defined(studio.find('[data-menu-item="Connect a staging…"]')).click();
+    await vi.waitFor(() =>
+      expect(
+        studio.find("[data-dms-mockup-staging-connect-env]"),
+      ).not.toBeNull(),
+    );
+    type(studio.find("[data-dms-mockup-staging-connect-address] "), STAGING);
+    await flush();
+
+    expect(
+      studio
+        .find("[data-dms-mockup-staging-connect-save]")
+        ?.hasAttribute("disabled"),
+    ).toBe(true);
+    expect(studio.find("[data-dms-mockup-staging-connect-secret]")).toBeNull();
+    expect(
+      studio.find("[data-dms-mockup-staging-connect-form]")?.textContent,
+    ).not.toContain("which git ignores");
+  });
+
+  it("saves a new address over a secret already set while git does not ignore .env, and turns Connect off only once Make a new secret is ticked (fails when the .env warning blocks a change that writes no secret, or lets one that writes a secret through)", async () => {
+    studio = await mountCustomerStudio({ state: crm(), staging: true });
+    answerConnection({
+      written: true,
+      restarted: true,
+      envRisk: "not_ignored",
+    });
+    await flush();
+    const other = "https://api.other-staging.example.com";
+    const save = () =>
+      defined(studio.find("[data-dms-mockup-staging-connect-save]"));
+    const env = () => studio.find("[data-dms-mockup-staging-connect-env]");
+    const renew = () =>
+      defined(studio.find("[data-dms-mockup-staging-connect-renew]"));
+
+    studio.runtime.intercept((url) =>
+      url === FEEDBACK ? Promise.resolve({ feedback: [] }) : undefined,
+    );
+    defined(studio.find('[data-menu-item="Get the staging comments"]')).click();
+    await vi.waitFor(() =>
+      expect(studio.find("[data-dms-mockup-staging-change]")).not.toBeNull(),
+    );
+    defined(studio.find("[data-dms-mockup-staging-change]")).click();
+    await vi.waitFor(() =>
+      expect(
+        studio.find("[data-dms-mockup-staging-connect-change]"),
+      ).not.toBeNull(),
+    );
+    defined(studio.find("[data-dms-mockup-staging-connect-change]")).click();
+    await vi.waitFor(() =>
+      expect(
+        studio.find("[data-dms-mockup-staging-connect-form]"),
+      ).not.toBeNull(),
+    );
+    type(studio.find("[data-dms-mockup-staging-connect-address] "), other);
+    await flush();
+    const before = { env: env(), disabled: save().hasAttribute("disabled") };
+    renew().click();
+    await flush();
+    const renewing = { env: env(), disabled: save().hasAttribute("disabled") };
+    renew().click();
+    await flush();
+    save().click();
+    await vi.waitFor(() =>
+      expect(
+        studio.runtime.authFetch.mock.calls.some(
+          ([url, init]) => url === CONNECTION && init?.method === "PUT",
+        ),
+      ).toBe(true),
+    );
+
+    expect(before).toEqual({ env: null, disabled: false });
+    expect(renewing.env).not.toBeNull();
+    expect(renewing.disabled).toBe(true);
+    const put = studio.runtime.authFetch.mock.calls.find(
+      ([url, init]) => url === CONNECTION && init?.method === "PUT",
+    );
+    expect(put?.[1]?.body).toEqual({ address: other });
+  });
+
+  it("shows the drawing warning only once the project restarted, never under the restart one (fails when both warnings stack, or the drawing warning never shows)", async () => {
+    studio = await mountCustomerStudio({ state: crm() });
+    const project = { written: false, restarted: false, isDrawing: false };
+    answerConnection(project);
+    await flush();
+    const drawing = () =>
+      studio.find("[data-dms-mockup-staging-connect-drawing]");
+
+    defined(studio.find('[data-menu-item="Connect a staging…"]')).click();
+    await vi.waitFor(() =>
+      expect(
+        studio.find("[data-dms-mockup-staging-connect-form]"),
+      ).not.toBeNull(),
+    );
+    type(studio.find("[data-dms-mockup-staging-connect-address] "), STAGING);
+    await flush();
+    defined(studio.find("[data-dms-mockup-staging-connect-save]")).click();
+    await vi.waitFor(() =>
+      expect(
+        studio.find("[data-dms-mockup-staging-connect-restart]"),
+      ).not.toBeNull(),
+    );
+    const whileRestarting = drawing();
+    project.restarted = true;
+    await vi.waitFor(() => expect(drawing()).not.toBeNull(), {
+      timeout: 3000,
+    });
+
+    expect(whileRestarting).toBeNull();
+    expect(studio.find("[data-dms-mockup-staging-connect-restart]")).toBeNull();
   });
 });
