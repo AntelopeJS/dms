@@ -125,9 +125,10 @@ function dragListeners({
  * Where the diagram looks from: a wheel or a drag pans it, a middle-button
  * drag too, Ctrl or ⌘ and the wheel or two fingers zoom it, as the Studio's
  * canvases do, and its controls ease it. It shows every page clear of what
- * floats over it until the reader moves it, or, past `leastFitZoom`, its top
- * left corner at that zoom, as a long flow starts. The click a drag ends
- * with opens nothing.
+ * floats over it, or, past `leastFitZoom`, its top left corner at that zoom,
+ * as a long flow starts, and keeps that view through a resize until the
+ * reader moves it; after a fit, it keeps every page in view. The click a
+ * drag ends with opens nothing.
  */
 export function useDiagramCamera(
   viewport: Readonly<Ref<HTMLElement | undefined>>,
@@ -139,24 +140,24 @@ export function useDiagramCamera(
   );
   const size = shallowRef<ViewportSize>({ width: 0, height: 0 });
   const isDragging = ref(false);
-  let hasMoved = false;
+  let kept: "whole" | "start" | undefined = "start";
   let floor = zoomFloor(undefined);
 
   const covers = () => (viewport.value ? canvasCovers(viewport.value) : []);
 
   function show(pick: "whole" | "start", isEased = false): void {
+    kept = pick;
     const box = bounds();
     const { width, height } = size.value;
     if (!box || !width || !height) return;
     const view = fittedViews(box, size.value, covers(), leastFitZoom);
-    hasMoved = false;
     floor = zoomFloor(view.whole);
     if (isEased) ease(view[pick]);
     else jump(view[pick]);
   }
 
   function move(view: CanvasView, isEased = false): void {
-    hasMoved = true;
+    kept = undefined;
     if (isEased) ease(view);
     else jump(view);
   }
@@ -195,7 +196,7 @@ export function useDiagramCamera(
     const { width, height } = entry.contentRect;
     if (!width || !height) return;
     size.value = { width, height };
-    if (!hasMoved) show("start");
+    if (kept) show(kept);
   });
   onMounted(() => {
     if (!viewport.value) return;

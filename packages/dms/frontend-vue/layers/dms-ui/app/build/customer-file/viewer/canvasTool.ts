@@ -98,8 +98,9 @@ export type FileTool = ReturnType<typeof useFileTool>;
  * The pointer listeners of a canvas: its camera's, then a click. The click a
  * drag ends with does nothing, and so does a click on a page with the Hand.
  * With Comment on, a click on a page places a comment at that point and
- * opens nothing, and a click on a page's title does nothing; a pin and every
- * other button still take their own click.
+ * opens nothing, and a click on a page's title does nothing; a pin that opens
+ * its comment and every other button still take their own click, and the
+ * mark of a pin on a state's picture is part of the picture.
  */
 export function canvasListeners(
   camera: Pick<DiagramCamera, "isDragging" | "listeners">,
@@ -115,7 +116,8 @@ export function canvasListeners(
         return;
       }
       const { target } = event;
-      if (!(target instanceof Element) || target.closest(".cf-pin")) return;
+      if (!(target instanceof Element) || target.closest("button.cf-pin"))
+        return;
       if (!target.closest(OPENS_PAGE)) return;
       if (tool.isHand.value) event.stopPropagation();
       if (!tool.isPlacing.value) return;

@@ -155,7 +155,7 @@ const VERSION_TWO = {
 };
 
 describe("every version on the staging", () => {
-  it("lists each older version as made on its day, shows one the Studio drew from its own view once picked, with the pages, titles and flows it had, names it in the bar, and shows no page of one made before the Studio drew versions (fails when a version reads as sent, shows today's pages or titles, the bar names the latest, a version without pictures draws today's pages, or the staging takes a request for a number no version has, such as NaN)", async () => {
+  it("lists each older version as made on its day, shows one the Studio drew from its own view once picked, with the pages, titles and flows it had, names it in the bar, and shows no page of one made before the Studio drew versions (fails when a version reads as sent, shows today's pages or titles, the bar names the latest, a version without pictures draws today's pages, the staging takes a request for a number no version has, such as NaN, or the comment tool places a comment on an older version)", async () => {
     const asked: string[] = [];
     const versions: number[] = [];
     const onMessage = (event: MessageEvent<JsonValue>) => {
@@ -178,6 +178,11 @@ describe("every version on the staging", () => {
       .map((option) => option.textContent);
     const bar = () => opened.find(".cf-project p")?.textContent;
     const latestBar = bar();
+    const commentTool = () =>
+      file.find(
+        ".cf-stage:not([hidden]) .cf-toolbar button[aria-keyshortcuts='C']",
+      );
+    const latestTool = commentTool()?.hasAttribute("disabled");
     await file.open("leads");
     await file.choose("[data-version-picker]", "2");
     await vi.waitFor(() => expect(versions).toEqual([2]));
@@ -202,6 +207,7 @@ describe("every version on the staging", () => {
     const drawnBar = bar();
     const openTitle = file.find(".cf-where strong")?.textContent;
     await file.press("Back to all pages");
+    const drawnTool = commentTool()?.hasAttribute("disabled");
     const drawnPages = file
       .findAll("[data-page]")
       .map((frame) => frame.getAttribute("aria-label"));
@@ -220,6 +226,7 @@ describe("every version on the staging", () => {
       "Version 1, made on 2026-12-01",
     ]);
     expect(versions).toEqual([2]);
+    expect([latestTool, drawnTool]).toEqual([false, true]);
     expect(openTitle).toBe("Prospects");
     expect(drawnFlows).toContain("From a lead to a deal");
     expect(drawnPages).toEqual(["Open Prospects", "Open Deals"]);

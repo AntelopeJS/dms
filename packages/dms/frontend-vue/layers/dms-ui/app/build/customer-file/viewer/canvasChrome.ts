@@ -6,7 +6,9 @@ import {
   ref,
   shallowRef,
   type SetupContext,
+  type VNode,
   type VNodeArrayChildren,
+  withMemo,
 } from "vue";
 import {
   type CanvasView,
@@ -185,7 +187,9 @@ interface MinimapProps {
  * for each page or step, and the one of what the canvas shows. A click or a
  * drag on it brings the canvas's middle to the point under the pointer, and
  * it keeps the extent of the view the drag began from until the pointer is
- * up. It hides on a narrow canvas.
+ * up. It hides on a narrow canvas. The rectangles of the pages are drawn
+ * once, where they are on the canvas, under one transform that the camera
+ * moves: a pan of hundreds of pages rewrites one attribute.
  */
 export const CanvasMinimap = defineComponent(
   (
@@ -241,8 +245,11 @@ export const CanvasMinimap = defineComponent(
       height,
     });
 
-    return () =>
-      h(
+    const framesDrawn: VNode[] = [];
+
+    return () => {
+      const { scale, origin, extent } = layout.value;
+      return h(
         "div",
         {
           class: "cf-minimap",
@@ -269,13 +276,33 @@ export const CanvasMinimap = defineComponent(
             onPointercancel: onPointerEnd,
           },
           [
-            layout.value.frames.map(({ id, rect }) =>
-              h("rect", { key: id, class: "cf-minimap-frame", ...box(rect) }),
+            h(
+              "g",
+              {
+                transform: `translate(${origin.x} ${origin.y}) scale(${scale}) translate(${-extent.x} ${-extent.y})`,
+              },
+              withMemo(
+                [props.frames],
+                () =>
+                  h(
+                    "g",
+                    props.frames.map(({ id, rect }) =>
+                      h("rect", {
+                        key: id,
+                        class: "cf-minimap-frame",
+                        ...box(rect),
+                      }),
+                    ),
+                  ),
+                framesDrawn,
+                0,
+              ),
             ),
             h("rect", { class: "cf-minimap-view", ...box(layout.value.view) }),
           ],
         ),
       );
+    };
   },
   {
     name: "CanvasMinimap",

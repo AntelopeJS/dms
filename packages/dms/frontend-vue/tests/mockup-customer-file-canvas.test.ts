@@ -49,6 +49,44 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** Presses `letter` on `target`, the page by default. */
+async function key(letter: string, target?: Element) {
+  (target ?? file.window.document.body).dispatchEvent(
+    new file.window.window.KeyboardEvent("keydown", {
+      key: letter,
+      code: `Key${letter.toUpperCase()}`,
+      bubbles: true,
+      cancelable: true,
+    }),
+  );
+  await flush();
+}
+
+/** Clicks what `selector` finds at a point of the screen, where every box of the file spans 1200 by 800 pixels. */
+async function clickAt(selector: string, x: number, y: number) {
+  defined(file.find(selector)).dispatchEvent(
+    new file.window.window.MouseEvent("click", {
+      bubbles: true,
+      cancelable: true,
+      clientX: x,
+      clientY: y,
+    }),
+  );
+  await flush();
+}
+
+const pressed = () =>
+  file
+    .findAll(".cf-stage:not([hidden]) .cf-tools [aria-pressed='true']")
+    .map((entry) => entry.getAttribute("aria-label"));
+
+const pinsIn = (selector: string) =>
+  file
+    .findAll(`${selector} .cf-pin`)
+    .map((pin) => `${pin.style.left} ${pin.style.top}`);
+
+const isPageOpen = () => file.find("[data-sheet]") !== null;
+
 describe("the canvases of a customer's file", () => {
   it("place a comment with the Comment tool where a flow step, a page of All pages or a state in its tray is clicked, without opening it, the same comment the open page pins and the mail brings back, while a click with the Hand and a key typed in a comment change nothing (fails when a comment lands on another page, state or point, shows twice, opens its page, or when the Hand or a typed letter acts)", async () => {
     const capture = {
@@ -62,40 +100,6 @@ describe("the canvases of a customer's file", () => {
       captures: { stored: { p1: capture, p2: capture, p4: capture } },
     });
     file = await openCustomerFile(defined(await studio.exportTo(ADDRESS)));
-    const { KeyboardEvent: FileKeyboardEvent, MouseEvent: FileMouseEvent } =
-      file.window.window;
-    const key = async (letter: string, target?: Element) => {
-      (target ?? file.window.document.body).dispatchEvent(
-        new FileKeyboardEvent("keydown", {
-          key: letter,
-          code: `Key${letter.toUpperCase()}`,
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
-      await flush();
-    };
-    const clickAt = async (selector: string, x: number, y: number) => {
-      defined(file.find(selector)).dispatchEvent(
-        new FileMouseEvent("click", {
-          bubbles: true,
-          cancelable: true,
-          clientX: x,
-          clientY: y,
-        }),
-      );
-      await flush();
-    };
-    const pressed = () =>
-      file
-        .findAll(".cf-stage:not([hidden]) .cf-tools [aria-pressed='true']")
-        .map((entry) => entry.getAttribute("aria-label"));
-    const pinsIn = (selector: string) =>
-      file
-        .findAll(`${selector} .cf-pin`)
-        .map((pin) => `${pin.style.left} ${pin.style.top}`);
-    const isPageOpen = () => file.find("[data-sheet]") !== null;
-
     await key("c");
     await clickAt('.cf-step[data-page="p1"]', 600, 375);
     const stepOpened = isPageOpen();
@@ -115,6 +119,10 @@ describe("the canvases of a customer's file", () => {
     await clickAt('.cf-state-page[data-page="p2~refused"]', 900, 750);
     const stateOpened = isPageOpen();
     await file.write("Say why");
+    await key("c");
+    await clickAt('[data-state="p2~refused"] .cf-pin', 900, 750);
+    const markOpened = isPageOpen();
+    await file.write("And the reason");
     const onState = pinsIn('[data-state="p2~refused"]');
 
     await key("h");
@@ -130,7 +138,8 @@ describe("the canvases of a customer's file", () => {
     await studio.paste(defined(file.mail()));
     const back = await studio.runImport();
 
-    expect([stepOpened, stateOpened, handOpened]).toEqual([
+    expect([stepOpened, stateOpened, markOpened, handOpened]).toEqual([
+      false,
       false,
       false,
       false,
@@ -139,9 +148,9 @@ describe("the canvases of a customer's file", () => {
     expect(onFlow).toHaveLength(1);
     expect(onDiagram).toEqual(onFlow);
     expect(onFrame).toHaveLength(2);
-    expect(onState).toHaveLength(1);
+    expect(onState).toHaveLength(2);
     expect(handTool).toEqual(["Hand"]);
-    expect(count).toBe(3);
+    expect(count).toBe(4);
     expect(onPage).toEqual(onFrame.filter((pin) => !onFlow.includes(pin)));
     expect(back).toEqual({
       comments: [
@@ -159,6 +168,12 @@ describe("the canvases of a customer's file", () => {
           page: "p2",
           state: "refused",
           text: "Say why",
+          offset: { x: 0.75, y: 0.8 },
+        }),
+        expect.objectContaining({
+          page: "p2",
+          state: "refused",
+          text: "And the reason",
           offset: { x: 0.75, y: 0.8 },
         }),
       ],

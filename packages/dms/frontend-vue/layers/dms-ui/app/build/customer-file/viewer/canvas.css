@@ -174,6 +174,7 @@
 }
 
 .cf-state-page .cf-pin {
+  pointer-events: none;
   width: calc(var(--spacing) * 5);
   height: calc(var(--spacing) * 5);
   margin-top: calc(var(--spacing) * -5);
