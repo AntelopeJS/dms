@@ -157,22 +157,24 @@ const description = computed(() =>
             data-dms-mockup-staging-connect-steps
           >
             <li>{{ t(`${KEY}.step_staging`) }}</li>
-            <li class="flex flex-col items-start gap-2">
-              <span>{{ t(`${KEY}.step_secret`) }}</span>
-              <UButton
-                size="xs"
-                color="neutral"
-                variant="outline"
-                :icon="isSecretCopied() ? 'i-ph-check' : 'i-ph-copy'"
-                data-dms-mockup-staging-connect-copy
-                @click="copySecret"
-              >
-                {{
-                  isSecretCopied()
-                    ? t(`${KEY}.secret_copied`)
-                    : t(`${KEY}.copy_secret`)
-                }}
-              </UButton>
+            <li>
+              <div class="flex flex-col items-start gap-2">
+                <span>{{ t(`${KEY}.step_secret`) }}</span>
+                <UButton
+                  size="xs"
+                  color="neutral"
+                  variant="outline"
+                  :icon="isSecretCopied() ? 'i-ph-check' : 'i-ph-copy'"
+                  data-dms-mockup-staging-connect-copy
+                  @click="copySecret"
+                >
+                  {{
+                    isSecretCopied()
+                      ? t(`${KEY}.secret_copied`)
+                      : t(`${KEY}.copy_secret`)
+                  }}
+                </UButton>
+              </div>
             </li>
             <li>{{ t(`${KEY}.step_deploy`) }}</li>
           </ol>
