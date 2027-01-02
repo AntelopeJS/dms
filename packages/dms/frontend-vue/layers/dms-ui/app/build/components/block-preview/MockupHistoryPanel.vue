@@ -340,6 +340,7 @@ function pageCounts(version: MockupVersionSummary) {
                   <li
                     v-for="[page, digest] in Object.entries(sending.pages)"
                     :key="page"
+                    class="flex-none"
                   >
                     <ULink
                       :to="

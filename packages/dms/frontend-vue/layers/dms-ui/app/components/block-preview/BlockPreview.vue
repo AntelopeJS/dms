@@ -91,9 +91,10 @@ const initialState =
     : undefined;
 const isStateInvalid = props.embed && !!stateParam && !initialState;
 
-/** The language of the dashboard this frame opened in, which a page that names none shows. */
-const ownLocale = locale.value;
+/** The language of the dashboard this frame opened in, which a page that names none shows: the one it has when it first switches. */
+let ownLocale: string | undefined;
 const switchLocale: PreviewLocaleSetter = (code, options) => {
+  ownLocale ??= locale.value;
   const next = code ?? ownLocale;
   const known = locales.value.some((entry) => entry.code === next);
   if (known && next !== locale.value) void setLocale(next, options);

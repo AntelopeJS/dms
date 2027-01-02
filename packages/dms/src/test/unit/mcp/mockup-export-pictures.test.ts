@@ -3,15 +3,19 @@ import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect } from "chai";
-import { pictureStore } from "../../../mcp/mockup-export";
+import { drawPictures, pictureStore } from "../../../mcp/mockup-export";
+import type { BrowserContext, Page } from "../../../mcp/page-verify";
 import {
   mockupNameSchema,
   type PictureDigest,
   readIdentifiedVersions,
   recordVersion,
 } from "../../../mockup";
+import { budget } from "../../helpers/budgets";
+import { domPage } from "../../helpers/dom-page";
 
 const DESK = mockupNameSchema.parse("desk");
+const DRAWN_WHEN_READY = budget("mockupExport", "picturesDrawnWhenReady");
 
 /** A WebP picture as the viewer encodes it, whose bytes name `label`. */
 const encoded = (label: string) => {
@@ -99,5 +103,57 @@ describe("[unit] the pictures drawn ahead without a staging", () => {
     expect([...(await store.known(DESK)).keys()].sort()).to.deep.equal(
       [...newest.map(key), key(98)].sort(),
     );
+  });
+
+  it("draws no page of an export whose every picture is ready, and hands each of them (fails when a ready picture is drawn again)", async () => {
+    const store = pictureStore(mockups, false);
+    const keys = new Map([
+      ["home", key(1)],
+      ["home~empty", key(2)],
+    ]);
+    for (const [target, pageKey] of keys) {
+      await store.keep(DESK, pageKey, encoded(target));
+    }
+    let drawn = 0;
+    const tab: Page = {
+      ...domPage({ content: "" }),
+      goto: async () => {
+        drawn += 1;
+        throw new Error("net::ERR_ABORTED");
+      },
+    };
+    const context: BrowserContext = {
+      ...domPage({ content: "" }).context(),
+      newPage: async () => tab,
+    };
+
+    const result = await drawPictures({
+      store,
+      request: {
+        name: DESK,
+        pages: [
+          { id: "home", hasBlocks: false },
+          {
+            id: "home~empty",
+            hasBlocks: false,
+            state: { page: "home", name: "empty" },
+          },
+        ],
+        origin: "http://dms.test",
+      },
+      keys,
+      drawnKeys: [],
+      control: {
+        onDrawn: () => undefined,
+        signal: new AbortController().signal,
+      },
+      open: async () => ({ context, close: async () => undefined }),
+    });
+
+    expect(drawn).to.be.at.most(DRAWN_WHEN_READY);
+    expect([...result.pictures.keys()].sort()).to.deep.equal([
+      "home",
+      "home~empty",
+    ]);
   });
 });
