@@ -18,7 +18,11 @@ const FETCH_TIMEOUT_MS = 30_000;
 /** The most rows a fetch takes: every member of every workspace writes at most 1000 on a mockup, and a review takes far fewer. */
 const MAX_FETCHED = 15_000;
 /** The hosts a secret may travel to without `https`: the machine itself. */
-const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+export const LOOPBACK_HOSTS: ReadonlySet<string> = new Set([
+  "localhost",
+  "127.0.0.1",
+  "[::1]",
+]);
 
 const number = z.number().finite();
 
@@ -48,6 +52,11 @@ const fetchedSchema = z.object({
   feedback: z.array(fetchedFeedbackSchema).max(MAX_FETCHED),
 });
 
+/** The refusal the staging answers a mockup it does not show with; any other 404 comes from a server that serves no fetch. */
+const mockupNotFoundSchema = z.object({
+  message: z.literal("$dms.refusals.mockup.not_found"),
+});
+
 /** Why the fetch brought nothing, each with the translation key it answers. */
 type FetchRefusal =
   | "not_set"
@@ -55,6 +64,7 @@ type FetchRefusal =
   | "not_https"
   | "unreachable"
   | "refused"
+  | "missing"
   | "no_mockup";
 
 function refused(reason: FetchRefusal): HTTPResult {
@@ -67,7 +77,15 @@ function refused(reason: FetchRefusal): HTTPResult {
   });
 }
 
-/** `studio.stagingUrl` as a base URL, refused unless a secret may travel to it: over `https`, or to the machine itself. */
+/** Whether a secret may travel to `url`: over `https`, or to the machine itself. */
+export function isSafeStagingUrl(url: URL): boolean {
+  return (
+    url.protocol === "https:" ||
+    (url.protocol === "http:" && LOOPBACK_HOSTS.has(url.hostname))
+  );
+}
+
+/** `studio.stagingUrl` as a base URL, refused unless a secret may travel to it. */
 function stagingBase(raw: string): URL {
   let url: URL;
   try {
@@ -75,11 +93,14 @@ function stagingBase(raw: string): URL {
   } catch {
     throw refused("not_https");
   }
-  const isSafe =
-    url.protocol === "https:" ||
-    (url.protocol === "http:" && LOOPBACK_HOSTS.has(url.hostname));
-  if (!isSafe) throw refused("not_https");
+  if (!isSafeStagingUrl(url)) throw refused("not_https");
   return url;
+}
+
+/** Why the staging answered 404: it does not show the mockup, or it serves no fetch, as when `DMS_STUDIO_TOKEN` or `studio.staging` is not set there. */
+async function notFoundReason(response: Response): Promise<FetchRefusal> {
+  const body: unknown = await response.json().catch(() => undefined);
+  return mockupNotFoundSchema.safeParse(body).success ? "no_mockup" : "missing";
 }
 
 /**
@@ -114,7 +135,7 @@ export async function fetchStagingFeedback(
     throw refused("unreachable");
   }
   if (response.status === 401) throw refused("refused");
-  if (response.status === 404) throw refused("no_mockup");
+  if (response.status === 404) throw refused(await notFoundReason(response));
   if (!response.ok) throw refused("unreachable");
   const body = fetchedSchema.safeParse(
     await response.json().catch(() => undefined),

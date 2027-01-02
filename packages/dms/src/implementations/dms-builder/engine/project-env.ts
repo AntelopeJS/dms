@@ -71,29 +71,44 @@ function insideRepository(directory: string): boolean {
   return false;
 }
 
+/** Why git might commit the project's `.env`: git does not ignore it, or could not say whether it does. */
+export type EnvCommitRisk = "not_ignored" | "unknown";
+
+const COMMIT_RISK_TEXT: Record<EnvCommitRisk, string> = {
+  not_ignored: `${ENV_FILE} is not ignored by git, so the builder does not write to it`,
+  unknown: `git could not say whether ${ENV_FILE} is ignored, so the builder does not write to it`,
+};
+
 /**
- * Why the builder cannot write `file`, when git might commit it: nothing outside a repository, and
- * inside one only a file git answers it ignores. A git that fails or is missing refuses too.
+ * Why the builder cannot write `.env` in `directory`, when git might commit it: nothing outside a
+ * repository, and inside one only a file git answers it ignores. A git that fails or is missing
+ * refuses too.
  */
-function commitRisk(directory: string, file: string): string | undefined {
+function commitRisk(directory: string): EnvCommitRisk | undefined {
   if (!insideRepository(directory)) {
     return undefined;
   }
-  const checked = spawnSync("git", ["check-ignore", "-q", file], {
+  const checked = spawnSync("git", ["check-ignore", "-q", ENV_FILE], {
     cwd: directory,
   });
   if (checked.status === GIT_IGNORED) {
     return undefined;
   }
-  return checked.status === GIT_NOT_IGNORED
-    ? `${file} is not ignored by git, so the builder does not write to it`
-    : `git could not say whether ${file} is ignored, so the builder does not write to it`;
+  return checked.status === GIT_NOT_IGNORED ? "not_ignored" : "unknown";
 }
 
 /** Where the project's `.env` sits: beside its configuration. */
 export function projectEnvFile(): string | undefined {
   const configPath = findConfigFile();
   return configPath && path.join(path.dirname(configPath), ENV_FILE);
+}
+
+/** Why the builder may not write the project's `.env`, when git might commit it; nothing when it may, or the project has no configuration. */
+export function projectEnvRisk(): EnvCommitRisk | undefined {
+  const configPath = findConfigFile();
+  return configPath === undefined
+    ? undefined
+    : commitRisk(path.dirname(configPath));
 }
 
 /**
@@ -194,14 +209,33 @@ export function setProjectVariable(
   value: string,
   mapped?: Set<string>,
 ): string {
+  return writeVariable(name, value, (configPath) => {
+    if (!(mapped ?? overriddenVariables(configPath)).has(name)) {
+      refuse(`${name} is not in the configuration's envOverrides`);
+    }
+  });
+}
+
+/**
+ * Sets a variable the project reads from its environment itself, with no `envOverrides` entry, in
+ * the project's `.env`, for development. It refuses as {@link setProjectVariable} does. The value
+ * is never answered.
+ */
+export function setEnvironmentVariable(name: string, value: string): string {
+  return writeVariable(name, value);
+}
+
+function writeVariable(
+  name: string,
+  value: string,
+  checkMapped?: (configPath: string) => void,
+): string {
   const configPath =
     findConfigFile() ?? refuse("the project has no configuration");
   if (!VARIABLE_NAME.test(name)) {
     refuse(`${name} is not a variable name`);
   }
-  if (!(mapped ?? overriddenVariables(configPath)).has(name)) {
-    refuse(`${name} is not in the configuration's envOverrides`);
-  }
+  checkMapped?.(configPath);
   if (value === "" || UNQUOTABLE.test(value)) {
     refuse(`the value of ${name} is empty, or holds a quote or a line break`);
   }
@@ -210,9 +244,9 @@ export function setProjectVariable(
     refuse(shadowed);
   }
   const directory = path.dirname(configPath);
-  const risk = commitRisk(directory, ENV_FILE);
+  const risk = commitRisk(directory);
   if (risk) {
-    refuse(risk);
+    refuse(COMMIT_RISK_TEXT[risk]);
   }
   const line =
     envLine(name, value) ??

@@ -5,11 +5,14 @@ import { resetDatabase } from "../helpers/db";
 
 const HTTP_NOT_FOUND = 404;
 const MOCKUP_ROUTES = [
-  "/api/mockup",
-  "/api/mockup/schema",
-  "/api/studio",
-  pageRoutePath("/studio", "/pagelayout"),
-];
+  ["get", "/api/mockup"],
+  ["get", "/api/mockup/schema"],
+  ["get", "/api/studio"],
+  ["get", pageRoutePath("/studio", "/pagelayout")],
+  ["get", "/api/mockup/kora/staging/connection"],
+  ["put", "/api/mockup/kora/staging/connection"],
+  ["post", "/api/mockup/kora/staging/connection/secret"],
+] as const;
 
 describe("[integration] mockup routes outside development, as a deployed build starts the module", () => {
   beforeEach(resetDatabase);
@@ -19,9 +22,9 @@ describe("[integration] mockup routes outside development, as a deployed build s
       (await registerUser({ owner: true })).accessToken,
     );
 
-    for (const route of MOCKUP_ROUTES) {
-      const response = await owner.get(route);
-      expect(response.status, route).to.equal(HTTP_NOT_FOUND);
+    for (const [method, url] of MOCKUP_ROUTES) {
+      const response = await owner.request({ method, url, data: {} });
+      expect(response.status, `${method} ${url}`).to.equal(HTTP_NOT_FOUND);
     }
   });
 });
