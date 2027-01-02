@@ -12,11 +12,20 @@ import {
   getConfig,
   setBuilderConfig,
 } from "../../config";
-import { ownModuleId } from "../../implementations/dms-builder/engine";
+import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
+import {
+  ownModuleId,
+  recordInheritedVariables,
+} from "../../implementations/dms-builder/engine";
 import type { StagingConnection } from "../../mockup";
 import { STUDIO_TOKEN_ENV, startStagingStudio } from "../../mockup/staging";
 import { authorizedClient, memberHolding } from "../helpers/auth";
+import {
+  generateMemberAccessToken,
+  verifyMemberToken,
+} from "../../implementations/dms-auth";
 import { DESK_SPEC } from "../helpers/customer-comments";
+import { memberTokenOf } from "../helpers/data-tools";
 import { createClient, getBaseUrl } from "../helpers/http";
 import { MOCKUP_API, serveMockupRoutes } from "../helpers/mockup-routes";
 import { stopStagingStudio } from "../helpers/studio-staging";
@@ -34,6 +43,9 @@ const STRANGER = "https://stranger.example.com";
 /** A secret set by hand before the window opens, long enough to be taken. */
 const SET_BY_HAND = "set-by-hand-0123456789abcdefghijklmnop";
 const refusal = (reason: string) => `$dms.refusals.mockup.staging_${reason}`;
+/** The origin the dashboard's pages send, which a browser puts on every write. */
+const dashboardOrigin = () =>
+  new URL(getConfig().clientBaseUrl ?? getBaseUrl()).origin;
 
 /** The `antelope.config.ts` of a project that declares the DMS under its own id, with `studio` as written. */
 function configText(studio = "") {
@@ -74,6 +86,7 @@ function useProject() {
     spawnSync("git", ["init", "-q"], { cwd: project.dir });
     kept.token = process.env[STUDIO_TOKEN_ENV] ?? "";
     setBuilderConfig({ projectRoot: project.dir });
+    served().owner.defaults.headers.common.Origin = dashboardOrigin();
   });
 
   after(async () => {
@@ -95,6 +108,7 @@ function useProject() {
   return {
     owner: () => served().owner,
     ownerToken: () => served().ownerToken,
+    ownerId: () => served().ownerId,
     write: (name: string, text: string) => writeFile(file(name), text),
     read,
     /** Loads what the files hold, as the project's next start does. */
@@ -259,6 +273,56 @@ describe("[integration] connecting a staging over one set up by hand", () => {
     expect(await read(".env")).to.equal(undefined);
   });
 
+  it("reads an address that envOverrides or code sets as set by hand, written with or without its last slash, and renews the secret there (fails when the window writes a literal envOverrides hides, or refuses the address it shows)", async () => {
+    const overridden = configText().replace(
+      "modules: {",
+      `envOverrides: { STAGING_URL: "modules.${ownModuleId()}.config.studio.stagingUrl" },
+  modules: {`,
+    );
+    await write("antelope.config.ts", overridden);
+    applyConfig({ studio: { stagingUrl: `${STAGING}/` } });
+
+    const other = await owner().put(CONNECTION, {
+      address: "https://other.example.com",
+    });
+    const renewed = await owner().put(CONNECTION, {
+      address: STAGING,
+      newSecret: true,
+    });
+
+    expect([other.status, other.data.message]).to.deep.equal([
+      HTTP_CONFLICT,
+      refusal("address_by_hand"),
+    ]);
+    expect(renewed.status, JSON.stringify(renewed.data)).to.equal(HTTP_OK);
+    expect(await read("antelope.config.ts")).to.equal(overridden);
+    expect(secretIn(await read(".env"))).to.match(/^[\w-]{43}$/);
+  });
+
+  it("copies the secret the shell that started the project exports, which wins over .env (fails when the window copies a .env secret the project never sends)", async () => {
+    const exported = "exported-in-the-shell-0123456789abcdefghij";
+    await write(".env", `${STUDIO_TOKEN_ENV}=${SET_BY_HAND}\n`);
+    process.env[STUDIO_TOKEN_ENV] = exported;
+    recordInheritedVariables(await read(".env"));
+    try {
+      const copied = await owner().post<{ secret: string }>(SECRET);
+      const renewed = await owner().put(CONNECTION, {
+        address: STAGING,
+        newSecret: true,
+      });
+
+      expect(copied.data).to.deep.equal({ secret: exported });
+      expect([renewed.status, renewed.data.message]).to.deep.equal([
+        HTTP_CONFLICT,
+        refusal("secret_outside_env"),
+      ]);
+      expect(secretIn(await read(".env"))).to.equal(SET_BY_HAND);
+    } finally {
+      delete process.env[STUDIO_TOKEN_ENV];
+      recordInheritedVariables(undefined);
+    }
+  });
+
   it("puts .env back as it was when the configuration refuses the address (fails when a secret stays in .env for a staging never written)", async () => {
     const withoutDms = configText().replace(
       JSON.stringify(ownModuleId()),
@@ -278,16 +342,34 @@ describe("[integration] connecting a staging over one set up by hand", () => {
 });
 
 describe("[integration] who reaches the routes that connect a staging", () => {
-  const { ownerToken, read } = useProject();
+  const { ownerToken, ownerId, read } = useProject();
 
-  it("answers the platform owner alone, and only from the dashboard's own site (fails when a member, a signed-out caller or another site's page reaches a route)", async () => {
+  it("answers the platform owner alone, from the dashboard's own site alone, and never to an agent's token (fails when a member, a signed-out caller, another site's page, a write without an origin or the owner's agent reaches a route)", async () => {
     const member = await memberHolding([]);
-    const stranger = authorizedClient(ownerToken());
-    stranger.defaults.headers.common.Origin = STRANGER;
-    const dashboard = authorizedClient(ownerToken());
-    dashboard.defaults.headers.common.Origin = new URL(
-      getConfig().clientBaseUrl ?? getBaseUrl(),
-    ).origin;
+    const fromSite = (origin: string | undefined, token = ownerToken()) => {
+      const client = authorizedClient(token);
+      if (origin !== undefined) client.defaults.headers.common.Origin = origin;
+      return client;
+    };
+    const memberToken = await memberTokenOf(
+      {
+        accessToken: ownerToken(),
+        refreshToken: "",
+        userId: ownerId(),
+        tenantId: DEFAULT_TENANT_ID,
+      },
+      "read-write",
+    );
+    const agentToken = generateMemberAccessToken(
+      await verifyMemberToken(memberToken),
+    ).token;
+    const refusedEverywhere = [
+      member,
+      fromSite(STRANGER),
+      fromSite("null"),
+      fromSite(dashboardOrigin(), agentToken),
+    ];
+    const noOrigin = fromSite(undefined);
     const calls = [
       { method: "get", url: CONNECTION },
       { method: "put", url: CONNECTION, data: { address: STAGING } },
@@ -299,15 +381,21 @@ describe("[integration] who reaches the routes that connect a staging", () => {
       expect((await createClient().request(call)).status, where).to.equal(
         HTTP_UNAUTHORIZED,
       );
-      expect((await member.request(call)).status, where).to.equal(
-        HTTP_FORBIDDEN,
-      );
-      expect((await stranger.request(call)).status, where).to.equal(
-        HTTP_FORBIDDEN,
-      );
+      for (const caller of refusedEverywhere) {
+        expect((await caller.request(call)).status, where).to.equal(
+          HTTP_FORBIDDEN,
+        );
+      }
     }
+    expect(
+      (await noOrigin.put(CONNECTION, { address: STAGING })).status,
+    ).to.equal(HTTP_FORBIDDEN);
+    expect((await noOrigin.post(SECRET)).status).to.equal(HTTP_FORBIDDEN);
     expect(await read(".env")).to.equal(undefined);
-    expect((await dashboard.get(CONNECTION)).status).to.equal(HTTP_OK);
+    expect((await noOrigin.get(CONNECTION)).status).to.equal(HTTP_OK);
+    expect((await fromSite(dashboardOrigin()).get(CONNECTION)).status).to.equal(
+      HTTP_OK,
+    );
   });
 });
 

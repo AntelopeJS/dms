@@ -21,6 +21,7 @@ import type {
   EnvCommitRisk,
   WrittenStagingUrl,
 } from "../implementations/dms-builder/engine";
+import { isAgentBearerToken } from "../implementations/dms-auth";
 import { MOCKUP_API } from "./fixtures";
 import { MockupOwnerController } from "./owner-controller";
 import { HTTP_CONFLICT, nameOf, readBody } from "./refusals";
@@ -107,11 +108,13 @@ function plainAddress(e: Engine): string | undefined {
   return written.kind === "plain" ? written.address : undefined;
 }
 
-/** The secret the project starts with: the one of `.env`, else the one of the environment that started it. */
+/** The secret the project starts with: the one of `.env`, unless the environment that started it holds another, which wins over `.env`. */
 function currentSecret(e: Engine): string | undefined {
-  const value =
-    e.projectVariable(STUDIO_TOKEN_ENV) ?? process.env[STUDIO_TOKEN_ENV];
-  return value?.trim() || undefined;
+  const fromFile = e.projectVariable(STUDIO_TOKEN_ENV)?.trim();
+  if (fromFile && e.shadowing(STUDIO_TOKEN_ENV, fromFile) === undefined) {
+    return fromFile;
+  }
+  return process.env[STUDIO_TOKEN_ENV]?.trim() || undefined;
 }
 
 function secretState(e: Engine): SecretState {
@@ -144,14 +147,15 @@ function isAllowedBy(origin: string, allowed: AllowedOrigin | undefined) {
 /**
  * Whether a browser request from `origin` comes from the dashboard: from the
  * API's own origin, the machine itself, the dashboard's address, or an origin
- * the api module lets call it. A request with no origin comes from no other
- * site's page.
+ * the api module lets call it. A read with no origin comes from no other
+ * site's page; a write needs one, which a browser always sends on it.
  */
 async function isDashboardOrigin(
   origin: string | undefined,
   host: string | undefined,
+  isWrite: boolean,
 ): Promise<boolean> {
-  if (origin === undefined) return true;
+  if (origin === undefined) return !isWrite;
   const url = URL.parse(origin);
   if (!url) return false;
   const client = getConfig().clientBaseUrl;
@@ -183,16 +187,18 @@ function writeSecret(e: Engine): void {
 
 /**
  * Whether `address` needs writing in `antelope.config.ts`: not when it holds
- * it already, or when code of the project sets the address the project runs
- * with. Refused when that code sets another, which only the person changes.
+ * it already, or when code or a variable of the project sets the address the
+ * project runs with. Refused when they set another, which only the person
+ * changes.
  */
 function needsAddressWrite(
   written: WrittenStagingUrl,
   address: string,
 ): boolean {
-  if (written.kind === "plain") return written.address !== address;
-  if (written.kind === "none") return true;
-  if (address === studioStagingUrl()) return false;
+  const running = studioStagingUrl();
+  if (written.kind === "plain") return addressOf(written.address) !== address;
+  if (written.kind === "none" && running === undefined) return true;
+  if (running !== undefined && addressOf(running) === address) return false;
   throw refused("address_by_hand");
 }
 
@@ -214,11 +220,18 @@ export function registerStagingConnectRoutes() {
     MOCKUP_API,
     MockupOwnerController,
   ) {
-    /** Refuses the caller who is not the platform owner, or calls from another site's page. */
-    async assertOwnerFromDashboard(rawName: string): Promise<void> {
+    /** Refuses the caller who is not the platform owner, calls with an agent's token, or calls from another site's page. */
+    async assertOwnerFromDashboard(
+      rawName: string,
+      isWrite = false,
+    ): Promise<void> {
       await this.assertOwner();
-      const { origin, host } = this.requestContext.rawRequest.headers;
-      if (!(await isDashboardOrigin(origin, host))) {
+      const { origin, host, authorization } =
+        this.requestContext.rawRequest.headers;
+      if (
+        isAgentBearerToken(authorization) ||
+        !(await isDashboardOrigin(origin, host, isWrite))
+      ) {
         throw new HTTPResult(HTTP_FORBIDDEN, {
           message: "$dms.refusals.mockup.staging_other_site",
         });
@@ -255,7 +268,7 @@ export function registerStagingConnectRoutes() {
       @Parameter("name") rawName: string,
       @JSONBody() body: unknown,
     ): Promise<{ restartNeeded: boolean }> {
-      await this.assertOwnerFromDashboard(rawName);
+      await this.assertOwnerFromDashboard(rawName, true);
       if (!isBuilderEnabled(true)) throw refused("builder_off");
       const request = readBody(connectSchema, body);
       const address = addressOf(request.address);
@@ -283,7 +296,7 @@ export function registerStagingConnectRoutes() {
     async secret(
       @Parameter("name") rawName: string,
     ): Promise<{ secret: string }> {
-      await this.assertOwnerFromDashboard(rawName);
+      await this.assertOwnerFromDashboard(rawName, true);
       const secret = currentSecret(await engine());
       if (secret === undefined) throw refused("no_secret");
       return { secret };

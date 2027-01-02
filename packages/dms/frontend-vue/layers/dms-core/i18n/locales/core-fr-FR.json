@@ -938,7 +938,7 @@
         "staging_no_mockup": "Le staging ne montre pas cette maquette : déployez-la sur le staging, puis réessayez",
         "staging_builder_off": "builder.enabled vaut false dans ce projet, le Studio n’écrit donc aucun fichier : définissez vous-même studio.stagingUrl et DMS_STUDIO_TOKEN",
         "staging_address_invalid": "L’adresse doit commencer par https, ou être sur cette machine, sans utilisateur, mot de passe ni paramètre",
-        "staging_address_by_hand": "antelope.config.ts définit studio.stagingUrl avec du code que le Studio ne réécrit pas : changez l’adresse à cet endroit",
+        "staging_address_by_hand": "Le projet définit studio.stagingUrl avec du code ou une variable que le Studio ne réécrit pas : changez l’adresse à cet endroit",
         "staging_secret_short": "Le secret défini fait moins de 32 caractères : demandez-en un nouveau",
         "staging_secret_outside_env": "Le projet démarre avec un DMS_STUDIO_TOKEN défini hors de .env, qui l’emporte sur lui : retirez-le, puis réessayez",
         "staging_env_not_ignored": "git n’ignore pas .env, le Studio n’y écrit donc pas le secret : ajoutez .env à .gitignore, puis réessayez",
