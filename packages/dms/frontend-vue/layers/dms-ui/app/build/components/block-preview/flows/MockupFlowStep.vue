@@ -59,7 +59,7 @@ const textStyle = (origin: "top" | "bottom") => ({
     @keydown.enter.prevent="emit('open')"
   >
     <div
-      class="absolute bottom-full left-0 pb-3 text-base"
+      class="absolute bottom-full left-0 pb-3 text-base wrap-anywhere"
       :style="textStyle('bottom')"
     >
       <p

@@ -21,6 +21,7 @@ interface WorkbenchPinsOptions {
   session: MockupSession;
   spec: Readonly<Ref<MockupSpecDocument | undefined>>;
   mode: Readonly<Ref<MockupMode>>;
+  pages: Readonly<Ref<readonly MockupPageState[]>>;
   isOverview: Readonly<Ref<boolean>>;
   viewedPage: Readonly<Ref<MockupPageState | undefined>>;
   pageState: Readonly<Ref<MockupPageStateEntry | undefined>>;
@@ -42,6 +43,7 @@ export function useWorkbenchPins(options: WorkbenchPinsOptions): MockupPins {
   return useMockupPins({
     session: options.session,
     spec: options.spec,
+    pages: options.pages,
     canvases: computed((): readonly PinCanvas[] => {
       if (isFlows.value) return flows.canvases.value;
       if (isOverview.value) return overview.canvases.value;

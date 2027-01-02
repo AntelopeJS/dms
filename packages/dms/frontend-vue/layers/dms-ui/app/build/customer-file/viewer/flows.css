@@ -139,6 +139,7 @@
   left: 0;
   display: grid;
   width: calc(100% / var(--cf-flow-scale));
+  overflow-wrap: anywhere;
   pointer-events: none;
 }
 
@@ -196,6 +197,7 @@
 
   .cf-flow-pick {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: calc(var(--spacing) * 1);
     padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
     border-bottom: var(--border-width-thin) solid var(--ui-border);

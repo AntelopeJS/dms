@@ -8,10 +8,11 @@ import {
   watch,
 } from "vue";
 import { rectStyle } from "../../utils/blockPreviewRects";
-import { framesBounds, OVERVIEW_MIN_HEIGHT } from "../../utils/mockupOverview";
+import { OVERVIEW_MIN_HEIGHT } from "../../utils/mockupOverview";
 import {
   type FlowFrame,
   flowArrowPath,
+  flowBounds,
   flowTextScale,
   layoutFlow,
 } from "../../utils/mockupFlowLayout";
@@ -127,7 +128,7 @@ export const CustomerFlowCanvas = defineComponent(
       ),
     );
     const { camera, isDragging, fit, reset, step, listeners } =
-      useDiagramCamera(viewport, () => framesBounds(layout.value.frames), {
+      useDiagramCamera(viewport, () => flowBounds(layout.value.frames), {
         leastFitZoom: FLOW_OPEN_ZOOM,
       });
     watch(() => props.flow.id, reset, { flush: "post" });

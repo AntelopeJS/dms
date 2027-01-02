@@ -174,6 +174,7 @@ function clientOf(event: PointerEvent | MouseEvent) {
       :style="cardStyle(openPin.point, openTransform)"
       :note="openPin.note"
       :number="openPin.number"
+      :state-title="pins.stateTitleOf(openPin.note)"
       :read-only="pins.isReadOnly.value"
       :unsaved="pins.unsaved"
       @save="setOpenText"
