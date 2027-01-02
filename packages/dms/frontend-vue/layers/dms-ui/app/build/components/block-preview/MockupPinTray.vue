@@ -19,7 +19,10 @@ const { t } = useI18n();
   >
     <header class="px-1">
       <h2 class="text-highlighted text-xs font-semibold">
-        {{ t("dms.mockup.pin_tray") }} · {{ pins.tray.value.length }}
+        {{ t("dms.mockup.pin_tray") }}
+        <span class="text-muted ms-1 tabular-nums">
+          {{ pins.tray.value.length }}
+        </span>
       </h2>
       <p class="text-muted text-xs">{{ t("dms.mockup.pin_tray_hint") }}</p>
     </header>

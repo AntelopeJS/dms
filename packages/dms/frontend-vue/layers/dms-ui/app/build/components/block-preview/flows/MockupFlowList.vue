@@ -79,12 +79,14 @@ function moveFocus(event: KeyboardEvent, step: 1 | -1): void {
             :key="flow.id"
             color="neutral"
             :variant="flow.id === props.shown ? 'soft' : 'ghost'"
-            class="w-full justify-between gap-2 text-start"
+            class="h-auto min-h-8 w-full justify-between gap-2 py-1.5 text-start"
             :aria-current="flow.id === props.shown ? 'true' : undefined"
             :data-dms-mockup-flow="flow.id"
             @click="emit('show', flow.id)"
           >
-            <span class="min-w-0 flex-1">{{ processI18n(flow.title) }}</span>
+            <span class="min-w-0 flex-1 wrap-anywhere">
+              {{ processI18n(flow.title) }}
+            </span>
             <UBadge
               v-if="flow.review"
               size="sm"

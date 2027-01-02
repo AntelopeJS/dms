@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MockupState } from "../layers/dms-ui/app/entries/utils/mockup";
 import type { MockupAnnotation } from "../layers/dms-ui/app/entries/utils/mockupAnnotations";
 import { applyMockupEdit } from "../layers/dms-ui/app/entries/utils/mockupEdit";
+import { layoutFlow } from "../layers/dms-ui/app/build/utils/mockupFlowLayout";
 import type { MockupSpecDocument } from "../layers/dms-ui/app/entries/utils/mockupSpec";
 import { readCamera } from "./helpers/canvas-input";
 import { defined } from "./helpers/defined";
@@ -139,7 +140,10 @@ const MINIMAP = new DOMRect(700, 400, 500, 400);
 /** A Comments panel in the top right corner of the viewport, as large. */
 const PANEL = new DOMRect(600, 0, 600, 500);
 
-/** Gives the minimap and the Comments panel a box on the screen, which jsdom does not lay out. */
+/** The flow's card in the top left corner, as large as one with long rules. */
+const CARD = new DOMRect(0, 0, 500, 300);
+
+/** Gives the flow's card, the minimap and the Comments panel a box on the screen, which jsdom does not lay out. */
 function layOutCovers(): void {
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
     function (this: Element) {
@@ -149,6 +153,7 @@ function layOutCovers(): void {
       if (this.matches("[data-dms-canvas-cover][data-dms-mockup-comments]")) {
         return PANEL;
       }
+      if (this.matches("[data-dms-mockup-flow-card]")) return CARD;
       return isMinimap ? MINIMAP : new DOMRect();
     },
   );
@@ -219,6 +224,35 @@ describe("a fit beside what floats over the canvas", () => {
     find("[data-dms-canvas-fit]")?.click();
     await flush();
     expect(under(MINIMAP, ...flow)).toEqual([]);
+  });
+
+  it("fits a flow's step texts clear of its card (fails when a fit measures the frames without the texts above them)", async () => {
+    const text = "Nora checks every line of the quote. ".repeat(8);
+    const state = flowState();
+    const flows = (state.flows ?? []).map((flow) => ({
+      ...flow,
+      steps: flow.steps.map((entry) => ({ ...entry, text })),
+    }));
+    layOutCovers();
+    await mount();
+    await viewer.publish("state", { ...state, flows });
+    await openFlows();
+    find("[data-dms-canvas-fit]")?.click();
+    await flush();
+
+    const camera = readCamera(
+      find("[data-dms-mockup-flows-world]")?.style.transform,
+    );
+    const covered = layoutFlow(defined(flows[0]), () => 0).frames.filter(
+      ({ id, head }) => {
+        const { x, y } = rectOf(id);
+        return (
+          camera.x + x * camera.zoom < CARD.right &&
+          camera.y + (y - head) * camera.zoom < CARD.bottom
+        );
+      },
+    );
+    expect(covered.map(({ id }) => id)).toEqual([]);
   });
 
   it("fits a flow clear of the Comments panel (fails when a fit takes the canvas under the panel for room)", async () => {

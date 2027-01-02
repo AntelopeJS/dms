@@ -138,6 +138,7 @@ export function useMockupFlows(options: FlowsOptions) {
     canvas: "flows",
     isOpen,
     frames,
+    bounds: () => flowBounds(frames.value),
     fitPadding: ref(FIT_PADDING_PX),
     revealPadding: FIT_PADDING_PX,
   });
