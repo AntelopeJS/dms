@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MockupState } from "../layers/dms-ui/app/entries/utils/mockup";
 import type { MockupAnnotation } from "../layers/dms-ui/app/entries/utils/mockupAnnotations";
 import { applyMockupEdit } from "../layers/dms-ui/app/entries/utils/mockupEdit";
-import { layoutFlow } from "../layers/dms-ui/app/build/utils/mockupFlowLayout";
 import type { MockupSpecDocument } from "../layers/dms-ui/app/entries/utils/mockupSpec";
 import { readCamera } from "./helpers/canvas-input";
 import { defined } from "./helpers/defined";
@@ -228,6 +227,7 @@ describe("a fit beside what floats over the canvas", () => {
 
   it("fits a flow's step texts clear of its card (fails when a fit measures the frames without the texts above them)", async () => {
     const text = "Nora checks every line of the quote. ".repeat(8);
+    const nineLineHead = 9 * 96 + 40;
     const state = flowState();
     const flows = (state.flows ?? []).map((flow) => ({
       ...flow,
@@ -243,16 +243,15 @@ describe("a fit beside what floats over the canvas", () => {
     const camera = readCamera(
       find("[data-dms-mockup-flows-world]")?.style.transform,
     );
-    const covered = layoutFlow(defined(flows[0]), () => 0).frames.filter(
-      ({ id, head }) => {
-        const { x, y } = rectOf(id);
-        return (
-          camera.x + x * camera.zoom < CARD.right &&
-          camera.y + (y - head) * camera.zoom < CARD.bottom
-        );
-      },
-    );
-    expect(covered.map(({ id }) => id)).toEqual([]);
+    expect(steps()).not.toEqual([]);
+    const covered = steps().filter((id) => {
+      const { x, y } = rectOf(defined(id));
+      return (
+        camera.x + x * camera.zoom < CARD.right &&
+        camera.y + (y - nineLineHead) * camera.zoom < CARD.bottom
+      );
+    });
+    expect(covered).toEqual([]);
   });
 
   it("fits a flow clear of the Comments panel (fails when a fit takes the canvas under the panel for room)", async () => {
