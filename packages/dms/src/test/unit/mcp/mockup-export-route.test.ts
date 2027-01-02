@@ -9,7 +9,7 @@ import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
 import { startMockupExport, stopMockupExport } from "../../../mcp";
-import { exportJobs } from "../../../mcp/mockup-export";
+import { type ExportPictures, exportJobs } from "../../../mcp/mockup-export";
 import { mockupNameSchema } from "../../../mockup";
 import { authorizedClient, registerUser } from "../../helpers/auth";
 import { MOCKUP_API } from "../../helpers/mockup-routes";
@@ -87,10 +87,10 @@ function useSentRoute() {
   async function finished(
     replies: string[],
     onSaved = () => Promise.resolve(),
+    pictures: ExportPictures = { pages: new Map(), images: new Map() },
   ) {
-    const shots = new Map([["home", Buffer.from("png")]]);
     const job = exportJobs.start(DESK, 1, () =>
-      Promise.resolve({ printed: { ...PRINTED, replies }, shots, onSaved }),
+      Promise.resolve({ printed: { ...PRINTED, replies }, pictures, onSaved }),
     );
     if (job === undefined) throw new Error("the job did not start");
     await job.finished;
@@ -102,8 +102,41 @@ function useSentRoute() {
     finished,
     sent: (job: string, body: { replies: string[]; questions?: number[] }) =>
       owner.post(`${MOCKUP_API}/${DESK}/export/${job}/sent`, body),
+    pictures: (job: string) =>
+      owner.get(`${MOCKUP_API}/${DESK}/export/${job}/pictures`),
   };
 }
+
+describe("[unit] GET /api/mockup/:name/export/:id/pictures", () => {
+  const { finished, pictures } = useSentRoute();
+
+  it("answers the picture of each page and each image once, as a data URL of its own type (fails when two pages that share an image carry it twice, or an image loses its type)", async () => {
+    const webp = Buffer.from("RIFF\0\0\0\0WEBPthumb");
+    const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0x01]);
+    const [small, large] = ["a".repeat(40), "b".repeat(40)];
+    const picture = { thumbnail: small, full: large, height: 420 };
+    const drawing = await finished([], undefined, {
+      pages: new Map([
+        ["home", picture],
+        ["home~empty", picture],
+      ]),
+      images: new Map([
+        [small, { bytes: webp, type: "image/webp" }],
+        [large, { bytes: jpeg, type: "image/jpeg" }],
+      ]),
+    });
+
+    const answer = await pictures(drawing);
+
+    expect(answer.data).to.deep.equal({
+      pages: { home: picture, "home~empty": picture },
+      images: {
+        [small]: `data:image/webp;base64,${webp.toString("base64")}`,
+        [large]: `data:image/jpeg;base64,${jpeg.toString("base64")}`,
+      },
+    });
+  });
+});
 
 describe("[unit] POST /api/mockup/:name/export/:id/sent: replies", () => {
   const { mockupsDir, finished, sent } = useSentRoute();

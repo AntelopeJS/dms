@@ -11,6 +11,7 @@
     "unchangedSketchParsesPerSave": 0
   },
   "mockupExport": {
-    "viewerLoadsPer100Pages": 8
+    "viewerLoadsPer100Pages": 8,
+    "picturesDrawnWhenReady": 0
   }
 }

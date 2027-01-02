@@ -18,7 +18,7 @@ const PRINTED: PrintedExport = {
 };
 const DRAWN: ExportOutcome = {
   printed: PRINTED,
-  shots: new Map(),
+  pictures: { pages: new Map(), images: new Map() },
   onSaved: () => Promise.resolve(),
 };
 
@@ -125,29 +125,33 @@ describe("mockup export jobs", () => {
     expect(jobs.status(OTHER, started.id)).to.equal(undefined);
   });
 
-  it("keeps the pictures of a done job for the viewer, by the job's own id and mockup, and leaves them out of its view (fails when a status answer carries every PNG, or a replaced job's id opens the next one's pictures)", async () => {
+  it("keeps the pictures of a done job for the viewer, by the job's own id and mockup, and leaves them out of its view (fails when a status answer carries every picture, or a replaced job's id opens the next one's pictures)", async () => {
     const jobs = createExportJobs();
-    const orders = Buffer.from("orders");
-    const first = controlledWork({
-      ...DRAWN,
-      shots: new Map([["orders", orders]]),
-    });
+    const pictures = {
+      pages: new Map([
+        [
+          "orders",
+          { thumbnail: "a".repeat(40), full: "b".repeat(40), height: 1 },
+        ],
+      ]),
+      images: new Map(),
+    };
+    const first = controlledWork({ ...DRAWN, pictures });
     const started = jobs.start(FLEET, 2, first.work);
     if (started === undefined) throw new Error("the job did not start");
-    expect(jobs.shot(FLEET, started.id, "orders")).to.equal(undefined);
+    expect(jobs.pictures(FLEET, started.id)).to.equal(undefined);
     first.finish();
     expect(await started.finished).to.deep.equal({
       status: "done",
       ...PRINTED,
     });
-    expect(jobs.shot(FLEET, started.id, "orders")).to.equal(orders);
-    expect(jobs.shot(FLEET, started.id, "vehicles")).to.equal(undefined);
-    expect(jobs.shot(OTHER, started.id, "orders")).to.equal(undefined);
+    expect(jobs.pictures(FLEET, started.id)).to.equal(pictures);
+    expect(jobs.pictures(OTHER, started.id)).to.equal(undefined);
     const next = controlledWork();
     const second = jobs.start(FLEET, 2, next.work);
     next.finish();
     await second?.finished;
-    expect(jobs.shot(FLEET, started.id, "orders")).to.equal(undefined);
+    expect(jobs.pictures(FLEET, started.id)).to.equal(undefined);
   });
 
   it("aborts the running jobs as the module stops, and waits until each one ended (fails when a capture outlives the module)", async () => {

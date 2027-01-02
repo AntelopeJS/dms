@@ -6,7 +6,7 @@ import { onDesignWritten } from "./design-history";
 import { projectRootOf } from "./files";
 import type { RecordOptions } from "./history";
 import { keepingHistory } from "./keeping-history";
-import { type JsonObject, parseMockupName } from "./model";
+import { type JsonObject, type MockupName, parseMockupName } from "./model";
 import {
   checkSpec,
   parseSpecObject,
@@ -55,6 +55,29 @@ async function recordDrawingChange(
       }),
     );
   }
+}
+
+/**
+ * Records `spec`, the spec of `name`, as a version when what draws it, its
+ * design version or a named composition it uses, is not that of the newest
+ * version, as a change made outside the editor: a design system edited by
+ * hand records nothing until then. A spec that does not compile records
+ * nothing. Callers hold the spec lock of `name`.
+ */
+export async function recordOutsideDrawing(
+  mockupsDir: string,
+  name: MockupName,
+  spec: JsonObject,
+): Promise<void> {
+  const checked = await checkSpec(mockupsDir, name, spec);
+  if (!checked.ok) return;
+  await recordWithUses(
+    mockupsDir,
+    name,
+    spec,
+    { by: "disk", ...BACKEND_PHRASES.outsideChange(), drawingChanged: true },
+    checked.compiled,
+  );
 }
 
 /**

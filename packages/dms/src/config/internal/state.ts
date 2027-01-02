@@ -416,7 +416,7 @@ export function isStudioOnStaging(dev = false): boolean {
   return !dev && globalConfig.studio?.staging === true;
 }
 
-/** Whether the development Studio draws each version of a mockup for the staging: `studio.staging` turned on in development. */
+/** Whether the development Studio draws each version of a mockup for the staging, in the mockup's committed history, rather than only its newest version, out of git: `studio.staging` turned on in development. */
 export function isStudioDrawing(dev = false): boolean {
   return dev && globalConfig.studio?.staging === true;
 }

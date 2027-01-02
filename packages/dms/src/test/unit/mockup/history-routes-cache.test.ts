@@ -1,10 +1,12 @@
 import { readFile, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { AxiosInstance } from "axios";
+import { PageController, pagesCategory } from "@antelopejs/interface-dms/page";
 import { expect } from "chai";
 import { parseMockupName } from "../../../mockup";
 import { versionFile as fileOf } from "../../helpers/mockup-history";
 import { MOCKUP_API, serveMockupRoutes } from "../../helpers/mockup-routes";
+import { registerTestPage } from "../../helpers/page-access";
 
 const HISTORY = `${MOCKUP_API}/desk/history`;
 const BLOCKS = 10;
@@ -105,5 +107,48 @@ describe("[unit] mockup history routes: a version is compiled once while its fil
     );
 
     expect(statuses).to.deep.equal([404, 404]);
+  });
+});
+
+const TARGET = "pages.history-cache-target";
+
+describe("[unit] mockup history routes: a version is compiled again once what modules register changed", () => {
+  const served = serveMockupRoutes(
+    JSON.stringify({
+      version: 1,
+      pages: [
+        {
+          id: "extra",
+          title: "Extra",
+          extends: TARGET,
+          tree: [{ type: "KpiCard", options: { title: "Visits" } }],
+        },
+      ],
+    }),
+  );
+  const cleanups: (() => void)[] = [];
+  after(() => {
+    for (const cleanup of cleanups.splice(0)) cleanup();
+  });
+
+  it("draws the page the version extends as the project registers it now, not as it did when the version was first read (fails when the compile is kept across a module reload, so a picture of the version shows the project page before its edit)", async () => {
+    const { owner } = served();
+    await owner.get(`${MOCKUP_API}/desk`);
+    const titleOf = async () => {
+      const { data }: { data: unknown } = await owner.get(`${HISTORY}/1`);
+      return JSON.stringify(data).includes("History Cache Target");
+    };
+    const before = [await titleOf(), await titleOf()];
+
+    cleanups.push(
+      await registerTestPage(
+        PageController("history-cache-target", {
+          displayName: "History Cache Target",
+          category: pagesCategory,
+        }),
+      ),
+    );
+
+    expect([...before, await titleOf()]).to.deep.equal([false, false, true]);
   });
 });

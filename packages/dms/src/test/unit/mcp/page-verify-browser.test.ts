@@ -1,5 +1,5 @@
 import { expect } from "chai";
-import { launchBrowser } from "../../../mcp/page-verify";
+import { launchBrowser, NoBrowserError } from "../../../mcp/page-verify";
 
 const LEFT_OUT = "this install left out";
 
@@ -56,5 +56,29 @@ describe("[unit] page_verify loads Playwright", () => {
     });
     expect(message).to.include(reason);
     expect(message).to.not.include(LEFT_OUT);
+  });
+
+  it("downloads nothing when it may not install, and says this machine has no browser, whether Playwright or its Chromium is missing (fails when the drawing ahead downloads Chromium or warns on such a machine)", async () => {
+    const asked: string[] = [];
+    const noChromium = (id: string) => {
+      asked.push(id);
+      return {
+        chromium: { launch: throwing("Executable doesn't exist at /cache") },
+      };
+    };
+    const reasons = [];
+    for (const load of [
+      throwing("Cannot find module 'playwright-core'"),
+      noChromium,
+    ]) {
+      reasons.push(
+        await launchBrowser(load, { install: false }).then(
+          () => "launched",
+          (error: unknown) => error instanceof NoBrowserError,
+        ),
+      );
+    }
+    expect(reasons).to.deep.equal([true, true]);
+    expect(asked).to.deep.equal(["playwright-core"]);
   });
 });

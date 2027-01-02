@@ -10,6 +10,7 @@ import {
   mockupCaptures,
 } from "../../utils/mockupCaptures";
 import type { MockupSidebarExtras } from "../../utils/mockupFrame";
+import type { MockupPageStateEntry } from "../../utils/mockupPageStateEntry";
 import { useMockupActivation } from "./useMockupActivation";
 
 /** What opening a page, or the module store, in the page view is driven by. */
@@ -22,6 +23,8 @@ interface ViewerActivationOptions {
   isStoreOpen: Readonly<Ref<boolean>>;
   /** The tenant the page is drawn as in SaaS mode; none in single-tenant mode. */
   tenant: Readonly<Ref<string | undefined>>;
+  /** The state the page is drawn in; none for the page itself. */
+  pageState: Readonly<Ref<MockupPageStateEntry | undefined>>;
   /** What the sidebar of each page draws besides its menu, by page id, which its capture is drawn with. */
   sidebars: Readonly<Ref<ReadonlyMap<string, MockupSidebarExtras>>>;
   width: Readonly<Ref<MockupWidth>>;
@@ -57,7 +60,13 @@ export function useMockupViewerActivation(options: ViewerActivationOptions) {
     scope: computed(() => {
       if (options.isStoreOpen.value) return STORE_SCOPE;
       const page = options.framePage.value;
-      return page ? activationScope(page.id, options.tenant.value) : undefined;
+      return page
+        ? activationScope(
+            page.id,
+            options.tenant.value,
+            options.pageState.value?.name,
+          )
+        : undefined;
     }),
     capture: computed(() => {
       const page = options.framePage.value;

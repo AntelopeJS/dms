@@ -14,11 +14,13 @@ import {
   type CustomerPictures,
   customerPictures,
 } from "../../customer-file/customerPictures";
+import { readAsDataUrl } from "./previewCaptureAssets";
 import { customerTexts } from "../../customer-file/customerTexts";
 import { mockupEndpoint, type MockupPageState } from "../../utils/mockup";
 import { parseAnnotations } from "../../utils/mockupAnnotations";
 import {
   mockupHistoryEndpoint,
+  type MockupSentPicture,
   type MockupVersionListEntry,
   parseVersionList,
 } from "../../utils/mockupVersions";
@@ -56,17 +58,28 @@ function saveHtml(html: string, fileName: string): number {
   return blob.size;
 }
 
-/** The pictures of the pages `drawn` holds, each fetched with `png` from its URL, until the viewer is left. */
+/** What the pictures of a finished export answer: the picture of each page and state, by its id, and each of their images as a data URL, by digest. */
+interface ExportPicturesAnswer {
+  pages: Record<string, MockupSentPicture>;
+  images: Record<string, string>;
+}
+
+/** The pictures of the pages `made` holds, fetched with `read` in one answer, unless the viewer was left. */
 async function picturesOf(
-  { url, screens = [], undrawn = [], isLeft }: FinishedExport,
-  png: (url: string) => Promise<Blob>,
+  { url, screens = [], isLeft }: FinishedExport,
+  read: (url: string) => Promise<ExportPicturesAnswer>,
   pictures: CustomerPictures,
 ): Promise<ReadonlyMap<string, CustomerPicture>> {
   const shown = new Map<string, CustomerPicture>();
+  if (isLeft()) return shown;
+  const answer = await read(`${url}/pictures`);
+  const images = new Map(Object.entries(answer.images));
+  const kept = new Map(Object.entries(answer.pages));
+  const imageOf = (digest: string) => Promise.resolve(images.get(digest));
   for (const page of screens) {
-    if (undrawn.includes(page) || isLeft()) continue;
-    const shot = await png(`${url}/pages/${encodeURIComponent(page)}`);
-    shown.set(page, await pictures.of(shot));
+    const picture = kept.get(page);
+    const adopted = picture && (await pictures.adopt(picture, imageOf));
+    if (adopted) shown.set(page, adopted);
   }
   return shown;
 }
@@ -78,20 +91,23 @@ interface SentVersionsOptions {
   shown: string | undefined;
   /** The number of the version the file shows, which it holds as its own. */
   version: number | undefined;
-  /** The image of a page sent, by the digest the history names it with; none once it is gone. */
+  /** An image of a page sent, by the digest the history names it with; none once it is gone. */
   image: (digest: string) => Promise<Blob | undefined>;
   pictures: CustomerPictures;
   dateOf: (at: string) => string;
   isLeft: () => boolean;
 }
 
-/** Of the sendings of a version to every space or to the space `shown`, each page of the file with the digest it was last sent with, and when the last of them was sent; none when no such sending holds a page of the file. */
+/** How a page was last sent: the digest of its PNG, or its picture. */
+type SentPage = { png: string } | { picture: MockupSentPicture };
+
+/** Of the sendings of a version to every space or to the space `shown`, each page of the file as it was last sent, and when the last of them was sent; none when no such sending holds a page of the file. */
 function sentPages(
   sent: NonNullable<MockupVersionListEntry["sent"]>,
   drawn: ReadonlySet<string>,
   shown: string | undefined,
 ) {
-  const pages = new Map<string, string>();
+  const pages = new Map<string, SentPage>();
   let at: string | undefined;
   const received = sent.filter(
     ({ space }) => space === undefined || space === shown,
@@ -100,10 +116,30 @@ function sentPages(
     const held = Object.entries(sending.pages).filter(([page]) =>
       drawn.has(page),
     );
-    for (const [page, digest] of held) pages.set(page, digest);
+    const kept = new Map(Object.entries(sending.pictures ?? {}));
+    for (const [page, png] of held) {
+      const picture = kept.get(page);
+      pages.set(page, picture ? { picture } : { png });
+    }
     if (held.length) at = sending.at;
   }
   return at === undefined ? undefined : { pages, at };
+}
+
+/** The picture of a page as it was sent, read with `options.image`, each image once. */
+async function sentPicture(
+  sent: SentPage,
+  options: SentVersionsOptions,
+): Promise<CustomerPicture | undefined> {
+  if ("picture" in sent) {
+    return options.pictures.adopt(sent.picture, async (digest) => {
+      const image = await options.image(digest);
+      return image && readAsDataUrl(image);
+    });
+  }
+  const known = options.pictures.known(sent.png);
+  const png = known ? undefined : await options.image(sent.png);
+  return known ?? (png && options.pictures.of(png, sent.png));
 }
 
 /** The versions of `list` sent with a page of the file before the one the file shows, newest first, each with the picture of every page of the file as it was last sent. */
@@ -116,11 +152,9 @@ async function sentVersions(
     const held = sentPages(sent, options.drawn, options.shown);
     if (!held || seq === options.version || options.isLeft()) continue;
     const pictures: Record<string, CustomerPicture> = {};
-    for (const [page, digest] of held.pages) {
-      const known = options.pictures.known(digest);
-      const png = known ? undefined : await options.image(digest);
-      const picture = known ?? (png && options.pictures.of(png, digest));
-      if (picture) pictures[page] = await picture;
+    for (const [page, sent] of held.pages) {
+      const picture = await sentPicture(sent, options);
+      if (picture) pictures[page] = picture;
     }
     if (!Object.keys(pictures).length) continue;
     versions.push({ number: seq, sentOn: options.dateOf(held.at), pictures });
@@ -183,8 +217,9 @@ function useFileParts({ name, viewed, session }: CustomerExportOptions) {
   const { t, locale } = useI18n();
   const { processI18n } = useTranslation();
   const { $authFetch } = useAuthFetch();
-  const png = (url: string) =>
+  const blobOf = (url: string) =>
     $authFetch<Blob, "blob">(url, { responseType: "blob" });
+  const exportPictures = (url: string) => $authFetch<ExportPicturesAnswer>(url);
   const dateOf = (at: Date | string) =>
     new Date(at).toLocaleDateString(locale.value, { dateStyle: "long" });
 
@@ -195,7 +230,7 @@ function useFileParts({ name, viewed, session }: CustomerExportOptions) {
       const drawn = new Set(made.screens);
       const pages = [...viewed.pages.value];
       const [shots, history, talk] = await Promise.all([
-        picturesOf(made, png, pictures),
+        picturesOf(made, exportPictures, pictures),
         $authFetch<object>(mockupHistoryEndpoint(name)),
         conversationsOf(
           $authFetch<object>(mockupEndpoint(name, "/annotations")),
@@ -209,7 +244,7 @@ function useFileParts({ name, viewed, session }: CustomerExportOptions) {
         shown,
         version: made.version,
         image: (digest) =>
-          png(mockupHistoryEndpoint(name, `/images/${digest}`)).catch(
+          blobOf(mockupHistoryEndpoint(name, `/images/${digest}`)).catch(
             () => undefined,
           ),
         pictures,

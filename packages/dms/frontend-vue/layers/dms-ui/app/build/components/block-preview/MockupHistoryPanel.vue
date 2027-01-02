@@ -340,9 +340,12 @@ function pageCounts(version: MockupVersionSummary) {
                   <li
                     v-for="[page, digest] in Object.entries(sending.pages)"
                     :key="page"
+                    class="flex-none"
                   >
                     <ULink
-                      :to="sentImageUrl(digest)"
+                      :to="
+                        sentImageUrl(sending.pictures?.[page]?.full ?? digest)
+                      "
                       external
                       target="_blank"
                       rel="noopener"

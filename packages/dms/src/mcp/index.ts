@@ -70,24 +70,34 @@ let stopDrawing: (() => Promise<void>) | undefined;
 /**
  * Serves the export job routes (`/api/mockup/:name/export`) beside the
  * mockup engine's routes, for the viewer's customer file. With `draws`,
- * also draws each version of every mockup for the staging in the
- * background, as `startVersionDrawing` says, a change on disk included.
+ * also draws the pages of every mockup ahead, in the background, as
+ * `startVersionDrawing` says, a change on disk included, so an export finds
+ * their pictures ready. With `staging`, the pictures and a view of each
+ * version go in each mockup's committed `history/`, for the staging to
+ * show; without it, in the project's `.antelope/mockup-pictures/`.
  */
 export async function startMockupExport(
   mockupsDir: string,
-  draws = false,
+  {
+    draws = false,
+    staging = false,
+  }: { draws?: boolean; staging?: boolean } = {},
 ): Promise<void> {
   const { registerMockupExportRoute } = await import("./mockup-export/route");
-  registerMockupExportRoute(mockupsDir);
+  const { pictureStore } = await import("./mockup-export/pictures");
+  const store = pictureStore(mockupsDir, staging);
+  let giveWay = (): Promise<() => void> => Promise.resolve(() => undefined);
+  registerMockupExportRoute(mockupsDir, { store, giveWay: () => giveWay() });
   if (!draws || stopDrawing) return;
   const { startVersionDrawing } = await import("./mockup-export/views");
   const { dashboardOrigin } = await import("./tools/page-verify");
   const { watchEveryMockup } = await import("../mockup");
   const stopWatching = await watchEveryMockup();
-  const stopDraws = startVersionDrawing(mockupsDir, dashboardOrigin);
+  const drawing = startVersionDrawing(store, dashboardOrigin);
+  giveWay = drawing.giveWay;
   stopDrawing = async () => {
     stopWatching();
-    await stopDraws();
+    await drawing.stop();
   };
 }
 

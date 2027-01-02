@@ -61,10 +61,10 @@ const SWITCH_TIMEOUT_MS = 3_000;
 /**
  * Opens `view` in the viewer `page` shows, as the browser's back and forward
  * do, so the Studio and its frame are not loaded again: about a tenth of the
- * work of loading the viewer anew. True once the viewer started drawing it,
- * its frame no longer acknowledged; false when it did not within
- * {@link SWITCH_TIMEOUT_MS}, which it never does for the page already open,
- * whose state alone changed. Wait for {@link frameDrawn} next.
+ * work of loading the viewer anew, for another page or another state of the
+ * page open. True once the viewer started drawing it, its frame no longer
+ * acknowledged; false when it did not within {@link SWITCH_TIMEOUT_MS}. Wait
+ * for {@link frameDrawn} next.
  */
 export async function switchStudioView(
   page: Page,

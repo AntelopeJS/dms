@@ -1,4 +1,5 @@
 import { readAsDataUrl } from "../composables/block-preview/previewCaptureAssets";
+import type { MockupSentPicture } from "../utils/mockupVersions";
 import { OVERVIEW_FRAME_WIDTH } from "../utils/mockupOverview";
 import type { CustomerImage, CustomerPicture } from "./customerFile";
 
@@ -65,21 +66,40 @@ export interface CustomerPictures {
   of: (png: Blob, digest?: string) => Promise<CustomerPicture>;
   /** The picture of the PNG of `digest` when the file holds it already, so its PNG need not be read again. */
   known: (digest: string) => Promise<CustomerPicture> | undefined;
+  /** The picture `kept`, each of its images read with `url`, by its digest, once however many versions and pages show it; undefined when one of them cannot be read. */
+  adopt: (
+    kept: MockupSentPicture,
+    url: (digest: string) => Promise<string | undefined>,
+  ) => Promise<CustomerPicture | undefined>;
 }
 
 /**
- * The pictures a file holds of its pages, each PNG encoded once: a page sent
+ * The pictures a file holds of its pages, each image once: a page sent
  * unchanged in several versions has one picture, under the digest of its
  * bytes. Each picture is two images, small for the diagram and the flows, and
- * at the page's own size.
+ * at the page's own size: those of a picture drawn ahead, or encoded here of
+ * the PNG a version was sent with before the pages were drawn ahead.
  */
 export function customerPictures(): CustomerPictures {
   const urls = new Map<CustomerImage, string>();
   const byDigest = new Map<string, Promise<CustomerPicture>>();
+  const images = new Map<string, Promise<CustomerImage | undefined>>();
   const keep = (url: string): CustomerImage => {
     const key = urls.size.toString(36);
     urls.set(key, url);
     return key;
+  };
+  const imageOf = (
+    digest: string,
+    url: (digest: string) => Promise<string | undefined>,
+  ) => {
+    const known = images.get(digest);
+    if (known) return known;
+    const image = url(digest).then((read) =>
+      read === undefined ? undefined : keep(read),
+    );
+    images.set(digest, image);
+    return image;
   };
   async function encode(png: Blob): Promise<CustomerPicture> {
     const { thumbnail, full, height } = await pictureImages(png);
@@ -96,5 +116,12 @@ export function customerPictures(): CustomerPictures {
       return picture;
     },
     known: (digest) => byDigest.get(digest),
+    async adopt({ thumbnail, full, height }, url) {
+      const small = await imageOf(thumbnail, url);
+      const large = await imageOf(full, url);
+      return small === undefined || large === undefined
+        ? undefined
+        : { thumbnail: small, full: large, height };
+    },
   };
 }

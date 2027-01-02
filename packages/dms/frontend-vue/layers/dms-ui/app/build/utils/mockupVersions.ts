@@ -57,7 +57,26 @@ export interface MockupVersionSending {
   via: MockupSentVia;
   /** The space the customer file held; absent when it held every space. */
   space?: string;
+  /** The image of each page sent, by page id: its PNG in a sending made before the pages were drawn ahead, else the thumbnail of its picture, by digest. */
   pages: Record<string, string>;
+  /** The picture of each page sent, by page id, its images by digest; absent from a sending made before the pages were drawn ahead. */
+  pictures?: Record<string, MockupSentPicture>;
+}
+
+/** The picture of a page drawn ahead, as an export answers it and a sending keeps it: its two images, by digest, and the height the diagram draws it at. */
+export interface MockupSentPicture {
+  thumbnail: string;
+  full: string;
+  height: number;
+}
+
+function isSentPicture(value: unknown): value is MockupSentPicture {
+  return (
+    isRecord(value) &&
+    isString(value.thumbnail) &&
+    isString(value.full) &&
+    isNumber(value.height)
+  );
 }
 
 /** A version as the history lists it, with how many comments were pinned on it, resolved ones included. */
@@ -155,7 +174,10 @@ function isSending(value: unknown): value is MockupVersionSending {
     (value.via === "pdf" || value.via === "customer-file") &&
     (value.space === undefined || isString(value.space)) &&
     isRecord(value.pages) &&
-    Object.values(value.pages).every(isString)
+    Object.values(value.pages).every(isString) &&
+    (value.pictures === undefined ||
+      (isRecord(value.pictures) &&
+        Object.values(value.pictures).every(isSentPicture)))
   );
 }
 

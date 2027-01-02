@@ -64,28 +64,40 @@ async function installChromium(load: PackageLoader): Promise<void> {
   Logging.Info("[DMS] page_verify: Chromium is installed.");
 }
 
+/** What a launch that may not install rejects with when this machine has no browser to draw with: Playwright or its Chromium is missing. */
+export class NoBrowserError extends Error {}
+
 /**
  * Launches the headless Chromium the installed Playwright pins, downloading
  * it first when this machine has none: the browser lives in Playwright's own
- * cache, never in the project or a production install.
+ * cache, never in the project or a production install. With `install` false,
+ * it downloads nothing and rejects with {@link NoBrowserError} instead.
  */
 export async function launchBrowser(
   load: PackageLoader = require,
+  { install = true }: { install?: boolean } = {},
 ): Promise<Browser> {
-  const { chromium } = loadPlaywright(
-    load,
-    PLAYWRIGHT_PACKAGE,
-    PlaywrightModuleSchema,
-  );
+  let playwright: z.infer<typeof PlaywrightModuleSchema>;
   try {
-    return await chromium.launch({ headless: true });
+    playwright = loadPlaywright(
+      load,
+      PLAYWRIGHT_PACKAGE,
+      PlaywrightModuleSchema,
+    );
+  } catch (error) {
+    if (install) throw error;
+    throw new NoBrowserError(String(error), { cause: error });
+  }
+  try {
+    return await playwright.chromium.launch({ headless: true });
   } catch (error) {
     if (!(
       error instanceof Error && error.message.includes(MISSING_EXECUTABLE)
     )) {
       throw error;
     }
+    if (!install) throw new NoBrowserError(error.message, { cause: error });
   }
   await installChromium(load);
-  return chromium.launch({ headless: true });
+  return playwright.chromium.launch({ headless: true });
 }
