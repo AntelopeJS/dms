@@ -571,6 +571,57 @@ body {
   cursor: pointer;
 }
 
+.cf-cursor {
+  --cf-cursor: var(--ui-primary);
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  color: var(--cf-cursor);
+  pointer-events: none;
+  transform: scale(var(--cf-badge-scale, 1));
+  transform-origin: top left;
+  transition:
+    left var(--dur-fast) linear,
+    top var(--dur-fast) linear;
+}
+
+.cf-cursor[data-tone="1"] {
+  --cf-cursor: var(--ui-info);
+}
+
+.cf-cursor[data-tone="2"] {
+  --cf-cursor: var(--ui-success);
+}
+
+.cf-cursor[data-tone="3"] {
+  --cf-cursor: var(--ui-warning);
+}
+
+.cf-cursor[data-tone="4"] {
+  --cf-cursor: var(--ui-error);
+}
+
+.cf-cursor .cf-icon {
+  width: calc(var(--spacing) * 5);
+  height: calc(var(--spacing) * 5);
+  stroke: var(--ui-bg);
+  stroke-width: 16;
+}
+
+.cf-cursor-name {
+  margin-top: calc(var(--spacing) * 4);
+  padding: calc(var(--spacing) * 0.5) calc(var(--spacing) * 2);
+  border-radius: var(--radius-pill);
+  background: var(--cf-cursor);
+  color: var(--ui-bg);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--text-xs--line-height);
+  white-space: nowrap;
+  box-shadow: var(--shadow-md);
+}
+
 .cf-pin[data-current] {
   z-index: 1;
   box-shadow: var(--dms-halo-accent);

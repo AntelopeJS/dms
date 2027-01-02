@@ -33,7 +33,9 @@ export {
   isPlatformOwner,
   assertPermission,
   assertPlatformOwner,
+  holdsPermission,
 } from "./page/access";
+export type { PermissionHolder } from "./page/access";
 export type {
   SiteLayoutPayload,
   PageResponsePayload,

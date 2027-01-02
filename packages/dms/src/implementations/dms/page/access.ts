@@ -163,17 +163,40 @@ export async function assertPermission(
   permissionId: string,
 ): Promise<void> {
   assert(request.user, HTTP_UNAUTHORIZED, ERROR_UNAUTHENTICATED);
-  const context = await buildAccessContext(
-    request.user,
-    request.memberModel,
-    request.roleModel,
-    getRequestTenantId(request.requestContext),
-  );
   assert(
-    await HasPermission(context.gated.permissions, permissionId),
+    await holdsPermission(
+      {
+        ...request,
+        user: request.user,
+        tenantId: getRequestTenantId(request.requestContext),
+      },
+      permissionId,
+    ),
     HTTP_FORBIDDEN,
     ERROR_UNAUTHORIZED,
   );
+}
+
+/** A member in a tenant, with the models their permissions are read from. */
+export interface PermissionHolder {
+  user: User;
+  tenantId: string;
+  roleModel: RoleModel;
+  memberModel: TenantMemberModel;
+}
+
+/** Whether `holder` holds `permissionId` in their tenant, as {@link assertPermission} decides it. */
+export async function holdsPermission(
+  { user, tenantId, roleModel, memberModel }: PermissionHolder,
+  permissionId: string,
+): Promise<boolean> {
+  const context = await buildAccessContext(
+    user,
+    memberModel,
+    roleModel,
+    tenantId,
+  );
+  return HasPermission(context.gated.permissions, permissionId);
 }
 
 export function buildUngatedAccessContext(

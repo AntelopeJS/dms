@@ -123,14 +123,22 @@ export function rowsOf(
 }
 
 /** The rows of `context` as `me` reads them, but those its conversations hold, which show there. */
-export async function feedbackOf({
+export async function feedbackOf(
+  context: Pick<StagingContext, "rows" | "held" | "me">,
+): Promise<FeedbackView[]> {
+  return (await feedbackReader(context))(context.me);
+}
+
+/** How each member reads the rows of `context`, as {@link feedbackOf} answers them, with the names of their authors read once for every member. */
+export async function feedbackReader({
   rows,
   held,
-  me,
-}: Pick<StagingContext, "rows" | "held" | "me">): Promise<FeedbackView[]> {
+}: Pick<StagingContext, "rows" | "held">): Promise<
+  (me: string) => FeedbackView[]
+> {
   const loose = rows.filter((row) => !held.has(row.key));
   const names = await namesOf(loose);
-  return loose.map((row) => viewOf(row, me, names));
+  return (me) => loose.map((row) => viewOf(row, me, names));
 }
 
 /** How many comments the members of the workspace `tenant` wrote on `name`. */

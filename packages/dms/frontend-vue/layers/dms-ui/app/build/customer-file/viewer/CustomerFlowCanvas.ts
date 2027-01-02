@@ -23,6 +23,7 @@ import {
 } from "../customerFile";
 import type { CustomerTexts } from "../customerTexts";
 import { zoomControls } from "./controls";
+import { cursorMarks } from "./cursors";
 import { thumbnail } from "./CustomerPageStates";
 import { icon } from "./icons";
 import { IMAGE_SCREEN } from "./images";
@@ -87,6 +88,7 @@ function stepFrame(
       page
         ? thumbnail(page, texts)
         : h("span", { class: "cf-frame-blank" }, texts.no_picture),
+      cursorMarks(step.page, frame.rect.height, texts),
       count > 0 &&
         h("span", { class: "cf-count-badge cf-step-count" }, [
           icon("comment"),

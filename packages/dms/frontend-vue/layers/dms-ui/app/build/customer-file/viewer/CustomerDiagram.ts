@@ -27,6 +27,7 @@ import type {
 import { fillText } from "../customerFile";
 import type { CustomerTexts } from "../customerTexts";
 import { zoomControls } from "./controls";
+import { cursorMarks } from "./cursors";
 import { pageStates, thumbnail } from "./CustomerPageStates";
 import { icon } from "./icons";
 import { IMAGE_SCREEN } from "./images";
@@ -164,6 +165,7 @@ export const CustomerDiagram = defineComponent(
             count && h("span", { class: "cf-count" }, [icon("comment"), count]),
           ]),
           thumbnail(page, props.texts, isTooSmall),
+          cursorMarks(id, rect.height, props.texts),
         ],
       );
     };

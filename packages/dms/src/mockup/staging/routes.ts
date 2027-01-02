@@ -44,6 +44,7 @@ import {
   type StagingVersionView,
 } from "./reader";
 import { pictureDigestSchema } from "../history-views";
+import { tellLive } from "./live";
 
 /** Where the staging Studio's routes live, apart from the development Studio's `/api/mockup`. */
 export const STUDIO_STAGING_API = "/api/studio";
@@ -134,6 +135,39 @@ function feedbackId(raw: string): string {
 }
 
 /**
+ * The parent of the staging Studio's controllers: it holds what
+ * {@link assertPermission} reads, and each handler calls
+ * {@link StudioMemberController.reader} before anything else.
+ */
+export class StudioMemberController extends Controller(STUDIO_STAGING_API) {
+  @Context()
+  declare requestContext: RequestContext;
+
+  @TenantScopedModel(RoleModel)
+  declare roleModel: RoleModel;
+
+  @TenantScopedModel(TenantMemberModel)
+  declare memberModel: TenantMemberModel;
+
+  @IfAuthUser()
+  declare user: User | undefined;
+
+  /** The caller and their workspace, once they hold the permission. */
+  async reader(): Promise<{ tenant: string; me: string }> {
+    await assertPermission(this, STUDIO_PERMISSION_ID);
+    return {
+      tenant: getRequestTenantId(this.requestContext),
+      me: this.user?._id ?? "",
+    };
+  }
+
+  /** The request's body as `schema` reads it, read only once the caller holds the permission. */
+  async body<Value>(schema: z.ZodType<Value>): Promise<Value> {
+    return parsed(schema, await ReadBody(this.requestContext, BODY_LIMIT));
+  }
+}
+
+/**
  * The staging Studio's routes, which read the mockups' files through
  * {@link readStagingFile} and write nothing but the members' comments,
  * replies and answers, in the database: `GET /api/studio` lists the mockups
@@ -145,36 +179,14 @@ function feedbackId(raw: string): string {
  * caller's comment, `PUT /api/studio/:name/replies/:id` their reply on a
  * conversation and `PUT /api/studio/:name/answers/:question` their answer to
  * a question. Each refuses a caller who does not hold
- * {@link STUDIO_PERMISSION_ID}.
+ * {@link STUDIO_PERMISSION_ID}, and each write tells the members of the
+ * caller's workspace who follow the mockup live.
  */
 export function registerStagingRoutes(mockupsDir: string) {
-  class StudioStagingController extends Controller(STUDIO_STAGING_API) {
-    @Context()
-    declare requestContext: RequestContext;
-
-    @TenantScopedModel(RoleModel)
-    declare roleModel: RoleModel;
-
-    @TenantScopedModel(TenantMemberModel)
-    declare memberModel: TenantMemberModel;
-
-    @IfAuthUser()
-    declare user: User | undefined;
-
-    /** The caller and their workspace, once they hold the permission. */
-    async reader(): Promise<{ tenant: string; me: string }> {
-      await assertPermission(this, STUDIO_PERMISSION_ID);
-      return {
-        tenant: getRequestTenantId(this.requestContext),
-        me: this.user?._id ?? "",
-      };
-    }
-
-    /** The request's body as `schema` reads it, read only once the caller holds the permission. */
-    async body<Value>(schema: z.ZodType<Value>): Promise<Value> {
-      return parsed(schema, await ReadBody(this.requestContext, BODY_LIMIT));
-    }
-
+  class StudioStagingController extends Controller(
+    STUDIO_STAGING_API,
+    StudioMemberController,
+  ) {
     async mockupOf(rawName: string): Promise<StagingContext> {
       const { tenant, me } = await this.reader();
       const name = nameOf(rawName);
@@ -228,12 +240,14 @@ export function registerStagingRoutes(mockupsDir: string) {
       @Parameter("name") rawName: string,
       @Parameter("id") rawId: string,
     ): Promise<FeedbackView> {
+      const context = await this.mockupOf(rawName);
       const written = await writeComment(
-        await this.mockupOf(rawName),
+        context,
         feedbackId(rawId),
         await this.body(commentBodySchema),
       );
       if (!written.ok) throw refused(written.refusal);
+      tellLive(context);
       return written.value;
     }
 
@@ -245,6 +259,7 @@ export function registerStagingRoutes(mockupsDir: string) {
       const context = await this.mockupOf(rawName);
       const id = feedbackId(rawId);
       if (!(await deleteComment(context, id))) throw notFound("annotation");
+      tellLive(context);
       return { id };
     }
 
@@ -253,12 +268,14 @@ export function registerStagingRoutes(mockupsDir: string) {
       @Parameter("name") rawName: string,
       @Parameter("id") rawId: string,
     ): Promise<{ reply?: FeedbackView }> {
+      const context = await this.mockupOf(rawName);
       const written = await writeReply(
-        await this.mockupOf(rawName),
+        context,
         feedbackId(rawId),
         await this.body(replyBodySchema),
       );
       if (!written.ok) throw refused(written.refusal);
+      tellLive(context);
       return written.value ? { reply: written.value } : {};
     }
 
@@ -278,6 +295,7 @@ export function registerStagingRoutes(mockupsDir: string) {
         await this.body(answerBodySchema),
       );
       if (!written.ok) throw refused(written.refusal);
+      tellLive(context);
       return written.value ? { answer: written.value } : {};
     }
   }

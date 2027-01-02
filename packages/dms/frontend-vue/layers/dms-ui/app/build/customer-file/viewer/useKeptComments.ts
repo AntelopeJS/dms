@@ -14,7 +14,9 @@ import { isJsonValue } from "../../utils/json";
 import {
   type CustomerLive,
   LIVE_MESSAGE,
+  type LiveFeedback,
   type LiveList,
+  type LiveOwnChange,
 } from "../customerLive";
 import { tellStudio } from "./live";
 
@@ -131,6 +133,31 @@ function useKeptList<Entry extends { text: string }>(
   return { entries, written };
 }
 
+/** `entries` with `change` taken in, each entry named by `keyOf`. */
+function changed<Entry>(
+  entries: Ref<Entry[]>,
+  change: LiveOwnChange | undefined,
+  parse: (entry: JsonValue) => Entry | undefined,
+  keyOf: (entry: Entry) => string,
+): void {
+  if (!change) return;
+  const set = new Map(
+    change.set.flatMap((raw) => {
+      const entry = parse(raw);
+      return entry ? [[keyOf(entry), entry] as const] : [];
+    }),
+  );
+  const gone = new Set(change.gone);
+  const kept = entries.value.flatMap((entry) => {
+    const key = keyOf(entry);
+    if (gone.has(key)) return [];
+    const next = set.get(key);
+    set.delete(key);
+    return [next ?? entry];
+  });
+  entries.value = [...kept, ...set.values()];
+}
+
 /**
  * The comments the customer writes, their answers to the replies of the team
  * and to the questions, kept in the browser at each change so a reload, or a
@@ -186,6 +213,14 @@ export function useKeptComments(
     answers,
     questionAnswers,
     isKept,
+    /** Takes in the member's own words that changed elsewhere, on a file shown live: each entry the change sets is written over or added, each it names gone is removed, and the others stay as the member left them. */
+    apply(own: LiveFeedback["own"]): void {
+      changed(comments, own.comments, parseComment, ({ id }) => id);
+      changed(answers, own.answers, parseAnswer, ({ id }) => id);
+      changed(questionAnswers, own.questions, parseQuestionAnswer, (entry) =>
+        String(entry.question),
+      );
+    },
     /** Pins a comment with no text yet, and answers its id. */
     add(place: Pick<CustomerComment, "page" | "x" | "y">): string {
       const id = newId();
