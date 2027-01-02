@@ -86,6 +86,7 @@ function review(): void {
         :tool="viewerTool"
         :is-open="isOpen"
         :has-panel="comments.isOpen.value"
+        :has-tray="!isReadOnly && pins.tray.value.length > 0"
         @open="(page, state) => openPage(page, undefined, state)"
         @diagram="flows.showInDiagram"
         @review="review"
@@ -134,6 +135,7 @@ function review(): void {
         v-if="flow"
         :is-locked="isReadOnly"
         :pins="pins"
+        is-tray-cover
         :mode="toolMode"
         :is-unclaimed="handoff.isUnclaimed.value"
         :is-resolving="runs.isRunning('resolve-comments')"

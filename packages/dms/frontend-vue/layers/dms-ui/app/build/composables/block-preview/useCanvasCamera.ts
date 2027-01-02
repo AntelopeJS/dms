@@ -85,6 +85,8 @@ interface CanvasCameraOptions {
   fitPadding: Readonly<Ref<number>>;
   /** The room kept around a frame a reveal or a focus shows. */
   revealPadding: number;
+  /** The box a fit keeps whole, in place of the frames' bounds, when a canvas draws more than its frames. */
+  bounds?: () => PreviewRect | undefined;
   /** What a fit shows, in place of the frames' bounds; the frames still tell when to fit again. None while it cannot tell yet. */
   fitView?: (room: ViewportRoom) => CanvasView | undefined;
 }
@@ -231,10 +233,12 @@ export function useCanvasCamera(
     { immediate: false },
   );
 
+  const boundsOf = options.bounds ?? (() => framesBounds(frames.value));
+
   function fitted(): CanvasView | undefined {
     if (!viewport.hasSize.value) return undefined;
     if (options.fitView) return options.fitView(viewport.room());
-    const bounds = framesBounds(frames.value);
+    const bounds = boundsOf();
     return (
       bounds &&
       fitClear(bounds, viewport.size.value, viewport.covers(), {
@@ -250,7 +254,7 @@ export function useCanvasCamera(
       viewport.hasSize,
       () => viewport.size.value.width,
       () => viewport.size.value.height,
-      () => framesBounds(frames.value),
+      boundsOf,
     ],
     () => {
       const next = isFitted.value && isOpen.value ? fitted() : undefined;
