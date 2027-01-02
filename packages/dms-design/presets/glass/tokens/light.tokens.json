@@ -154,6 +154,26 @@
         "alpha": 0.12
       }
     },
+    "chart-1": {
+      "$type": "color",
+      "$value": "{dms.data.1}"
+    },
+    "chart-2": {
+      "$type": "color",
+      "$value": "{dms.data.2}"
+    },
+    "chart-3": {
+      "$type": "color",
+      "$value": "{dms.data.3}"
+    },
+    "chart-4": {
+      "$type": "color",
+      "$value": "{dms.data.4}"
+    },
+    "chart-5": {
+      "$type": "color",
+      "$value": "{dms.data.5}"
+    },
     "shadow-diffuse": {
       "$type": "shadow",
       "$value": [
@@ -313,11 +333,11 @@
       },
       "3": {
         "$type": "color",
-        "$value": "{color.teal.600}"
+        "$value": "{color.rose.600}"
       },
       "4": {
         "$type": "color",
-        "$value": "{color.pink.500}"
+        "$value": "{color.amber.700}"
       },
       "5": {
         "$type": "color",
@@ -325,7 +345,7 @@
       },
       "6": {
         "$type": "color",
-        "$value": "{color.amber.700}"
+        "$value": "{color.teal.600}"
       },
       "7": {
         "$type": "color",
@@ -333,7 +353,7 @@
       },
       "8": {
         "$type": "color",
-        "$value": "{color.rose.500}"
+        "$value": "{color.pink.500}"
       }
     }
   }

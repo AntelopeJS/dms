@@ -17,6 +17,12 @@
         "primaryFill": "glow"
       }
     },
+    "label": {
+      "*": {
+        "case": "none",
+        "tracking": "normal"
+      }
+    },
     "badge": {
       "*": {
         "radius": "full"
