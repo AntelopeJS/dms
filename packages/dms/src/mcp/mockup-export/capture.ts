@@ -45,6 +45,8 @@ export interface CaptureRequest {
   version?: number;
   /** The dashboard origin, such as `http://localhost:3001`. */
   origin: string;
+  /** The most pages drawn at once; {@link tabsFor} decides up to it, and by default. */
+  tabs?: number;
 }
 
 /** The window the pages are drawn in, fitted once a short page showed how high its canvas must be. A tab opened at the window before it was fitted fits itself again. */
@@ -217,7 +219,12 @@ export async function captureScreens<Result>(
       }
     };
     const tabs = Array.from(
-      { length: tabsFor(request.pages.length) },
+      {
+        length: Math.min(
+          request.tabs ?? MAX_TABS,
+          tabsFor(request.pages.length),
+        ),
+      },
       drawNext,
     );
     await Promise.allSettled(tabs);

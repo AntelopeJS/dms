@@ -28,6 +28,8 @@ import { drawPictures, type PictureStore } from "./pictures";
 const SETTLE_MS = 15_000;
 /** How long the viewer may take to load the version it is asked to draw, with its design. */
 const VERSION_TIMEOUT_MS = 60_000;
+/** How many pages the background draws at once: one, so the dev server and the machine keep their other cores, and an export, which draws with more, is never waited on. */
+const BACKGROUND_TABS = 1;
 
 /** What the viewer at `?version=` offers the drawing, once that version and its design are in place (`useVersionDrawing`). */
 interface ViewerDrawing {
@@ -124,7 +126,12 @@ async function drawVersion(
   const drawn = await drawPictures(
     {
       store,
-      request: { ...capture, name, version: version.seq },
+      request: {
+        ...capture,
+        name,
+        version: version.seq,
+        tabs: BACKGROUND_TABS,
+      },
       keys,
       control: { onDrawn: () => undefined, signal },
       open,
@@ -310,9 +317,10 @@ async function drawPending(context: PassContext): Promise<void> {
  * export finds their pictures ready: each version once its history settled
  * for {@link SETTLE_MS}, its pages and states in the dashboard at `origin`,
  * as the customer file draws them, a page whose input key was drawn before
- * reusing that picture. With a staging it draws every version from the
- * first one drawn ({@link pendingVersions}) and tells where each mockup
- * stands through `setDrawing`; without one, only the newest version. A
+ * reusing that picture, one mockup at a time and one page at a time. With a
+ * staging it draws every version from the first one drawn
+ * ({@link pendingVersions}) and tells where each mockup stands through
+ * `setDrawing`; without one, only the newest version. A
  * write to the version drawn stops its draw, which starts again once the
  * history settles; with a staging, a version overtaken by a newer one is
  * still drawn. It downloads no browser, and says nothing on a machine that
@@ -325,6 +333,7 @@ export function startVersionDrawing(
   const drawers = new Map<MockupName, MockupDrawer>();
   let isStopped = false;
   let giving = 0;
+  let isDrawing = false;
   const drawerOf = (name: MockupName) => {
     const drawer = drawers.get(name) ?? { again: false };
     drawers.set(name, drawer);
@@ -338,10 +347,11 @@ export function startVersionDrawing(
   function run(name: MockupName): void {
     const drawer = drawerOf(name);
     drawer.timer = undefined;
-    if (drawer.running || giving > 0) {
+    if (isDrawing || giving > 0) {
       drawer.again = true;
       return;
     }
+    isDrawing = true;
     const pass = new AbortController();
     drawer.pass = pass;
     const context = { store, name, drawer, origin, signal: pass.signal };
@@ -353,13 +363,18 @@ export function startVersionDrawing(
         ),
       )
       .finally(() => {
+        isDrawing = false;
         drawer.running = undefined;
         drawer.pass = undefined;
-        if (drawer.again && !isStopped && giving === 0) {
-          drawer.again = false;
-          schedule(name);
-        }
+        if (!isStopped && giving === 0) scheduleWaiting();
       });
+  }
+
+  function scheduleWaiting(): void {
+    for (const [name, drawer] of drawers) {
+      if (drawer.again) schedule(name);
+      drawer.again = false;
+    }
   }
 
   function schedule(name: MockupName): void {
@@ -404,11 +419,7 @@ export function startVersionDrawing(
         if (isBack) return;
         isBack = true;
         giving -= 1;
-        if (giving > 0 || isStopped) return;
-        for (const [name, drawer] of drawers) {
-          if (drawer.again) schedule(name);
-          drawer.again = false;
-        }
+        if (giving === 0 && !isStopped) scheduleWaiting();
       };
     },
     async stop() {
