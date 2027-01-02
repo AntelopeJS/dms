@@ -5,7 +5,7 @@ import {
   type PictureDigest,
   toJsonObject,
 } from "../../mockup";
-import type { RegionalPreferences } from "../../pages/settings/users/regional-preferences";
+import type { User } from "@antelopejs/interface-dms/auth/db";
 import type { CaptureTarget } from "./capture";
 
 /** The fields of a spec page that draw the page alone; the others place it in the menu every page shows, and its fixtures feed its sub-pages and the pages naming the same entity. */
@@ -23,7 +23,10 @@ export interface DrawnWith {
   tenant: string | undefined;
   dms: string;
   installed: readonly string[];
-  owner: RegionalPreferences;
+  owner: Pick<
+    User,
+    "language" | "timeZone" | "weekStart" | "timeFormat" | "dateFormat"
+  >;
 }
 
 /**

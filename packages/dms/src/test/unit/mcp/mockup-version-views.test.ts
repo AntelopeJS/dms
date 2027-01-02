@@ -11,13 +11,7 @@ const DRAWN_WITH: DrawnWith = {
   tenant: undefined,
   dms: "1.4.0",
   installed: ["saas@2.0.0", "mailing@1.1.0"],
-  owner: {
-    language: "en",
-    timeZone: null,
-    weekStart: null,
-    timeFormat: null,
-    dateFormat: null,
-  },
+  owner: { language: "en" },
 };
 
 /** A list of orders with its rows, and the detail sub-page that reads them, as a sub-page reads the fixtures of its ancestors. */

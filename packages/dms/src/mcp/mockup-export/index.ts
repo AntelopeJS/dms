@@ -23,7 +23,6 @@ import {
   versionDigest,
   withSpecLock,
 } from "../../mockup";
-import { readRegionalPreferences } from "../../pages/settings/users/regional-preferences";
 import { analyzePages, type PageFacts } from "../mockup-verify/analysis";
 import { findOwner } from "../page-verify/accounts";
 import type { CaptureControl, CaptureRequest } from "./capture";
@@ -337,11 +336,13 @@ export async function drawnWith({
   capture,
   installed,
 }: Pick<DrawnExport, "capture" | "installed">): Promise<DrawnWith> {
+  const { language, timeZone, weekStart, timeFormat, dateFormat } =
+    await findOwner();
   return {
     tenant: capture.saasTenant,
     dms: DMS_VERSION,
     installed,
-    owner: readRegionalPreferences(await findOwner()),
+    owner: { language, timeZone, weekStart, timeFormat, dateFormat },
   };
 }
 
