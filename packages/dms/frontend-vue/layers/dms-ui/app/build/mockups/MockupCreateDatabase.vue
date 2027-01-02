@@ -32,9 +32,10 @@ import type { MockupPromptDatabase } from "./createPrompt";
  * nothing. While the builder's routes are missing, one line says to install
  * dms-assistant in place of the section, and when listing the connections
  * failed, one line says so; the form creates either way. `focus` brings the
- * section into view and focuses its first control. `choice` holds the database the create request carries, and `pending` is
- * true while a new database is not ready. `tables` holds the ticked tables of
- * the chosen database, or whether they are still read or failed to be.
+ * section into view and focuses its first control. `choice` holds the
+ * database the create request carries, and `pending` is true while a new
+ * database is not ready. `tables` holds the ticked tables of the chosen
+ * database, or whether they are still read or failed to be.
  */
 const choice = defineModel<MockupPromptDatabase | undefined>("choice");
 const pending = defineModel<boolean>("pending", { default: false });

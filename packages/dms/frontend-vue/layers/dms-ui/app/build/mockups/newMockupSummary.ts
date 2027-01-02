@@ -293,19 +293,15 @@ export function csvDimensions(text: string): CsvDimensions {
 
 /** What "What the AI will receive" counts, in the order it asks for them. */
 export type ReadinessPart =
-  | "title"
-  | "request"
-  | "images"
-  | "documents"
-  | "database";
+  "title" | "request" | "images" | "documents" | "database";
 
 /** How far the request goes, by the text key suffix of its heading. */
 export type ReadinessLevel = "complete" | "enough" | "incomplete";
 
 /** How many parts ready make a request very complete. */
-export const COMPLETE_PARTS = 4;
+const COMPLETE_PARTS = 4;
 /** How many parts ready, the title among them, make a request enough to start. */
-export const ENOUGH_PARTS = 2;
+const ENOUGH_PARTS = 2;
 
 /** What the ring of "What the AI will receive" shows. */
 export interface ReceivedReadiness {

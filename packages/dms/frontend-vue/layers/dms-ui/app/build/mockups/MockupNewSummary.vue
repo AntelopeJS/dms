@@ -116,18 +116,27 @@ watch(
   { immediate: true },
 );
 
-/** Removes `file`, then keeps the focus in its block: on a remove button left, else on Add. */
+const REMOVE_SELECTOR = "[data-dms-mockup-new-file-remove]";
+
+/** Removes `file`, then keeps the focus in its block: on the remove button now in its place, else on Add. */
 async function remove(file: File, event: Event): Promise<void> {
   const { currentTarget } = event;
   const block =
     currentTarget instanceof HTMLElement
       ? currentTarget.closest("section")
       : null;
+  if (!block || !(currentTarget instanceof HTMLElement)) {
+    emit("remove", file);
+    return;
+  }
+  const at = [...block.querySelectorAll(REMOVE_SELECTOR)].indexOf(
+    currentTarget,
+  );
   emit("remove", file);
   await nextTick();
+  const left = block.querySelectorAll<HTMLElement>(REMOVE_SELECTOR);
   const next =
-    block?.querySelector<HTMLElement>("[data-dms-mockup-new-file-remove]") ??
-    block?.querySelector<HTMLElement>("button");
+    left[Math.min(at, left.length - 1)] ?? block.querySelector("button");
   next?.focus();
 }
 
@@ -366,6 +375,11 @@ onBeforeUnmount(() => {
           size="xs"
           color="primary"
           variant="link"
+          :aria-label="
+            connection
+              ? t(`${PREFIX}.change_database`)
+              : t(`${PREFIX}.choose_database`)
+          "
           data-dms-mockup-new-summary-pick-database
           @click="emit('pick-database')"
         >

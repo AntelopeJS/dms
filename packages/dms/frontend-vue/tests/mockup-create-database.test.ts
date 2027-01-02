@@ -147,25 +147,30 @@ it("says to install dms-assistant in place of the section when its routes are mi
   expect(navigateTo).toHaveBeenCalledOnce();
 });
 
-it("says the databases could not be listed, in the module's words, when the builder refuses, and still creates (fails on a refusal read as a missing module, a reason dropped, or a form blocked by it)", async () => {
-  route({ connectionsFail: "refused" });
-  const root = await openForm();
+it.each(["refused", "module-not-found"] as const)(
+  "says the databases could not be listed, in the module's words, when the builder answers %s, and still creates (fails on an installed module's answer read as a missing module, a reason dropped, or a form blocked by it)",
+  async (failure) => {
+    route({ connectionsFail: failure });
+    const root = await openForm();
 
-  expect(root.querySelector(SECTION)).toBeNull();
-  const line = root.querySelector("[data-dms-mockup-new-database-unavailable]");
-  expect(line?.getAttribute("data-dms-mockup-new-database-unavailable")).toBe(
-    "failed",
-  );
-  expect(line?.textContent).toContain(
-    `The databases could not be listed. ${REFUSAL_REASON}`,
-  );
-  expect(line?.textContent).not.toContain("Install");
-  await type(root, "[data-dms-mockup-new-title]", "Shop");
-  await submit(root);
+    expect(root.querySelector(SECTION)).toBeNull();
+    const line = root.querySelector(
+      "[data-dms-mockup-new-database-unavailable]",
+    );
+    expect(line?.getAttribute("data-dms-mockup-new-database-unavailable")).toBe(
+      "failed",
+    );
+    expect(line?.textContent).toContain(
+      `The databases could not be listed. ${REFUSAL_REASON}`,
+    );
+    expect(line?.textContent).not.toContain("Install");
+    await type(root, "[data-dms-mockup-new-title]", "Shop");
+    await submit(root);
 
-  expect(startConversation).toHaveBeenCalledOnce();
-  expect(navigateTo).toHaveBeenCalledOnce();
-});
+    expect(startConversation).toHaveBeenCalledOnce();
+    expect(navigateTo).toHaveBeenCalledOnce();
+  },
+);
 
 it("sends no request to the builder in production, and shows no section (fails on a database offered, or read, in a build that is not for development)", async () => {
   vi.stubEnv("DEV", false);

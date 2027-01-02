@@ -45,8 +45,7 @@ export type DatabaseTables =
  * are and the request failed, with the module's own words when it gave any.
  */
 export type BuilderUnavailable =
-  | { kind: "missing" }
-  | { kind: "failed"; reason?: string };
+  { kind: "missing" } | { kind: "failed"; reason?: string };
 
 /** What `useMockupCreateDatabase` offers the Database section of the create form. */
 export interface MockupDatabaseSection {

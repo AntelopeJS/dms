@@ -109,9 +109,10 @@ export interface BuilderScript {
   /**
    * The connections route fails: `missing` answers the server's 404, as a
    * project without dms-assistant does; `refused` answers the module's 403
-   * with its reason.
+   * with its reason; `module-not-found` answers a 404 with the module's own
+   * `not_found` code, as an installed module does for what it lacks.
    */
-  connectionsFail?: "missing" | "refused";
+  connectionsFail?: "missing" | "refused" | "module-not-found";
   access?: Partial<DatabaseAccess>;
   project?: Partial<ProjectModules>;
   proposal?: MappingProposal;
@@ -249,6 +250,13 @@ export class FakeBuilder {
       case "/database/connections":
         if (this.script.connectionsFail === "missing") throw routeMissing();
         if (this.script.connectionsFail === "refused") throw refused();
+        if (this.script.connectionsFail === "module-not-found") {
+          throw Object.assign(notFound(), {
+            status: 404,
+            statusCode: 404,
+            data: { code: "not_found", message: REFUSAL_REASON },
+          });
+        }
         return this.connectionList();
       case "/database/project":
         return { ...PROJECT, ...this.script.project };

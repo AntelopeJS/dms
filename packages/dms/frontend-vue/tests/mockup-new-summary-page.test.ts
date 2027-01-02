@@ -156,6 +156,27 @@ it("counts out of five from the form alone, asks for the first part missing, and
   );
 });
 
+it("moves the focus to the remove button now in the removed file's place, else to the one before it (fails on a focus lost with the removed file, or sent back to the first file)", async () => {
+  const root = await mountNewPage();
+  await attach(root, [
+    new File(["a"], "a.pdf"),
+    new File(["b"], "b.pdf"),
+    new File(["c"], "c.pdf"),
+  ]);
+  const removeOf = (name: string) =>
+    root.querySelector(
+      `[data-dms-mockup-new-file-remove][aria-label="Remove ${name}"]`,
+    );
+
+  await click(removeOf("b.pdf") ?? root);
+  await nextTick();
+  expect(document.activeElement).toBe(removeOf("c.pdf"));
+
+  await click(removeOf("c.pdf") ?? root);
+  await nextTick();
+  expect(document.activeElement).toBe(removeOf("a.pdf"));
+});
+
 it("keeps each block when it is empty, says what the AI does without it, and leads to the field that fills it (fails on a block hidden while empty, or an Add or Choose button that leads nowhere)", async () => {
   routeBuilder({
     connections: [{ id: ERP, engine: "postgres", database: ERP }],
@@ -195,7 +216,11 @@ it("keeps each block when it is empty, says what the AI does without it, and lea
     value: scrolled,
     configurable: true,
   });
-  await click(choose ?? root);
+  try {
+    await click(choose ?? root);
+  } finally {
+    Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+  }
   expect(scrolled).toHaveBeenCalledOnce();
   expect(document.activeElement).toBe(
     root.querySelector("[data-dms-mockup-new-database-source]"),

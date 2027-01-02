@@ -1087,6 +1087,8 @@
         "add_documents": "Ajouter des documents",
         "choose": "Choisir",
         "change": "Changer",
+        "choose_database": "Choisir une base de données",
+        "change_database": "Changer de base de données",
         "empty_images": "Aucune capture. L’IA devinera la mise en page.",
         "empty_documents": "Aucun document. L’IA se base sur votre demande seule.",
         "empty_database_none": "Aucune base. L’IA invente des données d’exemple.",

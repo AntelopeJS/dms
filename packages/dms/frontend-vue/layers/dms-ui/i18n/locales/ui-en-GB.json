@@ -1087,6 +1087,8 @@
         "add_documents": "Add documents",
         "choose": "Choose",
         "change": "Change",
+        "choose_database": "Choose a database",
+        "change_database": "Change the database",
         "empty_images": "No screenshot. The AI guesses the layout.",
         "empty_documents": "No document. The AI works from your request alone.",
         "empty_database_none": "No database. The AI makes up sample data.",
