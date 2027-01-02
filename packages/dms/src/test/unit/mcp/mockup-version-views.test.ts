@@ -13,7 +13,6 @@ const DRAWN_WITH: DrawnWith = {
   installed: ["saas@2.0.0", "mailing@1.1.0"],
   owner: { language: "en" },
   zone: "UTC",
-  day: "2027-01-02",
 };
 
 /** A list of orders with its rows, and the detail sub-page that reads them, as a sub-page reads the fixtures of its ancestors. */
@@ -69,7 +68,7 @@ describe("[unit] the views of a mockup's versions: page keys", () => {
     });
   });
 
-  it("gives every page a new key when the menu, a composition, the design, a module, the DMS, the owner's language or region, the machine's time zone or the day changed, and the changed page alone a new key when only its own tree did (fails when one of them keeps an old picture, or a change to one page redraws the others)", () => {
+  it("gives every page a new key when the menu, a composition, the design, a module, the DMS, the owner's language or region or the machine's time zone changed, and the changed page alone a new key when only its own tree did (fails when one of them keeps an old picture, or a change to one page redraws the others)", () => {
     const base: Pick<MockupVersion, "spec" | "uses" | "design"> = {
       ...shop("Anna"),
       uses: { "order-card": { seq: 1, definition: { type: "Card" } } },
@@ -122,7 +121,6 @@ describe("[unit] the views of a mockup's versions: page keys", () => {
         version: base,
         drawnWith: { ...DRAWN_WITH, zone: "America/New_York" },
       },
-      day: { version: base, drawnWith: { ...DRAWN_WITH, day: "2027-01-03" } },
     };
     const before = pageKeys(base, TARGETS, DRAWN_WITH);
     const same = pageKeys(base, TARGETS, {

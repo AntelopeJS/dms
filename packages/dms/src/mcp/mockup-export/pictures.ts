@@ -129,7 +129,7 @@ export interface PictureStore {
     name: MockupName,
     digests: Iterable<PictureDigest>,
   ) => Promise<Map<PictureDigest, PictureImage>>;
-  /** Deletes what no later drawing needs of `name`: out of a staging, the views but those of the newest versions of its history; then each picture no view or sending names, but those drawn in this process of the input keys `keep`, as a drawing that failed keeps them for the next. Call it only while nothing draws `name`. */
+  /** Deletes what no later drawing needs of `name`: out of a staging, the views but those of the newest versions of its history; then each picture no view or sending names, but those of the input keys `keep`, which stay known in this process, as a drawing that failed keeps what it drew and reused for the next. Call it only while nothing draws `name`. */
   clean: (name: MockupName, keep: ReadonlySet<PictureDigest>) => Promise<void>;
   /** Deletes the folder kept of each mockup not in `names`, out of a staging. */
   forgetGone: (names: readonly MockupName[]) => Promise<void>;
@@ -163,22 +163,23 @@ export function pictureStore(
       });
     await ignored;
   };
+  const known = async (name: MockupName) => {
+    const folder = folderOf(name);
+    const byKey = picturesByKey((await readViews(folder)).values());
+    for (const [key, picture] of drawn.get(name) ?? []) {
+      byKey.set(key, picture);
+    }
+    const files = await pictureFiles(folder);
+    for (const [key, { thumbnail, full }] of byKey) {
+      if (!files.has(thumbnail) || !files.has(full)) byKey.delete(key);
+    }
+    return byKey;
+  };
   return {
     mockupsDir,
     staging,
     views: (name) => readViews(folderOf(name)),
-    async known(name) {
-      const folder = folderOf(name);
-      const byKey = picturesByKey((await readViews(folder)).values());
-      for (const [key, picture] of drawn.get(name) ?? []) {
-        byKey.set(key, picture);
-      }
-      const files = await pictureFiles(folder);
-      for (const [key, { thumbnail, full }] of byKey) {
-        if (!files.has(thumbnail) || !files.has(full)) byKey.delete(key);
-      }
-      return byKey;
-    },
+    known,
     async keep(name, key, encoded) {
       const described = describeEncoded(encoded);
       await ignoreFolder();
@@ -198,7 +199,9 @@ export function pictureStore(
     read: (name, digests) => readPictures(folderOf(name), digests),
     async clean(name, keep) {
       const folder = folderOf(name);
-      const kept = new Map([...drawnOf(name)].filter(([key]) => keep.has(key)));
+      const kept = new Map(
+        [...(await known(name))].filter(([key]) => keep.has(key)),
+      );
       drawn.set(name, kept);
       if (!staging) {
         const versions = await readIdentifiedVersions(mockupsDir, name);

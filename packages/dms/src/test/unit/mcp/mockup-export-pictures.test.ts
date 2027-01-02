@@ -71,16 +71,17 @@ describe("[unit] the pictures drawn ahead without a staging", () => {
     ).to.equal("");
   });
 
-  it("keeps the views of the history's 3 newest versions, the pictures they show and those a failed drawing kept, once cleaned, and reuses none of the others (fails when the folder grows with each version drawn, when the newer views another branch left outlive this branch's, or when a failed drawing's pictures are all deleted or all kept)", async () => {
+  it("keeps the views of the history's 3 newest versions, the pictures they show and those a failed drawing kept or reused, once cleaned, and reuses none of the others (fails when the folder grows with each version drawn, when the newer views another branch left outlive this branch's, when a failed drawing's pictures are all deleted or all kept, or when it loses one it reused from a view it prunes)", async () => {
     const store = pictureStore(mockups, false);
-    for (const n of [1, 2, 3, 4, 5]) {
-      await recordVersion(
+    const record = (n: number) =>
+      recordVersion(
         mockups,
         DESK,
         { version: 1, pages: [{ id: "home", title: `Home ${n}` }] },
         { by: "you", at: new Date(Date.UTC(2026, 0, n)), sealed: true },
       );
-    }
+    for (const n of [1, 2, 3, 4, 5]) await record(n);
+
     const ids = (await readIdentifiedVersions(mockups, DESK)).map(
       ({ id }) => id,
     );
@@ -102,6 +103,22 @@ describe("[unit] the pictures drawn ahead without a staging", () => {
     expect(await readdir(join(folder, "images"))).to.have.length(8);
     expect([...(await store.known(DESK)).keys()].sort()).to.deep.equal(
       [...newest.map(key), key(98)].sort(),
+    );
+
+    await record(6);
+    const sixth = (await readIdentifiedVersions(mockups, DESK)).at(-1)?.id ?? 0;
+    const restarted = pictureStore(mockups, false);
+    const drawn = await restarted.keep(DESK, key(sixth), encoded("home 6"));
+    await restarted.writeView(DESK, viewOf(sixth, drawn.picture));
+    const [pruned = 0, ...shown] = newest;
+
+    await restarted.clean(DESK, new Set([key(sixth), key(pruned)]));
+
+    expect((await readdir(join(folder, "views"))).sort()).to.deep.equal(
+      [...shown, sixth].map((id) => `${id}.json`).sort(),
+    );
+    expect([...(await restarted.known(DESK)).keys()].sort()).to.deep.equal(
+      [...shown, sixth, pruned].map(key).sort(),
     );
   });
 

@@ -332,32 +332,19 @@ export async function isUnchanged(
   );
 }
 
-/** The day it is now in `timeZone`, or in `machine` when `timeZone` is unset or unknown, as the dashboard reads it. */
-function dayIn(timeZone: string | null | undefined, machine: string): string {
-  const day = (zone: string) =>
-    new Intl.DateTimeFormat("en-CA", { timeZone: zone }).format(new Date());
-  try {
-    return day(timeZone ?? machine);
-  } catch {
-    return day(machine);
-  }
-}
-
-/** What every page of `capture` shows besides its version, as {@link pageKeys} keys it, with the preferences the owner has now, as the drawing signs in as them, on this machine, today. */
+/** What every page of `capture` shows besides its version, as {@link pageKeys} keys it, with the preferences the owner has now, as the drawing signs in as them, on this machine. */
 export async function drawnWith({
   capture,
   installed,
 }: Pick<DrawnExport, "capture" | "installed">): Promise<DrawnWith> {
   const { language, timeZone, weekStart, timeFormat, dateFormat } =
     await findOwner();
-  const zone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
   return {
     tenant: capture.saasTenant,
     dms: DMS_VERSION,
     installed,
     owner: { language, timeZone, weekStart, timeFormat, dateFormat },
-    zone,
-    day: dayIn(timeZone, zone),
+    zone: new Intl.DateTimeFormat().resolvedOptions().timeZone,
   };
 }
 
@@ -403,9 +390,10 @@ async function exportPictures(
  * when it starts: the file may carry those alone, so a reply never reaches
  * the customer before the version it speaks of. The drawn version is marked
  * sent, with the pictures, and the route stamps those replies sent, only
- * once the viewer saved the file that holds them; the drawing ahead gives
- * way to that marking too, so no cleaning deletes a picture it keeps before
- * its sending names it. Refuses before the job
+ * once the viewer saved the file that holds them; with a staging, whose
+ * cleaning reads the same `history/`, the drawing ahead gives way to that
+ * marking too, so no cleaning deletes a picture it keeps before its sending
+ * names it. Refuses before the job
  * starts a mockup that is missing, a spec or a tenant it cannot draw, a
  * mockup whose export already runs, and a spec it could not read.
  */
@@ -458,12 +446,15 @@ export function startDrawing(
             ...(version && { version: version.version.seq }),
           },
           async onSaved() {
-            const giveBackSaved = await ahead.giveWay();
-            try {
-              await markSentVersion(request, spec, {
+            const mark = () =>
+              markSentVersion(request, spec, {
                 pictures,
                 ...(space !== undefined && { space }),
               });
+            if (!ahead.store.staging) return mark();
+            const giveBackSaved = await ahead.giveWay();
+            try {
+              await mark();
             } finally {
               giveBackSaved();
             }

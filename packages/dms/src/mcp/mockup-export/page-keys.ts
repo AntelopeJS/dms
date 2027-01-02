@@ -18,7 +18,7 @@ const OWN_FIELDS = new Set([
   "tree",
 ]);
 
-/** What every page of a drawing shows besides its version: the tenant it is drawn as, the version of the DMS that draws it, the modules the project runs, each as `id@version`, the language and regional preferences of the owner it is drawn as, which its labels and dates follow, the time zone of the browser that draws it, which an owner with no time zone sees, and the day it is drawn on, which its calendars and relative dates count from. */
+/** What every page of a drawing shows besides its version: the tenant it is drawn as, the version of the DMS that draws it, the modules the project runs, each as `id@version`, the language and regional preferences of the owner it is drawn as, which its labels and dates follow, and the time zone of the browser that draws it, which an owner with no time zone sees. */
 export interface DrawnWith {
   tenant: string | undefined;
   dms: string;
@@ -28,7 +28,6 @@ export interface DrawnWith {
     "language" | "timeZone" | "weekStart" | "timeFormat" | "dateFormat"
   >;
   zone: string;
-  day: string;
 }
 
 /**
@@ -42,7 +41,7 @@ export interface DrawnWith {
 export function pageKeys(
   version: Pick<MockupVersion, "spec" | "uses" | "design">,
   targets: readonly CaptureTarget[],
-  { tenant, dms, installed, owner, zone, day }: DrawnWith,
+  { tenant, dms, installed, owner, zone }: DrawnWith,
 ): Map<string, PictureDigest> {
   const { pages, flows: _flows, $schema: _schema, ...rest } = version.spec;
   const specPages = Array.isArray(pages) ? pages.filter(isJsonObject) : [];
@@ -60,7 +59,6 @@ export function pageKeys(
     installed: [...installed].sort(),
     owner: toJsonObject(owner),
     zone,
-    day,
   });
   const byId = new Map(specPages.map((page) => [page.id, page]));
   return new Map(
