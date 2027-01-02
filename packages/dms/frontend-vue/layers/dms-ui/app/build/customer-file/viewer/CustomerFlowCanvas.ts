@@ -115,6 +115,11 @@ interface FlowCanvasProps extends CanvasProps {
   flow: CustomerFlow;
 }
 
+/** A Ctrl or ⌘ wheel over the flow's card zooms neither the canvas nor the browser's page; its rules still scroll. */
+function holdZoomWheel(event: WheelEvent): void {
+  if (event.ctrlKey || event.metaKey) event.preventDefault();
+}
+
 /** The flow's title, description and rules, in a card the fit keeps the steps clear of. */
 function flowHead(
   { id, title, description, rules }: CustomerFlow,
@@ -122,7 +127,11 @@ function flowHead(
 ) {
   return h(
     "header",
-    { class: "cf-flow-head", [CANVAS_COVER_ATTRIBUTE]: "corner" },
+    {
+      class: "cf-flow-head",
+      [CANVAS_COVER_ATTRIBUTE]: "corner",
+      onWheel: holdZoomWheel,
+    },
     [
       h("h2", title),
       description && h("p", description),
@@ -198,7 +207,7 @@ export const CustomerFlowCanvas = defineComponent(
       () => flowBounds(layout.value.frames),
       { leastFitZoom: FLOW_OPEN_ZOOM },
     );
-    const listeners = canvasListeners(view, props.tool, (point) =>
+    const listeners = canvasListeners(view, props.tool, heightOf, (point) =>
       emit("pin", point),
     );
     useZoomKeys(view, () => true);

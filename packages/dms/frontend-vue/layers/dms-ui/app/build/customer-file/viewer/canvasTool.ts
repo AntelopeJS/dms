@@ -1,7 +1,13 @@
-import { onBeforeUnmount, onMounted, onScopeDispose, ref, watch } from "vue";
+import {
+  onBeforeUnmount,
+  onMounted,
+  onScopeDispose,
+  type Ref,
+  ref,
+  watch,
+} from "vue";
 import {
   COMMENT_KEYS,
-  isControlKey,
   isFieldKey,
   matchCanvasKeys,
   matchesCombo,
@@ -12,6 +18,9 @@ import type { DiagramCamera } from "./useDiagramCamera";
 
 /** What the canvases of the file draw on, where Space over a page holds the Hand in place of pressing it. */
 const CANVAS = ".cf-diagram";
+
+/** What takes Space for itself off a canvas: a button, a link, the fold of a flow's rules, and the list of them it scrolls. */
+const OWNS_SPACE = "button, a[href], summary, [tabindex]";
 
 /** What a click opens on a canvas: a page of the diagram, a state in its tray, a step of a flow. */
 const OPENS_PAGE = ".cf-frame, .cf-state, .cf-step";
@@ -51,8 +60,13 @@ export function useFileTool({ isCanvasShown, canComment }: FileToolOptions) {
     if (isRelease) tool.isSpaceHeld.value = false;
     if (!isCanvasShown() || isFieldKey(event.target)) return;
     const { target } = event;
-    const isOnCanvas = target instanceof Element && target.closest(CANVAS);
-    if (isControlKey(target) && !isOnCanvas) return;
+    if (
+      target instanceof Element &&
+      !target.closest(CANVAS) &&
+      target.closest(OWNS_SPACE)
+    ) {
+      return;
+    }
     event.preventDefault();
     tool.isSpaceHeld.value = !isRelease;
   }
@@ -98,13 +112,15 @@ export type FileTool = ReturnType<typeof useFileTool>;
  * The pointer listeners of a canvas: its camera's, then a click. The click a
  * drag ends with does nothing, and so does a click on a page with the Hand.
  * With Comment on, a click on a page places a comment at that point and
- * opens nothing, and a click on a page's title does nothing; a pin that opens
- * its comment and every other button still take their own click, and the
- * mark of a pin on a state's picture is part of the picture.
+ * opens nothing, and a click on a page's title or the Enter key does
+ * nothing; a pin that opens its comment and every other button still take
+ * their own click, and the mark of a pin on a state's picture is part of the
+ * picture. `heightOf` gives the height of a page drawn at the desktop width.
  */
 export function canvasListeners(
   camera: Pick<DiagramCamera, "isDragging" | "listeners">,
   tool: Pick<FileTool, "isHand" | "isPlacing">,
+  heightOf: Readonly<Ref<(page: string) => number>>,
   place: (point: PagePoint) => void,
 ) {
   return {
@@ -119,10 +135,11 @@ export function canvasListeners(
       if (!(target instanceof Element) || target.closest("button.cf-pin"))
         return;
       if (!target.closest(OPENS_PAGE)) return;
-      if (tool.isHand.value) event.stopPropagation();
-      if (!tool.isPlacing.value) return;
+      if (!tool.isHand.value && !tool.isPlacing.value) return;
       event.stopPropagation();
-      const point = commentPointAt(event);
+      const isKeyed = event.detail === 0;
+      if (tool.isHand.value || isKeyed) return;
+      const point = commentPointAt(event, heightOf.value);
       if (!point) return;
       tool.isPlacing.value = false;
       place(point);

@@ -21,12 +21,13 @@ export type PagePoint = Pick<CustomerComment, "page" | "x" | "y">;
 
 /**
  * The point of the page under a click, as a comment pinned there holds it:
- * in the pixels of the page drawn at the desktop width, whatever size the
- * page is drawn at, as the page open and the live cursors measure it. None
- * off every page.
+ * in the pixels of the page drawn at the desktop width, `heightOf` it tall,
+ * whatever size and shape its box is drawn at, as the page open measures it
+ * and its pins are drawn. None off every page.
  */
 export function commentPointAt(
   event: Pick<MouseEvent, "target" | "clientX" | "clientY">,
+  heightOf: (page: string) => number,
 ): PagePoint | undefined {
   const surface = surfaceUnder(event.target);
   if (!surface) return undefined;
@@ -36,6 +37,9 @@ export function commentPointAt(
   if (left < 0 || left > box.width || top < 0 || top > box.height) {
     return undefined;
   }
-  const scale = OVERVIEW_FRAME_WIDTH / box.width;
-  return { page, x: Math.round(left * scale), y: Math.round(top * scale) };
+  return {
+    page,
+    x: Math.round((left / box.width) * OVERVIEW_FRAME_WIDTH),
+    y: Math.round((top / box.height) * heightOf(page)),
+  };
 }

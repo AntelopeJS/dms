@@ -65,7 +65,9 @@ interface DragOptions {
 /**
  * The pointer listeners that move a canvas: one pointer, or the middle
  * button, drags it once it moves past {@link DRAG_START_PX}, and two pan
- * and pinch it. A mouse released outside the canvas lets it go.
+ * and pinch it. A mouse released outside the canvas lets it go. A drag ends
+ * once the click its release makes has gone by, and with no click, as after
+ * the middle button or a touch, just after the release.
  */
 function dragListeners({
   viewport,
@@ -111,6 +113,10 @@ function dragListeners({
 
   function onPointerup(event: PointerEvent): void {
     pressed.delete(event.pointerId);
+    if (!isDragging.value || pressed.size) return;
+    setTimeout(() => {
+      isDragging.value = false;
+    });
   }
 
   return {

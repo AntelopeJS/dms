@@ -165,7 +165,7 @@ export const CustomerDiagram = defineComponent(
     );
     const { camera, reveal } = view;
     const heightOf = computed(() => heightIn(props.pages));
-    const listeners = canvasListeners(view, props.tool, (point) =>
+    const listeners = canvasListeners(view, props.tool, heightOf, (point) =>
       emit("pin", point),
     );
     useZoomKeys(view, () => props.isShown);

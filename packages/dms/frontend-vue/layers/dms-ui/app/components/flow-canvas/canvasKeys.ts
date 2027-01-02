@@ -106,7 +106,7 @@ export function isFieldKey(
   if (target.isContentEditable || EDITABLE_TAGS.has(target.tagName)) {
     return true;
   }
-  const dialog = target.closest("[role=dialog]");
+  const dialog = target.closest("dialog, [role=dialog]");
   return dialog !== null && !(canvas && dialog.contains(canvas));
 }
 

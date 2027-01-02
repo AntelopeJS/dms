@@ -62,7 +62,7 @@ async function key(letter: string, target?: Element) {
   await flush();
 }
 
-/** Clicks what `selector` finds at a point of the screen, where every box of the file spans 1200 by 800 pixels. */
+/** Clicks what `selector` finds at a point of the screen with the mouse, where every box of the file spans 1200 by 800 pixels, not the proportions of a page 1280 by 900. */
 async function clickAt(selector: string, x: number, y: number) {
   defined(file.find(selector)).dispatchEvent(
     new file.window.window.MouseEvent("click", {
@@ -70,6 +70,7 @@ async function clickAt(selector: string, x: number, y: number) {
       cancelable: true,
       clientX: x,
       clientY: y,
+      detail: 1,
     }),
   );
   await flush();
@@ -88,11 +89,11 @@ const pinsIn = (selector: string) =>
 const isPageOpen = () => file.find("[data-sheet]") !== null;
 
 describe("the canvases of a customer's file", () => {
-  it("place a comment with the Comment tool where a flow step, a page of All pages or a state in its tray is clicked, without opening it, the same comment the open page pins and the mail brings back, while a click with the Hand and a key typed in a comment change nothing (fails when a comment lands on another page, state or point, shows twice, opens its page, or when the Hand or a typed letter acts)", async () => {
+  it("place a comment with the Comment tool where a flow step, a page of All pages or a state in its tray is clicked, without opening it, the same comment the open page pins and the mail brings back, while a click with the Hand, a key typed in a comment and a key pressed in the send dialog change nothing (fails when a comment lands on another page, state or point, shows twice, opens its page, or when the Hand, a typed letter or a key pressed in the send dialog acts)", async () => {
     const capture = {
       key: "k",
       src: "data:image/webp;base64,AAAA",
-      height: 1000,
+      height: 900,
       blocks: [],
     };
     studio = await mountCustomerStudio({
@@ -101,7 +102,7 @@ describe("the canvases of a customer's file", () => {
     });
     file = await openCustomerFile(defined(await studio.exportTo(ADDRESS)));
     await key("c");
-    await clickAt('.cf-step[data-page="p1"]', 600, 375);
+    await clickAt('.cf-step[data-page="p1"]', 600, 320);
     const stepOpened = isPageOpen();
     await file.write("Say who sells");
     await key("h", defined(file.find("textarea[data-comment]")));
@@ -111,16 +112,16 @@ describe("the canvases of a customer's file", () => {
     await file.press("All pages");
     const onDiagram = pinsIn(".cf-stage:not([hidden])");
     await file.press("Click the page to pin a comment. Escape cancels.");
-    await clickAt('.cf-frame[data-page="p4"]', 300, 150);
+    await clickAt('.cf-frame[data-page="p4"]', 300, 128);
     await file.write("Keep the cash apart");
     const onFrame = pinsIn(".cf-stage:not([hidden])");
     await file.click('[data-states="p2"]');
     await key("c");
-    await clickAt('.cf-state-page[data-page="p2~refused"]', 900, 750);
+    await clickAt('.cf-state-page[data-page="p2~refused"]', 900, 640);
     const stateOpened = isPageOpen();
     await file.write("Say why");
     await key("c");
-    await clickAt('[data-state="p2~refused"] .cf-pin', 900, 750);
+    await clickAt('[data-state="p2~refused"] .cf-pin', 900, 640);
     const markOpened = isPageOpen();
     await file.write("And the reason");
     const onState = pinsIn('[data-state="p2~refused"]');
@@ -134,7 +135,10 @@ describe("the canvases of a customer's file", () => {
     await key("v");
     await file.open("p4");
     const onPage = pinsIn("[data-sheet]");
+    await file.press("Back to all pages");
     await file.press("Send by email");
+    await key("h", defined(file.find("dialog")));
+    const toolUnderDialog = pressed();
     await studio.paste(defined(file.mail()));
     const back = await studio.runImport();
 
@@ -144,7 +148,10 @@ describe("the canvases of a customer's file", () => {
       false,
       false,
     ]);
-    expect(toolWhileTyping).toEqual(["Select"]);
+    expect([toolWhileTyping, toolUnderDialog]).toEqual([
+      ["Select"],
+      ["Select"],
+    ]);
     expect(onFlow).toHaveLength(1);
     expect(onDiagram).toEqual(onFlow);
     expect(onFrame).toHaveLength(2);
