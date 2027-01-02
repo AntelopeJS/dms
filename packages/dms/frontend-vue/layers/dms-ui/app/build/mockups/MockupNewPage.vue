@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useId, watch } from "vue";
+import { computed, ref, useId } from "vue";
 import {
   useAssistantActions,
   useAssistantSignIn,
@@ -21,17 +21,19 @@ import type { DatabaseTables } from "./useMockupCreateDatabase";
  * The page that creates a mockup, at `/studio/new`, centred under its title.
  * Its form asks for the mockup's title, which its folder name is made from
  * and which follows the request until it is typed over, the request (what the
- * mockup is), the files and images to draw it from, and, with the DMS
- * assistant, the database to draw it over and which of its tables. With the
- * assistant, it creates the mockup, hands the assistant a request to fill it
- * in, and opens the viewer. Without, it creates the mockup with its files,
- * and the viewer opens with the own-agent panel showing the request to copy
- * into the developer's own coding agent. At its top is the slot where
+ * mockup is), the files and images to draw it from, and the database to draw
+ * it over and which of its tables, which the routes of dms-assistant list
+ * whether or not its assistant is signed in. With the assistant, it creates
+ * the mockup, hands the assistant a request to fill it in, and opens the
+ * viewer. Without, it creates the mockup the same way, and the viewer opens
+ * with the own-agent panel showing the same request to copy into the
+ * developer's own coding agent. At its top is the slot where
  * dms-assistant draws its "connect the assistant" block, the one provided
  * under `ASSISTANT_SIGN_IN_KEY`; the page works without it. `?title=` and
  * `?description=` prefill the fields; the page then asks before it sends the
  * assistant what a link wrote. Beside the form, and below it on a narrow
- * screen, a column says what the AI will receive, from the form alone. Cancel
+ * screen, a column says what the AI will receive, from the form alone, lets
+ * each file be removed and leads to the field that adds more. Cancel
  * and Create stay in a bar at the bottom of the screen, beside the side panel
  * when one is open.
  */
@@ -60,6 +62,8 @@ const database = ref<MockupPromptDatabase>();
 const databaseTables = ref<DatabaseTables>({ kind: "none" });
 const isDatabasePending = ref(false);
 const isCreating = ref(false);
+const filesField = ref<InstanceType<typeof MockupCreateFiles>>();
+const databaseField = ref<InstanceType<typeof MockupCreateDatabase>>();
 
 const hasAssistant = computed(() => assistant.value !== null);
 const title = computed({
@@ -67,13 +71,6 @@ const title = computed({
   set: (value: string) => {
     typedTitle.value = value;
   },
-});
-
-watch(hasAssistant, (isThere) => {
-  if (isThere) return;
-  database.value = undefined;
-  databaseTables.value = { kind: "none" };
-  isDatabasePending.value = false;
 });
 
 const receivedDatabase = computed((): ReceivedDatabase => {
@@ -177,22 +174,21 @@ async function create(): Promise<void> {
                 data-dms-mockup-new-description
               />
             </UFormField>
-            <MockupCreateFiles v-model:files="files" />
-            <template v-if="hasAssistant">
-              <MockupCreateDatabase
-                v-model:choice="database"
-                v-model:pending="isDatabasePending"
-                v-model:tables="databaseTables"
-              />
-              <p
-                v-if="isDatabasePending"
-                class="text-muted text-xs"
-                data-dms-mockup-new-database-pending
-              >
-                {{ t("dms.mockup.new_database_pending") }}
-              </p>
-            </template>
-            <p v-else class="text-muted text-xs">
+            <MockupCreateFiles ref="filesField" v-model:files="files" />
+            <MockupCreateDatabase
+              ref="databaseField"
+              v-model:choice="database"
+              v-model:pending="isDatabasePending"
+              v-model:tables="databaseTables"
+            />
+            <p
+              v-if="isDatabasePending"
+              class="text-muted text-xs"
+              data-dms-mockup-new-database-pending
+            >
+              {{ t("dms.mockup.new_database_pending") }}
+            </p>
+            <p v-if="!hasAssistant" class="text-muted text-xs">
               {{ t("dms.mockup.new_own_agent_note") }}
             </p>
           </form>
@@ -203,7 +199,12 @@ async function create(): Promise<void> {
           :files="files"
           :database="receivedDatabase"
           :tables="receivedTables"
+          :connection="database?.connection"
+          :has-assistant="hasAssistant"
           class="lg:sticky lg:top-0"
+          @remove="files = files.filter((kept) => kept !== $event)"
+          @add-files="filesField?.open()"
+          @pick-database="databaseField?.focus()"
         />
       </div>
     </div>

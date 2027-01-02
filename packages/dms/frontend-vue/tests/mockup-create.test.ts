@@ -166,7 +166,6 @@ it("creates without the assistant too: the references are sent, the request is o
     offered = useMockupOwnAgentDraft().take("desk");
   });
 
-  expect(root.querySelector("[data-dms-mockup-new-database]")).toBeNull();
   expect(root.querySelector("[data-dms-mockup-new-files]")).not.toBeNull();
   await type(root, DESCRIPTION, "A back office for orders");
   await type(root, TITLE, "Desk");
@@ -174,13 +173,18 @@ it("creates without the assistant too: the references are sent, the request is o
   submit(root);
   await vi.waitFor(() => expect(navigateTo).toHaveBeenCalled());
 
-  expect(authFetch).toHaveBeenCalledExactlyOnceWith("/api/mockup", {
-    method: "POST",
-    body: {
-      title: "Desk",
-      references: [{ name: "sketch.png", data: btoa("png-bytes") }],
-    },
-  });
+  expect(createCalls()).toEqual([
+    [
+      "/api/mockup",
+      {
+        method: "POST",
+        body: {
+          title: "Desk",
+          references: [{ name: "sketch.png", data: btoa("png-bytes") }],
+        },
+      },
+    ],
+  ]);
   expect(startConversation).not.toHaveBeenCalled();
   expect(navigateTo).toHaveBeenCalledExactlyOnceWith("/studio/desk");
   expect(offered?.startsWith(SKILL)).toBe(true);
@@ -188,17 +192,16 @@ it("creates without the assistant too: the references are sent, the request is o
   expect(offered).toContain("mockups/desk/references/sketch.png");
 });
 
-it("treats an assistant that is present but not available as none (fails on a database section offered to an assistant that is not running in the tab)", async () => {
+it("treats an assistant that is present but not available as none (fails on a request handed to an assistant that is not running in the tab)", async () => {
   const root = await mountNewPage({ assistant: { isAvailable: false } });
   authFetch.mockResolvedValue({ name: "desk" });
 
   expect(root.querySelector(DESCRIPTION)).not.toBeNull();
-  expect(root.querySelector("[data-dms-mockup-new-database]")).toBeNull();
   await type(root, TITLE, "Desk");
   submit(root);
   await vi.waitFor(() => expect(navigateTo).toHaveBeenCalled());
 
-  expect(authFetch.mock.calls[0]?.[1]?.body).toEqual({ title: "Desk" });
+  expect(createCalls()[0]?.[1]?.body).toEqual({ title: "Desk" });
   expect(startConversation).not.toHaveBeenCalled();
 });
 

@@ -36,7 +36,7 @@ it("leaves the slot empty when no module provides a block, and the page still wo
   expect(root.querySelector("[data-dms-mockup-new-create]")).not.toBeNull();
 });
 
-it("shows the database section and hands the request to the assistant once sign-in works, with no remount (fails on a section that needs a reload, a page that remounts and loses the typed fields, or a request still left to the own agent)", async () => {
+it("shows the database section before sign-in, and keeps it and the typed fields once sign-in works, with no remount (fails on a section that waits for the assistant, or a page that remounts and loses the typed fields)", async () => {
   const assistant = reactive({ isAvailable: false, startConversation });
   const builder = new FakeBuilder({ connections: [] });
   authFetch.mockImplementation(async (url, options) =>
@@ -49,15 +49,13 @@ it("shows the database section and hands the request to the assistant once sign-
   if (!(description instanceof HTMLTextAreaElement)) throw new Error("none");
   description.value = "A desk";
   description.dispatchEvent(new Event("input"));
-  await nextTick();
-  expect(root.querySelector(DATABASE)).toBeNull();
+  await vi.waitFor(() => expect(root.querySelector(DATABASE)).not.toBeNull());
+  const section = root.querySelector(DATABASE);
 
   assistant.isAvailable = true;
-  await vi.waitFor(() => expect(root.querySelector(DATABASE)).not.toBeNull());
+  await nextTick();
 
-  expect(
-    root.querySelector("[data-dms-mockup-new-database-source]"),
-  ).not.toBeNull();
+  expect(root.querySelector(DATABASE)).toBe(section);
   expect(root.querySelector("[data-dms-mockup-new-description]")).toBe(
     description,
   );

@@ -29,10 +29,13 @@ import type { MockupPromptDatabase } from "./createPrompt";
  * analysed, and the screens the analysis proposes are listed to tick. The
  * tables of one the project connects are read, without a row, and listed to
  * tick, every one ticked at first; a read that fails says so and blocks
- * nothing. The section is absent while the builder's routes do not answer.
- * `choice` holds the database the create request carries, and `pending` is
- * true while a new database is not ready. `tables` holds the ticked tables of
- * the chosen database, or whether they are still read or failed to be.
+ * nothing. While the builder's routes are missing, one line says to install
+ * dms-assistant in place of the section, and when listing the connections
+ * failed, one line says so; the form creates either way. `focus` brings the
+ * section into view and focuses its first control. `choice` holds the
+ * database the create request carries, and `pending` is true while a new
+ * database is not ready. `tables` holds the ticked tables of the chosen
+ * database, or whether they are still read or failed to be.
  */
 const choice = defineModel<MockupPromptDatabase | undefined>("choice");
 const pending = defineModel<boolean>("pending", { default: false });
@@ -46,6 +49,7 @@ const section = useMockupCreateDatabase($authFetch);
 const { connect, source, access, ticked } = section;
 const { phase } = connect;
 
+const root = ref<HTMLElement>();
 const engine = ref<DatabaseEngine>("postgres");
 const url = ref("");
 const problem = ref<UrlProblem>();
@@ -88,6 +92,14 @@ const accessItems = computed(
     },
   ],
 );
+
+const listFailure = computed(() => {
+  const unavailable = section.unavailable.value;
+  const text = t("dms.mockup.new_database_list_failed");
+  return unavailable?.kind === "failed" && unavailable.reason
+    ? `${text} ${unavailable.reason}`
+    : text;
+});
 
 const isNew = computed(() => source.value === NEW_DATABASE);
 const isExisting = computed(() => source.value !== NO_DATABASE && !isNew.value);
@@ -153,6 +165,17 @@ async function submitConnect(): Promise<void> {
   problem.value = (await connect.connect(engine.value, url.value)) ?? undefined;
 }
 
+defineExpose({
+  /** Brings the section into view and focuses its first control, or the line that stands for it. */
+  focus: () => {
+    const element = root.value;
+    if (!element) return;
+    element.scrollIntoView({ block: "center", behavior: "smooth" });
+    const control = element.querySelector<HTMLElement>("button, select, input");
+    (control ?? element).focus({ preventScroll: true });
+  },
+});
+
 function toggle(relation: string, isTicked: boolean): void {
   ticked.value = isTicked
     ? [...ticked.value, relation]
@@ -163,6 +186,7 @@ function toggle(relation: string, isTicked: boolean): void {
 <template>
   <fieldset
     v-if="section.isShown.value"
+    ref="root"
     class="space-y-3"
     data-dms-mockup-new-database
   >
@@ -362,4 +386,24 @@ function toggle(relation: string, isTicked: boolean): void {
       </UButton>
     </div>
   </fieldset>
+  <div
+    v-else-if="section.unavailable.value"
+    ref="root"
+    tabindex="-1"
+    class="space-y-1"
+    :data-dms-mockup-new-database-unavailable="section.unavailable.value.kind"
+  >
+    <p class="text-highlighted text-sm font-medium">
+      {{ t("dms.mockup.new_database_label") }}
+    </p>
+    <p
+      v-if="section.unavailable.value.kind === 'missing'"
+      class="text-muted text-xs"
+    >
+      {{ t("dms.mockup.new_database_missing") }}
+    </p>
+    <p v-else role="alert" class="text-warning text-xs">
+      {{ listFailure }}
+    </p>
+  </div>
 </template>

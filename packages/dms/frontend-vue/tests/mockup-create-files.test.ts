@@ -24,14 +24,26 @@ async function drop(root: HTMLElement, files: File[]): Promise<Event> {
   return event;
 }
 
+/** Each file the "What the AI will receive" column shows, images first, as its name and size. */
 const listed = (root: HTMLElement) =>
-  [...root.querySelectorAll("[data-dms-mockup-new-file]")].map((item) =>
+  [
+    ...root.querySelectorAll(
+      "[data-dms-mockup-new-summary-image], [data-dms-mockup-new-summary-document]",
+    ),
+  ].map((item) =>
     [...item.querySelectorAll("span")]
+      .filter((part) => part.childElementCount === 0)
       .map((part) => part.textContent?.trim())
+      .filter(Boolean)
       .join(" "),
   );
 
-it("lists what is picked with its size, says why a refused file was not added, and lets each file be removed (fails on a refused file that is listed anyway, a refusal with no message, or a remove button that drops another file)", async () => {
+const attached = (root: HTMLElement) =>
+  root
+    .querySelector("[data-dms-mockup-new-files-attached]")
+    ?.textContent?.trim();
+
+it("shows each file picked once, in the column, says how many are attached and their total size, says why a refused file was not added, and lets each file be removed (fails on a refused file that is listed anyway, a file listed twice, a refusal with no message, or a remove button that drops another file)", async () => {
   const root = await mountNewPage();
 
   pick(root, [
@@ -43,6 +55,10 @@ it("lists what is picked with its size, says why a refused file was not added, a
 
   expect(listed(root)).toEqual(["a.png 2 KB", "b.pdf 3.0 MB"]);
   expect(
+    root.querySelectorAll("[data-dms-mockup-new-file-remove]"),
+  ).toHaveLength(2);
+  expect(attached(root)).toBe("2 files attached, 3.0 MB in total");
+  expect(
     root.querySelector("[data-dms-mockup-new-files-problems]")?.textContent,
   ).toContain("huge.png was not added: it is over 25 MB.");
 
@@ -50,6 +66,7 @@ it("lists what is picked with its size, says why a refused file was not added, a
   expect(removes[0]?.getAttribute("aria-label")).toBe("Remove a.png");
   await click(removes[0] ?? root);
   expect(listed(root)).toEqual(["b.pdf 3.0 MB"]);
+  expect(attached(root)).toBe("1 file attached, 3.0 MB in total");
   expect(root.querySelector("[data-dms-mockup-new-files-problems]")).toBeNull();
 });
 

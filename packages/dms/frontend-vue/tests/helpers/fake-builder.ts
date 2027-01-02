@@ -106,8 +106,13 @@ export interface ExistingConnection {
 /** What a fake builder answers, and what moves it from one answer to the next. */
 export interface BuilderScript {
   connections?: DatabaseConnection[];
-  /** The connections route answers a 404, as a project without the builder does. */
-  connectionsFail?: boolean;
+  /**
+   * The connections route fails: `missing` answers the server's 404, as a
+   * project without dms-assistant does; `refused` answers the module's 403
+   * with its reason; `module-not-found` answers a 404 with the module's own
+   * `not_found` code, as an installed module does for what it lacks.
+   */
+  connectionsFail?: "missing" | "refused" | "module-not-found";
   access?: Partial<DatabaseAccess>;
   project?: Partial<ProjectModules>;
   proposal?: MappingProposal;
@@ -141,6 +146,26 @@ export type BuilderAnswer =
 function notFound(): Error {
   return Object.assign(new Error("not found"), {
     data: { code: "not_found" },
+  });
+}
+
+/** What the fetch client throws for a route the server does not have. */
+function routeMissing(): Error {
+  return Object.assign(new Error("[GET] 404 Not Found"), {
+    status: 404,
+    statusCode: 404,
+    data: { message: "Not Found" },
+  });
+}
+
+/** The builder's refusal of a read, in its own words. */
+export const REFUSAL_REASON = "Only the project owner may read this.";
+
+function refused(): Error {
+  return Object.assign(new Error("[GET] 403 Forbidden"), {
+    status: 403,
+    statusCode: 403,
+    data: { message: REFUSAL_REASON },
   });
 }
 
@@ -223,7 +248,15 @@ export class FakeBuilder {
   private read(path: string): BuilderAnswer {
     switch (path) {
       case "/database/connections":
-        if (this.script.connectionsFail) throw notFound();
+        if (this.script.connectionsFail === "missing") throw routeMissing();
+        if (this.script.connectionsFail === "refused") throw refused();
+        if (this.script.connectionsFail === "module-not-found") {
+          throw Object.assign(notFound(), {
+            status: 404,
+            statusCode: 404,
+            data: { code: "not_found", message: REFUSAL_REASON },
+          });
+        }
         return this.connectionList();
       case "/database/project":
         return { ...PROJECT, ...this.script.project };
