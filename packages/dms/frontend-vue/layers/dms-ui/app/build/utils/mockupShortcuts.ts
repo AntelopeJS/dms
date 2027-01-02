@@ -1,5 +1,6 @@
 import {
   CANVAS_KEYS,
+  COMMENT_KEYS,
   matchesCombo,
   type KeyCombos,
 } from "../../components/flow-canvas/canvasKeys";
@@ -123,7 +124,7 @@ export const MOCKUP_SHORTCUTS = {
   },
   comment: {
     group: "comments",
-    combos: [{ key: "c" }],
+    combos: COMMENT_KEYS,
     views: ["current", "overview", "preview"],
   },
   undo: {

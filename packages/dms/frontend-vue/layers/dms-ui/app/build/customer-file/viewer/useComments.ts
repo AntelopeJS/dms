@@ -6,7 +6,8 @@ import {
   fillText,
 } from "../customerFile";
 import { countedComments } from "../customerMail";
-import type { NumberedComment, PinPlace } from "./CustomerPageView";
+import type { NumberedComment } from "./CustomerPageView";
+import type { PagePoint } from "./pagePoint";
 import type { CustomerLive } from "../customerLive";
 import { useKeptComments } from "./useKeptComments";
 
@@ -56,11 +57,15 @@ export function useComments(
     heading: computed(() =>
       countedComments(file, all.value.length + kept.answers.value.length),
     ),
-    pin: (place: PinPlace): void => {
-      const id = page.value?.id;
-      if (id === undefined) return;
+    /** Places a comment at `point`, from the page open or from a canvas, and opens it in the list to write. */
+    pin: (point: PagePoint): void => {
       isListOpen.value = true;
-      current.value = kept.add({ page: id, ...place });
+      current.value = kept.add(point);
+    },
+    /** Opens the comment `id` in the list, where the page it is on shows: its pin picked on a canvas. */
+    show: (id: string): void => {
+      isListOpen.value = true;
+      current.value = id;
     },
     pick: (id: string): void => {
       const comment = all.value.find((entry) => entry.id === id);

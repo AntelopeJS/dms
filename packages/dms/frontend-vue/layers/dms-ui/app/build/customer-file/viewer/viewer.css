@@ -219,38 +219,13 @@ body {
   padding: calc(var(--spacing) * 8);
 }
 
-.cf-zoom {
-  position: absolute;
-  right: calc(var(--spacing) * 4);
-  bottom: calc(var(--spacing) * 4);
-  display: flex;
-  align-items: center;
-  padding: calc(var(--spacing) * 0.5);
-  border: var(--border-width-thin) solid var(--ui-border);
-  border-radius: var(--radius-lg);
-  background: var(--ui-bg);
-  box-shadow: var(--shadow-md);
-}
-
-.cf-zoom-value {
-  min-width: calc(var(--spacing) * 11);
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
 .cf-diagram {
   position: absolute;
   inset: 0;
   overflow: clip;
-  cursor: grab;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
-}
-
-.cf-diagram-dragged,
-.cf-diagram-dragged .cf-frame {
-  cursor: grabbing;
 }
 
 .cf-world {
@@ -695,8 +670,8 @@ body {
   gap: calc(var(--spacing) * 3);
   overflow: auto;
   min-height: 0;
-  margin: 0 calc(var(--spacing) * -1);
-  padding: 0 calc(var(--spacing) * 1);
+  margin: calc(var(--spacing) * -1);
+  padding: calc(var(--spacing) * 1);
   list-style: none;
 }
 

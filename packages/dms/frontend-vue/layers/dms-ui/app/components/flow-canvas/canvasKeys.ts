@@ -37,6 +37,9 @@ export const CANVAS_KEYS = {
 
 export type CanvasKeyId = keyof typeof CANVAS_KEYS;
 
+/** The key that arms or disarms the Comment tool of the canvases that take comments: the Studio's viewer and the customer's file. */
+export const COMMENT_KEYS = [{ key: "c" }] as const satisfies KeyCombos;
+
 const KEY_NAMES: ReadonlyMap<string, string> = new Map([
   ["arrowup", "↑"],
   ["arrowdown", "↓"],
@@ -103,7 +106,7 @@ export function isFieldKey(
   if (target.isContentEditable || EDITABLE_TAGS.has(target.tagName)) {
     return true;
   }
-  const dialog = target.closest("[role=dialog]");
+  const dialog = target.closest("dialog, [role=dialog]");
   return dialog !== null && !(canvas && dialog.contains(canvas));
 }
 

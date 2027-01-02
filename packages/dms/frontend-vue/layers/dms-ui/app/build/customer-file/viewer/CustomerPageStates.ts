@@ -1,5 +1,9 @@
-import { h } from "vue";
-import type { OverviewFrame } from "../../utils/mockupOverview";
+import { h, type VNode } from "vue";
+import {
+  OVERVIEW_FRAME_WIDTH,
+  OVERVIEW_MIN_HEIGHT,
+  type OverviewFrame,
+} from "../../utils/mockupOverview";
 import { type CustomerPage, fillText } from "../customerFile";
 import type { CustomerTexts } from "../customerTexts";
 import { button } from "./controls";
@@ -34,12 +38,32 @@ interface StatesOptions {
   /** Unfolds the states, or folds them when they are open. */
   toggle: () => void;
   open: (state: string) => void;
+  /** The pins of the comments on a state, drawn `height` tall at the desktop width, as marks: the state's picture is a button. */
+  pinsOn: (state: string, height: number, isMark: true) => VNode[];
+}
+
+/** A state's picture at its page's proportions, its top in view, with the pins on it: a click on it with the Comment tool places a comment there. */
+function statePage(
+  state: CustomerPage,
+  texts: CustomerTexts,
+  pinsOn: StatesOptions["pinsOn"],
+) {
+  const height = state.picture?.height ?? OVERVIEW_MIN_HEIGHT;
+  return h(
+    "span",
+    {
+      class: "cf-state-page",
+      style: { aspectRatio: `${OVERVIEW_FRAME_WIDTH} / ${height}` },
+      "data-page": state.id,
+    },
+    [thumbnail(state, texts), pinsOn(state.id, height, true)],
+  );
 }
 
 function statesTray(
   page: CustomerPage,
   states: readonly CustomerPage[],
-  { texts, toggle, open }: StatesOptions,
+  { texts, toggle, open, pinsOn }: StatesOptions,
 ) {
   const heading = fillText(texts.states_of, { title: page.title });
   return h(
@@ -77,7 +101,7 @@ function statesTray(
               },
               [
                 h("span", { class: "cf-state-picture" }, [
-                  thumbnail(state, texts),
+                  statePage(state, texts, pinsOn),
                 ]),
                 h("span", { class: "cf-state-title" }, state.title),
               ],

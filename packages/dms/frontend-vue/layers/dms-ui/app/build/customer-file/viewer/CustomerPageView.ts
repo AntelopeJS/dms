@@ -7,6 +7,7 @@ import {
   onMounted,
   ref,
   type SetupContext,
+  type VNode,
   watch,
 } from "vue";
 import { ZOOM_STEP } from "../../../components/flow-canvas/canvasCamera";
@@ -15,10 +16,14 @@ import {
   OVERVIEW_MIN_HEIGHT,
 } from "../../utils/mockupOverview";
 import { detach } from "../../composables/detach";
+import type { PreviewRect } from "../../utils/blockPreviewMessages";
+import { rectStyle } from "../../utils/blockPreviewRects";
+import { groupBy } from "../../utils/groupBy";
 import type { CustomerComment } from "../customerComments";
 import { type CustomerPage, fillText } from "../customerFile";
 import type { CustomerTexts } from "../customerTexts";
-import { zoomControls } from "./controls";
+import { pageToolbar } from "./canvasChrome";
+import { useZoomKeys } from "./canvasTool";
 import { cursorMarks } from "./cursors";
 import { FileImage } from "./images";
 
@@ -65,32 +70,71 @@ interface PinOptions {
   height: number;
   isCurrent: boolean;
   texts: CustomerTexts;
-  onPick: () => void;
+  /** Opens its comment; none for a mark that only shows where the comment is. */
+  onPick?: () => void;
 }
 
+/** The pin of a comment on a page, the page open or its picture on a canvas: it opens its comment, or only marks it. */
 function pinButton(
   { id, number, x, y }: NumberedComment,
   { height, isCurrent, texts, onPick }: PinOptions,
 ) {
+  const place = {
+    class: "cf-pin",
+    style: {
+      left: `${(x / OVERVIEW_FRAME_WIDTH) * 100}%`,
+      top: `${(y / height) * 100}%`,
+    },
+    "data-comment": id,
+    "data-current": isCurrent ? "" : undefined,
+  };
+  if (!onPick) {
+    return h("span", { key: id, ...place, "aria-hidden": "true" }, number);
+  }
   return h(
     "button",
     {
       key: id,
       type: "button",
-      class: "cf-pin",
-      style: {
-        left: `${(x / OVERVIEW_FRAME_WIDTH) * 100}%`,
-        top: `${(y / height) * 100}%`,
-      },
+      ...place,
       "aria-label": fillText(texts.comment_label, { number }),
-      "data-comment": id,
-      "data-current": isCurrent ? "" : undefined,
       onClick: (event: MouseEvent) => {
         event.stopPropagation();
         onPick();
       },
     },
     h("span", number),
+  );
+}
+
+/** The pins of `comments` on the picture of a page or state on a canvas, drawn `height` tall at the desktop width: each opens its comment, or only marks it where its picture is a button itself. */
+export function pinsByPage(
+  comments: readonly NumberedComment[],
+  current: string | undefined,
+  texts: CustomerTexts,
+  onPick: (comment: string) => void,
+) {
+  const byPage = groupBy(comments, (comment) => comment.page);
+  return (page: string, height: number, isMark = false) =>
+    (byPage.get(page) ?? []).map((comment) =>
+      pinButton(comment, {
+        height,
+        isCurrent: current === comment.id,
+        texts,
+        onPick: isMark ? undefined : () => onPick(comment.id),
+      }),
+    );
+}
+
+/** The pins on a page or step of a canvas, in a layer over it: its picture is a button, which holds no other. */
+export function pinLayer(key: string, rect: PreviewRect, pins: VNode[]) {
+  return (
+    pins.length > 0 &&
+    h(
+      "div",
+      { key: `pins-${key}`, class: "cf-pins", style: rectStyle(rect) },
+      pins,
+    )
   );
 }
 
@@ -151,6 +195,14 @@ export const CustomerPageView = defineComponent(
         y: Math.round(down * height.value),
       });
     }
+
+    const controls = {
+      step: (direction: 1 | -1) =>
+        detach(zoomTo(zoom.value * ZOOM_STEP ** direction)),
+      reset: () => detach(zoomTo(1)),
+      fit: () => detach(zoomTo(undefined)),
+    };
+    useZoomKeys(controls, () => true);
 
     const pinInView: PageViewActions["pinInView"] = () => {
       const view = scroller.value?.getBoundingClientRect();
@@ -215,13 +267,7 @@ export const CustomerPageView = defineComponent(
             ],
           ),
         ]),
-        zoomControls({
-          zoom: zoom.value,
-          texts: props.texts,
-          step: (direction) =>
-            detach(zoomTo(zoom.value * ZOOM_STEP ** direction)),
-          fit: () => detach(zoomTo(undefined)),
-        }),
+        pageToolbar({ zoom: zoom.value, ...controls }, props.texts),
       ]);
   },
   {

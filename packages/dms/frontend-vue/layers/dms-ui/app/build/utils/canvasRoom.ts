@@ -12,6 +12,9 @@ export interface ViewportRoom {
   height: number;
 }
 
+/** Marks what floats over a canvas, as the toolbar does: a fit shows what it fits clear of it. Its value is `corner` on a box in a corner, which a fit leaves beside what it fits when there is room. */
+export const CANVAS_COVER_ATTRIBUTE = "data-dms-canvas-cover";
+
 /** A box floating over a canvas, in its viewport's pixels. */
 export interface CanvasCover extends PreviewRect {
   /** Whether it sits in a corner, where a fit can leave it beside what it shows. */
@@ -58,4 +61,21 @@ export function roomOf(
     width: Math.max(0, size.width - taken.left - taken.right),
     height: Math.max(0, size.height - taken.top - taken.bottom),
   };
+}
+
+/** The boxes marked {@link CANVAS_COVER_ATTRIBUTE} in the document, measured now in the pixels of `viewport`: a hidden one has no size, and one beside the viewport floats over none of it. */
+export function canvasCovers(viewport: Element): CanvasCover[] {
+  const box = viewport.getBoundingClientRect();
+  return [...document.querySelectorAll(`[${CANVAS_COVER_ATTRIBUTE}]`)].map(
+    (cover) => {
+      const rect = cover.getBoundingClientRect();
+      return {
+        x: rect.left - box.left,
+        y: rect.top - box.top,
+        width: rect.width,
+        height: rect.height,
+        isCorner: cover.getAttribute(CANVAS_COVER_ATTRIBUTE) === "corner",
+      };
+    },
+  );
 }

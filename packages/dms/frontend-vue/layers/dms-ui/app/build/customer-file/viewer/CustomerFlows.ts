@@ -1,24 +1,24 @@
 import { computed, defineComponent, h, type SetupContext } from "vue";
 import { flowGroups } from "../../utils/mockupFlows";
-import type { CustomerFlow, CustomerPage } from "../customerFile";
-import type { CustomerTexts } from "../customerTexts";
+import type { CustomerFlow } from "../customerFile";
+import {
+  CANVAS_PROPS,
+  type CanvasEvents,
+  type CanvasProps,
+} from "./CustomerDiagram";
 import { asLaidOut, CustomerFlowCanvas } from "./CustomerFlowCanvas";
+import type { PagePoint } from "./pagePoint";
 
-interface FlowsProps {
+interface FlowsProps extends CanvasProps {
   /** The flows of the space shown. */
   flows: readonly CustomerFlow[];
   /** The id of the flow shown. */
   current: string | undefined;
-  /** Every page and state of the file, by id, in the version shown. */
-  pages: ReadonlyMap<string, CustomerPage>;
-  /** How many comments each page or state has, by its id. */
-  counts: ReadonlyMap<string, number>;
-  texts: CustomerTexts;
 }
 
-interface FlowsEvents {
+interface FlowsEvents extends Omit<CanvasEvents, "pick"> {
   pick: (flow: string) => void;
-  open: (page: string) => void;
+  pickComment: (comment: string) => void;
 }
 
 /** How many comments the steps of `flow` show, each page or state once. */
@@ -105,7 +105,8 @@ function flowList(props: FlowsProps, emit: SetupContext<FlowsEvents>["emit"]) {
  * The Flows tab: the flows of the space shown by role and chapter, as a list
  * on a wide screen and a menu on a narrow one, and the flow picked with its
  * steps. A click on a step opens its page in the state it shows, to comment
- * on it: a comment there is the same as one made from All pages.
+ * on it, or with the Comment tool places a comment at that point of it: a
+ * comment made either way is the same as one made from All pages.
  */
 export const CustomerFlows = defineComponent(
   (props: FlowsProps, { emit }: SetupContext<FlowsEvents>) => {
@@ -121,8 +122,14 @@ export const CustomerFlows = defineComponent(
               flow: shown.value,
               pages: props.pages,
               counts: props.counts,
+              comments: props.comments,
+              currentComment: props.currentComment,
+              tool: props.tool,
+              canComment: props.canComment,
               texts: props.texts,
               onOpen: (page: string) => emit("open", page),
+              onPin: (point: PagePoint) => emit("pin", point),
+              onPick: (comment: string) => emit("pickComment", comment),
             })
           : h("p", { class: "cf-empty" }, props.texts.flow_empty),
       ]);
@@ -130,12 +137,10 @@ export const CustomerFlows = defineComponent(
   {
     name: "CustomerFlows",
     props: {
+      ...CANVAS_PROPS,
       flows: { type: Array, required: true },
       current: String,
-      pages: { type: Map, required: true },
-      counts: { type: Map, required: true },
-      texts: { type: Object, required: true },
     },
-    emits: ["pick", "open"],
+    emits: ["pick", "open", "pin", "pickComment"],
   },
 );

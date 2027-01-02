@@ -1,4 +1,8 @@
 import { h } from "vue";
+import {
+  comboKeys,
+  type KeyCombo,
+} from "../../../components/flow-canvas/canvasKeys";
 import { icon, type IconName } from "./icons";
 
 type ButtonLook = "main" | "outline" | "quiet";
@@ -13,6 +17,10 @@ interface ButtonOptions {
   keepsFocus?: boolean;
   /** Shows the icon alone, the label as its name and its tip. */
   isIconOnly?: boolean;
+  /** What it shows in place of its label, which stays its name: a zoom level that resets the zoom. */
+  value?: string;
+  /** Draws the tip of an icon alone as the Studio's toolbar does, with the key that does the same when there is one. */
+  tip?: { keys?: KeyCombo };
   isDisabled?: boolean;
   /** Whether what it toggles is on; none for a button that toggles nothing. */
   isPressed?: boolean;
@@ -21,13 +29,26 @@ interface ButtonOptions {
   class?: string;
 }
 
+/** The keys of `combo` as a key badge prints them: a letter in capitals. */
+const keyNames = (combo: KeyCombo) =>
+  comboKeys(combo).map((key) => (key.length === 1 ? key.toUpperCase() : key));
+
+/** A tip over its button, with the keys that do the same. */
+function tipOf(label: string, keys: KeyCombo | undefined) {
+  return h("span", { class: "cf-tip", "aria-hidden": "true" }, [
+    label,
+    keys && keyNames(keys).map((key) => h("kbd", { key }, key)),
+  ]);
+}
+
 /**
  * The controls of the file. It opens on a customer's machine with none of the
  * dashboard's scripts, so it draws them itself, from the design tokens the
  * Studio's own are drawn from.
  */
 export function button(options: ButtonOptions) {
-  const { label, look = "quiet", isIconOnly = false } = options;
+  const { label, look = "quiet", isIconOnly = false, tip, value } = options;
+  const isNamed = isIconOnly || value !== undefined;
   return h(
     "button",
     {
@@ -39,8 +60,9 @@ export function button(options: ButtonOptions) {
         options.class,
       ],
       disabled: options.isDisabled,
-      "aria-label": isIconOnly ? label : undefined,
-      title: isIconOnly ? label : undefined,
+      "aria-label": isNamed ? label : undefined,
+      "aria-keyshortcuts": tip?.keys && keyNames(tip.keys).join("+"),
+      title: isNamed && !tip ? label : undefined,
       "aria-pressed": options.isPressed,
       onClick: options.onClick,
       onMousedown: options.keepsFocus
@@ -49,9 +71,10 @@ export function button(options: ButtonOptions) {
     },
     [
       options.icon && icon(options.icon),
-      !isIconOnly && h("span", label),
+      !isIconOnly && h("span", value ?? label),
       options.badge !== undefined &&
         h("span", { class: "cf-tone", "data-tone": "info" }, options.badge),
+      tip && tipOf(label, tip.keys),
     ],
   );
 }
@@ -68,33 +91,6 @@ export function buttonLink(options: {
     { class: ["cf-button", `cf-button-${options.look}`], href: options.href },
     [icon(options.icon), h("span", options.label)],
   );
-}
-
-interface ZoomOptions {
-  zoom: number;
-  texts: Readonly<Record<"zoom_in" | "zoom_out" | "fit", string>>;
-  step: (direction: 1 | -1) => void;
-  fit: () => void;
-}
-
-/** The zoom of the diagram, or of a page: less, how much, more, and the whole of it. */
-export function zoomControls({ zoom, texts, step, fit }: ZoomOptions) {
-  return h("div", { class: "cf-zoom" }, [
-    button({
-      label: texts.zoom_out,
-      icon: "minus",
-      isIconOnly: true,
-      onClick: () => step(-1),
-    }),
-    h("output", { class: "cf-zoom-value" }, `${Math.round(zoom * 100)}%`),
-    button({
-      label: texts.zoom_in,
-      icon: "plus",
-      isIconOnly: true,
-      onClick: () => step(1),
-    }),
-    button({ label: texts.fit, icon: "fit", isIconOnly: true, onClick: fit }),
-  ]);
 }
 
 /** One tab of a segmented control: pressed while it is the one shown. */

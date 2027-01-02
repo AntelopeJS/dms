@@ -18,15 +18,21 @@ import {
 import { type CustomerMail, customerMail } from "../customerMail";
 import { followPointer, liveVersion, onLiveFeedback } from "./live";
 import { cursorVersion } from "./cursors";
+import { type FileTool, useFileTool } from "./canvasTool";
 import { button } from "./controls";
 import { CustomerCommentList } from "./CustomerCommentList";
 import { CustomerDiagram } from "./CustomerDiagram";
 import { fileHeader, fileNav, type FileMode } from "./CustomerFileBars";
 import { CustomerFlows } from "./CustomerFlows";
-import { CustomerPageView, type PageViewActions } from "./CustomerPageView";
+import {
+  CustomerPageView,
+  type PageViewActions,
+  type PinPlace,
+} from "./CustomerPageView";
 import { CustomerQuestions } from "./CustomerQuestions";
 import { CustomerSendDialog, saveMail } from "./CustomerSendDialog";
 import type { CustomerLive } from "../customerLive";
+import type { PagePoint } from "./pagePoint";
 import { useComments } from "./useComments";
 
 const pageOfHash = () => {
@@ -168,6 +174,7 @@ interface FileState {
   shown: ReturnType<typeof useVersionShown>;
   view: ReturnType<typeof useFileView>;
   pageView: Ref<PageViewActions | undefined>;
+  tool: FileTool;
 }
 
 /**
@@ -256,9 +263,24 @@ function pageShown(state: FileState, page: CustomerPage) {
     current: comments.current.value,
     isReadOnly: isOld,
     texts: shown.texts.value,
-    onPin: comments.pin,
+    onPin: (place: PinPlace) => comments.pin({ page: page.id, ...place }),
     onPick: comments.pick,
   });
+}
+
+/** What the canvases of All pages and Flows draw and do besides their pages: the pins, on the version the file was made with alone, the tool, and the comments they place and pick. */
+function canvasOf({ comments, shown, tool }: FileState) {
+  const isOld = Boolean(shown.old.value);
+  return {
+    pages: shown.pages.value,
+    counts: comments.counts.value,
+    comments: isOld ? [] : comments.numbered.value,
+    currentComment: comments.current.value,
+    tool,
+    canComment: !isOld,
+    texts: shown.texts.value,
+    onPin: (point: PagePoint) => comments.pin(point),
+  };
 }
 
 /** What the file shows under its bars: the view picked or the page open, then the comments. On the staging, an older version without a view shows only that it has no pictures. */
@@ -286,22 +308,20 @@ function mainContent(state: FileState) {
     mode === "flows" &&
       !page &&
       h(CustomerFlows, {
+        ...canvasOf(state),
         flows: view.flows.value,
         current: view.flow.value,
-        pages: shown.pages.value,
-        counts: comments.counts.value,
-        texts: shown.texts.value,
         onPick: (id: string) => {
           view.flow.value = id;
         },
+        onPickComment: comments.show,
         onOpen: open,
       }),
     h(CustomerDiagram, {
-      hidden: Boolean(page) || mode !== "pages",
+      ...canvasOf(state),
+      isShown: !page && mode === "pages",
       diagram: view.diagram.value,
-      pages: shown.pages.value,
-      counts: comments.counts.value,
-      texts: shown.texts.value,
+      onPick: comments.show,
       onOpen: open,
     }),
     mode === "questions" &&
@@ -377,6 +397,13 @@ export const CustomerFile = defineComponent(
     const comments = useComments(file, page, open, live);
     const { kept } = comments;
     if (live) followLive(file, live, comments, shown);
+    const tool = useFileTool({
+      isCanvasShown: () =>
+        !page.value &&
+        !shown.isBlank.value &&
+        (view.mode.value === "pages" || view.mode.value === "flows"),
+      canComment: () => !shown.old.value,
+    });
     const mail = ref<CustomerMail>();
     const state: FileState = {
       file,
@@ -387,6 +414,7 @@ export const CustomerFile = defineComponent(
       shown,
       view,
       pageView: ref<PageViewActions>(),
+      tool,
     };
     const hasWritten = computed(
       () =>
@@ -428,6 +456,7 @@ export const CustomerFile = defineComponent(
           mode: view.mode.value,
           space: view.space.value,
           page: page.value && { inTurn: inTurn.value, index: index.value },
+          isPlacing: tool.isPlacing.value,
           onMode: (next) => {
             view.mode.value = next;
           },

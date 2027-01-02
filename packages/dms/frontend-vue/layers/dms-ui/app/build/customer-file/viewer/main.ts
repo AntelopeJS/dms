@@ -5,6 +5,7 @@ import { LIVE_DATA_ID } from "../customerLive";
 import "./viewer.css";
 import "./flows.css";
 import "./questions.css";
+import "./canvas.css";
 
 const data = document.getElementById(FILE_DATA_ID)?.textContent;
 const live = document.getElementById(LIVE_DATA_ID)?.textContent;

@@ -11,6 +11,7 @@ import {
   framesBounds,
   frameTitleScale,
   OVERVIEW_FRAME_WIDTH,
+  OVERVIEW_MIN_HEIGHT,
   sectionLabelScale,
   showsStateBadges,
 } from "../../utils/mockupOverview";
@@ -26,11 +27,14 @@ import type {
 } from "../customerFile";
 import { fillText } from "../customerFile";
 import type { CustomerTexts } from "../customerTexts";
-import { zoomControls } from "./controls";
+import { canvasStage } from "./canvasChrome";
+import { canvasListeners, type FileTool, useZoomKeys } from "./canvasTool";
 import { cursorMarks } from "./cursors";
 import { pageStates, thumbnail } from "./CustomerPageStates";
+import { type NumberedComment, pinLayer, pinsByPage } from "./CustomerPageView";
 import { icon } from "./icons";
 import { IMAGE_SCREEN } from "./images";
+import type { PagePoint } from "./pagePoint";
 import { useDiagramCamera } from "./useDiagramCamera";
 
 const HEAD_ID = "cf-arrow-head";
@@ -70,6 +74,16 @@ function arrowLines(arrows: readonly CustomerArrow[]) {
   ]);
 }
 
+function sectionStyle({ x, y, width }: CustomerSection, zoom: number) {
+  const scale = sectionLabelScale(zoom);
+  return {
+    left: `${x}px`,
+    top: `${y}px`,
+    width: `${width / scale}px`,
+    transform: `scale(${scale}) translateY(-100%)`,
+  };
+}
+
 function arrowLabels(arrows: readonly CustomerArrow[]) {
   return arrows.map(
     ({ label }) =>
@@ -86,54 +100,83 @@ function arrowLabels(arrows: readonly CustomerArrow[]) {
   );
 }
 
-interface DiagramProps {
-  diagram: Diagram;
+/** What a canvas of the file draws besides its pages, and how it is driven. */
+export interface CanvasProps {
+  /** Every page and state of the file, by id, in the version shown. */
   pages: ReadonlyMap<string, CustomerPage>;
-  /** How many comments each page has, by its id. */
+  /** How many comments each page or state has, by its id. */
   counts: ReadonlyMap<string, number>;
+  /** The comments whose pins the pages show: none on a version sent before. */
+  comments: readonly NumberedComment[];
+  /** The comment being written or read, whose pin stands out. */
+  currentComment: string | undefined;
+  tool: FileTool;
+  /** Whether the Comment tool places comments: not on an older version. */
+  canComment: boolean;
   texts: CustomerTexts;
 }
 
-interface DiagramEvents {
+/** What a canvas of the file tells: a page to open, a comment placed on a page with the Comment tool, a pin picked. */
+export interface CanvasEvents {
   open: (page: string) => void;
+  pin: (point: PagePoint) => void;
+  pick: (comment: string) => void;
+}
+
+/** The props every canvas of the file declares. */
+export const CANVAS_PROPS = {
+  pages: { type: Map, required: true },
+  counts: { type: Map, required: true },
+  comments: { type: Array, required: true },
+  currentComment: String,
+  tool: { type: Object, required: true },
+  canComment: { type: Boolean, required: true },
+  texts: { type: Object, required: true },
+} as const;
+
+/** The height of a page or state of `pages`, drawn at the desktop width. */
+export const heightIn =
+  (pages: ReadonlyMap<string, CustomerPage>) => (page: string) =>
+    pages.get(page)?.picture?.height ?? OVERVIEW_MIN_HEIGHT;
+
+interface DiagramProps extends CanvasProps {
+  diagram: Diagram;
+  /** Whether All pages shows: the diagram stays drawn under a page open or another tab, and takes no key then. */
+  isShown: boolean;
 }
 
 /**
  * Every page of the mockup side by side, with the arrows between them, as the
- * Studio's Overview lays them out. A click on a page, or
- * Enter on the one the Tab key reached, opens it. Under a page with states, a
- * badge with their count unfolds them below the page, over the diagram and
- * without moving it; from far away the badges hide, since a row's would
- * overlap.
+ * Studio's Overview lays them out, on its dot grid, with the Studio's toolbar
+ * and minimap. With Select, a click on a page, or Enter on the one the Tab
+ * key reached, opens it; with Hand, a click opens nothing; with Comment, a
+ * click places a comment at that point. Each page shows the pins of its
+ * comments. Under a page with states, a badge with their count unfolds them
+ * below the page, over the diagram and without moving it; from far away the
+ * badges hide, since a row's would overlap.
  */
 export const CustomerDiagram = defineComponent(
-  (props: DiagramProps, { emit }: SetupContext<DiagramEvents>) => {
+  (props: DiagramProps, { emit }: SetupContext<CanvasEvents>) => {
     const viewport = ref<HTMLElement>();
     provide(IMAGE_SCREEN, viewport);
     const opened = ref<string>();
-    const { camera, isDragging, fit, step, reveal, listeners } =
-      useDiagramCamera(viewport, () => framesBounds(props.diagram.frames));
+    const view = useDiagramCamera(viewport, () =>
+      framesBounds(props.diagram.frames),
+    );
+    const { camera, reveal } = view;
+    const heightOf = computed(() => heightIn(props.pages));
+    const listeners = canvasListeners(view, props.tool, heightOf, (point) =>
+      emit("pin", point),
+    );
+    useZoomKeys(view, () => props.isShown);
 
-    const world = computed(() => {
-      const { x, y, zoom } = camera.value;
+    const scales = computed(() => {
+      const { zoom } = camera.value;
       return {
-        transform: `translate(${x}px, ${y}px) scale(${zoom})`,
-        "--cf-line": `${1 / zoom}px`,
         "--cf-label-scale": String(Math.min(1 / zoom, ARROW_LABEL_MAX_SCALE)),
         "--cf-title-scale": String(frameTitleScale(zoom)),
-        "--cf-badge-scale": String(1 / zoom),
       };
     });
-
-    const sectionStyle = ({ x, y, width }: CustomerSection) => {
-      const scale = sectionLabelScale(camera.value.zoom);
-      return {
-        left: `${x}px`,
-        top: `${y}px`,
-        width: `${width / scale}px`,
-        transform: `scale(${scale}) translateY(-100%)`,
-      };
-    };
 
     const frame = (
       { id, rect }: Diagram["frames"][number],
@@ -171,68 +214,76 @@ export const CustomerDiagram = defineComponent(
     };
 
     return () => {
+      const { tool, texts } = props;
       const isTooSmall =
         props.diagram.frames.length > PICTURES_AT_ANY_SIZE &&
         camera.value.zoom * OVERVIEW_FRAME_WIDTH < PICTURE_MIN_PX;
-      return h("div", { class: "cf-stage" }, [
-        h(
-          "div",
-          {
-            ref: viewport,
-            class: ["cf-diagram", isDragging.value && "cf-diagram-dragged"],
-            role: "group",
-            "aria-label": props.texts.diagram,
-            ...listeners,
-          },
-          h("div", { class: "cf-world", style: world.value }, [
-            arrowLines(props.diagram.arrows),
-            props.diagram.frames.map((each) => frame(each, isTooSmall)),
-            showsStateBadges(camera.value.zoom) &&
-              props.diagram.frames.map((frame) => {
-                const page = props.pages.get(frame.id);
-                return (
-                  page &&
-                  pageStates({
-                    frame,
-                    page,
-                    isOpen: opened.value === frame.id,
-                    counts: props.counts,
-                    texts: props.texts,
-                    toggle: () => {
-                      opened.value =
-                        opened.value === frame.id ? undefined : frame.id;
-                    },
-                    open: (state) => emit("open", state),
-                  })
-                );
-              }),
-            props.diagram.sections.map((section) =>
-              h(
-                "h2",
-                { class: "cf-section", style: sectionStyle(section) },
-                section.text,
-              ),
+      const pinsOn = props.isShown
+        ? pinsByPage(props.comments, props.currentComment, texts, (id) =>
+            emit("pick", id),
+          )
+        : () => [];
+      return canvasStage(
+        {
+          viewport,
+          view,
+          listeners,
+          tool,
+          canComment: props.canComment,
+          texts,
+          label: texts.diagram,
+          frames: props.diagram.frames,
+          scales: scales.value,
+          isHidden: !props.isShown,
+        },
+        [
+          arrowLines(props.diagram.arrows),
+          props.diagram.frames.map((each) => frame(each, isTooSmall)),
+          props.diagram.frames.map(({ id, rect }) =>
+            pinLayer(id, rect, pinsOn(id, heightOf.value(id))),
+          ),
+          showsStateBadges(camera.value.zoom) &&
+            props.diagram.frames.map((frame) => {
+              const page = props.pages.get(frame.id);
+              return (
+                page &&
+                pageStates({
+                  frame,
+                  page,
+                  isOpen: opened.value === frame.id,
+                  counts: props.counts,
+                  texts,
+                  toggle: () => {
+                    opened.value =
+                      opened.value === frame.id ? undefined : frame.id;
+                  },
+                  open: (state) => emit("open", state),
+                  pinsOn,
+                })
+              );
+            }),
+          props.diagram.sections.map((section) =>
+            h(
+              "h2",
+              {
+                class: "cf-section",
+                style: sectionStyle(section, camera.value.zoom),
+              },
+              section.text,
             ),
-            arrowLabels(props.diagram.arrows),
-          ]),
-        ),
-        zoomControls({
-          zoom: camera.value.zoom,
-          texts: props.texts,
-          step,
-          fit,
-        }),
-      ]);
+          ),
+          arrowLabels(props.diagram.arrows),
+        ],
+      );
     };
   },
   {
     name: "CustomerDiagram",
     props: {
+      ...CANVAS_PROPS,
       diagram: { type: Object, required: true },
-      pages: { type: Map, required: true },
-      counts: { type: Map, required: true },
-      texts: { type: Object, required: true },
+      isShown: { type: Boolean, required: true },
     },
-    emits: ["open"],
+    emits: ["open", "pin", "pick"],
   },
 );

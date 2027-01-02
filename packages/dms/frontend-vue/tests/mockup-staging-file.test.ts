@@ -17,6 +17,8 @@ import {
   type CustomerFileWindow,
   openCustomerFile,
 } from "./helpers/customer-file";
+import { defined } from "./helpers/defined";
+import { flush } from "./helpers/mockup-runtime";
 import { AT, FEEDBACK, FILE } from "./helpers/staging-file";
 
 let file: CustomerFileWindow | undefined;
@@ -154,8 +156,21 @@ const VERSION_TWO = {
   ],
 };
 
+/** Presses `letter` in the file `opened`, on no field. */
+async function press(opened: CustomerFileWindow, letter: string) {
+  opened.window.document.body.dispatchEvent(
+    new opened.window.window.KeyboardEvent("keydown", {
+      key: letter,
+      code: `Key${letter.toUpperCase()}`,
+      bubbles: true,
+      cancelable: true,
+    }),
+  );
+  await flush();
+}
+
 describe("every version on the staging", () => {
-  it("lists each older version as made on its day, shows one the Studio drew from its own view once picked, with the pages, titles and flows it had, names it in the bar, and shows no page of one made before the Studio drew versions (fails when a version reads as sent, shows today's pages or titles, the bar names the latest, a version without pictures draws today's pages, or the staging takes a request for a number no version has, such as NaN)", async () => {
+  it("lists each older version as made on its day, shows one the Studio drew from its own view once picked, with the pages, titles and flows it had, names it in the bar, and shows no page of one made before the Studio drew versions (fails when a version reads as sent, shows today's pages or titles, the bar names the latest, a version without pictures draws today's pages, the staging takes a request for a number no version has, such as NaN, or the Comment tool stays on, comes back on or places a comment on an older version)", async () => {
     const asked: string[] = [];
     const versions: number[] = [];
     const onMessage = (event: MessageEvent<JsonValue>) => {
@@ -178,7 +193,15 @@ describe("every version on the staging", () => {
       .map((option) => option.textContent);
     const bar = () => opened.find(".cf-project p")?.textContent;
     const latestBar = bar();
-    await file.open("leads");
+    const commentTool = () =>
+      opened.find(
+        ".cf-stage:not([hidden]) .cf-toolbar button[aria-keyshortcuts='C']",
+      );
+    const isPlacing = () =>
+      opened.find(".cf-stage:not([hidden]) .cf-diagram-placing") !== null;
+    const latestTool = commentTool()?.hasAttribute("disabled");
+    await press(opened, "c");
+    const placingOnLatest = isPlacing();
     await file.choose("[data-version-picker]", "2");
     await vi.waitFor(() => expect(versions).toEqual([2]));
     for (const number of [Number.NaN, 0, -1, 1.5]) {
@@ -197,11 +220,29 @@ describe("every version on the staging", () => {
         },
       }),
     );
+    await vi.waitFor(() =>
+      expect(opened.find('.cf-frame[data-page="deals"]')).not.toBeNull(),
+    );
+    const placingOnOld = isPlacing();
+    await press(opened, "c");
+    const placingAgain = isPlacing();
+    defined(opened.find('.cf-frame[data-page="leads"]')).dispatchEvent(
+      new opened.window.window.MouseEvent("click", {
+        bubbles: true,
+        cancelable: true,
+        clientX: 600,
+        clientY: 400,
+        detail: 1,
+      }),
+    );
+    await flush();
+    const oldComments = file.comments();
     await vi.waitFor(() => expect(asked).toContain("full-2"));
     const drawnNotice = file.find(".cf-banner p")?.textContent;
     const drawnBar = bar();
     const openTitle = file.find(".cf-where strong")?.textContent;
     await file.press("Back to all pages");
+    const drawnTool = commentTool()?.hasAttribute("disabled");
     const drawnPages = file
       .findAll("[data-page]")
       .map((frame) => frame.getAttribute("aria-label"));
@@ -220,6 +261,13 @@ describe("every version on the staging", () => {
       "Version 1, made on 2026-12-01",
     ]);
     expect(versions).toEqual([2]);
+    expect([latestTool, drawnTool]).toEqual([false, true]);
+    expect([placingOnLatest, placingOnOld, placingAgain]).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    expect(oldComments).toEqual([]);
     expect(openTitle).toBe("Prospects");
     expect(drawnFlows).toContain("From a lead to a deal");
     expect(drawnPages).toEqual(["Open Prospects", "Open Deals"]);

@@ -65,3 +65,56 @@ it("fits a step's longest text inside the canvas on a phone's first view (fails 
   const nineLinesAtFourTimes = 9 * 24 * 4;
   expect(Number(y)).toBeGreaterThanOrEqual(nineLinesAtFourTimes * Number(zoom));
 });
+
+it("keeps every step of a fitted flow in view when the canvas resizes, as the comments opening beside it does (fails when a resize after a fit goes back to the first steps at the opening zoom)", async () => {
+  studio = await mountCustomerStudio({
+    state: {
+      pages: overviewPages(8),
+      flows: [
+        {
+          id: "long",
+          role: "Seller",
+          chapter: "Selling",
+          title: "Eight steps",
+          description: "",
+          steps: overviewPages(8).map(({ id }) => ({ page: id, text: id })),
+        },
+      ],
+    },
+  });
+  file = await openCustomerFile(
+    defined(await studio.exportTo("studio@example.com")),
+  );
+  const measures: ((entries: unknown[]) => void)[] = [];
+  Object.defineProperty(file.window.window, "ResizeObserver", {
+    value: class {
+      constructor(measure: (entries: unknown[]) => void) {
+        measures.push(measure);
+      }
+      observe(): void {}
+      disconnect(): void {}
+    },
+  });
+  const resize = async (width: number) => {
+    for (const measure of measures) {
+      measure([{ contentRect: { width, height: 800 } }]);
+    }
+    await flush();
+  };
+  const zoom = () =>
+    Number(
+      /scale\(([\d.]+)\)/.exec(
+        defined(file.find(".cf-world")).getAttribute("style") ?? "",
+      )?.[1],
+    );
+
+  await file.press("All pages");
+  await file.press("Flows");
+  await resize(1200);
+  const opening = zoom();
+  await file.press("Fit to the screen");
+  await resize(900);
+
+  expect(opening).toBe(0.2);
+  expect(zoom()).toBeLessThan(opening);
+});
