@@ -3,7 +3,11 @@ import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect } from "chai";
-import { drawPictures, pictureStore } from "../../../mcp/mockup-export";
+import {
+  drawPictures,
+  localFrontendDigest,
+  pictureStore,
+} from "../../../mcp/mockup-export";
 import type { BrowserContext, Page } from "../../../mcp/page-verify";
 import {
   mockupNameSchema,
@@ -11,8 +15,10 @@ import {
   readIdentifiedVersions,
   recordVersion,
 } from "../../../mockup";
+import { modulesVersion, signalModulesChanged } from "../../../store";
 import { budget } from "../../helpers/budgets";
 import { domPage } from "../../helpers/dom-page";
+import { studioBrowser } from "../../helpers/studio-browser";
 
 const DESK = mockupNameSchema.parse("desk");
 const DRAWN_WHEN_READY = budget("mockupExport", "picturesDrawnWhenReady");
@@ -172,5 +178,56 @@ describe("[unit] the pictures drawn ahead without a staging", () => {
       "home",
       "home~empty",
     ]);
+  });
+});
+
+describe("[unit] a drawing of the pictures while the project changes", () => {
+  let mockups = "";
+  beforeEach(async () => {
+    mockups = join(await mkdtemp(join(tmpdir(), "dms-pictures-")), "mockups");
+    await mkdir(join(mockups, DESK), { recursive: true });
+  });
+  afterEach(() => rm(join(mockups, ".."), { recursive: true, force: true }));
+
+  it("keeps for later drawings a picture drawn while the project stayed as its key read it, and none drawn while a module changed (fails when a picture of a project that reloaded as it drew stays reusable under the key read before)", async () => {
+    const store = pictureStore(mockups, false);
+    const draw = async (pageKey: PictureDigest, onLoad?: () => void) => {
+      const served = {
+        modules: modulesVersion(),
+        frontend: await localFrontendDigest(),
+      };
+      const browser = studioBrowser({
+        encode: async () => encoded("home"),
+        ...(onLoad && { onLoad }),
+      });
+      const drawn = await drawPictures({
+        store,
+        request: {
+          name: DESK,
+          pages: [{ id: "home", hasBlocks: false }],
+          origin: "http://dms.test",
+        },
+        keys: new Map([["home", pageKey]]),
+        drawnKeys: [],
+        served,
+        control: {
+          onDrawn: () => undefined,
+          signal: new AbortController().signal,
+        },
+        open: browser.open,
+      });
+      return drawn.pictures.has("home");
+    };
+
+    const drawn = [
+      await draw(key(7)),
+      await draw(key(8), signalModulesChanged),
+    ];
+    const known = await store.known(DESK);
+
+    expect({
+      drawn,
+      kept: [known.has(key(7)), known.has(key(8))],
+    }).to.deep.equal({ drawn: [true, true], kept: [true, false] });
   });
 });

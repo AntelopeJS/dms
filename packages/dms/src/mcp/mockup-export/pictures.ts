@@ -26,6 +26,7 @@ import {
   type CaptureRequest,
   captureScreens,
 } from "./capture";
+import { type ServedProject, servesAsRead } from "./page-keys";
 
 /** Where a project keeps the pictures drawn ahead of its mockups when no staging shows them, a folder per mockup, out of git. */
 const AHEAD_FOLDER = [".antelope", "mockup-pictures"];
@@ -250,6 +251,8 @@ export interface PictureDraw {
   keys?: ReadonlyMap<string, PictureDigest>;
   /** Where the input key of each page drawn is added as soon as its picture is kept, so a caller whose drawing stopped knows what it kept. */
   drawnKeys: PictureDigest[];
+  /** What the project served when `keys` were computed: once it serves something else by the end of the drawing, no later drawing reuses a picture drawn now. */
+  served?: Pick<ServedProject, "modules" | "frontend">;
   control: Pick<CaptureControl, "onDrawn" | "signal">;
   open?: (origin: string) => Promise<CaptureBrowser>;
 }
@@ -268,10 +271,12 @@ export interface DrawnPictures {
  * counting the pictures ready from the start. Launches no browser when every
  * picture is ready and there is no `use`, else answers what `use` makes of
  * the pictures in the same browser once every page was drawn. A page the
- * viewer does not draw has no picture.
+ * viewer does not draw has no picture. When the project no longer serves
+ * what `draw.served` read by the end, the pictures drawn now may show another
+ * project than their keys say, so no later drawing reuses them.
  */
 export async function drawPictures<Result>(
-  { store, request, keys, drawnKeys, control, open }: PictureDraw,
+  { store, request, keys, drawnKeys, served, control, open }: PictureDraw,
   use?: (
     context: BrowserContext,
     pictures: ReadonlyMap<string, ViewPicture>,
@@ -290,26 +295,32 @@ export async function drawPictures<Result>(
   const missing = request.pages.filter(({ id }) => !pictures.has(id));
   const drawn: DrawnPictures = { pictures, images: new Map() };
   if (!missing.length && !use) return drawn;
-  const result = await captureScreens(
-    { ...request, pages: missing },
-    {
-      signal: control.signal,
-      onDrawn: (finished) => control.onDrawn(ready + finished),
-      async onShot(target, png, page) {
-        const encoded = await encodedIn(page, png);
-        const key = keys?.get(target.id);
-        const kept = key
-          ? await store.keep(request.name, key, encoded)
-          : describeEncoded(encoded);
-        if (key) drawnKeys.push(key);
-        for (const [digest, image] of kept.images) {
-          drawn.images.set(digest, image);
-        }
-        pictures.set(target.id, kept.picture);
+  try {
+    const result = await captureScreens(
+      { ...request, pages: missing },
+      {
+        signal: control.signal,
+        onDrawn: (finished) => control.onDrawn(ready + finished),
+        async onShot(target, png, page) {
+          const encoded = await encodedIn(page, png);
+          const key = keys?.get(target.id);
+          const kept = key
+            ? await store.keep(request.name, key, encoded)
+            : describeEncoded(encoded);
+          if (key) drawnKeys.push(key);
+          for (const [digest, image] of kept.images) {
+            drawn.images.set(digest, image);
+          }
+          pictures.set(target.id, kept.picture);
+        },
       },
-    },
-    async (_drawn, context) => use?.(context, pictures),
-    open,
-  );
-  return { ...drawn, ...(result !== undefined && { result }) };
+      async (_drawn, context) => use?.(context, pictures),
+      open,
+    );
+    return { ...drawn, ...(result !== undefined && { result }) };
+  } finally {
+    if (served && !(await servesAsRead(served))) {
+      store.forget(request.name, drawnKeys);
+    }
+  }
 }

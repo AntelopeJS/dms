@@ -18,7 +18,7 @@ import { compileModules } from "./module-states";
 import { userText } from "./warning-text";
 
 /** The full ids of the pages the spec's pages extend, each once, in the spec's order. */
-function extensionTargets(
+export function extensionTargets(
   pages: readonly Pick<MockupSpecPage, "extends">[],
 ): string[] {
   return [

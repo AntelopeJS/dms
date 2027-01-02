@@ -4,7 +4,9 @@ import {
   DMS_VERSION,
   type IdentifiedVersion,
   type JsonObject,
-  loadModuleContext,
+  extensionTargets,
+  loadForViewer,
+  type ModuleContext,
   markSent,
   type MockupName,
   moduleStates,
@@ -18,12 +20,14 @@ import {
   recordDiskText,
   recordOutsideDrawing,
   type SentPicture,
+  toJsonObject,
   sealDrawnVersion,
   statePageId,
   unsentReplies,
   versionDigest,
   withSpecLock,
 } from "../../mockup";
+import { modulesVersion } from "../../store";
 import { analyzePages, type PageFacts } from "../mockup-verify/analysis";
 import { findOwner } from "../page-verify/accounts";
 import type { CaptureControl, CaptureRequest } from "./capture";
@@ -33,11 +37,13 @@ import {
   exportJobs,
   type StartedJob,
 } from "./jobs";
+import { localFrontendDigest } from "./frontend-code";
 import { type DrawnWith, pageKeys } from "./page-keys";
 import { drawPictures, type PictureStore } from "./pictures";
 import { describeRefusal, planExport } from "./plan";
 
 export * from "./capture";
+export * from "./frontend-code";
 export * from "./jobs";
 export * from "./plan";
 export * from "./page-keys";
@@ -71,6 +77,13 @@ interface DrawnExport {
   spec: JsonObject;
   /** The modules the project runs, each as `id@version`, which every page is drawn with. */
   installed: string[];
+  /** What the project serves the viewer that draws it, but its frontend code. */
+  project: Pick<
+    ModuleContext,
+    "live" | "settings" | "modulePages" | "moduleComponents"
+  >;
+  /** The {@link modulesVersion} read before `project` was. */
+  modules: number;
   /** The version it draws; absent when no version holds its spec. */
   version?: IdentifiedVersion;
 }
@@ -208,7 +221,11 @@ export async function planCapture(
     };
   }
   const listed = read.spec.modules ?? [];
-  const context = await loadModuleContext(listed);
+  const modulesAt = modulesVersion();
+  const context = await loadForViewer(
+    listed,
+    extensionTargets(read.spec.pages),
+  );
   const modules = moduleStates(listed, context);
   const planned = planExport(read.spec, saasTenant, modules);
   if (!planned.ok) {
@@ -235,6 +252,8 @@ export async function planCapture(
     installed: context.runtime.map(
       (module) => `${module.id}@${module.version ?? ""}`,
     ),
+    project: context,
+    modules: modulesAt,
     screens: [
       ...screens,
       ...targets.flatMap(({ id, state }) => (state ? [id] : [])),
@@ -332,17 +351,32 @@ export async function isUnchanged(
   );
 }
 
-/** What every page of `capture` shows besides its version, as {@link pageKeys} keys it, with the preferences the owner has now, as the drawing signs in as them, on this machine. */
+/** What every page of `capture` shows besides its version, as {@link pageKeys} keys it, with what the project serves now and the preferences the owner has now, as the drawing signs in as them, on this machine. */
 export async function drawnWith({
   capture,
   installed,
-}: Pick<DrawnExport, "capture" | "installed">): Promise<DrawnWith> {
+  project: { live, settings, modulePages, moduleComponents },
+  modules,
+}: Pick<
+  DrawnExport,
+  "capture" | "installed" | "project" | "modules"
+>): Promise<DrawnWith> {
   const { language, timeZone, weekStart, timeFormat, dateFormat } =
     await findOwner();
   return {
     tenant: capture.saasTenant,
     dms: DMS_VERSION,
     installed,
+    served: {
+      live,
+      shown: toJsonObject({
+        settings: settings ?? null,
+        modulePages: [...(modulePages?.values() ?? [])],
+        moduleComponents: moduleComponents ?? [],
+      }),
+      frontend: await localFrontendDigest(),
+      modules,
+    },
     owner: { language, timeZone, weekStart, timeFormat, dateFormat },
     zone: new Intl.DateTimeFormat().resolvedOptions().timeZone,
   };
@@ -403,17 +437,20 @@ export function startDrawing(
 ): Promise<ExportStart> {
   return startJob(
     request,
-    async ({ screens, capture, spec, version, installed }, control) => {
+    async (
+      { screens, capture, spec, version, installed, project, modules },
+      control,
+    ) => {
       const replies = await unsentReplies(request.name, request.mockupsDir);
       const giveBack = await ahead.giveWay();
       try {
+        const drawing =
+          version &&
+          (await drawnWith({ capture, installed, project, modules }));
         const keys =
           version &&
-          pageKeys(
-            version.version,
-            capture.pages,
-            await drawnWith({ capture, installed }),
-          );
+          drawing &&
+          pageKeys(version.version, capture.pages, drawing);
         const drawnKeys: PictureDigest[] = [];
         const drawn = await drawPictures({
           store: ahead.store,
@@ -423,6 +460,7 @@ export function startDrawing(
             ...(version && { version: version.version.seq }),
           },
           ...(keys && { keys }),
+          ...(drawing && { served: drawing.served }),
           drawnKeys,
           control,
         });

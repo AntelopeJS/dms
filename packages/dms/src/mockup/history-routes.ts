@@ -62,6 +62,7 @@ import {
   pageIdSchema,
   stateParts,
 } from "./model";
+import { modulesVersion } from "../store";
 import { MockupOwnerController } from "./owner-controller";
 import { projectRootOf } from "./files";
 import { checkParam, nameOf, notFound, seqOf } from "./refusals";
@@ -213,9 +214,11 @@ async function compileVersion(
 
 /**
  * Reads a version of a mockup compiled, compiling it once while its file
- * stays the same: a stored version does not change, but a write folded into
- * the newest one replaces its file, and a deleted mockup takes its files
- * along. It keeps the {@link COMPILED_VERSIONS} versions read last.
+ * and what modules register stay the same: a stored version does not change,
+ * but a write folded into the newest one replaces its file, a deleted mockup
+ * takes its files along, and a reloaded module changes the project pages,
+ * settings and components the version is drawn with. It keeps the
+ * {@link COMPILED_VERSIONS} versions read last.
  */
 function compiledVersions(mockupsDir: string) {
   const cache = new Map<string, CachedVersion>();
@@ -238,10 +241,11 @@ function compiledVersions(mockupsDir: string) {
     const name = nameOf(rawName);
     const seq = seqOf(rawSeq);
     const key = `${name}/${seq}`;
-    const stamp = await versionStamp(mockupsDir, name, seq);
+    const file = await versionStamp(mockupsDir, name, seq);
     const cached = cache.get(key);
     cache.delete(key);
-    if (stamp === undefined) throw notFound("version");
+    if (file === undefined) throw notFound("version");
+    const stamp = `${file}|${modulesVersion()}`;
     const entry =
       cached?.stamp === stamp
         ? cached

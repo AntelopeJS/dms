@@ -16,12 +16,17 @@ import {
   type ViewPicture,
   viewSchema,
 } from "../../mockup";
+import { onModulesChanged } from "../../store";
 import { NoBrowserError } from "../page-verify/browser";
 import type { Page } from "../page-verify/playwright";
 import { studioUrl } from "../page-verify/studio-frame";
-import { type CaptureBrowser, ownerBrowser } from "./capture";
+import {
+  type CaptureBrowser,
+  type CaptureRequest,
+  ownerBrowser,
+} from "./capture";
 import { drawnWith, isUnchanged, planCapture } from "./index";
-import { pageKeys } from "./page-keys";
+import { pageKeys, type ServedProject, servesAsRead } from "./page-keys";
 import { drawPictures, type PictureStore } from "./pictures";
 
 /** How long a mockup's history stays unwritten before its versions are drawn: an AI run writes in bursts, and each write may still change the newest version. */
@@ -107,10 +112,11 @@ interface VersionDraw {
  * is drawn, then the view the customer file's own code makes of them in that
  * viewer, written whole. Call it once a write of that version stops the
  * draw, as the version is read then. Rejects once `signal` aborts, when a
- * page or state has no picture, or when the version shows another number or
- * content by the end, as a merge of another branch's history can make it: no
- * view is kept then. No later drawing reuses what it drew once the version
- * was written as it drew, or shows another content.
+ * page or state has no picture, when the version shows another number or
+ * content by the end, as a merge of another branch's history can make it, or
+ * when the project serves something else by then: no view is kept then. No
+ * later drawing reuses what it drew once the version was written as it drew,
+ * shows another content, or the project changed.
  */
 async function drawVersion(
   { store, name, origin, signal, open, needed }: VersionDraw,
@@ -121,16 +127,9 @@ async function drawVersion(
   );
   if (!entry) throw new Error("the version left the history");
   const { version } = entry;
-  const planned = await planCapture(
-    { name, mockupsDir: store.mockupsDir, origin },
-    JSON.stringify(version.spec),
-  );
-  if (!planned.ok) throw new Error(planned.message);
-  const { capture, screens, installed } = planned;
-  const keys = pageKeys(
+  const { capture, screens, keys, served } = await planVersion(
+    { store, name, origin },
     version,
-    capture.pages,
-    await drawnWith({ capture, installed }),
   );
   for (const key of keys.values()) needed.add(key);
   const drawnKeys: PictureDigest[] = [];
@@ -146,6 +145,7 @@ async function drawVersion(
         },
         keys,
         drawnKeys,
+        served,
         control: { onDrawn: () => undefined, signal },
         open,
       },
@@ -191,6 +191,9 @@ async function drawVersion(
         "the version changed its number or content as it was drawn",
       );
     }
+    if (!(await servesAsRead(served))) {
+      throw new Error("what the project serves changed as it was drawn");
+    }
     const read = viewSchema.safeParse({
       ...drawn.result,
       id,
@@ -215,19 +218,60 @@ async function drawVersion(
   }
 }
 
+/** The pages and states of `version` the customer file draws, with the input key each has now, as the export keys them; throws when the export would refuse the version. */
+async function planVersion(
+  { store, name, origin }: Pick<VersionDraw, "store" | "name" | "origin">,
+  version: IdentifiedVersion["version"],
+): Promise<{
+  capture: CaptureRequest;
+  screens: string[];
+  keys: Map<string, PictureDigest>;
+  served: ServedProject;
+}> {
+  const planned = await planCapture(
+    { name, mockupsDir: store.mockupsDir, origin },
+    JSON.stringify(version.spec),
+  );
+  if (!planned.ok) throw new Error(planned.message);
+  const { capture, screens } = planned;
+  const drawing = await drawnWith(planned);
+  return {
+    capture,
+    screens,
+    keys: pageKeys(version, capture.pages, drawing),
+    served: drawing.served,
+  };
+}
+
+/** Whether a page or state of `entry`, whose `view` was drawn of its content, has another input key now than the one it was drawn under, as a page the project serves it changed; false when it cannot be planned, as no draw of it would run. */
+async function isStale(
+  context: Pick<VersionDraw, "store" | "name" | "origin">,
+  { version }: IdentifiedVersion,
+  view: MockupView,
+): Promise<boolean> {
+  const planned = await planVersion(context, version).catch(() => undefined);
+  if (!planned) return false;
+  const drawn = Object.entries(view.keys);
+  return (
+    drawn.length !== planned.keys.size ||
+    drawn.some(([target, key]) => planned.keys.get(target) !== key)
+  );
+}
+
 /** The mockups of `mockupsDir`, by their folder. */
 async function mockupsIn(mockupsDir: string): Promise<MockupName[]> {
   const entries = await readdir(mockupsDir).catch(() => []);
   return entries.flatMap((entry) => parseMockupName(entry) ?? []);
 }
 
-/** The drawing of one mockup: its timer, the version it draws, what stops its pass and whether one runs, and whether it is to run again. */
+/** The drawing of one mockup: its timer, the version it draws, what stops its pass and whether one runs, whether it is to run again, and whether its next pass checks the newest version's view against what the project serves now. */
 interface MockupDrawer {
   timer?: NodeJS.Timeout;
   drawing?: number;
   pass?: AbortController;
   running?: Promise<void>;
   again: boolean;
+  recheck: boolean;
 }
 
 /** The drawing ahead of a process's mockups, as {@link startVersionDrawing} runs it. */
@@ -314,26 +358,53 @@ async function drawEach(
   return true;
 }
 
-/** One pass of the drawing ahead of a mockup: the versions it lacks, drawn, then what no later drawing needs, deleted, but the pictures of the versions it drew when one failed. */
-async function drawPending(context: PassContext): Promise<void> {
-  const { store, name, origin, signal } = context;
+/** The versions `versions` lacks a view of, newest first, as {@link pendingVersions} or {@link newestPending} say, and the newest first of all when `recheck` is set and a page of its view has another input key now. */
+async function pendingOf(
+  context: PassContext,
+  versions: readonly IdentifiedVersion[],
+  recheck: boolean,
+): Promise<IdentifiedVersion[]> {
+  const { store, name, origin } = context;
   const views = await store.views(name);
-  const versions = await readIdentifiedVersions(store.mockupsDir, name);
   const pending = store.staging
     ? pendingVersions(versions, views)
     : newestPending(versions, views);
+  const newest = versions.at(-1);
+  const view = newest && views.get(newest.id);
+  if (!recheck || !newest || !view || pending.includes(newest)) return pending;
+  const stale = await isStale({ store, name, origin: origin() }, newest, view);
+  return stale ? [newest, ...pending] : pending;
+}
+
+/** One pass of the drawing ahead of a mockup: the versions it lacks, drawn, then what no later drawing needs, deleted, but the pictures of the versions it drew when one failed. */
+async function drawPending(context: PassContext): Promise<void> {
+  const { store, name, drawer, origin, signal } = context;
+  const recheck = drawer.recheck;
+  drawer.recheck = false;
+  const versions = await readIdentifiedVersions(store.mockupsDir, name);
+  const pending = await pendingOf(context, versions, recheck);
+  if (signal.aborted) {
+    drawer.recheck ||= recheck;
+    return;
+  }
   const needed = new Set<PictureDigest>();
   let isDrawn = true;
   if (pending.length > 0) {
     const browser = await passBrowser(origin(), signal);
-    if (!browser) return;
+    if (!browser) {
+      drawer.recheck ||= recheck;
+      return;
+    }
     try {
       isDrawn = await drawEach(context, pending, { browser, needed });
     } finally {
       await browser.close();
     }
   }
-  if (signal.aborted) return;
+  if (signal.aborted) {
+    drawer.recheck ||= recheck;
+    return;
+  }
   await store.clean(name, needed);
   if (isDrawn) tell(context, { state: "ready" });
 }
@@ -349,8 +420,14 @@ async function drawPending(context: PassContext): Promise<void> {
  * `setDrawing`; without one, only the newest version. A
  * write to the version drawn stops its draw, which starts again once the
  * history settles; with a staging, a version overtaken by a newer one is
- * still drawn. It downloads no browser, and says nothing on a machine that
- * has none. Once a pass ends, it deletes what no later drawing needs.
+ * still drawn. At its start and once what modules register changed, as when
+ * the project's module reloads after its page was edited, it checks the
+ * newest version of each mockup against what the project serves now, and
+ * draws the pages whose input key moved; such a change also stops the pass
+ * that runs, which starts again once modules settle. A change to frontend code alone
+ * tells it nothing: the next export draws those pages. It downloads no
+ * browser, and says nothing on a machine that has none. Once a pass ends, it
+ * deletes what no later drawing needs.
  */
 export function startVersionDrawing(
   store: PictureStore,
@@ -361,7 +438,7 @@ export function startVersionDrawing(
   let giving = 0;
   let isDrawing = false;
   const drawerOf = (name: MockupName) => {
-    const drawer = drawers.get(name) ?? { again: false };
+    const drawer = drawers.get(name) ?? { again: false, recheck: false };
     drawers.set(name, drawer);
     return drawer;
   };
@@ -422,10 +499,20 @@ export function startVersionDrawing(
     }
     schedule(name);
   });
+  const recheck = (name: MockupName) => {
+    drawerOf(name).recheck = true;
+    schedule(name);
+  };
+  const stopModules = onModulesChanged(() => {
+    for (const [name, drawer] of drawers) {
+      drawer.pass?.abort();
+      recheck(name);
+    }
+  });
   mockupsIn(store.mockupsDir)
     .then(async (names) => {
       await store.forgetGone(names);
-      for (const name of names) schedule(name);
+      for (const name of names) recheck(name);
     })
     .catch(() => undefined);
 
@@ -451,6 +538,7 @@ export function startVersionDrawing(
     async stop() {
       isStopped = true;
       stopListening();
+      stopModules();
       for (const drawer of drawers.values()) {
         clearTimeout(drawer.timer);
         drawer.pass?.abort();
