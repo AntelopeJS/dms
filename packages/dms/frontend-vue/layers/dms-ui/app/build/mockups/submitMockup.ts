@@ -7,7 +7,7 @@ import {
 import { createMockup, type MockupFetch, type MockupReference } from "./manage";
 import { readReference } from "./references";
 
-/** What the page collected. The database is only asked of, and sent to, an assistant. */
+/** What the page collected. */
 export interface MockupDraft {
   title: string;
   description: string;
@@ -36,11 +36,11 @@ export interface SubmittedMockup {
 
 /**
  * Creates the mockup `draft` describes. The files are read and the create call
- * carries them as references. With an assistant, the call carries the database
- * too, and the assistant is handed the request to fill the mockup in and sends
- * it. Without one, the call carries the title and the references alone, and
- * the answer holds the request for the developer's own agent. A failed create
- * hands the assistant nothing.
+ * carries them as references, with the database's connection and access when
+ * one was chosen. The request to fill the mockup in names them too, with the
+ * ticked tables. With an assistant, it is handed the request and sends it.
+ * Without one, the answer holds the request for the developer's own agent. A
+ * failed create hands the assistant nothing.
  */
 export async function submitMockup(
   deps: SubmitDeps,
@@ -51,35 +51,21 @@ export async function submitMockup(
   const references: MockupReference[] = await Promise.all(
     draft.files.map(readReference),
   );
-  const attached = references.length > 0 && { references };
-  if (!assistant) {
-    const created = await createMockup(fetch, { title, ...attached });
-    return {
-      name: created.name,
-      ownAgentPrompt: buildMockupPrompt(t, {
-        name: created.name,
-        title,
-        description: draft.description,
-        references: created.references,
-      }),
-    };
-  }
   const created = await createMockup(fetch, {
     title,
     ...(database && {
       connection: { id: database.connection, access: database.access },
     }),
-    ...attached,
+    ...(references.length > 0 && { references }),
   });
-  assistant.startConversation(
-    buildMockupPrompt(t, {
-      name: created.name,
-      title,
-      description: draft.description,
-      references: created.references,
-      ...(database && { database }),
-    }),
-    { send: true },
-  );
+  const prompt = buildMockupPrompt(t, {
+    name: created.name,
+    title,
+    description: draft.description,
+    references: created.references,
+    ...(database && { database }),
+  });
+  if (!assistant) return { name: created.name, ownAgentPrompt: prompt };
+  assistant.startConversation(prompt, { send: true });
   return { name: created.name };
 }

@@ -290,3 +290,60 @@ export function csvDimensions(text: string): CsvDimensions {
   const [header, ...rows] = csvRecords(text, delimiter);
   return { rows: rows.length, columns: header?.length ?? 0 };
 }
+
+/** What "What the AI will receive" counts, in the order it asks for them. */
+export type ReadinessPart =
+  | "title"
+  | "request"
+  | "images"
+  | "documents"
+  | "database";
+
+/** How far the request goes, by the text key suffix of its heading. */
+export type ReadinessLevel = "complete" | "enough" | "incomplete";
+
+/** How many parts ready make a request very complete. */
+export const COMPLETE_PARTS = 4;
+/** How many parts ready, the title among them, make a request enough to start. */
+export const ENOUGH_PARTS = 2;
+
+/** What the ring of "What the AI will receive" shows. */
+export interface ReceivedReadiness {
+  parts: { part: ReadinessPart; isReady: boolean; count?: number }[];
+  /** How many of `parts` are ready. */
+  ready: number;
+  level: ReadinessLevel;
+  /** The first part that is not ready, which the column asks for next; undefined once every one is. */
+  next: ReadinessPart | undefined;
+}
+
+/**
+ * How ready the request is, from the form alone: the title, a detailed
+ * request ({@link receivedChecks}' `ready`), at least one image, at least one
+ * document, and a database whose ticked tables were read. A request without a
+ * title is `incomplete` whatever else it holds, since Create needs one.
+ */
+export function receivedReadiness(form: ReceivedForm): ReceivedReadiness {
+  const checks = receivedChecks(form);
+  const isReady = (part: ReceivedPart) =>
+    checks.some((check) => check.part === part && check.status === "ready");
+  const images = form.files.filter(isImageFile).length;
+  const documents = form.files.length - images;
+  const parts: ReceivedReadiness["parts"] = [
+    { part: "title", isReady: isReady("title") },
+    { part: "request", isReady: isReady("request") },
+    { part: "images", isReady: images > 0, count: images },
+    { part: "documents", isReady: documents > 0, count: documents },
+    { part: "database", isReady: isReady("database") },
+  ];
+  const ready = parts.filter((part) => part.isReady).length;
+  let level: ReadinessLevel = "incomplete";
+  if (isReady("title") && ready >= COMPLETE_PARTS) level = "complete";
+  else if (isReady("title") && ready >= ENOUGH_PARTS) level = "enough";
+  return {
+    parts,
+    ready,
+    level,
+    next: parts.find((part) => !part.isReady)?.part,
+  };
+}

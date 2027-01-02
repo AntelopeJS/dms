@@ -1,9 +1,12 @@
 import { computed, onScopeDispose, ref, shallowRef, watch } from "vue";
+import { HTTP_NOT_FOUND } from "#dms-core/app/utils/http-status";
 import { detach } from "../composables/detach";
+import { fetchStatus } from "../utils/fetchStatus";
 import type { MockupPromptDatabase } from "./createPrompt";
 import { connectionScreens, type ProposedScreen } from "./database/analysis";
 import {
   createDatabaseApi,
+  failureMessage,
   isNotFound,
   type DatabaseApi,
   type DatabaseFetch,
@@ -36,10 +39,21 @@ export type DatabaseTables =
   | { kind: "read"; screens: readonly ProposedScreen[] }
   | { kind: "failed" };
 
+/**
+ * Why the builder's connections list did not answer: `missing` when its
+ * routes are not there (dms-assistant is not installed), `failed` when they
+ * are and the request failed, with the module's own words when it gave any.
+ */
+export type BuilderUnavailable =
+  | { kind: "missing" }
+  | { kind: "failed"; reason?: string };
+
 /** What `useMockupCreateDatabase` offers the Database section of the create form. */
 export interface MockupDatabaseSection {
   /** The section is offered: development, and the builder answered its connections. */
   isShown: Readonly<Ref<boolean>>;
+  /** Why the builder did not answer its connections, in development; undefined until it failed. */
+  unavailable: Readonly<Ref<BuilderUnavailable | undefined>>;
   /** The project's connections that answer, to draw the mockup over. */
   connections: Readonly<Ref<readonly DatabaseConnection[]>>;
   /** {@link NO_DATABASE}, {@link NEW_DATABASE}, or a connection of the project as `existing:<id>`. */
@@ -122,8 +136,8 @@ async function readConnectionTables(
  * connections to draw the mockup over, with their tables read and all ticked,
  * or a new database to connect, with the screens the analysis proposes and the
  * user ticks. Outside development, it sends no request at all and shows
- * nothing. A builder that does not answer the connections list (it is not
- * installed, or its routes are off) hides the section.
+ * nothing. A builder that does not answer the connections list hides the
+ * section and says why: its routes are missing (a 404), or the request failed.
  */
 export function useMockupCreateDatabase(
   fetch: DatabaseFetch,
@@ -131,6 +145,7 @@ export function useMockupCreateDatabase(
   const api = createDatabaseApi(fetch);
   const connect = useDatabaseConnect(api);
   const isShown = ref(false);
+  const unavailable = shallowRef<BuilderUnavailable>();
   const connections = shallowRef<readonly DatabaseConnection[]>([]);
   const source = ref(NO_DATABASE);
   const access = ref<ConnectionAccess>("read");
@@ -144,8 +159,13 @@ export function useMockupCreateDatabase(
       if (isDisposed) return;
       connections.value = answered.filter(({ error }) => error === undefined);
       isShown.value = true;
-    } catch {
-      return;
+    } catch (error) {
+      if (isDisposed) return;
+      const reason = failureMessage(error);
+      unavailable.value =
+        fetchStatus(error) === HTTP_NOT_FOUND && !isNotFound(error)
+          ? { kind: "missing" }
+          : { kind: "failed", ...(reason && { reason }) };
     }
   }
 
@@ -223,6 +243,7 @@ export function useMockupCreateDatabase(
 
   return {
     isShown,
+    unavailable,
     connections,
     source,
     access,

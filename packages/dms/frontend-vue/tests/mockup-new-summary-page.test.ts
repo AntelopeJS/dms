@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { reactive } from "vue";
+import { nextTick, reactive } from "vue";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   attach,
@@ -51,19 +51,26 @@ function routeBuilder(script: BuilderScript = {}) {
   );
 }
 
-/** The status the column shows for each part of the request. */
-function statuses(root: HTMLElement) {
-  const of = (part: string) =>
-    root.querySelector<HTMLElement>(
-      `[data-dms-mockup-new-summary-part="${part}"]`,
-    )?.dataset.dmsMockupNewSummaryStatus;
-  return {
-    title: of("title"),
-    request: of("request"),
-    files: of("files"),
-    database: of("database"),
-  };
-}
+/** The parts the column checks as ready, in its order. */
+const readyParts = (root: HTMLElement) =>
+  [
+    ...root.querySelectorAll<HTMLElement>(
+      '[data-dms-mockup-new-summary-ready="true"]',
+    ),
+  ].map((item) => item.dataset.dmsMockupNewSummaryPart);
+
+/** What the ring says: its count, its heading and the sentence under it. */
+const ring = (root: HTMLElement) => ({
+  count: text(root, "[data-dms-mockup-new-summary-ring]"),
+  level: root.querySelector<HTMLElement>("[data-dms-mockup-new-summary-level]")
+    ?.dataset.dmsMockupNewSummaryLevel,
+  next: text(root, "[data-dms-mockup-new-summary-next]"),
+});
+
+/** What the Database block says when it shows no table; undefined while it shows tables. */
+const databaseState = (root: HTMLElement) =>
+  root.querySelector<HTMLElement>("[data-dms-mockup-new-summary-database]")
+    ?.dataset.dmsMockupNewSummaryDatabase;
 
 /** Each table card of the column, its lines joined by ` / `. */
 const tableCards = (root: HTMLElement) =>
@@ -103,29 +110,104 @@ it("draws the column beside the form, after it in the document so a narrow scree
   ).not.toBeNull();
 });
 
-it("says what is ready from the form alone: nothing at first, the title once the request proposes one, the request once it holds twelve words, the files while one is attached (fails on a status that does not follow the form, or a file kept after it is removed)", async () => {
+it("counts out of five from the form alone, asks for the first part missing, and checks each part as it fills in (fails on a count that does not follow the form, a file kept after it is removed, or a request called complete without a title)", async () => {
   const root = await mountNewPage();
-  expect(statuses(root)).toEqual({
-    title: "missing",
-    request: "missing",
-    files: "none",
-    database: "none",
+  expect(readyParts(root)).toEqual([]);
+  expect(ring(root)).toEqual({
+    count: "0/5",
+    level: "incomplete",
+    next: "Give the mockup a title.",
   });
-  expect(text(root, SUMMARY)).toContain("None");
 
   await type(root, DESCRIPTION, "Front desk for a clinic");
-  expect(statuses(root)).toMatchObject({ title: "ready", request: "short" });
+  expect(readyParts(root)).toEqual(["title"]);
+  expect(ring(root).next).toBe("Say which pages to draw and who uses them.");
 
   await type(root, DESCRIPTION, TWELVE_WORDS);
-  expect(statuses(root)).toMatchObject({ request: "ready" });
+  await attach(root, [
+    new File(["png"], "sketch.png"),
+    new File(["pdf"], "brief.pdf"),
+  ]);
+  expect(readyParts(root)).toEqual(["title", "request", "images", "documents"]);
+  expect(ring(root)).toEqual({
+    count: "4/5",
+    level: "complete",
+    next: "Link a database. The AI draws the pages over your real tables.",
+  });
+  expect(text(root, '[data-dms-mockup-new-summary-part="images"]')).toBe(
+    "Screenshots (1)",
+  );
 
   await type(root, TITLE, " ");
-  expect(statuses(root)).toMatchObject({ title: "missing" });
+  expect(ring(root)).toMatchObject({ count: "3/5", level: "incomplete" });
 
-  await attach(root, [new File(["a"], "brief.pdf")]);
-  expect(statuses(root)).toMatchObject({ files: "ready" });
-  await click(root.querySelector("[data-dms-mockup-new-file-remove]") ?? root);
-  expect(statuses(root)).toMatchObject({ files: "none" });
+  await type(root, TITLE, "Desk");
+  const remove = root.querySelector(
+    "[data-dms-mockup-new-summary-image] [data-dms-mockup-new-file-remove]",
+  );
+  expect(remove?.getAttribute("aria-label")).toBe("Remove sketch.png");
+  await click(remove ?? root);
+  expect(readyParts(root)).toEqual(["title", "request", "documents"]);
+  expect(ring(root)).toMatchObject({ count: "3/5", level: "enough" });
+  expect(root.querySelector("[data-dms-mockup-new-summary-image]")).toBeNull();
+});
+
+it("keeps each block when it is empty, says what the AI does without it, and leads to the field that fills it (fails on a block hidden while empty, or an Add or Choose button that leads nowhere)", async () => {
+  routeBuilder({
+    connections: [{ id: ERP, engine: "postgres", database: ERP }],
+  });
+  const root = await mountNewPage();
+  await settle();
+
+  expect(
+    [...root.querySelectorAll("[data-dms-mockup-new-summary-empty]")].map(
+      (line) => line.textContent?.trim(),
+    ),
+  ).toEqual([
+    "No screenshot. The AI guesses the layout.",
+    "No document. The AI works from your request alone.",
+    "No database. The AI makes up sample data.",
+  ]);
+
+  const picker = root.querySelector<HTMLInputElement>(
+    "[data-dms-mockup-new-dropzone] input[type=file]",
+  );
+  if (!picker) throw new Error("no picker");
+  const opened = vi.spyOn(picker, "click").mockImplementation(() => undefined);
+  await click(
+    root.querySelector("[data-dms-mockup-new-summary-add-images]") ?? root,
+  );
+  await click(
+    root.querySelector("[data-dms-mockup-new-summary-add-documents]") ?? root,
+  );
+  expect(opened).toHaveBeenCalledTimes(2);
+
+  const choose = root.querySelector(
+    "[data-dms-mockup-new-summary-pick-database]",
+  );
+  expect(choose?.textContent?.trim()).toBe("Choose");
+  const scrolled = vi.fn();
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+    value: scrolled,
+    configurable: true,
+  });
+  await click(choose ?? root);
+  expect(scrolled).toHaveBeenCalledOnce();
+  expect(document.activeElement).toBe(
+    root.querySelector("[data-dms-mockup-new-database-source]"),
+  );
+});
+
+it("tells the assistant's next steps from the own agent's (fails on steps that send the developer to copy a request the assistant already has)", async () => {
+  const assistant = reactive({ isAvailable: false, startConversation });
+  const root = await mountNewPage({ assistant });
+  const steps = () => text(root, "[data-dms-mockup-new-summary-steps]");
+  expect(steps()).toContain("You copy the request the viewer shows");
+
+  assistant.isAvailable = true;
+  await nextTick();
+  expect(steps()).toContain("The AI asks its questions");
+  expect(steps()).not.toContain("copy");
 });
 
 it("previews the images, and the documents with the rows and columns of a CSV and the size of the others (fails on an image listed as a document, a header counted as a row, or a column count split on commas inside quotes)", async () => {
@@ -159,12 +241,14 @@ it("previews the images, and the documents with the rows and columns of a CSV an
   expect(documents[1]).toContain("2 KB");
 });
 
-it("shows no database and no table without the assistant, and the page still creates (fails on a database status invented without the builder, or a form blocked by it)", async () => {
-  const assistant = reactive({ isAvailable: false, startConversation });
-  const root = await mountNewPage({ assistant });
+it("shows no database and no table while the builder's routes are missing, and the page still creates (fails on a database status invented without the builder, or a form blocked by it)", async () => {
+  routeBuilder({ connectionsFail: "missing" });
+  const root = await mountNewPage();
+  await settle();
 
-  expect(statuses(root)).toMatchObject({ database: "none" });
-  expect(root.querySelector("[data-dms-mockup-new-summary-tables]")).toBeNull();
+  expect(readyParts(root)).not.toContain("database");
+  expect(databaseState(root)).toBe("none");
+  expect(root.querySelector("[data-dms-mockup-new-summary-table]")).toBeNull();
   await type(root, TITLE, "Desk");
   expect(
     root.querySelector<HTMLButtonElement>("[data-dms-mockup-new-create]")
@@ -197,7 +281,10 @@ it("lists a project connection's tables with their fields and links, drops one o
 
   await pickSource(root, ERP);
   await settle();
-  expect(statuses(root)).toMatchObject({ database: "ready" });
+  expect(readyParts(root)).toContain("database");
+  expect(text(root, "[data-dms-mockup-new-summary-tables] h3")).toBe(
+    "Database erp",
+  );
   expect(tableCards(root)).toEqual([
     "orders / 3 fields / Linked to customers",
     "customers / 1 field / Linked to orders",
@@ -214,7 +301,8 @@ it("lists a project connection's tables with their fields and links, drops one o
 
   await pickSource(root, "crm");
   await settle();
-  expect(statuses(root)).toMatchObject({ database: "not_read" });
+  expect(readyParts(root)).not.toContain("database");
+  expect(databaseState(root)).toBe("not_read");
   expect(tableCards(root)).toEqual([]);
 });
 
@@ -224,12 +312,12 @@ it("lists the new database's ticked tables once its analysis ends, and no databa
   await settle();
 
   await pickSource(root, "Connect a new database…");
-  expect(statuses(root)).toMatchObject({ database: "waiting" });
+  expect(databaseState(root)).toBe("waiting");
   await type(root, URL_INPUT, URL_TYPED);
   await click(root.querySelector(CONNECT) ?? root);
   await settle();
 
-  expect(statuses(root)).toMatchObject({ database: "ready" });
+  expect(readyParts(root)).toContain("database");
   expect(tableCards(root)).toEqual([
     "orders / 3 fields / Linked to customers, order_items",
     "customers / 2 fields / Linked to orders",
@@ -238,6 +326,6 @@ it("lists the new database's ticked tables once its analysis ends, and no databa
   await click(
     root.querySelector("[data-dms-mockup-new-database-reset]") ?? root,
   );
-  expect(statuses(root)).toMatchObject({ database: "waiting" });
+  expect(databaseState(root)).toBe("waiting");
   expect(tableCards(root)).toEqual([]);
 });

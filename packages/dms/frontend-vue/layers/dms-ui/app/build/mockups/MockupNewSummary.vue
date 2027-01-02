@@ -5,16 +5,21 @@ import {
   csvDimensions,
   isImageFile,
   receivedChecks,
+  receivedReadiness,
   type ReceivedDatabase,
 } from "./newMockupSummary";
 import { extensionOf, formatReferenceSize } from "./references";
 
 /**
  * The "What the AI will receive" column of the New mockup page, from the form
- * alone: whether the title, the request, the files and the database are
- * ready, then a preview of the images, the documents (the rows and columns
- * of a CSV) and the ticked tables by the names the request gives them, each
- * with its field count and links.
+ * alone: a ring with how many of the title, a detailed request, screenshots,
+ * documents and a database are ready, a sentence on what to add next and the
+ * five checks, then the screenshots, the documents (the rows and columns of a
+ * CSV) and the ticked tables by the names the request gives them, each with
+ * its field count and links, and what happens next. Each block stays when it
+ * is empty, says what the AI does without it, and has a button that leads to
+ * the field that fills it (`add-files`, `pick-database`). Each file has its
+ * remove button (`remove`).
  */
 const props = defineProps<{
   title: string;
@@ -22,23 +27,40 @@ const props = defineProps<{
   files: readonly File[];
   database: ReceivedDatabase;
   tables: readonly ProposedScreen[];
+  /** The id of the connection the mockup is drawn over, when one is chosen. */
+  connection?: string;
+  /** The DMS assistant takes the request, rather than the developer's own agent. */
+  hasAssistant: boolean;
+}>();
+const emit = defineEmits<{
+  remove: [file: File];
+  "add-files": [];
+  "pick-database": [];
 }>();
 
 const { t } = useI18n();
 const PREFIX = "dms.mockup.new_received";
 const SHEET_EXTENSIONS: readonly string[] = ["csv", "xls", "xlsx"];
+const NEXT_STEPS = [1, 2, 3] as const;
+/** The circumference of the ring's circle, whose radius is 15 in a 36 unit box. */
+const RING_LENGTH = 2 * Math.PI * 15;
 
 const imageUrls = shallowReactive(new Map<File, string>());
 const csvNotes = shallowReactive(new Map<File, string>());
 
-const checks = computed(() =>
-  receivedChecks({
-    title: props.title,
-    description: props.description,
-    files: props.files,
-    database: props.database,
-  }),
+const form = computed(() => ({
+  title: props.title,
+  description: props.description,
+  files: props.files,
+  database: props.database,
+}));
+const readiness = computed(() => receivedReadiness(form.value));
+const databaseStatus = computed(
+  () =>
+    receivedChecks(form.value).find((check) => check.part === "database")
+      ?.status,
 );
+const drawer = computed(() => (props.hasAssistant ? "assistant" : "own_agent"));
 const images = computed(() => props.files.filter(isImageFile));
 const documents = computed(() =>
   props.files.filter((file) => !isImageFile(file)),
@@ -92,40 +114,129 @@ onBeforeUnmount(() => {
     <h2 class="text-highlighted text-base font-semibold">
       {{ t(`${PREFIX}.title`) }}
     </h2>
-    <ul class="divide-default divide-y-thin text-sm">
-      <li
-        v-for="check in checks"
-        :key="check.part"
-        class="flex items-center justify-between gap-3 py-2"
-        :data-dms-mockup-new-summary-part="check.part"
-        :data-dms-mockup-new-summary-status="check.status"
+    <div
+      class="border-default bg-default border-thin flex items-center gap-4 rounded-md p-4"
+      :data-dms-mockup-new-summary-level="readiness.level"
+    >
+      <div
+        class="relative grid size-14 shrink-0 place-items-center"
+        role="img"
+        :aria-label="
+          t(`${PREFIX}.ring`, {
+            ready: String(readiness.ready),
+            total: String(readiness.parts.length),
+          })
+        "
+        data-dms-mockup-new-summary-ring
       >
-        <span class="text-default">
-          {{ t(`${PREFIX}.part_${check.part}`) }}
-        </span>
-        <UBadge
-          :color="check.status === 'ready' ? 'success' : 'neutral'"
-          variant="soft"
-          size="sm"
+        <svg viewBox="0 0 36 36" class="absolute inset-0 size-full -rotate-90">
+          <circle
+            cx="18"
+            cy="18"
+            r="15"
+            fill="none"
+            stroke-width="3.5"
+            class="stroke-(--ui-border-accented)"
+          />
+          <circle
+            v-if="readiness.ready"
+            cx="18"
+            cy="18"
+            r="15"
+            fill="none"
+            stroke-width="3.5"
+            stroke-linecap="round"
+            class="stroke-(--ui-primary)"
+            :stroke-dasharray="`${(readiness.ready / readiness.parts.length) * RING_LENGTH} ${RING_LENGTH}`"
+          />
+        </svg>
+        <span
+          class="text-highlighted relative text-sm font-semibold tabular-nums"
+          aria-hidden="true"
         >
-          {{ t(`${PREFIX}.status_${check.status}`) }}
-        </UBadge>
+          {{ readiness.ready }}/{{ readiness.parts.length }}
+        </span>
+      </div>
+      <div class="min-w-0">
+        <p class="text-highlighted text-sm font-semibold">
+          {{ t(`${PREFIX}.level_${readiness.level}`) }}
+        </p>
+        <p class="text-muted mt-0.5 text-xs" data-dms-mockup-new-summary-next>
+          {{ t(`${PREFIX}.next_${readiness.next ?? "done"}`) }}
+        </p>
+      </div>
+    </div>
+    <ul class="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+      <li
+        v-for="item in readiness.parts"
+        :key="item.part"
+        class="flex min-w-0 items-center gap-2"
+        :class="item.isReady ? 'text-default' : 'text-muted'"
+        :data-dms-mockup-new-summary-part="item.part"
+        :data-dms-mockup-new-summary-ready="item.isReady"
+      >
+        <UIcon
+          :name="
+            item.isReady ? 'i-lucide-circle-check' : 'i-lucide-circle-dashed'
+          "
+          class="size-4 shrink-0"
+          :class="item.isReady ? 'text-success' : 'text-dimmed'"
+        />
+        <span class="truncate">
+          {{
+            item.count
+              ? t(`${PREFIX}.counted`, {
+                  part: t(`${PREFIX}.part_${item.part}`),
+                  count: String(item.count),
+                })
+              : t(`${PREFIX}.part_${item.part}`)
+          }}
+        </span>
       </li>
     </ul>
 
-    <section v-if="images.length" data-dms-mockup-new-summary-images>
-      <h3 class="text-muted mb-2 text-xs">{{ t(`${PREFIX}.images`) }}</h3>
-      <ul class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+    <section
+      class="border-default border-t-thin pt-4"
+      data-dms-mockup-new-summary-images
+    >
+      <div class="mb-2 flex items-center justify-between gap-2">
+        <h3 class="text-highlighted text-sm font-semibold">
+          {{ t(`${PREFIX}.images`) }}
+        </h3>
+        <UButton
+          type="button"
+          size="xs"
+          color="primary"
+          variant="link"
+          :aria-label="t(`${PREFIX}.add_images`)"
+          data-dms-mockup-new-summary-add-images
+          @click="emit('add-files')"
+        >
+          {{ t(`${PREFIX}.add`) }}
+        </UButton>
+      </div>
+      <ul v-if="images.length" class="grid grid-cols-2 gap-2 sm:grid-cols-3">
         <li
           v-for="(file, index) in images"
           :key="`${index}:${file.name}`"
-          class="border-default border-thin overflow-hidden rounded-md"
+          class="border-default bg-default border-thin relative overflow-hidden rounded-md"
           data-dms-mockup-new-summary-image
         >
           <img
             :src="imageUrls.get(file)"
             alt=""
             class="h-20 w-full object-cover object-top"
+          />
+          <UButton
+            type="button"
+            size="xs"
+            color="neutral"
+            variant="outline"
+            icon="i-lucide-x"
+            class="absolute top-1 right-1"
+            :aria-label="t('dms.mockup.new_files_remove', { name: file.name })"
+            data-dms-mockup-new-file-remove
+            @click="emit('remove', file)"
           />
           <p class="flex justify-between gap-2 px-2 py-1 text-xs">
             <span class="text-default truncate">{{ file.name }}</span>
@@ -135,15 +246,41 @@ onBeforeUnmount(() => {
           </p>
         </li>
       </ul>
+      <p
+        v-else
+        class="border-accented text-muted border-thin flex items-center gap-3 rounded-md border-dashed p-3 text-xs"
+        data-dms-mockup-new-summary-empty
+      >
+        <UIcon name="i-lucide-image" class="text-dimmed size-5 shrink-0" />
+        {{ t(`${PREFIX}.empty_images`) }}
+      </p>
     </section>
 
-    <section v-if="documents.length" data-dms-mockup-new-summary-documents>
-      <h3 class="text-muted mb-2 text-xs">{{ t(`${PREFIX}.documents`) }}</h3>
-      <ul class="space-y-2">
+    <section
+      class="border-default border-t-thin pt-4"
+      data-dms-mockup-new-summary-documents
+    >
+      <div class="mb-2 flex items-center justify-between gap-2">
+        <h3 class="text-highlighted text-sm font-semibold">
+          {{ t(`${PREFIX}.documents`) }}
+        </h3>
+        <UButton
+          type="button"
+          size="xs"
+          color="primary"
+          variant="link"
+          :aria-label="t(`${PREFIX}.add_documents`)"
+          data-dms-mockup-new-summary-add-documents
+          @click="emit('add-files')"
+        >
+          {{ t(`${PREFIX}.add`) }}
+        </UButton>
+      </div>
+      <ul v-if="documents.length" class="space-y-2">
         <li
           v-for="(file, index) in documents"
           :key="`${index}:${file.name}`"
-          class="border-default border-thin flex items-center gap-3 rounded-md px-3 py-2 text-sm"
+          class="border-default bg-default border-thin flex items-center gap-3 rounded-md px-3 py-2 text-sm"
           data-dms-mockup-new-summary-document
         >
           <UIcon
@@ -160,17 +297,56 @@ onBeforeUnmount(() => {
               {{ csvNotes.get(file) ?? formatReferenceSize(file.size) }}
             </span>
           </span>
+          <UButton
+            type="button"
+            size="xs"
+            color="neutral"
+            variant="ghost"
+            icon="i-lucide-x"
+            :aria-label="t('dms.mockup.new_files_remove', { name: file.name })"
+            data-dms-mockup-new-file-remove
+            @click="emit('remove', file)"
+          />
         </li>
       </ul>
+      <p
+        v-else
+        class="border-accented text-muted border-thin flex items-center gap-3 rounded-md border-dashed p-3 text-xs"
+        data-dms-mockup-new-summary-empty
+      >
+        <UIcon name="i-lucide-file-text" class="text-dimmed size-5 shrink-0" />
+        {{ t(`${PREFIX}.empty_documents`) }}
+      </p>
     </section>
 
-    <section v-if="tables.length" data-dms-mockup-new-summary-tables>
-      <h3 class="text-muted mb-2 text-xs">{{ t(`${PREFIX}.tables`) }}</h3>
-      <ul class="grid gap-2 sm:grid-cols-2">
+    <section
+      class="border-default border-t-thin pt-4"
+      data-dms-mockup-new-summary-tables
+    >
+      <div class="mb-2 flex items-center justify-between gap-2">
+        <h3 class="text-highlighted min-w-0 truncate text-sm font-semibold">
+          {{
+            connection
+              ? t(`${PREFIX}.database_named`, { connection })
+              : t(`${PREFIX}.database`)
+          }}
+        </h3>
+        <UButton
+          type="button"
+          size="xs"
+          color="primary"
+          variant="link"
+          data-dms-mockup-new-summary-pick-database
+          @click="emit('pick-database')"
+        >
+          {{ connection ? t(`${PREFIX}.change`) : t(`${PREFIX}.choose`) }}
+        </UButton>
+      </div>
+      <ul v-if="tables.length" class="grid grid-cols-2 gap-2 sm:grid-cols-3">
         <li
           v-for="table in tables"
           :key="table.relation"
-          class="border-default border-thin min-w-0 rounded-md px-3 py-2 text-xs"
+          class="border-default bg-default border-thin min-w-0 rounded-md px-3 py-2 text-xs"
           :data-dms-mockup-new-summary-table="table.relation"
         >
           <p class="text-highlighted truncate text-sm font-medium">
@@ -184,6 +360,29 @@ onBeforeUnmount(() => {
           </p>
         </li>
       </ul>
+      <p
+        v-else
+        class="border-accented text-muted border-thin flex items-center gap-3 rounded-md border-dashed p-3 text-xs"
+        :data-dms-mockup-new-summary-database="databaseStatus"
+        data-dms-mockup-new-summary-empty
+      >
+        <UIcon name="i-lucide-database" class="text-dimmed size-5 shrink-0" />
+        {{ t(`${PREFIX}.empty_database_${databaseStatus}`) }}
+      </p>
+    </section>
+
+    <section class="border-default border-t-thin pt-4">
+      <h3 class="text-highlighted mb-2 text-sm font-semibold">
+        {{ t(`${PREFIX}.next_steps`) }}
+      </h3>
+      <ol class="text-muted space-y-1.5 text-xs" data-dms-mockup-new-summary-steps>
+        <li v-for="step in NEXT_STEPS" :key="step" class="flex gap-2">
+          <span class="text-highlighted font-semibold tabular-nums">
+            {{ step }}
+          </span>
+          {{ t(`${PREFIX}.steps_${drawer}_${step}`) }}
+        </li>
+      </ol>
     </section>
   </aside>
 </template>
