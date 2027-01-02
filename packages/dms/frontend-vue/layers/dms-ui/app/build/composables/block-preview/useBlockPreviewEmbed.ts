@@ -84,12 +84,13 @@ export interface BlockPreviewEmbed {
 }
 
 /**
- * Switches the preview's language for this frame alone: `remember: false`
- * keeps it from writing the dashboard's locale cookie, which the real
- * dashboard in another tab reads.
+ * Switches the preview's language for this frame alone, back to the one
+ * the frame opened in when `locale` is undefined: `remember: false` keeps
+ * it from writing the dashboard's locale cookie, which the real dashboard
+ * in another tab reads.
  */
 export type PreviewLocaleSetter = (
-  locale: string,
+  locale: string | undefined,
   options: { remember: false },
 ) => void;
 
@@ -311,8 +312,9 @@ function postOpen(path: string, text?: Element): void {
 /**
  * Applies the theme and the locale: the theme is the parent's alone, as the
  * preview's user menu greys its theme entry out, and the locale is the one
- * the menu picked, else the parent's. The language pick is published as
- * {@link previewPreferences} while the preview is mounted.
+ * the menu picked, else the one the parent's last render named, else the
+ * frame's own. The language pick is published as {@link previewPreferences}
+ * while the preview is mounted.
  */
 function usePickedLocale(
   theme: Readonly<Ref<PreviewTheme | undefined>>,
@@ -323,7 +325,7 @@ function usePickedLocale(
   watch(theme, applyTheme);
   watch(
     () => pickedLocale.value ?? locale.value,
-    (next) => next && setLocale(next, { remember: false }),
+    (next) => setLocale(next, { remember: false }),
     { immediate: true },
   );
   onMounted(() => {
@@ -421,7 +423,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
       hold.beforeRender(message);
       tree.value = message.tree;
       theme.value = message.theme ?? theme.value;
-      locale.value = message.locale ?? locale.value;
+      locale.value = message.locale;
       transparent.value = message.transparent ?? transparent.value;
       takeRenderChrome(message);
       [params.value, query.value] = [message.params, message.query];

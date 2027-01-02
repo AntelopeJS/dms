@@ -2,7 +2,6 @@ import { readdir } from "node:fs/promises";
 import { Logging } from "@antelopejs/interface-core/logging";
 import {
   clearDrawings,
-  DMS_VERSION,
   type IdentifiedVersion,
   type JsonObject,
   type MockupDrawing,
@@ -20,7 +19,7 @@ import { NoBrowserError } from "../page-verify/browser";
 import type { Page } from "../page-verify/playwright";
 import { studioUrl } from "../page-verify/studio-frame";
 import { type CaptureBrowser, ownerBrowser } from "./capture";
-import { isUnchanged, planCapture } from "./index";
+import { drawnWith, isUnchanged, planCapture } from "./index";
 import { pageKeys } from "./page-keys";
 import { drawPictures, type PictureStore } from "./pictures";
 
@@ -118,11 +117,11 @@ async function drawVersion(
   );
   if (!planned.ok) throw new Error(planned.message);
   const { capture, screens, installed } = planned;
-  const keys = pageKeys(version, capture.pages, {
-    tenant: capture.saasTenant,
-    dms: DMS_VERSION,
-    installed,
-  });
+  const keys = pageKeys(
+    version,
+    capture.pages,
+    await drawnWith({ capture, installed }),
+  );
   const drawn = await drawPictures(
     {
       store,

@@ -23,7 +23,9 @@ import {
   versionDigest,
   withSpecLock,
 } from "../../mockup";
+import { readRegionalPreferences } from "../../pages/settings/users/regional-preferences";
 import { analyzePages, type PageFacts } from "../mockup-verify/analysis";
+import { findOwner } from "../page-verify/accounts";
 import type { CaptureControl, CaptureRequest } from "./capture";
 import {
   type ExportOutcome,
@@ -31,7 +33,7 @@ import {
   exportJobs,
   type StartedJob,
 } from "./jobs";
-import { pageKeys } from "./page-keys";
+import { type DrawnWith, pageKeys } from "./page-keys";
 import { drawPictures, type PictureStore } from "./pictures";
 import { describeRefusal, planExport } from "./plan";
 
@@ -330,6 +332,19 @@ export async function isUnchanged(
   );
 }
 
+/** What every page of `capture` shows besides its version, as {@link pageKeys} keys it, with the preferences the owner has now, as the drawing signs in as them. */
+export async function drawnWith({
+  capture,
+  installed,
+}: Pick<DrawnExport, "capture" | "installed">): Promise<DrawnWith> {
+  return {
+    tenant: capture.saasTenant,
+    dms: DMS_VERSION,
+    installed,
+    owner: readRegionalPreferences(await findOwner()),
+  };
+}
+
 /** What an export draws with: where the pictures drawn ahead are kept, and the drawing ahead, which gives way to it while it draws. */
 export interface DrawingAhead {
   store: PictureStore;
@@ -388,11 +403,11 @@ export function startDrawing(
       try {
         const keys =
           version &&
-          pageKeys(version.version, capture.pages, {
-            tenant: capture.saasTenant,
-            dms: DMS_VERSION,
-            installed,
-          });
+          pageKeys(
+            version.version,
+            capture.pages,
+            await drawnWith({ capture, installed }),
+          );
         const drawn = await drawPictures({
           store: ahead.store,
           request: {

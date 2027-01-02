@@ -11,6 +11,13 @@ const DRAWN_WITH: DrawnWith = {
   tenant: undefined,
   dms: "1.4.0",
   installed: ["saas@2.0.0", "mailing@1.1.0"],
+  owner: {
+    language: "en",
+    timeZone: null,
+    weekStart: null,
+    timeFormat: null,
+    dateFormat: null,
+  },
 };
 
 /** A list of orders with its rows, and the detail sub-page that reads them, as a sub-page reads the fixtures of its ancestors. */
@@ -66,7 +73,7 @@ describe("[unit] the views of a mockup's versions: page keys", () => {
     });
   });
 
-  it("gives every page a new key when the menu, a composition, the design, a module or the DMS changed, and the changed page alone a new key when only its own tree did (fails when one of them keeps an old picture, or a change to one page redraws the others)", () => {
+  it("gives every page a new key when the menu, a composition, the design, a module, the DMS or the owner's language or region changed, and the changed page alone a new key when only its own tree did (fails when one of them keeps an old picture, or a change to one page redraws the others)", () => {
     const base: Pick<MockupVersion, "spec" | "uses" | "design"> = {
       ...shop("Anna"),
       uses: { "order-card": { seq: 1, definition: { type: "Card" } } },
@@ -101,6 +108,20 @@ describe("[unit] the views of a mockup's versions: page keys", () => {
       },
       dms: { version: base, drawnWith: { ...DRAWN_WITH, dms: "1.5.0" } },
       tenant: { version: base, drawnWith: { ...DRAWN_WITH, tenant: "acme" } },
+      "owner's language": {
+        version: base,
+        drawnWith: {
+          ...DRAWN_WITH,
+          owner: { ...DRAWN_WITH.owner, language: "fr" },
+        },
+      },
+      "owner's time zone": {
+        version: base,
+        drawnWith: {
+          ...DRAWN_WITH,
+          owner: { ...DRAWN_WITH.owner, timeZone: "Europe/Brussels" },
+        },
+      },
     };
     const before = pageKeys(base, TARGETS, DRAWN_WITH);
     const same = pageKeys(base, TARGETS, {

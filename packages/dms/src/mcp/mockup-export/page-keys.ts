@@ -5,6 +5,7 @@ import {
   type PictureDigest,
   toJsonObject,
 } from "../../mockup";
+import type { RegionalPreferences } from "../../pages/settings/users/regional-preferences";
 import type { CaptureTarget } from "./capture";
 
 /** The fields of a spec page that draw the page alone; the others place it in the menu every page shows, and its fixtures feed its sub-pages and the pages naming the same entity. */
@@ -17,11 +18,12 @@ const OWN_FIELDS = new Set([
   "tree",
 ]);
 
-/** What every page of a drawing shows besides its version: the tenant it is drawn as, the version of the DMS that draws it, and the modules the project runs, each as `id@version`. */
+/** What every page of a drawing shows besides its version: the tenant it is drawn as, the version of the DMS that draws it, the modules the project runs, each as `id@version`, and the language and regional preferences of the owner it is drawn as, which its labels and dates follow. */
 export interface DrawnWith {
   tenant: string | undefined;
   dms: string;
   installed: readonly string[];
+  owner: RegionalPreferences;
 }
 
 /**
@@ -35,7 +37,7 @@ export interface DrawnWith {
 export function pageKeys(
   version: Pick<MockupVersion, "spec" | "uses" | "design">,
   targets: readonly CaptureTarget[],
-  { tenant, dms, installed }: DrawnWith,
+  { tenant, dms, installed, owner }: DrawnWith,
 ): Map<string, PictureDigest> {
   const { pages, flows: _flows, $schema: _schema, ...rest } = version.spec;
   const specPages = Array.isArray(pages) ? pages.filter(isJsonObject) : [];
@@ -51,6 +53,7 @@ export function pageKeys(
     dms,
     tenant: tenant ?? null,
     installed: [...installed].sort(),
+    owner: toJsonObject(owner),
   });
   const byId = new Map(specPages.map((page) => [page.id, page]));
   return new Map(

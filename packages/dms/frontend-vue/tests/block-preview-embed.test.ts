@@ -187,6 +187,16 @@ describe("the language an embedded preview switches to", () => {
 
     expect(setLocale.mock.calls).toEqual([["fr-FR", { remember: false }]]);
   });
+
+  it("puts back the frame's own language for a page whose render names none, after a page that named one (fails when a page without a locale shows the language of the page drawn before it, so its picture depends on the page its tab drew first)", async () => {
+    mount({ tree: { type: "KpiCard" }, locale: "fr" });
+    setLocale.mockClear();
+
+    postFromParent({ channel: PREVIEW_CHANNEL, type: "render", tree: [] });
+    await nextTick();
+
+    expect(setLocale.mock.calls).toEqual([[undefined, { remember: false }]]);
+  });
 });
 
 describe("embedded block preview", () => {

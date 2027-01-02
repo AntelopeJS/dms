@@ -91,9 +91,12 @@ const initialState =
     : undefined;
 const isStateInvalid = props.embed && !!stateParam && !initialState;
 
+/** The language of the dashboard this frame opened in, which a page that names none shows. */
+const ownLocale = locale.value;
 const switchLocale: PreviewLocaleSetter = (code, options) => {
-  const known = locales.value.some((entry) => entry.code === code);
-  if (known && code !== locale.value) void setLocale(code, options);
+  const next = code ?? ownLocale;
+  const known = locales.value.some((entry) => entry.code === next);
+  if (known && next !== locale.value) void setLocale(next, options);
 };
 
 const isFixturesOnly = route.query[FIXTURES_ONLY_QUERY] === FIXTURES_ONLY_VALUE;

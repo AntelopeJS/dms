@@ -57,7 +57,8 @@ export interface OpenedSession {
   ticket: SessionTicket;
 }
 
-async function findOwner(): Promise<User> {
+/** The platform owner, whom page_verify and the customer file draw pages as; throws before the onboarding made one. */
+export async function findOwner(): Promise<User> {
   const [owner] = await GetModel(UserModel).getOwners();
   if (owner === undefined) {
     throw new Error(
